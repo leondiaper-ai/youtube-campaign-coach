@@ -3,7 +3,7 @@
 import { getLabelWorkspace } from '@/lib/labels';
 import { AppHeader } from '@/components/ui/AppHeader';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import DeleteCampaignButton from './coach/DeleteCampaignButton';
@@ -17,14 +17,11 @@ import {
   type Derived,
 } from '@/lib/artists';
 import {
-  generatePlan,
-  type GeneratedPlan,
   type ChannelContext,
 } from '@/lib/planEngine';
 import { type PlanIndexEntry } from '@/lib/planStore';
 import { getMarket } from '@/lib/market';
 import { getTeam, teamUrl } from '@/lib/teams';
-import CampaignPlanOutput from './CampaignPlanOutput';
 
 // ── Design tokens ────────────────────────────────────────────────────────
 
@@ -74,13 +71,13 @@ export default function CoachPage({
   const [loadingChannel, setLoadingChannel] = useState(false);
 
   const [timeline, setTimeline] = useState('');
-  const [plan, setPlan] = useState<GeneratedPlan | null>(null);
   /* Appended to every internal link so saving or opening a campaign keeps
      the planner in its own workspace. */
   const q = market === 'uk' ? '' : `?market=${market}`;
   const [planLoading, setPlanLoading] = useState(false);
   const [error, setError] = useState('');
-  const [savedSlug, setSavedSlug] = useState<string | null>(null);
+  const submitting = useRef(false);
+  const [opening, startTransition] = useTransition();
   const [savedUrl, setSavedUrl] = useState<string | null>(null);
 
   // ── Artist selection ───────────────────────────────────────────────────
@@ -147,58 +144,41 @@ export default function CoachPage({
   // ── Plan generation ────────────────────────────────────────────────────
 
   const handleGenerate = useCallback(async () => {
-    if (!timeline.trim()) {
-      setError('Paste a timeline — even a rough one works.');
+    if (submitting.current || savedUrl) return;
+    if (!timeline.trim() || !artistName.trim()) {
+      setError(!timeline.trim() ? 'Add at least one dated campaign moment.' : 'Enter an artist name.');
       return;
     }
-    if (!artistName.trim()) {
-      setError('Enter an artist name.');
-      return;
-    }
+    submitting.current = true;
     setError('');
     setPlanLoading(true);
 
-    // Generate locally first for instant preview
-    const result = generatePlan(timeline, artistName, channelCtx, null, campaignName || null);
-    if (!result) {
-      setError(
-        'Could not parse any dates from the timeline. Try adding dates like "15 June - single release".'
-      );
-      setPlanLoading(false);
-      return;
-    }
-    setPlan(result);
-
-    // Save to KV and get the campaign page URL
     try {
       const res = await fetch('/api/coach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          market,
-          artist: artistName,
-          timeline,
-          channelCtx,
-          campaignName: campaignName || null,
+          market, artist: artistName.trim(), timeline, channelCtx, campaignName: campaignName || null,
         }),
       });
-      if (res.ok) {
-        const { slug, url } = await res.json();
-        setSavedSlug(slug);
-        setSavedUrl(url);
+      const saved = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(saved?.error || 'The campaign could not be saved. Try again.');
+      if (typeof saved?.slug !== 'string' || !/^[a-z0-9-]+$/.test(saved.slug)) {
+        throw new Error('Coach could not confirm the saved campaign. Check Saved Campaigns before retrying.');
       }
-    } catch {
-      // Save failed silently — plan still shows locally
+      const workspace = saved.market ?? market;
+      const url = `/coach/${saved.slug}${workspace === 'uk' ? '' : `?market=${encodeURIComponent(workspace)}`}`;
+      setSavedUrl(url);
+      startTransition(() => router.push(url));
+    } catch (err) {
+      setError(err instanceof TypeError
+        ? 'Connection interrupted. Check your connection and try again.'
+        : err instanceof Error ? err.message : 'The campaign could not be saved. Try again.');
+    } finally {
+      submitting.current = false;
+      setPlanLoading(false);
     }
-
-    setPlanLoading(false);
-  }, [timeline, artistName, channelCtx, campaignName, market]);
-
-  const handleBack = useCallback(() => {
-    setPlan(null);
-    setSavedSlug(null);
-    setSavedUrl(null);
-  }, []);
+  }, [timeline, artistName, channelCtx, campaignName, market, router, savedUrl]);
 
   // ── Render ─────────────────────────────────────────────────────────────
 
@@ -391,6 +371,7 @@ export default function CoachPage({
         <div style={{ marginBottom: 28 }}>
           <Label text="Campaign Timeline" />
           <textarea
+            aria-label="Campaign Timeline"
             value={timeline}
             onChange={(e) => {
               setTimeline(e.target.value);
@@ -413,7 +394,7 @@ export default function CoachPage({
           />
 
           {error && (
-            <div
+            <div role="alert"
               style={{
                 padding: '8px 14px',
                 borderRadius: 8,
@@ -428,9 +409,12 @@ export default function CoachPage({
             </div>
           )}
 
-          <button
+          {savedUrl ? <p role="status" className="text-meta mt-3">
+            {opening && 'Opening campaign… '}<Link href={savedUrl}>Open Campaign Page →</Link>
+          </p> : <button
             onClick={handleGenerate}
             disabled={planLoading}
+            aria-busy={planLoading}
             style={{
               width: '100%',
               marginTop: 12,
@@ -445,52 +429,11 @@ export default function CoachPage({
               letterSpacing: '0.02em',
             }}
           >
-            {planLoading ? 'Building...' : 'Build Rollout'}
-          </button>
+            {planLoading ? 'Building and saving…' : 'Build Rollout'}
+          </button>}
         </div>
 
-        {/* ── Generated Plan (the product) ────────────────────────── */}
-        {plan && (
-          <div style={{ marginBottom: 28 }}>
-            {savedUrl && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 16px',
-                  background: '#FFFFFF',
-                  border: `1px solid ${BORDER}`,
-                  borderRadius: 10,
-                  marginBottom: 20,
-                }}
-              >
-                <span style={{ fontSize: 13, color: '#5A5650' }}>
-                  Campaign saved — shareable page ready.
-                </span>
-                <Link
-                  href={savedUrl ? `${savedUrl}${q}` : savedUrl}
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 700,
-                    color: INK,
-                    textDecoration: 'none',
-                    padding: '6px 16px',
-                    borderRadius: 6,
-                    background: SOFT,
-                    border: `1px solid ${BORDER}`,
-                  }}
-                >
-                  Open Campaign Page →
-                </Link>
-              </div>
-            )}
-            <CampaignPlanOutput plan={plan} onBack={handleBack} />
-          </div>
-        )}
-
-        {/* ── Saved Campaigns ─────────────────────────────────────── */}
-        {visiblePlans.length > 0 && !plan && (
+        {visiblePlans.length > 0 && (
           <div style={{ marginBottom: 32 }}>
             <Label text="Saved Campaigns" />
             <div

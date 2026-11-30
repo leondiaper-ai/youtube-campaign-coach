@@ -1,7 +1,7 @@
 import { getLabelWorkspace, labelPlanSlug } from '@/lib/labels';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { savePlan, listPlans, generateSlug, updateSavedPlan, loadPlan, deletePlan } from '@/lib/planStore';
+import { savePlan, listPlans, generateSlug, updateSavedPlan, loadPlan, deletePlan, PlanStorageUnavailable } from '@/lib/planStore';
 import { generatePlan, type ChannelContext, type GeneratedPlan } from '@/lib/planEngine';
 import { invalidateBriefingCache } from '@/lib/briefingCache';
 import { resolveMarket, DEFAULT_MARKET } from '@/lib/market';
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
     // up there immediately rather than waiting out the cache freshness window.
     // Scoped: busting the UK's cache because Australia saved a plan would
     // throw away a good briefing and make both markets pay for a rebuild.
-    await invalidateBriefingCache(marketId);
+    await invalidateBriefingCache(marketId).catch(err => console.warn('[Coach] briefing refresh skipped', err));
 
     return NextResponse.json({
       slug: saved.slug,
@@ -106,8 +106,11 @@ export async function POST(req: NextRequest) {
       url: `/coach/${saved.slug}`,
     });
   } catch (err) {
+    if (err instanceof PlanStorageUnavailable) {
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
     console.error('POST /api/coach error:', err);
-    return NextResponse.json({ error: 'Internal error' }, { status: 500 });
+    return NextResponse.json({ error: 'The campaign could not be saved. Check the connection and try again.' }, { status: 502 });
   }
 }
 
