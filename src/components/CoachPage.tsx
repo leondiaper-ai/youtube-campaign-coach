@@ -152,6 +152,7 @@ export default function CoachPage({
     submitting.current = true;
     setError('');
     setPlanLoading(true);
+    let persisted = false;
 
     try {
       const res = await fetch('/api/coach', {
@@ -168,6 +169,7 @@ export default function CoachPage({
       }
       const workspace = saved.market ?? market;
       const url = `/coach/${saved.slug}${workspace === 'uk' ? '' : `?market=${encodeURIComponent(workspace)}`}`;
+      persisted = true;
       setSavedUrl(url);
       startTransition(() => router.push(url));
     } catch (err) {
@@ -175,7 +177,7 @@ export default function CoachPage({
         ? 'Connection interrupted. Check your connection and try again.'
         : err instanceof Error ? err.message : 'The campaign could not be saved. Try again.');
     } finally {
-      submitting.current = false;
+      if (!persisted) submitting.current = false;
       setPlanLoading(false);
     }
   }, [timeline, artistName, channelCtx, campaignName, market, router, savedUrl]);

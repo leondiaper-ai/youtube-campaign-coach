@@ -80,6 +80,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false 
   const date = override?.patch.targetDate ?? action.targetDate;
   const state = inPlan ? 'planned' : override?.patch.status === 'suggested' ? action.unplannedState : action.state;
   const [editing, setEditing] = useState(false);
+  const Heading = timeline ? 'h5' : 'h3';
 
   return (
     <>
@@ -87,7 +88,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false 
         <Badge {...stateColors[state]}>{SLOT_LABEL[state]}</Badge>
         <span className="text-micro font-medium text-secondary">{action.window}</span>
       </div>
-      <h4 className="font-extrabold text-[17px] text-ink leading-snug m-0">{action.label}</h4>
+      <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{action.label}</Heading>
       <p className="mt-1.5 mb-0 text-meta leading-relaxed text-secondary">{action.reason}</p>
       {!timeline && action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
       {action.videoId && <a href={videoHref(action.videoId)} target="_blank" rel="noopener noreferrer" className={`block mt-2 text-micro ${linkStyle}`}>Open team-linked video ↗</a>}
@@ -143,18 +144,18 @@ function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: 
       <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
       <p className="text-[23px] leading-tight font-black tabular-nums m-0 mt-1">
         {metric.due.observed}<span className="text-secondary font-normal text-[17px]">/{metric.due.target}</span>
-        <span className="font-medium text-micro text-secondary ml-2">due to date</span>
+        <span className="font-medium text-micro text-secondary ml-2"> due to date</span>
       </p>
       <div aria-hidden className="h-1 my-2 rounded bg-line overflow-hidden">
         <div className="h-full rounded bg-positive" style={{ width: `${progress}%` }} />
       </div>
       <p className="text-micro text-secondary m-0">Full campaign guide <strong>{metric.full.observed}/{metric.full.target}</strong></p>
       <p className={`text-micro m-0 mt-1 font-semibold ${metric.review.length ? 'text-[#814D14]' : 'text-secondary'}`}>
-        {metric.review.length ? `${metric.review.length} to review${metric.unverified ? ` · ${metric.unverified} need a coverage check` : ''}`
+        {metric.review.length ? `${metric.review.length} to review${metric.unverified ? ` · ${metric.unverified} with unverified coverage` : ''}`
           : metric.pending ? `${metric.pending} awaiting publication evidence` : metric.due.target ? 'Covered to date' : 'Not due yet'}
       </p>
       {metric.observedNote && <p className="text-micro text-secondary m-0 mt-1">{metric.observedNote}</p>}
-      {metric.review.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2">
+      {metric.review.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2 text-micro">
         {metric.review.map(action => <li key={action.slotId}>
           <a className={linkStyle} href={`#${priorities.has(action.slotId) ? actionAnchor(action.slotId) : slotAnchor(action.slotId)}`}
             aria-label={`Review ${action.context} · ${metric.label}`}>{action.context} ↘</a>
@@ -168,7 +169,7 @@ function TimelineEntry({ item, priorities, metricIds, controls }: {
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
 }) {
   const isNow = item.kind === 'now';
-  const hasCompactSlots = item.phases.length && item.kind === 'single';
+  const hasCompactSlots = item.phases.length > 0 && item.kind === 'single';
   const label = item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.kind === 'uploads' ? 'Published uploads'
     : item.phases.some(phase => phase.uploads.length) ? 'Published evidence' : 'Past date';
   return (
@@ -214,8 +215,9 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
 }) {
   const router = useRouter();
   const label = getLabelWorkspace(market);
-  const watcherHref = label ? `/labels/${label.slug}` : readOnly ? '/youtube-uk' : '/growth';
-  const campaignsHref = label ? watcherHref : readOnly ? '/youtube-uk/coach' : '/coach';
+  const regionalQuery = market && market !== 'uk' ? `?market=${encodeURIComponent(market)}` : '';
+  const watcherHref = label ? `/labels/${label.slug}` : readOnly ? '/youtube-uk' : `/growth${regionalQuery}`;
+  const campaignsHref = readOnly ? '/youtube-uk/coach' : `/coach${regionalQuery}`;
   const priorities = new Set(model.actions.map(action => action.slotId));
   const metricIds = new Map(model.metrics.flatMap(metric => metric.review.map(action => [action.slotId, metric.id] as const)));
   const activeSaves = useRef(new Set<string>());
@@ -243,7 +245,7 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
   const controls = { readOnly, edits, save };
 
   return (
-    <div className="max-w-[1060px] mx-auto px-4 sm:px-5 pb-16">
+    <main className="max-w-[1060px] mx-auto px-4 sm:px-5 pb-16">
       <nav aria-label="Coach navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-meta font-semibold">
         <a href={watcherHref} className="text-secondary hover:text-electric">← Back to Watcher</a>
         {!label && <a href={campaignsHref} className="text-secondary hover:text-electric">All campaigns</a>}
@@ -270,7 +272,7 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
             <p className="text-meta text-secondary m-0 mt-1">{model.healthDetail}</p>
           </div>
           {model.figures.length > 0 && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
-            {model.figures.map(figure => <div key={figure.label} className="min-w-0 border-line-faint sm:border-r last:border-r-0 px-4 sm:px-5 py-3"><Kpi {...figure} /></div>)}
+            {model.figures.map(figure => <div key={figure.label} className="min-w-0 border-line-faint sm:border-r last:border-r-0 px-4 sm:px-5 py-3"><Kpi {...figure} periodClassName="text-secondary" /></div>)}
           </div>}
           {!!model.metrics.length && <div className="px-4 sm:px-5 pt-3.5 pb-4">
             <div className="mb-2.5 flex flex-wrap justify-between items-center gap-2">
@@ -335,7 +337,7 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
                 <p className="m-0 text-meta text-ink font-semibold">“{q.text}”</p>
                 <a href={videoHref(q.videoId)} target="_blank" rel="noopener noreferrer" className={`text-micro ${linkStyle}`}>{q.source ?? 'Source video'} · {compact(q.likes)} likes ↗</a>
               </blockquote>)}
-              <p className="text-micro text-secondary m-0 mt-2">{exact(model.fan.comments)} comments sampled across {model.fan.assets} campaign assets on {fullDate(model.fan.date)}. The sample reflects the comments checked.</p>
+              <p className="text-micro text-secondary m-0 mt-2">{exact(model.fan.comments)} comments sampled across {model.fan.assets} campaign asset{model.fan.assets === 1 ? '' : 's'} on {fullDate(model.fan.date)}. The sample reflects the comments checked.</p>
             </> : <p className="m-0 text-meta text-secondary">Awaiting a reliable comment sample for this campaign.</p>}
           </div>
         </Card>
@@ -352,6 +354,6 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
       </details>}
       {model.deepDive && <p className="mt-4 text-micro"><a href={model.deepDive} className={linkStyle}>Artist deep dive ↗</a></p>}
       {!readOnly && timelineEditor}
-    </div>
+    </main>
   );
 }

@@ -294,3 +294,30 @@ test('completed campaigns retain evidence and skip active recommendations', () =
   assert.equal(timelineUploads(m)[0].id, 'past');
   assert.ok(m.figures.some(f => f.label === 'Campaign views' && f.value === '500'));
 });
+
+test('an early published visual leaves the calendar release upcoming', () => {
+  const { model: m } = model({
+    events: [event('Early Song', 4)],
+    uploads: [upload('early', 'Artist - Early Song (Official Video)', 1, 1_000)],
+  });
+  const item = m.timeline.find(i => i.title === 'Early Song');
+  assert.equal(item?.state, 'upcoming');
+  assert.equal(m.nextMoment?.date, day(4));
+  assert.equal(metric(m, 'release-videos').due.target, 0);
+  assert.equal(metric(m, 'release-videos').full.observed, 1);
+});
+
+test('fan response keeps sample scope and the source of each quote', () => {
+  const quoted = {text:'Love this song', videoId:'hero2', likes:10, theme:'song', source:'lyric video'};
+  const fan = {
+    display:true, quote:quoted, candidateQuotes:[{...quoted, videoId:'hero1', text:'Earlier song'}],
+    tone:'mostly_positive', dominantTheme:'song',
+    evidence:{assetsSampled:[{videoId:'hero2',title:'Overthinker',publishedAt:iso(-12),retrieved:100}],commentsRetrieved:100},
+    confidence:'high', gates:{volume:true,freshness:true}, computedAt:iso(-0.2),rulesVersion:5,
+  } as import('../../intelligence/fanResponse').FanResponse;
+  const m = model({uploads:RICH,events:RICH_EVENTS,fan}).model;
+  assert.equal(m.fan?.comments,100);
+  assert.equal(m.fan?.assets,1);
+  assert.deepEqual(m.fan?.quotes.map(q => [q.text, q.source]), [['Love this song', 'Overthinker']]);
+  assert.equal(model({uploads:RICH,events:RICH_EVENTS,fan:{...fan,computedAt:iso(-9)}}).model.fan,null);
+});
