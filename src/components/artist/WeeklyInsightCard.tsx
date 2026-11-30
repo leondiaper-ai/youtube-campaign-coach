@@ -1,4 +1,5 @@
 'use client';
+import { readWeeklyFindings } from '@/lib/weeklyInsightLinks';
 import { useSearchParams } from 'next/navigation';
 
 const themes: Record<string, {label:string; color:string}> = {
@@ -13,11 +14,8 @@ type Finding = {category:string;headline:string;context:string;action:string;vid
 type Asset = {id:string;title:string;format?:string;detail?:string};
 export default function WeeklyInsightCard({artistName,fallbackInsight,assets=[],movers=[]}:{artistName:string;fallbackInsight:Finding|null;assets?:Asset[];movers?:Asset[]}) {
  const params=useSearchParams();
- const category=params.get('weeklyCategory') ?? '';
- const signal=params.get('weeklySignal') ?? '';
- const action=params.get('weeklyAction') ?? '';
- const selected=Object.hasOwnProperty.call(themes,category) && signal.startsWith(artistName+': ') && action;
- const finding:Finding|null=selected ? {category,headline:signal.slice(artistName.length+2),context:'',action,videoId:params.get('weeklyVideoId') ?? undefined,videoTitle:params.get('weeklyTitle') ?? undefined} : fallbackInsight;
+ const linkedFindings = readWeeklyFindings(params, artistName);
+ const finding:Finding|null = linkedFindings[0] ?? fallbackInsight;
  if(!finding) return null;
  const theme=themes[finding.category];
  if(!theme) return null;
@@ -40,6 +38,7 @@ export default function WeeklyInsightCard({artistName,fallbackInsight,assets=[],
  <div className="px-5 py-5 sm:px-6">
  <div className="text-[10px] font-extrabold uppercase tracking-[0.13em]" style={{color:theme.color}}>{theme.label}</div>
  <h3 className="mt-1.5 text-[19px] sm:text-[21px] font-extrabold tracking-tight text-ink">{formatHeadline}</h3>
+ {linkedFindings.slice(1).map(other => <div key={other.category + other.headline} className="mt-3 border-t border-black/10 pt-3"><span className="text-[10px] font-extrabold uppercase tracking-wide" style={{color:themes[other.category].color}}>{themes[other.category].label}</span><p className="mt-1 text-[16px] font-bold text-ink">{other.headline}</p></div>)}
  {finding.category==='formats' && related.length>0 && <p className="mt-1 text-[13px] text-ink/65">Already identified: {Array.from(new Set(related.map(v=>v.format || 'unclassified'))).join(' · ')}.</p>}
  {finding.context && <p className="mt-1 text-[13px] leading-relaxed text-ink/65">{finding.context}</p>}
  <div className="mt-4 rounded-md bg-white/60 px-3.5 py-3 border-l-[3px]" style={{borderLeftColor:theme.color}}>

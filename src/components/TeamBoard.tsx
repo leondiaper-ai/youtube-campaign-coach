@@ -1,3 +1,4 @@
+import { behaviourRoster } from '@/lib/behaviourRoster';
 import {
   ARTISTS, mergeArtistLists, deriveFromLive, isVirginOwned,
   type Artist, type ChannelState,
@@ -509,11 +510,11 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
       }
       allCount={rows.length}
       priorityCount={campaignCards.length}
-      rail={campaignCards.map((c) => ({
+      rail={behaviourRoster(rows).map((c) => ({
         slug: c.slug,
         name: c.name,
         thumbnail: c.thumbnail,
-        status: c.boardStatus,
+        status: c.status,
       }))}
       allTab={
         <ChannelHealthBoard behaviourBase={`${linkPrefix}${linkSuffix}`}

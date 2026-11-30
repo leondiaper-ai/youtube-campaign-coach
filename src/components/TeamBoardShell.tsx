@@ -12,10 +12,10 @@
    earns a tab. The pill toggle is the Watcher's own, so there is no
    second control to learn.
 
-   CHANNEL BEHAVIOUR — what a pinned channel has actually been
+   CHANNEL BEHAVIOUR — what a workspace channel has actually been
    publishing. This used to expand inside a campaign card: a
    full-width chart folded into a card column above a note box. It has
-   the tab to itself now, with a rail of the team's other pinned
+   the tab to itself now, with a rail of the team's other
    artists so you can move between them without going back.
 
    ── HOW THE PIECES REACH EACH OTHER ────────────────────────────────
@@ -56,7 +56,7 @@ const PAPER = '#FAF7F2';
 const INK = '#0E0E0E';
 const SOFT = '#F6F1E7';
 
-/** One pinned artist, as the behaviour rail needs them. */
+/** One workspace artist, as the behaviour rail needs them. */
 export type BehaviourRailArtist = {
   slug: string;
   name: string;
@@ -85,7 +85,7 @@ const TAB_LABEL: Record<Tab, (n: { all: number; priority: number }) => string> =
 const TAB_BLURB: Record<Tab, string> = {
   all:       'Every channel this team is watching',
   priority:  'Pinned artists — the ones this team is working right now',
-  behaviour: 'What a pinned channel has actually been publishing, and what moved after it',
+  behaviour: 'What a workspace channel has actually been publishing, and what moved after it',
   tools:     'Things this board can build for you, and what each one is for',
 };
 
@@ -108,7 +108,7 @@ export default function TeamBoardShell({
   priorityTab: ReactNode;
   allCount: number;
   priorityCount: number;
-  /** The pinned artists, for the rail beside the chart. */
+  /** The full workspace roster, for the rail beside the chart. */
   rail: BehaviourRailArtist[];
   /** Shown in the Priority tab when nothing is pinned yet. */
   emptyPriority: ReactNode;
@@ -148,7 +148,7 @@ export default function TeamBoardShell({
     window.history.replaceState(null, '', u.toString());
   };
 
-  /* Default to the first pinned artist, so opening the tab shows
+  /* Default to the first workspace artist, so opening the tab shows
      something rather than asking the reader to pick before they know
      what is in there. */
   const current = rail.find(a => a.slug === behaviourSlug) ?? rail[0] ?? null;
@@ -157,7 +157,7 @@ export default function TeamBoardShell({
      Reached by a tab, but it is a page. The board's header, tab bar and
      centred column all step aside, because this is the same view our
      own campaigns board gives a channel and it should be the same view
-     here — the logo strip, the dark rail of pinned artists, the chart
+     here — the logo strip, the dark rail of workspace artists, the chart
      with the window to itself. Nothing above it, nothing beside it.
 
      "← Board" is how you come back, which is also what the arrow at the
@@ -258,15 +258,15 @@ export default function TeamBoardShell({
     );
   }
 
-  /* Behaviour with nothing pinned: say so on the board rather than
+  /* Behaviour with an empty roster: say so on the board rather than
      opening an empty room. */
   if (tab === 'behaviour' && !current) {
     return (
       <main className="min-h-screen" style={{ background: PAPER, color: INK }}>
         <div className="max-w-[1080px] mx-auto px-6 py-10 text-center">
           <p className="text-[13px] text-ink/45 max-w-[420px] mx-auto mb-4 mt-16">
-            Behaviour follows the pins. Pin an artist and their upload
-            timeline, formats and follow-up window appear here.
+            Add an artist to this workspace and their upload timeline,
+            formats and follow-up window appear here.
           </p>
           <button
             onClick={() => leaveBehaviour('all')}

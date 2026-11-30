@@ -11,6 +11,11 @@ function req(name){
   if(name==='react')return {...React,useState:init=>{const i=cursor++;if(!(i in slots))slots[i]=typeof init==='function'?init():init;return [slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];},useCallback:f=>f};
   if(name==='next/navigation')return {useSearchParams:()=>query,useRouter:()=>({replace(){},push(){}}),usePathname:()=>'/campaigns'};
   if(name==='next/link')return {__esModule:true,default:({children,...props})=>React.createElement('a',props,children)};
+  if(name==='@/lib/behaviourRoster') {
+    const m={exports:{}};
+    new Function('exports',ts.transpileModule(fs.readFileSync('src/lib/behaviourRoster.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText)(m.exports);
+    return m.exports;
+  }
   if(name==='@/lib/labels')return {getLabelWorkspace:()=>null};
   if(name==='@/lib/artists')return {fmtNum:String};
   if(name==='@/lib/youtubeGrowthOS')return {DECISION_STYLE:{}};
@@ -24,7 +29,9 @@ function render(search,market='uk'){
   query=new URLSearchParams(search);cursor=0;
   return renderToStaticMarkup(React.createElement(Board,{initialCards:[],availableArtists:[{slug:'artist-one',name:'Artist One'},{slug:'artist-two',name:'Artist Two'}],market}));
 }
-assert.ok(render('behaviour=artist-one').includes('Behaviour for artist-one'));
+const firstBehaviour = render('behaviour=artist-one');
+assert.ok(firstBehaviour.includes('Behaviour for artist-one'));
+assert.ok(firstBehaviour.includes('Artist Two'), 'other unpinned workspace artists remain selectable');
 const board=render('');
 assert.ok(board.includes('No campaigns yet'));
 assert.ok(!board.includes('data-behaviour'), 'removing query must close behaviour without a remount');

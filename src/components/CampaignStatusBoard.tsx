@@ -1,5 +1,6 @@
 'use client';
 
+import { behaviourRoster } from '@/lib/behaviourRoster';
 import { useState, useCallback } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -152,13 +153,8 @@ export default function CampaignStatusBoard({
     ? cards.find((c) => c.slug === behaviourSlug) ?? available.find((a) => a.slug === behaviourSlug)
     : null;
   if (behaviourSlug && behaviourCard) {
-    // Every followed campaign stays accessible, including pre-release and quiet channels.
-    const sidebarCampaigns: { slug: string; name: string; thumbnail?: string | null; boardStatus?: string }[] = [...cards];
-    // Viewing a channel does not create a followed campaign or a synthetic campaign card.
-    if (!sidebarCampaigns.some(c => c.slug === behaviourSlug)) {
-      sidebarCampaigns.push({ slug: behaviourSlug, name: behaviourCard.name });
-    }
-    sidebarCampaigns.sort((a, b) => a.name.localeCompare(b.name));
+    // Membership comes from this workspace's full roster, independently of pins.
+    const sidebarCampaigns = behaviourRoster<{ slug: string; name: string; thumbnail?: string | null; boardStatus?: string }>([...cards, ...available]);
 
     const statusDot = (status: string) => {
       if (status === 'PUSH') return '#1FBE7A';

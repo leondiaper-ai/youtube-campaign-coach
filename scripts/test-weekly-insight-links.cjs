@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');const fs=require('node:fs');const ts=require('typescript');const React=require('react');const {renderToStaticMarkup}=require('react-dom/server');
+let params=new URLSearchParams();
+function load(path){const m={exports:{}};const code=ts.transpileModule(fs.readFileSync(path,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;new Function('require','module','exports',code)(name=>name==='next/navigation'?{useSearchParams:()=>params}:name==='@/lib/weeklyInsightLinks'?load('src/lib/weeklyInsightLinks.ts'):require(name),m,m.exports);return m.exports;}
+const {groupWeeklyInsights,readWeeklyFindings}=load('src/lib/weeklyInsightLinks.ts');
+const facts=[{slug:'stand',category:'cadence',text:'Stand Atlantic: views down 53% week on week',action:'Compare latest uploads.'},{slug:'lucky',category:'cadence',text:'Lucky: views down',action:'Review.'},{slug:'stand',category:'growth',text:'Stand Atlantic: +200 subscribers alongside 344K views',action:'Build on current release.'}];
+const groups=groupWeeklyInsights(facts);assert.equal(groups.length,2);assert.equal(groups[0].related.length,1);
+params=new URLSearchParams({weeklyFindings:JSON.stringify([groups[0],...groups[0].related])});assert.equal(readWeeklyFindings(params,'Stand Atlantic').length,2);assert.equal(readWeeklyFindings(params,'Lucky').length,0);
+const Card=load('src/components/artist/WeeklyInsightCard.tsx').default;const html=renderToStaticMarkup(React.createElement(Card,{artistName:'Stand Atlantic',fallbackInsight:null}));assert.ok(html.includes('views down 53%'));assert.ok(html.includes('+200 subscribers'));assert.equal((html.match(/Next step/g)||[]).length,1,'related facts belong in one card with one action');
+params=new URLSearchParams({weeklyCategory:'growth',weeklySignal:'Stand Atlantic: +200 subscribers',weeklyAction:'Review'});assert.equal(readWeeklyFindings(params,'Stand Atlantic').length,1,'older links remain supported');
+params=new URLSearchParams({weeklyFindings:'broken'});assert.deepEqual(readWeeklyFindings(params,'Stand Atlantic'),[]);
+console.log('PASS: grouped artist links carry both facts into one card, exclude other artists, and preserve older links.');

@@ -1,5 +1,6 @@
 'use client';
 
+import { groupWeeklyInsights } from '@/lib/weeklyInsightLinks';
 import type { FormatStack } from '@/lib/formatStack';
 import { ROSTER_COMMENTS_PER_1K, type CommentDemand } from '@/lib/commentDemand';
 import { useState, useMemo, useCallback } from 'react';
@@ -837,7 +838,7 @@ export default function ChannelHealthBoard({
   const mfWeak = mfRows.filter((r) => mfBand(r) === 'weak').length;
 
   // Insights & movers (managed view only)
-  const insights = view === 'managed' ? computeInsights(managedRows, topVideos ?? []) : [];
+  const insights = groupWeeklyInsights(view === 'managed' ? computeInsights(managedRows, topVideos ?? []) : []);
   const currentInsightsPage = Math.min(insightsPage, Math.max(1, Math.ceil(insights.length / 5)));
   const topMovers = view === 'managed' ? computeTopMovers(managedRows) : null;
 
@@ -1383,7 +1384,7 @@ export default function ChannelHealthBoard({
       {/* ─── MANAGED VIEW: What Changed This Week ──────────────────────── */}
       {view === 'managed' && (
         <div className="mb-8">
-          <SectionHead title="What changed this week" meta={`${insights.length} signals`} />
+          <SectionHead title="What changed this week" meta={`${insights.length} artists`} />
           {/* Same surface as the health figures. These sections were sitting
               on the page background with only a rule above them, so a long
               board read as one undifferentiated column — the card is what
@@ -1400,7 +1401,7 @@ export default function ChannelHealthBoard({
               const body = (
                 <>
                   <span className="w-1.5 h-1.5 rounded-full mt-[7px] shrink-0" style={{ background: ic.dot }} />
-                  <span className="min-w-0"><span className="inline-flex items-center rounded px-1.5 py-0.5 mr-2 text-[10px] font-bold uppercase tracking-wide border align-middle" style={{ borderColor: ic.dot, color: ic.color }}>{INSIGHT_LABEL[ins.category]}</span><span className="font-semibold">{ins.text}</span><span className="block text-micro mt-1 opacity-80">{ins.action}</span></span>
+                  <span className="min-w-0"><span className="inline-flex items-center rounded px-1.5 py-0.5 mr-2 text-[10px] font-bold uppercase tracking-wide border align-middle" style={{ borderColor: ic.dot, color: ic.color }}>{INSIGHT_LABEL[ins.category]}</span><span className="font-semibold">{ins.text}</span>{ins.related.map(other => <span key={other.category} className="block mt-2"><span className="inline-flex items-center rounded px-1.5 py-0.5 mr-2 text-[10px] font-bold uppercase tracking-wide border align-middle" style={{color:INSIGHT_ICON[other.category].color,borderColor:INSIGHT_ICON[other.category].dot}}>{INSIGHT_LABEL[other.category]}</span><span className="font-semibold">{other.text}</span></span>)}<span className="block text-micro mt-1 opacity-80">{ins.action}</span></span>
                 </>
               );
               const cls = 'flex items-start gap-2.5 px-5 py-3 text-body leading-snug border-l-[3px]';
@@ -1412,7 +1413,7 @@ export default function ChannelHealthBoard({
                 <Link
                   key={i}
                   scroll={true}
-                  href={`${linkPrefix}/${ins.slug}${linkSuffix}${linkSuffix.includes('?') ? '&' : '?'}${new URLSearchParams({weeklyCategory: ins.category, weeklySignal: ins.text, weeklyAction: ins.action, ...(ins.videoId ? {weeklyVideoId: ins.videoId, weeklyTitle: ins.videoTitle ?? ''} : {})}).toString()}`}
+                  href={`${linkPrefix}/${ins.slug}${linkSuffix}${linkSuffix.includes('?') ? '&' : '?'}${new URLSearchParams({weeklyCategory: ins.category, weeklySignal: ins.text, weeklyAction: ins.action, weeklyFindings: JSON.stringify([ins, ...ins.related].map(({category,text,action,videoId,videoTitle}) => ({category,text,action,videoId,videoTitle}))), ...(ins.videoId ? {weeklyVideoId: ins.videoId, weeklyTitle: ins.videoTitle ?? ''} : {})}).toString()}`}
                   className={`${cls} transition-colors hover:bg-raised`}
                   style={{ color: ic.color, borderLeftColor: ic.dot, textDecoration: 'none' }}
                 >
