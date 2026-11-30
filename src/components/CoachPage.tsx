@@ -20,7 +20,7 @@ import {
   type ChannelContext,
 } from '@/lib/planEngine';
 import { type PlanIndexEntry } from '@/lib/planStore';
-import { getMarket } from '@/lib/market';
+import { getGeographicMarketId, getMarket, labelsDirectoryHref } from '@/lib/market';
 import { getTeam, teamUrl } from '@/lib/teams';
 
 // ── Design tokens ────────────────────────────────────────────────────────
@@ -620,6 +620,7 @@ function Nav({ market = 'uk' }: { market?: string }) {
     { href: `/coach?market=${market}`, label: 'Coach' },
   ]} />;
   const m = getMarket(market);
+  const directoryMarket = getGeographicMarketId(m?.id);
   const q = !m || m.id === 'uk' ? '' : `?market=${m.id}`;
   const team = m?.teamSlug ? getTeam(m.teamSlug) : null;
   /* The board the team actually works from. A market with its own board goes
@@ -642,6 +643,7 @@ function Nav({ market = 'uk' }: { market?: string }) {
       >
         ← {label}
       </a>
+      {directoryMarket && <Link href={labelsDirectoryHref(directoryMarket)} className="px-3 py-1.5 text-[13px] text-secondary hover:text-electric">Labels</Link>}
     </div>
   );
 }

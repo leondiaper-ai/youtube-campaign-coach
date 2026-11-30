@@ -1,5 +1,6 @@
 'use client';
 
+import { splitWatcherRoster, type WatcherRosterMode } from '@/lib/watcherRoster';
 import { groupWeeklyInsights } from '@/lib/weeklyInsightLinks';
 import type { FormatStack } from '@/lib/formatStack';
 import { ROSTER_COMMENTS_PER_1K, type CommentDemand } from '@/lib/commentDemand';
@@ -642,8 +643,7 @@ export default function ChannelHealthBoard({
   behaviourBase = '/campaigns',
   topVideos,
   marketFormatStats,
-  singleTab = false,
-  labelRoster = false,
+  rosterMode = 'uk',
   removable = false,
   partnerRemovable = false,
   /* Which board's entries these rows belong to. Without it, a write from
@@ -661,10 +661,7 @@ export default function ChannelHealthBoard({
   behaviourBase?: string;
   topVideos?: TopVideo[];
   marketFormatStats?: MarketFormatStats;
-  /** Hide the managed/market toggle and show only the managed view */
-  singleTab?: boolean;
-  /** A label roster is one audience view, independent of revenue ownership. */
-  labelRoster?: boolean;
+  rosterMode?: WatcherRosterMode;
   /** Show ✕ remove button on each row (team watcher mode) */
   removable?: boolean;
   team?: string;
@@ -674,7 +671,9 @@ export default function ChannelHealthBoard({
   pinnedSlugs?: string[];
 }) {
   const router = useRouter();
-  const [view, setView] = useState<ViewMode>('managed');
+  const [activeTab, setView] = useState<ViewMode>('managed');
+  const singleTab = rosterMode !== 'uk';
+  const view = singleTab ? 'managed' : activeTab;
   const [expandedRow, setExpandedRow] = useState<string | null>(null);
   const [explainerOpen, setExplainerOpen] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -775,8 +774,7 @@ export default function ChannelHealthBoard({
     }
   }, [router, team]);
 
-  const managedRows = labelRoster ? rows : rows.filter((r) => r.isVirgin);
-  const marketRows = labelRoster ? [] : rows.filter((r) => !r.isVirgin);
+  const { managedRows, marketRows } = splitWatcherRoster(rows, rosterMode);
 
   // Compute benchmarks from all channels (used for Market Watch + managed context)
   const allBenchmarks = rows.length > 0 ? computeMarketBenchmarks(rows) : null;
@@ -850,6 +848,11 @@ export default function ChannelHealthBoard({
 
   return (
     <>
+      {rosterMode === 'regional' && <div className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 mb-6">
+        <h2 className="m-0 text-h4 font-extrabold text-ink">Virgin Managed</h2>
+        <span className="text-meta font-semibold tabular-nums text-secondary">{managedRows.length} {managedRows.length === 1 ? 'channel' : 'channels'}</span>
+      </div>}
+
       {/* ─── VIEW TOGGLE + HELPER LINE ──────────────────────────────────── */}
       {!singleTab && (
         <>

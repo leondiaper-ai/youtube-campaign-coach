@@ -8,12 +8,6 @@
    why the navigation read as a row of loose buttons rather than part of
    a product. This is that header, once.
 
-   WHAT IT DOES NOT DO
-   It introduces no destinations and changes no routing. The caller
-   passes the links it already had, including the market query string it
-   was already threading by hand. If a page had three links before, it
-   has the same three now.
-
    THE WORKSPACE CHIP
    A regional team needs to know at a glance which board they are on —
    the US and Nordics boards are the same product with different
@@ -24,6 +18,7 @@
 
 import Link from 'next/link';
 import { getLabelWorkspace } from '@/lib/labels';
+import { getGeographicMarketId, labelsDirectoryHref, MARKET_IDS, MARKETS } from '@/lib/market';
 import { usePathname } from 'next/navigation';
 
 export interface NavItem {
@@ -48,7 +43,9 @@ export function AppHeader({
   // Derive regional context from the caller's existing market-scoped links.
   // Do not persist globally: switching territories must not leak into another workspace.
   const scopedMarket = nav.map(item => item.href.match(/[?&]market=([^&]+)/)?.[1]).find(Boolean);
-  const withMarket = (href: string) => scopedMarket && ['/labels', '/teams', '/resources'].includes(href.split('?')[0]) && !href.includes('market=')
+  const market = getGeographicMarketId(scopedMarket) ?? MARKET_IDS.find(id => MARKETS[id].orgName === workspace);
+  const withMarket = (href: string) => href === '/labels' && market ? labelsDirectoryHref(market)
+    : scopedMarket && ['/labels', '/teams', '/resources'].includes(href.split('?')[0]) && !href.includes('market=')
     ? `${href}${href.includes('?') ? '&' : '?'}market=${scopedMarket}` : href;
   const label = getLabelWorkspace(workspace);
   const ownedNav = workspace === 'VMG · Owned network';
@@ -57,15 +54,21 @@ export function AppHeader({
   const baseItems = ownedNav && !nav.some(item => item.href.split('?')[0] === '/growth/owned')
     ? [...nav.slice(0, ownedIndex), { href: '/growth/owned', label: 'Owned Channels', match: '/growth/owned' }, ...nav.slice(ownedIndex)]
     : nav.filter(item => workspace !== 'Virgin Music UK' || item.href.split('?')[0] !== '/growth/owned');
-  // Label workspaces stay within their own navigation. Main Watcher callers
-  // control their own links; the shell must not inject a Labels directory.
+  // Internal market pages share one directory link. Partner and label
+  // surfaces retain their own navigation and auth boundaries.
+  const hasDirectory = baseItems.some(item => item.href.split('?')[0] === '/labels');
+  const directoryIndex = baseItems.findIndex(item => item.href.split('?')[0] === '/resources');
+  const insertAt = directoryIndex < 0 ? baseItems.length : directoryIndex;
+  const marketItems = !hideAutoLabels && market && !hasDirectory
+    ? [...baseItems.slice(0, insertAt), { href: labelsDirectoryHref(market), label: 'Labels' }, ...baseItems.slice(insertAt)]
+    : baseItems;
   const items = label ? [
     { href: `/labels/${label.slug}`, label: 'Channel Health', match: `/labels/${label.slug}` },
     { href: `/campaigns?market=${label.workspaceId}`, label: 'Active Campaigns', match: '/campaigns' },
     { href: `/coach?market=${label.workspaceId}`, label: 'Coach', match: '/coach' },
     { href: `/labels/${label.slug}/behaviour`, label: 'Channel Behaviour', match: `/labels/${label.slug}/behaviour` },
     { href: `/labels/${label.slug}/deep-dives`, label: 'Deep Dives', match: `/labels/${label.slug}/deep-dives` },
-  ] : baseItems;
+  ] : marketItems;
 
   return (
     <header className="border-b border-line bg-surface">

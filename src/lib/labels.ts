@@ -1,13 +1,17 @@
+import type { GeographicMarketId } from './market';
+
 /** Label workspaces share observations, but keep their own roster and working records.
  * They deliberately do not appear in MARKET_IDS or regional workspace lists.
  */
 export type LabelWorkspace = {
   slug: string; workspaceId: string; name: string; logo: string;
   website: string; rosterSource: string; rosterCheckedAt: string; roster: string[];
+  /** Directory placement. Access and artist membership have their own rules. */
+  directoryMarkets: GeographicMarketId[];
 };
 export const LABELS: Record<string, LabelWorkspace> = {
   partisan: {
-    slug: 'partisan', workspaceId: 'label-partisan', name: 'Partisan Records',
+    slug: 'partisan', workspaceId: 'label-partisan', name: 'Partisan Records', directoryMarkets: ['uk'],
     logo: '/labels/partisan/logo.svg', website: 'https://partisanrecords.com/',
     rosterSource: 'https://partisanrecords.com/artists/', rosterCheckedAt: '2026-10-27',
     roster: ['Beth Orton', 'Blondshell', 'Cameron Winter', 'Cigarettes After Sex',
@@ -17,7 +21,7 @@ export const LABELS: Record<string, LabelWorkspace> = {
       'PJ Harvey', 'Sun’s Signature', 'TTSSFU', 'Westerman', 'Witch Post'],
   },
   futureclassic: {
-    slug: 'futureclassic', workspaceId: 'label-futureclassic', name: 'Future Classic',
+    slug: 'futureclassic', workspaceId: 'label-futureclassic', name: 'Future Classic', directoryMarkets: ['au'],
     logo: '/labels/futureclassic/logo.svg', website: 'https://www.futureclassic.com/',
     rosterSource: 'https://www.futureclassic.com/', rosterCheckedAt: '2026-11-11',
     /* Opened blank on purpose, so the roster is confirmed with the label rather
@@ -29,13 +33,19 @@ export const LABELS: Record<string, LabelWorkspace> = {
     roster: [],
   },
   community: {
-    slug: 'community', workspaceId: 'label-community', name: 'Community Records',
+    slug: 'community', workspaceId: 'label-community', name: 'Community Records', directoryMarkets: ['us'],
     logo: '/labels/community/logo.jpg', website: 'https://www.communityrecords.org/',
     rosterSource: 'https://www.communityrecords.org/artists', rosterCheckedAt: '2026-11-12',
     // Start with an empty workspace; the label confirms which catalogue artists to track.
     roster: [],
   },
 };
+export function labelsForDirectory(market?: GeographicMarketId) {
+  return Object.values(LABELS)
+    .filter(label => !market || label.directoryMarkets.includes(market))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export function getLabelWorkspace(value: string | null | undefined): LabelWorkspace | null {
   return Object.values(LABELS).find(l => l.slug === value || l.workspaceId === value || l.name === value) ?? null;
 }

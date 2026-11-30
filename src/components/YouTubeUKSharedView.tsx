@@ -311,7 +311,7 @@ export default async function YouTubeUKSharedView({
 
         {partnerBriefing && <div className="flex justify-end mb-4"><PartnerAddChannelButton /></div>}
         {/* Client-side board with toggle */}
-        <PartnerLinkGuard allowedSlugs={rows.map(r => r.slug)}><ChannelHealthBoard singleTab={true} labelRoster={true} partnerRemovable={true} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} marketFormatStats={marketFormatStats} pinnedSlugs={[]} /></PartnerLinkGuard>
+        <PartnerLinkGuard allowedSlugs={rows.map(r => r.slug)}><ChannelHealthBoard rosterMode="unified" partnerRemovable={true} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} marketFormatStats={marketFormatStats} pinnedSlugs={[]} /></PartnerLinkGuard>
 
 
       </div>

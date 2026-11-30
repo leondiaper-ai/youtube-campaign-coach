@@ -521,7 +521,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
           rows={rows}
           linkPrefix={linkPrefix}
           linkSuffix={linkSuffix}
-          singleTab
+          rosterMode="regional"
           removable
           team={team.slug}
           pinnedChannelIds={pinnedEntries.map((e) => e.channelId)}
