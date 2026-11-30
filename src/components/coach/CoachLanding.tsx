@@ -143,7 +143,7 @@ function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: 
     <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border border-line bg-page p-3 sm:p-4 ${targetStyle}`}>
       <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
       <p className="text-[23px] leading-tight font-black tabular-nums m-0 mt-1">
-        {metric.due.observed}<span className="text-secondary font-normal text-[17px]">/{metric.due.target}</span>
+        {metric.due.observed}{metric.due.target > 0 && <span className="text-secondary font-normal text-[17px]">/{metric.due.target}</span>}
         <span className="font-medium text-micro text-secondary ml-2"> due to date</span>
       </p>
       <div aria-hidden className="h-1 my-2 rounded bg-line overflow-hidden">
@@ -179,7 +179,7 @@ function TimelineEntry({ item, priorities, metricIds, controls }: {
         <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <time dateTime={item.date} className="text-micro font-bold text-secondary">{fullDate(item.date)}{item.end && item.end !== item.date ? ` – ${fullDate(item.end)}` : ''}</time>
           <h3 className="text-[19px] sm:text-[21px] leading-snug font-black text-ink m-0">{item.title}</h3>
-          {isNow ? item.phases[0] && <Badge fg="#8F331C" bg={color.signalSoft}>{PHASE_LABEL[item.phases[0].phase]}</Badge>
+          {isNow ? item.phases[0] && <Badge fg="#8F331C" bg={color.signalSoft}>{item.phases[0].label ?? PHASE_LABEL[item.phases[0].phase]}</Badge>
             : <Badge {...stateColors[item.state === 'past' ? 'not-applicable' : item.state === 'today' ? 'due' : 'future']}>{label}</Badge>}
         </header>
         {item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}

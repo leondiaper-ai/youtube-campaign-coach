@@ -200,6 +200,7 @@ test('only a real or timely warm-up appears and cadence reflects saved targets',
   const before = model({ events: [event('Coming Soon', 15)], uploads: [] }).model;
   const warm = model({ events: [event('Coming Soon', 5)], uploads: [] }).model;
   assert.equal(before.phase, 'between');
+  assert.equal(before.timeline.find(i => i.kind === 'now')?.phases[0].label, 'Pre-release planning');
   assert.ok(!before.timeline.some(i => i.phases.some(p => p.phase === 'warm-up')));
   assert.equal(warm.phase, 'warm-up');
   assert.ok(warm.timeline.find(i => i.title === 'Coming Soon')?.phases.some(p => p.phase === 'warm-up'));

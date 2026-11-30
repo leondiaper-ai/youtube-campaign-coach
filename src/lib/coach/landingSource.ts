@@ -247,6 +247,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   const reachedDate = timeline.filter(item => (item.kind === 'single' || item.kind === 'album') && item.date <= today).map(item => item.date).sort().pop();
   const lastLaunch = [newest, albumDate].filter((d): d is string => !!d).sort().pop();
   const launchAge = lastLaunch ? (Date.parse(today) - Date.parse(lastLaunch)) / DAY : null;
+  const preRelease = Boolean(nextItem && !reachedDate && !lastLaunch);
   const nextAge = nextItem ? (Date.parse(nextItem.date) - Date.parse(today)) / DAY : null;
   const currentPhase: Phase | null = status.completed ? null
     : (reachedDate && today <= shift(reachedDate, 6)) || (launchAge != null && launchAge <= 6) ? 'release'
@@ -259,8 +260,11 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     : currentPhase === 'release' && currentRelease ? `${currentRelease.name} is in its release week.`
     : currentPhase === 'release' ? 'The scheduled release week is here. Check the main video in the timeline.'
     : nextItem ? `${nextItem.title} is the next release. Its warm-up window is still ahead.` : 'Use the latest confirmed uploads to decide what needs support.';
+  const nowPhase = currentPhase === 'between' && preRelease
+    ? { ...phase('between'), label: 'Pre-release planning', guidance: 'Confirm the main video and release dates with the team before scheduling warm-up content.' }
+    : currentPhase ? phase(currentPhase) : undefined;
   timeline.push({ id: 'campaign-now', title: 'You are here', date: today, kind: 'now', state: 'current',
-    phases: currentPhase ? [phase(currentPhase)] : [], note: nowNote });
+    phases: nowPhase ? [nowPhase] : [], note: nowNote });
 
   // Leave ambiguous uploads in the period where they happened.
   const boundaries = [...timeline].sort((a, b) => a.date.localeCompare(b.date));
@@ -303,7 +307,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   const launch = status.launchComparison && status.launchVideoId && refs.get(status.launchVideoId);
   return {
     completed: Boolean(status.completed), artist: artistName, project: projectName, today, phase: currentPhase,
-    health: status.completed ? 'Rollout complete' : hasReviews ? 'Support to review' : start && start > today ? 'Pre-release' : !status.fresh ? 'Coverage to verify' : 'Rollout in progress',
+    health: status.completed ? 'Rollout complete' : hasReviews ? 'Support to review' : preRelease ? 'Pre-release' : !status.fresh ? 'Coverage to verify' : 'Rollout in progress',
     healthDetail: nowNote,
     nextMoment: nextItem ? { name: nextItem.title, date: nextItem.date, kind: nextItem.kind === 'album' ? 'album' : 'single', id: nextItem.id } : null,
     actions, metrics: activeMetrics, figures, timeline, assets: campaignUploads, historical, leading,

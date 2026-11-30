@@ -109,7 +109,7 @@ export async function POST(req: NextRequest) {
     if (err instanceof PlanStorageUnavailable) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
-    console.error('POST /api/coach error:', err);
+    console.error('POST /api/coach could not save campaign:', err instanceof Error ? err.name : 'Unknown error');
     return NextResponse.json({ error: 'The campaign could not be saved. Check the connection and try again.' }, { status: 502 });
   }
 }
