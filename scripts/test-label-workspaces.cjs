@@ -5,6 +5,7 @@ const ts = require('typescript');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const cache = new Map();
+let pathname = '/labels/partisan';
 function load(file) {
   file = path.resolve(file);
   if (cache.has(file)) return cache.get(file);
@@ -12,7 +13,7 @@ function load(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   const mod = { exports: {} };
   const req = name => {
-    if (name === 'next/navigation') return { usePathname: () => '/labels/partisan' };
+    if (name === 'next/navigation') return { usePathname: () => pathname };
     if (name === 'next/link') return { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) };
     if (name.startsWith('@/') || name.startsWith('.')) {
       const target = name.startsWith('@/') ? path.resolve('src', name.slice(2)) : path.resolve(path.dirname(file), name);
@@ -24,7 +25,7 @@ function load(file) {
   cache.set(file,mod.exports); return mod.exports;
 }
 const { getLabelWorkspace, isLabelArtist, joinLabelRoster, labelRecordKey, labelPlanSlug } = load('src/lib/labels.ts');
-const { resolveMarket, MARKET_IDS, marketKey } = load('src/lib/market.ts');
+const { resolveMarket, MARKET_IDS, MARKETS, marketKey } = load('src/lib/market.ts');
 const { AppHeader } = load('src/components/ui/AppHeader.tsx');
 const label = getLabelWorkspace('partisan');
 assert.equal(label.name, 'Partisan Records');
@@ -46,10 +47,7 @@ for (const name of ['Channel Health','Active Campaigns','Coach','Partisan Record
 for (const name of ['Workspaces','Owned Channels','Resources','VMG']) assert(!html.includes(name));
 assert(html.includes('/labels/partisan/logo.svg'));
 assert(html.includes('aria-current="page"'));
-const uk = renderToStaticMarkup(React.createElement(AppHeader,{ workspace:'Virgin Music UK', nav:nav.filter(n => n.label !== 'Owned Channels') }));
-assert(uk.includes('VMG')); assert(uk.includes('Owned Channels'));
 assert(fs.readFileSync('public/labels/partisan/logo.svg','utf8').includes('<svg'));
-console.log('Label workspace checks passed: roster, isolation, branding, navigation and UK regression.');
 
 const incoming = { name:'Incoming', phase:'PRE', ownership:'observed' };
 const existing = { name:'IDLES', phase:'SUSTAIN', ownership:'virgin', campaignStartDate:'2026-01-01' };
@@ -63,3 +61,74 @@ assert.equal(labelRecordKey(null,'idles'), 'idles');
 assert.equal(labelPlanSlug(label,'idles-album'), 'idles-album--label-partisan');
 assert.equal(labelPlanSlug(label,'idles-album--label-partisan'), 'idles-album--label-partisan');
 assert.equal(labelPlanSlug(null,'idles-album'), 'idles-album');
+
+const { watcherRosterMode, splitWatcherRoster } = load('src/lib/watcherRoster.ts');
+const rows = [{slug:'owned',isVirgin:true}, {slug:'workspace-observed',isVirgin:false}];
+for (const market of MARKET_IDS) {
+  const split = splitWatcherRoster(rows, watcherRosterMode(market));
+  assert.deepEqual(split.managedRows, market === 'uk' ? rows.slice(0, 1) : rows);
+  assert.deepEqual(split.marketRows, market === 'uk' ? rows.slice(1) : []);
+}
+assert.deepEqual(splitWatcherRoster(rows, watcherRosterMode('label-partisan')).managedRows, rows);
+assert.deepEqual(splitWatcherRoster(rows, watcherRosterMode('future-region')).managedRows, rows);
+assert.equal(rows[1].isVirgin, false, 'ownership stays on the source row');
+
+async function checkDirectory() {
+  const LabelsPage = load('src/app/labels/page.tsx').default;
+  const expected = { uk: 'partisan', au: 'futureclassic', us: 'community' };
+  const allLabels = ['partisan', 'futureclassic', 'community'];
+  for (const market of MARKET_IDS) {
+    pathname = '/growth';
+    const suffix = market === 'uk' ? '' : '?market=' + market;
+    const baseNav = [
+      { href: '/growth' + suffix, label: 'Channel Health' },
+      { href: '/campaigns' + suffix, label: 'Active Campaigns' },
+      { href: '/coach' + suffix, label: 'Coach' },
+      { href: '/resources', label: 'Resources' },
+    ];
+    const renderHeader = (items, hideAutoLabels) => renderToStaticMarkup(React.createElement(AppHeader, {
+      workspace: MARKETS[market].orgName, nav: items, hideAutoLabels,
+    }));
+    const href = '/labels?market=' + market;
+    const header = renderHeader(baseNav);
+    assert.equal(header.split('href="' + href + '"').length - 1, 1);
+    assert.ok(!header.includes('Owned Channels'), 'respects the current UK navigation setting');
+    const explicit = renderHeader([...baseNav, { href, label: 'Labels' }]);
+    assert.equal(explicit.split('href="' + href + '"').length - 1, 1);
+    assert.ok(!renderHeader(baseNav, true).includes('href="' + href + '"'), 'partner opt-out stays effective');
+
+    pathname = '/labels';
+    const directory = renderToStaticMarkup(await LabelsPage({ searchParams: { market } }));
+    assert.ok(directory.includes('href="/growth?market=' + market + '"'));
+    assert.ok(directory.includes('href="/teams?market=' + market + '"'));
+    for (const slug of allLabels) {
+      assert.equal(directory.includes('href="/labels/' + slug + '"'), expected[market] === slug);
+    }
+    assert.equal(directory.includes('No label workspaces are configured'), !expected[market]);
+  }
+  const shared = renderToStaticMarkup(await LabelsPage({ searchParams: {} }));
+  for (const slug of allLabels) assert.ok(shared.includes('href="/labels/' + slug + '"'));
+}
+
+async function checkAccess() {
+  const { NextRequest } = require('next/server');
+  process.env.LABEL_PASSWORD_PARTISAN = 'label-test-only';
+  const { middleware } = load('src/middleware.ts');
+  const request = (url, headers) => middleware(new NextRequest('http://local.test' + url, { headers }));
+  assert.equal((await request('/labels?market=au')).headers.get('x-middleware-next'), '1');
+  assert.equal((await request('/labels/unknown')).status, 404);
+  assert.equal((await request('/labels/partisan')).status, 401);
+  assert.equal((await request('/growth?market=label-partisan')).status, 401);
+  assert.equal((await request('/growth?market=partisan')).status, 401);
+  assert.equal((await request('/coach/song--label-partisan?market=au')).status, 403);
+  const auth = 'Basic ' + Buffer.from('partisan:label-test-only').toString('base64');
+  const recognised = await request('/labels/partisan', { authorization: auth });
+  assert.equal(recognised.headers.get('x-middleware-next'), '1');
+  const cookie = recognised.cookies.get('label_workspace');
+  assert.ok(cookie.httpOnly);
+  assert.equal((await request('/coach?market=label-partisan', { cookie: 'label_workspace=' + cookie.value })).headers.get('x-middleware-next'), '1');
+}
+
+Promise.all([checkDirectory(), checkAccess()]).then(() => {
+  console.log('PASS: all workspace Labels links, directory filters, access boundaries, and UK-only Watcher split');
+}).catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,5 +1,6 @@
 import { rankWeeklyVideoGains } from '@/lib/weeklyVideoRanking';
 import { getLabelWorkspace } from '@/lib/labels';
+import { watcherRosterMode } from '@/lib/watcherRoster';
 import { deepDiveFor } from '@/lib/deepDiveLink';
 import Link from 'next/link';
 import {
@@ -41,6 +42,8 @@ export default async function ControlPage({
 }) {
   const market = await getMarketFromRequest(searchParams);
   const label = getLabelWorkspace(market.id);
+  const rosterMode = watcherRosterMode(market.id);
+  const splitMarketWatch = rosterMode === 'uk';
   /* Every internal link on this page carries the market. The page resolved it
      and then discarded it, which is the most common way a workspace leaks. */
   const mq = market.id === 'uk' ? '' : `?market=${market.id}`;
@@ -188,7 +191,7 @@ export default async function ControlPage({
     for (const a of allArtists) {
       // Label boards must only rank artists in that label's monitored roster.
       // Never silently mix in the whole VMG/market roster.
-      if (!label && !isVirginOwned(a)) continue;
+      if (splitMarketWatch && !isVirginOwned(a)) continue;
       const snap = a.channelHandle ? (snapMap.get(a.channelHandle) ?? null) : null;
       if (!snap?.recentUploads || snap.error) continue;
       // A cached lifetime total is not current performance if the source
@@ -222,7 +225,7 @@ export default async function ControlPage({
   })();
 
   // ── Market Format Stats (long-form vs Shorts across market artists, 30d) ──
-  const marketFormatStats: MarketFormatStats = (() => {
+  const marketFormatStats: MarketFormatStats | undefined = splitMarketWatch ? (() => {
     let longformCount = 0;
     let longformViews = 0;
     let shortsCount = 0;
@@ -256,7 +259,7 @@ export default async function ControlPage({
       totalUploads: longformCount + shortsCount,
       activeArtists: activeArtistSlugs.size,
     };
-  })();
+  })() : undefined;
 
   /* The same four destinations the page already had, in the shared shell
      rather than hand-drawn pills. The market query is still threaded by
@@ -301,7 +304,7 @@ export default async function ControlPage({
 
 
         {/* Client-side board with toggle */}
-        <ChannelHealthBoard singleTab={!!label} labelRoster={!!label} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} marketFormatStats={marketFormatStats} pinnedSlugs={pinnedSlugs} />
+        <ChannelHealthBoard key={market.id} rosterMode={rosterMode} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} marketFormatStats={marketFormatStats} pinnedSlugs={pinnedSlugs} />
 
         {!label && <div className="mt-14 pt-5 pb-10 border-t border-line flex items-center gap-2 text-micro text-faint">
           <span className="font-semibold text-muted">Channel Health</span>

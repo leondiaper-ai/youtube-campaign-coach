@@ -91,7 +91,7 @@ export interface MarketDef {
   teamSlug?: string;
 }
 
-export const MARKETS: Record<string, MarketDef> = {
+const GEOGRAPHIC_MARKETS = {
   uk: {
     id: 'uk',
     name: 'United Kingdom',
@@ -213,9 +213,17 @@ export const MARKETS: Record<string, MarketDef> = {
        value figures are withheld here rather than converted. */
     currency: { code: 'USD', symbol: '$' },
   },
-};
+} satisfies Record<string, MarketDef>;
 
-export const MARKET_IDS = Object.keys(MARKETS);
+export type GeographicMarketId = keyof typeof GEOGRAPHIC_MARKETS;
+export const MARKETS: Record<string, MarketDef> = GEOGRAPHIC_MARKETS;
+export const MARKET_IDS = Object.keys(GEOGRAPHIC_MARKETS) as GeographicMarketId[];
+
+export function getGeographicMarketId(value: string | null | undefined): GeographicMarketId | undefined {
+  return MARKET_IDS.find(id => id === value?.toLowerCase());
+}
+
+export const labelsDirectoryHref = (marketId: GeographicMarketId) => `/labels?market=${marketId}`;
 export const DEFAULT_MARKET = 'uk';
 
 /**

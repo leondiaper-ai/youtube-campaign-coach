@@ -71,13 +71,14 @@ export function SectionHead({
    paints the figure only where the colour means something — a health
    state or a direction of travel — never for decoration. */
 export function Kpi({
-  value, label, period, tone, size = 'md',
+  value, label, period, tone, size = 'md', periodClassName = 'text-faint',
 }: {
   value: string;
   label: string;
   period: string;
   tone?: string;
   size?: 'md' | 'lg';
+  periodClassName?: string;
 }) {
   return (
     <div>
@@ -90,7 +91,7 @@ export function Kpi({
       <div className="text-[11px] font-bold uppercase tracking-label text-secondary mt-2">
         {label}
       </div>
-      <div className="text-[11px] text-faint mt-0.5">{period}</div>
+      <div className={`text-[11px] mt-0.5 ${periodClassName}`}>{period}</div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getLabelWorkspace } from './lib/labels';
 
 // Only the external label workspaces are gated. Internal market pages are unchanged.
 const LABEL_PASSWORDS: Record<string, string | undefined> = {
@@ -37,15 +38,20 @@ async function hasLabelSession(request: NextRequest, label: string): Promise<boo
 export async function middleware(request: NextRequest) {
   const parts = request.nextUrl.pathname.split('/').filter(Boolean);
   const route = parts[0];
-  const market = request.nextUrl.searchParams.get('market');
-  const marketLabel = market?.startsWith('label-') ? market.slice(6) : null;
+  const market = request.nextUrl.searchParams.get('market')?.toLowerCase();
+  const marketLabel = getLabelWorkspace(market)?.slug ?? (market?.startsWith('label-') ? market.slice(6) : null);
   const coachLabel = route === 'coach' && parts[1]?.includes('--label-')
     ? parts[1].split('--label-').at(-1) ?? null : null;
 
   // Keep label workspaces on the existing Basic Auth login.
   if (route === 'labels') {
     const label = parts[1];
-    if (!label || !(label in LABEL_PASSWORDS)) return new NextResponse('Unknown label workspace', { status: 404 });
+    // The directory contains label names and links. Each workspace and its
+    // shared pages continue to require that label's own credentials.
+    if (!label) return NextResponse.next();
+    if (!Object.prototype.hasOwnProperty.call(LABEL_PASSWORDS, label)) {
+      return new NextResponse('Unknown label workspace', { status: 404 });
+    }
     const secret = LABEL_PASSWORDS[label];
     if (!secret) return new NextResponse('Label access is not configured.', { status: 503 });
     const auth = request.headers.get('authorization') ?? '';

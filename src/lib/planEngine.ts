@@ -97,7 +97,8 @@ const COLLAB_RE = /\b(?:feat\.?|ft\.?|featuring|with|x)\s+(.+)/i;
 function classifyEvent(title: string): TimelineKind {
   const t = title.toLowerCase();
   // Explicit single releases take precedence over a combined announcement.
-  if (/^\s*(?:new\s+)?single\s*\d*\s*:|\bsingle\s+release\b|\s[–—-]\s+(?:new\s+)?single\b/.test(t)) return 'singleRelease';
+  if (/^\s*(?:new\s+)?single\s*\d*\s*[:–—-]|\bsingle\s+release\b|\s[–—-]\s+(?:new\s+)?single\b/.test(t)) return 'singleRelease';
+  if (/\balbum\s+(?:release|launch|out|drop)\b/.test(t)) return 'albumRelease';
   if (/\bpodcast|interview\b/.test(t)) return 'podcast';
   if (/\bsnippet|sound\b/.test(t)) return 'snippet';
   if (/\btour\b/.test(t) && /\b(announce|tickets?|on\s*sale)\b/.test(t)) return 'tourAnnounce';
@@ -142,10 +143,11 @@ function assignScale(kind: TimelineKind): ParsedEvent['scale'] {
   }
 }
 
-export function parseTimeline(text: string): ParsedEvent[] {
-  const fallbackYear = new Date().getFullYear();
+export function parseTimeline(text: string, reference = new Date()): ParsedEvent[] {
+  const fallbackYear = reference.getUTCFullYear();
   const lines = text.split(/\r?\n/);
   const events: ParsedEvent[] = [];
+  let previous: { year: number; month: number } | undefined;
 
   for (const raw of lines) {
     let line = raw.trim().replace(/^[-•*•]\s*/, '');
@@ -155,11 +157,8 @@ export function parseTimeline(text: string): ParsedEvent[] {
 
     let day: number | null = null;
     let month: number | undefined;
-    let year = fallbackYear;
+    let year: number | undefined;
     let consumed = 0;
-
-    const yearMatch = line.match(/\b(20\d{2})\b/);
-    if (yearMatch) year = parseInt(yearMatch[1], 10);
 
     // ISO dates are also used when the timeline editor reconstructs saved events.
     const iso = line.match(/^(20\d{2})-(\d{2})-(\d{2})\b/);
@@ -175,7 +174,7 @@ export function parseTimeline(text: string): ParsedEvent[] {
     }
 
     if (month == null) {
-      const monthFirst = line.match(/^([A-Za-z]+)(?:\s+(20\d{2}))?\s+(\d{1,2})(?:st|nd|rd|th)?/);
+      const monthFirst = line.match(/^([A-Za-z]+)(?:\s+(20\d{2}))?\s+(\d{1,2})(?:st|nd|rd|th)?(?!\d)/);
       if (monthFirst) {
         const mo = MONTH_MAP[monthFirst[1].toLowerCase()];
         if (mo != null) {
@@ -197,6 +196,12 @@ export function parseTimeline(text: string): ParsedEvent[] {
 
     if (month == null || day == null) continue;
 
+    const trailingYear = line.slice(consumed).match(/^\s+(20\d{2})\b/);
+    if (year == null && trailingYear) year = Number(trailingYear[1]);
+    // Yearless dates follow the previous line across New Year. Explicit years
+    // reset that context. For a new plan in Nov/Dec, Jan/Feb means next year.
+    year ??= previous ? previous.year + Number(previous.month - month > 6)
+      : fallbackYear + Number(reference.getUTCMonth() >= 10 && month <= 1);
     const dt = new Date(Date.UTC(year, month, day, 12, 0, 0));
     if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month || dt.getUTCDate() !== day) continue;
     const dateISO = dt.toISOString().split('T')[0];
@@ -204,8 +209,6 @@ export function parseTimeline(text: string): ParsedEvent[] {
     let rest = line.slice(consumed)
       .replace(/^\s*(?:20\d{2})?\s*/, '')       // Strip year at start of remainder
       .replace(/^\s*[-–—:,]+\s*/, '')            // Strip leading separators
-      .replace(/\b20\d{2}\b/g, '')               // Strip any remaining year references
-      .replace(/^\s*[-–—:,]+\s*/, '')            // Clean up separators exposed by year removal
       .replace(/\s{2,}/g, ' ')                   // Collapse double spaces
       .trim();
     if (!rest || rest.length < 3) continue;
@@ -215,6 +218,7 @@ export function parseTimeline(text: string): ParsedEvent[] {
     const scale = assignScale(kind);
 
     events.push({ dateISO, title: rest, kind, featuredArtist, scale });
+    previous = { year, month };
   }
 
   return events.sort((a, b) => a.dateISO.localeCompare(b.dateISO));

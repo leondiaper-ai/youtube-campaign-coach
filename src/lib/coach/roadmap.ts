@@ -1,4 +1,4 @@
-import { coachUploadFormat } from "./assetFormat";
+import { coachUploadFormat, isReleaseVideo } from "./assetFormat";
 import type { RecentUpload } from "../artists";
 import type { GeneratedPlan } from "../planEngine";
 import type { AssetLibrary } from "../driveAssets";
@@ -25,6 +25,7 @@ export type RoadmapAction = {
   basis: string;
   video?: { id: string; title: string; date: string };
   scheduled?: boolean;
+  role?: 'launch' | 'follow-up' | 'short' | 'editorial';
   available?: { name: string; href?: string };
 };
 export type TrackRoadmap = {
@@ -74,15 +75,17 @@ export function isAlbumRelease(event: {kind: string; title: string}): boolean {
 export function isSingleRelease(event: {kind: string; title: string}): boolean {
   if (isAlbumRelease(event)) return false;
   return event.kind === 'singleRelease'
-    || /^\s*(?:new\s+)?single\s*\d*\s*:/i.test(event.title)
+    || /^\s*(?:new\s+)?single\s*\d*\s*[:–—-]/i.test(event.title)
     || /\s[–—-]\s+(?:new\s+)?single\b/i.test(event.title)
     || /\bsingle\s+release\b/i.test(event.title);
 }
 
 export function trackName(title: string): string {
-  const clean = title.trim().replace(/^(?:new\s+)?single\s*\d*\s*:\s*/i, '');
+  const clean = title.trim()
+    .replace(/^(?:new\s+)?single\s*\d*\s*[:–—-]\s*/i, '')
+    .replace(/(?:\s+[–—-]\s+|\s+)single\s+release\b.*$/i, '');
   const quoted = clean.match(/^["“‘'](.+?)["”’'](?:\s+[–—-]|\s*\+|$)/);
-  return (quoted ? quoted[1] : clean.split(/\s+[–—-]\s+|\s*\+\s*/)[0])
+  return (quoted ? quoted[1] : clean.split(/\s+[–—-]\s+|\s*[+/]\s*/)[0])
     .trim().replace(/^["'“‘]|["'”’]$/g, '');
 }
 export function uploadTrack(title: string, artist: string): string {
@@ -146,7 +149,7 @@ export function buildRoadmap(
   const observed: GeneratedPlan['events']=[];
   for (const u of inventory) {
     const f=coachUploadFormat(u);
-    if (!['omv','longform'].includes(f) || !firstPlanDate || u.publishedAt.slice(0,10)<firstPlanDate) continue;
+    if (!['omv','longform'].includes(f) || !isReleaseVideo(u, f) || !firstPlanDate || u.publishedAt.slice(0,10)<firstPlanDate) continue;
     if (now-Date.parse(u.publishedAt)>180*DAY) continue;
     const esc=plan.artist.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
     const match=new RegExp('^'+esc+'\\s*[-–—:]\\s*(.+)$','i').exec(u.title);
@@ -161,26 +164,45 @@ export function buildRoadmap(
     observed.push({dateISO:u.publishedAt.slice(0,10),title:name+' — single release',kind:'singleRelease',scale:'major'});
   }
   const identities = new Set<string>();
-  return [...plan.events,...observed]
+  const releases = [...plan.events,...observed]
     .filter(isSingleRelease)
     .slice().sort((a,b) => a.dateISO.localeCompare(b.dateISO))
-    .filter(event => { const id = key(trackName(event.title)); if (!id || identities.has(id)) return false; identities.add(id); return true; })
-    .map((event) => {
+    .filter(event => { const id = key(trackName(event.title)); if (!id || identities.has(id)) return false; identities.add(id); return true; });
+  const explicit = new Map<string, number>();
+  for (const event of releases) if (event.videoId) explicit.set(event.videoId, (explicit.get(event.videoId) ?? 0) + 1);
+  const matched = new Map<string, RecentUpload[]>();
+  const formats = new Map(inventory.map(u => [u.id, coachUploadFormat(u)]));
+  for (const u of inventory) {
+    const f = formats.get(u.id);
+    const titleKey = uploadTrack(u.title, plan.artist);
+    const matches = releases.filter(event => {
+      if (explicit.has(u.id)) return explicit.get(u.id) === 1 && event.videoId === u.id;
+      const name = trackName(event.title);
+      const identity = key(name);
+      const age = (Date.parse(u.publishedAt.slice(0, 10)) - Date.parse(event.dateISO)) / DAY;
+      if (identity.length < 3 || age < -21 || age > 120) return false;
+      if (titleKey === identity) return true;
+      if (age > 28) return false;
+      const title = u.title.replace(/['‘’“”]/g, '"');
+      const quoted = title.split('"').some((part, i) => i % 2 === 1 && key(part) === identity);
+      if (f === 'interview') return quoted;
+      if (f !== 'short') return false;
+      return quoted
+        || (trackMention(title, name) && /\b(?:single|song|premiere|chorus|vocals|video|out now|out everywhere|pre[- ]?save)\b/i.test(title))
+        || trackMention(u.description ?? '', name) && /\b(?:single|song|out now|out everywhere|pre[- ]?save)\b/i.test(u.description ?? '');
+    });
+    if (matches.length === 1) {
+      const release = matches[0];
+      const id = release.dateISO + ':' + release.title;
+      matched.set(id, [...(matched.get(id) ?? []), u]);
+    }
+  }
+
+  return releases.map((event) => {
       const name = trackName(event.title),
         identity = key(name);
-      const family = inventory.filter(
-        (u) =>
-          identity.length >= 3 &&
-          (uploadTrack(u.title, plan.artist) === identity ||
-            (coachUploadFormat(u) === "short" &&
-              trackMention(u.title, name))) &&
-          Math.abs(Date.parse(u.publishedAt) - Date.parse(event.dateISO)) <=
-            120 * DAY,
-      );
-      const classified = family.map((u) => ({
-        u,
-        f: coachUploadFormat(u),
-      }));
+      const family = matched.get(event.dateISO + ':' + event.title) ?? [];
+      const classified = family.map(u => ({ u, f: formats.get(u.id)! }));
       const trackId = identity + ":" + event.dateISO;
       const actions: RoadmapAction[] = [];
       const push = (
@@ -191,6 +213,7 @@ export function buildRoadmap(
         basis: string,
         item?: RecentUpload,
         scheduled = false,
+        role?: RoadmapAction['role'],
       ) => {
         actions.push({
           id: trackId + ":" + format,
@@ -209,21 +232,25 @@ export function buildRoadmap(
               }
             : {}),
           scheduled,
+          role,
         });
       };
-      const destinations = classified.filter((x) => x.f !== "short");
-      destinations.forEach(({ u, f }) =>
-        push(
-          f + ":" + u.id,
-          getFormatMeta(f).label,
-          u.publishedAt.slice(0, 10),
-          u.title,
-          "Matched song title and campaign window; check versions if this looks wrong.",
-          u,
-        ),
-      );
-      const linked =
-        event.videoId && !family.some((u) => u.id === event.videoId);
+      const destinations = classified.filter(({ f }) => f !== 'short');
+      const eligible = destinations.filter(({ u, f }) => isReleaseVideo(u, f));
+      const nearRelease = eligible.filter(({ u }) =>
+        Math.abs(Date.parse(u.publishedAt.slice(0, 10)) - Date.parse(event.dateISO)) <= 21 * DAY);
+      const core = nearRelease.filter(({ f }) => ['omv', 'lyric', 'visualiser', 'longform'].includes(f));
+      const launch = eligible.find(({ u }) => u.id === event.videoId)
+        ?? [...(core.length ? core : nearRelease)].sort((a, b) => a.u.publishedAt.localeCompare(b.u.publishedAt))[0];
+      const companionFormats = new Set(['omv', 'lyric', 'visualiser', 'live', 'acoustic', 'bts']);
+      for (const { u, f } of destinations) {
+        const follow = launch && u.id !== launch.u.id && u.publishedAt >= launch.u.publishedAt && f !== launch.f
+          && companionFormats.has(f) && (f === 'bts' || isReleaseVideo(u, f));
+        push(f + ':' + u.id, getFormatMeta(f).label, u.publishedAt.slice(0, 10), u.title,
+          u.id === event.videoId ? 'Linked to this release by the team.' : 'Exact song title matched within the release window.',
+          u, false, u.id === launch?.u.id ? 'launch' : follow ? 'follow-up' : 'editorial');
+      }
+      const linked = event.videoId && !family.some(u => u.id === event.videoId);
       if (linked)
         push(
           "linked",
@@ -238,10 +265,7 @@ export function buildRoadmap(
           } as RecentUpload,
           true,
         );
-      const visualDestination = classified.some((x) =>
-        ["omv", "lyric", "visualiser", "live", "acoustic", "longform"].includes(x.f),
-      );
-      if (!visualDestination && !linked) {
+      if (!launch && !linked) {
         const lyric = repeat.find((f) => f.key === "lyric");
         const historicLyric = points.find((p) =>
           p.needTags.includes("lyric_video"),
@@ -268,7 +292,7 @@ export function buildRoadmap(
       const candidate = ranked.find(
         (f) => !classified.some((x) => x.f === f.key),
       );
-      if (candidate) {
+      if (candidate && !actions.some(a => a.role === 'follow-up')) {
         const example = candidate.examples[0];
         const tour = plan.events.find(
           (e) =>
@@ -297,7 +321,7 @@ export function buildRoadmap(
           `${candidate.count} channel examples; ${Math.round(candidate.median).toLocaleString("en-GB")} median lifetime views.${example ? ` Review “${example.title}” for the creative approach.` : ""}${tour && candidate.key === "live" ? ` Check capture availability around ${tour.title}.` : " Confirm existing footage and rights before commissioning."}`,
           "Channel audit. Lifetime views are not age-adjusted. Target is a planning suggestion, not an optimal interval or a promise of growth.",
         );
-      } else {
+      } else if (!actions.some(a => a.role === 'follow-up')) {
         const historical = points.find((p) =>
           Object.entries(tags).some(
             ([f, ts]) =>
@@ -313,7 +337,7 @@ export function buildRoadmap(
             historical.point,
             `Historical deep dive · ${evidence.dive?.dataCapturedAt ?? "date unavailable"} · ${historical.basis} Reconfirm relevance for this campaign.`,
           );
-        else if (destinations.length < 2)
+        else
           push(
             "followup",
             "Choose a follow-up video",
@@ -330,8 +354,8 @@ export function buildRoadmap(
             "Short",
             u.publishedAt.slice(0, 10),
             u.title,
-            "Title-matched Short; related-video setting is not verified.",
-            u,
+            "Title or description associates the Short with this track.",
+            u, false, 'short',
           ),
         );
       else
@@ -371,20 +395,4 @@ export function buildRoadmap(
       }
       return { id: trackId, name, releaseDate: event.dateISO, actions };
     });
-}
-
-export function actionStatus(a: RoadmapAction, d?: Decision): string {
-  if (a.video && !a.scheduled) return "Published";
-  if (a.scheduled) return "Linked · verify";
-  if (a.available && (!d || d.status === "suggested"))
-    return "File found · check readiness";
-  return (
-    {
-      suggested: "Suggested",
-      planned: "Planned",
-      ready: "Ready",
-      done: "Done · team confirmed",
-      dismissed: "Not needed",
-    } as const
-  )[d?.status ?? "suggested"];
 }

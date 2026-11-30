@@ -10,6 +10,9 @@
  */
 
 import type { GeneratedPlan, ChannelContext } from './planEngine';
+import { repairVaccinesSchedule } from './coach/repairVaccinesSchedule';
+
+export class PlanStorageUnavailable extends Error {}
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -138,7 +141,7 @@ export async function savePlan(
     ...(market ? { market } : {}),
   };
 
-  if (!store) return saved;
+  if (!store) throw new PlanStorageUnavailable('Campaign storage is unavailable. Try saving again in a moment.');
 
   // Check if updating existing
   const existing = await store.get(planKey(slug)) as SavedPlan | null;
@@ -148,11 +151,16 @@ export async function savePlan(
     // market, keep whatever the plan already had rather than silently
     // re-homing an Australian campaign to the UK default.
     if (!market && existing.market) saved.market = existing.market;
+    if (existing.historicalActivity) saved.historicalActivity = existing.historicalActivity;
+    if (existing.dataCoverage) saved.dataCoverage = existing.dataCoverage;
+    const previousEvents = repairVaccinesSchedule(existing).plan.events;
+    for (const event of plan.events) {
+      const previous = previousEvents.find(e => e.videoId && e.dateISO === event.dateISO && e.title === event.title);
+      if (previous && !event.videoId) event.videoId = previous.videoId;
+    }
   }
 
-  await store.set(planKey(slug), saved);
-
-  // Update index
+  // Write the campaign and its index entry together.
   const index = ((await store.get(INDEX_KEY)) as PlanIndexEntry[] | null) ?? [];
   const entry: PlanIndexEntry = {
     slug,
@@ -170,7 +178,7 @@ export async function savePlan(
     entry,
     ...index.filter((e) => e.slug !== slug),
   ];
-  await store.set(INDEX_KEY, next);
+  await store.multi().set(planKey(slug), saved).set(INDEX_KEY, next).exec();
 
   return saved;
 }
@@ -178,7 +186,8 @@ export async function savePlan(
 export async function loadPlan(slug: string): Promise<SavedPlan | null> {
   const store = await kv();
   if (!store) return null;
-  return (await store.get(planKey(slug))) as SavedPlan | null;
+  const saved = await store.get<SavedPlan>(planKey(slug));
+  return saved ? repairVaccinesSchedule(saved) : null;
 }
 
 export async function listPlans(): Promise<PlanIndexEntry[]> {

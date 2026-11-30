@@ -1,425 +1,359 @@
 'use client';
 
-/* ═══════════════════════════════════════════════════════════════════════
-   COACH LANDING
-
-   Header · Do next · one campaign card · rollout. Nothing else.
-
-   Reuses the shared primitives (Card, Kpi, Badge, Eyebrow, SectionHead)
-   so this reads as the same product as the campaign board and the
-   watcher. `Kpi` is used deliberately: it refuses to render without a
-   `period`, which is the guarantee that no figure on this page appears
-   without the window it was measured over.
-
-   Decisions persist per campaign and refresh the shared rollout after saving.
-   ═══════════════════════════════════════════════════════════════════════ */
-
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, Eyebrow, Kpi } from '@/components/ui';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
-import { compact, exact, shortDate, type LandingAction, type LandingModel, type ReleaseAsset, type UploadRef } from '@/lib/coach/landingModel';
+import {
+  actionAnchor, compact, exact, fullDate, PHASE_LABEL, SLOT_LABEL, slotAnchor,
+  type CoverageMetric, type LandingAction, type LandingModel, type SlotState, type TimelineItem, type UploadRef,
+} from '@/lib/coach/landingModel';
 
-const TONE = {
-  ok: { fg: color.positive, bg: color.positiveSoft },
-  warn: { fg: '#9A6324', bg: '#FAF0E2' },
-  ghost: { fg: color.inkMuted, bg: '#F4F2EC' },
-} as const;
+const linkStyle = 'font-semibold text-electric underline decoration-electric/30 underline-offset-2 hover:decoration-electric';
+const targetStyle = 'scroll-mt-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-electric target:ring-2 target:ring-electric target:ring-offset-2';
+const videoHref = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
-function Thumb({ v, className = '' }: { v: UploadRef; className?: string }) {
+const stateColors: Record<SlotState, { fg: string; bg: string }> = {
+  published: { fg: color.positive, bg: color.positiveSoft },
+  overdue: { fg: color.negative, bg: color.negativeSoft },
+  due: { fg: '#814D14', bg: color.warnSoft },
+  future: { fg: '#2458A9', bg: '#EDF3FF' },
+  unverified: { fg: '#814D14', bg: color.warnSoft },
+  'not-applicable': { fg: color.inkSecondary, bg: color.raised },
+  planned: { fg: '#2458A9', bg: '#EDF3FF' },
+  done: { fg: color.positive, bg: color.positiveSoft },
+};
+
+function MediaCard({ upload, inline = false }: { upload: UploadRef; inline?: boolean }) {
+  const short = upload.shape === 'short';
   return (
-    <span className={`block relative overflow-hidden rounded bg-raised ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <Image
-        fill
-        sizes="(max-width: 640px) 148px, 160px"
-        src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}
-        alt=""
-        loading="lazy"
-        className="w-full h-full object-cover"
-      />
-    </span>
+    <a href={videoHref(upload.id)} target="_blank" rel="noopener noreferrer"
+      className={`group rounded-control text-ink no-underline hover:text-electric ${inline ? 'flex items-center gap-3 min-w-0' : 'block'}`}>
+      <span className={`block relative shrink-0 overflow-hidden rounded bg-raised ${short ? 'aspect-[9/16]' : 'aspect-video'} ${inline ? short ? 'w-11' : 'w-24 sm:w-28' : 'w-full'}`}>
+        <Image fill sizes={short ? '96px' : inline ? '112px' : '240px'} src={`https://i.ytimg.com/vi/${upload.id}/mqdefault.jpg`}
+          alt="" loading="lazy" className="object-cover transition-opacity group-hover:opacity-90" />
+      </span>
+      <span className={`block min-w-0 ${inline ? '' : 'mt-1.5'}`}>
+        <span className="block line-clamp-2 break-words text-micro font-bold leading-snug" title={upload.title}>{upload.title}</span>
+        <span className="block text-[11px] leading-snug text-secondary mt-1">
+          {upload.format} · <time dateTime={upload.publishedAt.slice(0, 10)}>{fullDate(upload.publishedAt)}</time>
+          <span className="block tabular-nums font-semibold text-ink" title={upload.views == null ? undefined : `${exact(upload.views)} lifetime views`}>
+            {upload.views == null ? 'Views unavailable' : `${compact(upload.views)} views`}
+          </span>
+        </span>
+      </span>
+    </a>
   );
 }
 
-function AssetRow({ title, items, shape }: { title: string; items: UploadRef[]; shape: 'long' | 'short' }) {
-  const [all, setAll] = useState(false);
-  const limit = shape === 'long' ? 3 : 6;
-  const shown = all ? items : items.slice(0, limit);
-  if (!items.length) return null;
+function MediaStrip({ uploads, limit = 4 }: { uploads: UploadRef[]; limit?: number }) {
+  const [expanded, setExpanded] = useState(false);
+  if (!uploads.length) return null;
   return (
-    <div className="min-w-0">
-      <div className="flex items-baseline justify-between gap-3 mb-2">
-        <span className="flex items-center gap-2"><span className="w-1 h-3 rounded-sm" style={{background:shape==='short'?'#C77A16':'#2C6BFF'}} /><Eyebrow>{title}</Eyebrow></span>
-        <span className="text-[11px] text-faint tabular-nums">
-          {items.length}
-          {items.length > limit && (
-            <button
-              type="button"
-              onClick={() => setAll(!all)}
-              className="ml-2 font-semibold text-electric hover:underline"
-            >
-              {all ? 'Show fewer' : 'View all'}
-            </button>
-          )}
-        </span>
-      </div>
-      <ul className={shape === 'long' ? `grid ${shown.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-3 list-none m-0 p-0` : 'grid grid-cols-3 sm:grid-cols-6 gap-2 list-none m-0 p-0'}>
-        {shown.map(v => (
-          <li key={v.id} className="min-w-0">
-            <a href={`https://youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer" className="no-underline block">
-              <Thumb v={v} className={shape === 'long' ? 'aspect-video' : 'aspect-[9/16]'} />
-              <span className="block text-[11px] font-bold tabular-nums text-ink mt-1.5">
-                {v.views == null ? '—' : compact(v.views)} views
-              </span>
-              <span className="block text-[10.5px] text-muted leading-tight line-clamp-2">
-                {v.format ?? (shape === 'short' ? 'Short' : 'Video')} · {shortDate(v.publishedAt)}
-              </span>
-              <span className="block text-[10.5px] text-muted leading-tight line-clamp-2 mt-0.5">{shape === 'long' ? v.title : ''}
-              </span>
-            </a>
+    <div>
+      <ul className="flex flex-wrap gap-x-3 gap-y-4 list-none m-0 p-0 items-start">
+        {(expanded ? uploads : uploads.slice(0, limit)).map(upload => (
+          <li key={upload.id} className={upload.shape === 'short' ? 'w-[82px] sm:w-[92px] min-w-0' : 'w-[165px] sm:w-[210px] min-w-0 max-w-full'}>
+            <MediaCard upload={upload} />
           </li>
         ))}
       </ul>
+      {uploads.length > limit && <button type="button" aria-expanded={expanded}
+        className={`mt-3 text-micro ${linkStyle}`} onClick={() => setExpanded(!expanded)}>
+        {expanded ? 'Show fewer uploads' : `Show ${uploads.length - limit} more upload${uploads.length - limit === 1 ? '' : 's'}`}
+      </button>}
     </div>
   );
 }
 
-function ActionCard({ action, slug, readOnly = false }: { action: LandingAction; slug?: string; readOnly?: boolean }) {
-  const router = useRouter();
-  const [ticked, setTicked] = useState(action.state === 'agreed');
-  const [saving, setSaving] = useState<'idle' | 'saving' | 'error'>('idle');
+type PlanPatch = { status?: 'planned' | 'suggested'; targetDate?: string };
+type PlanEdit = { patch: PlanPatch; saving: boolean; error?: boolean };
+type PlanControls = { readOnly: boolean; edits: Record<string, PlanEdit>; save: (action: LandingAction, patch: PlanPatch) => Promise<void> };
 
-  const [date, setDate] = useState(action.dueISO ?? '');
+function ActionDetails({ action, controls, metricId, priority, timeline = false }: {
+  action: LandingAction; controls: PlanControls; metricId?: string; priority?: boolean; timeline?: boolean;
+}) {
+  const override = controls.edits[action.id];
+  const inPlan = override?.patch.status ? override.patch.status === 'planned' : action.inPlan;
+  const date = override?.patch.targetDate ?? action.targetDate;
+  const state = inPlan ? 'planned' : override?.patch.status === 'suggested' ? action.unplannedState : action.state;
   const [editing, setEditing] = useState(false);
-  useEffect(() => { setTicked(action.state === 'agreed'); setDate(action.dueISO ?? ''); }, [action.state, action.dueISO]);
+  const Heading = timeline ? 'h5' : 'h3';
 
-  /* One write path for both controls. The route merges per field, so a
-     date change never clears someone else's agreed status and a status
-     change never clears a date. */
-  async function save(patch: { status?: string; targetDate?: string }) {
-    if (!slug) { setSaving('error'); return; }
-    setSaving('saving');
-    try {
-      const r = await fetch('/api/coach/decisions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug, actionId: action.id, ...patch }),
-      });
-      if (!r.ok) { setTicked(action.state === 'agreed'); setDate(action.dueISO ?? ''); setSaving('error'); return; }
-      setSaving('idle');
-      router.refresh();
-    } catch { setTicked(action.state === 'agreed'); setDate(action.dueISO ?? ''); setSaving('error'); }
-  }
-
-  function toggle(nextValue: boolean) {
-    setTicked(nextValue);
-    void save({ status: nextValue ? 'planned' : 'suggested' });
-  }
   return (
-    <Card className="flex flex-col">
-      <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {action.stage && <Badge fg={action.stage==='Live now'||action.stage==='Album week'?color.positive:'#2458CC'} bg={action.stage==='Live now'||action.stage==='Album week'?color.positiveSoft:'#EDF3FF'}>{action.stage}</Badge>}
-          <Eyebrow>{action.context}</Eyebrow>
-        </div>
-        {readOnly ? <span className="text-[11px] font-semibold text-secondary px-2 py-[3px] rounded border border-line">{date ? `by ${new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}` : action.due}</span> : editing ? (
-          <form className="flex flex-wrap items-center gap-2" onSubmit={e => {
-            e.preventDefault();
-            const value = String(new FormData(e.currentTarget).get('targetDate') ?? '');
-            if (!value) return;
-            setDate(value); setEditing(false); void save({targetDate:value});
-          }}>
-            <input type="date" name="targetDate" defaultValue={date} required autoFocus
-              className="text-[12px] font-semibold px-2 py-1 rounded border border-line-strong bg-surface"
-              aria-label="Target date" />
-            <button type="submit" className="text-[12px] font-semibold text-electric">Save date</button>
-            <button type="button" onClick={() => setEditing(false)} className="text-[12px] text-muted">Cancel</button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            title="Change the target date"
-            className="text-[11px] font-semibold text-secondary px-2 py-[3px] rounded border border-line whitespace-nowrap hover:text-electric"
-          >
-            {date ? `by ${new Date(date + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}` : action.due}
+    <>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+        <Badge {...stateColors[state]}>{SLOT_LABEL[state]}</Badge>
+        <span className="text-micro font-medium text-secondary">{action.window}</span>
+      </div>
+      <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{action.label}</Heading>
+      <p className="mt-1.5 mb-0 text-meta leading-relaxed text-secondary">{action.reason}</p>
+      {!timeline && action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
+      {action.videoId && <a href={videoHref(action.videoId)} target="_blank" rel="noopener noreferrer" className={`block mt-2 text-micro ${linkStyle}`}>Open team-linked video ↗</a>}
+      {action.file && (
+        <p className="my-2 break-words text-micro text-secondary">
+          Team file available · {action.file.href ? <a href={action.file.href} target="_blank" rel="noopener noreferrer" className={linkStyle}>{action.file.name}</a> : action.file.name}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3 text-micro">
+        {!controls.readOnly && action.canPlan && (
+          <button type="button" disabled={override?.saving} aria-pressed={inPlan}
+            onClick={() => void controls.save(action, { status: inPlan ? 'suggested' : 'planned' })}
+            className={`rounded-control border px-3 py-1.5 text-micro font-bold ${inPlan ? 'border-positive text-positive bg-surface' : 'border-ink bg-ink text-white'} disabled:opacity-60`}>
+            {override?.saving ? 'Saving…' : inPlan ? '✓ In plan' : '+ Add to plan'}
           </button>
         )}
+        {!timeline && action.canPlan && !controls.readOnly && (editing ? (
+          <form className="flex flex-wrap items-center gap-2" onSubmit={async event => {
+            event.preventDefault();
+            const value = String(new FormData(event.currentTarget).get('date'));
+            if (!value) return;
+            setEditing(false);
+            await controls.save(action, { targetDate: value });
+          }}>
+            <input autoFocus aria-label="Plan target date" name="date" type="date" required defaultValue={date}
+              className="border border-line-strong bg-surface rounded px-2 py-1" />
+            <button type="submit" disabled={override?.saving} className={linkStyle}>Save date</button>
+            <button type="button" className="underline" onClick={() => setEditing(false)}>Cancel</button>
+          </form>
+        ) : inPlan && <button type="button" className={linkStyle} onClick={() => setEditing(true)}>Target {fullDate(date)}</button>)}
+        {timeline && inPlan && <span className="text-secondary">Target {fullDate(date)}</span>}
+        {timeline && priority && <a href={`#${actionAnchor(action.slotId)}`} className={linkStyle}>Priority action ↑</a>}
+        {!timeline && <a href={`#${slotAnchor(action.slotId)}`} className={linkStyle}>Timeline slot ↓</a>}
+        {metricId && <a href={`#health-${metricId}`} className={linkStyle}>Campaign health ↑</a>}
       </div>
-
-      <div className="flex-1">
-        <h3 className="text-[18px] sm:text-[20px] font-extrabold text-ink leading-snug m-0">{action.label}</h3>
-        {action.window && <p className="text-[13px] font-semibold text-electric m-0 mt-1.5">{action.window}</p>}
-        <p className="text-meta text-secondary leading-relaxed m-0 mt-2">{action.reason}</p>
-        {action.observation && <p className="text-[11.5px] text-muted leading-snug m-0 mt-3">{action.observation}</p>}
-      </div>
-
-      {/* Native disclosure: keyboard-operable and open-able without JS. */}
-      <details className="group mt-3 pt-3 border-t border-line-faint">
-        <summary className="flex items-center gap-4 cursor-pointer list-none marker:hidden">
-          <span
-            role={readOnly ? undefined : 'checkbox'}
-            aria-checked={readOnly ? undefined : ticked}
-            tabIndex={readOnly ? undefined : 0}
-            onClick={e => { if(readOnly) return; e.preventDefault(); e.stopPropagation(); void toggle(!ticked); }}
-            onKeyDown={e => { if (readOnly) return; if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); void toggle(!ticked); } }}
-            className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-secondary select-none"
-          >
-            <span
-              aria-hidden
-              className="w-4 h-4 rounded-[4px] border-[1.5px] border-line-strong bg-surface grid place-content-center text-[10px] font-black text-white"
-              style={ticked ? { background: color.positive, borderColor: color.positive } : undefined}
-            >{ticked ? '✓' : ''}</span>
-            <span className={ticked ? 'text-positive' : ''}>{ticked ? 'In plan' : 'Add to plan'}</span>
-            {saving === 'saving' && <span className="text-[11px] text-faint font-normal">saving…</span>}
-            {saving === 'error' && <span className="text-[11px] text-negative font-normal">not saved</span>}
-          </span>
-          <span className="ml-auto text-[12.5px] font-semibold text-electric group-open:hidden">Why this?</span>
-          <span className="ml-auto text-[12.5px] font-semibold text-electric hidden group-open:inline">Hide details</span>
-        </summary>
-        <div className="mt-2.5 p-3 bg-raised rounded-control text-[12.5px] text-secondary leading-relaxed">
-          {action.evidence.map(e => (
-            <p key={e.heading} className="m-0 mb-1.5 last:mb-0">
-              <strong className="text-ink">{e.heading}</strong> {e.body}{e.href && <> <a href={e.href} target="_blank" rel="noopener noreferrer" className="text-electric underline">Read YouTube’s guide ↗</a></>}
-            </p>
-          ))}
+      {override?.error && <p className="text-negative mt-2 mb-0 text-micro" role="alert">Couldn’t save the plan. Try again.</p>}
+      <details className="mt-3 border-t border-line pt-2.5">
+        <summary className={`cursor-pointer w-fit text-micro ${linkStyle}`}>Why this?</summary>
+        <div className="mt-2 space-y-2 text-micro leading-relaxed text-secondary">
+          {action.evidence.map(item => <p key={item.heading} className="m-0">
+            <strong className="text-ink">{item.heading}.</strong> {item.body}{item.href && <> <a href={item.href} target="_blank" rel="noopener noreferrer" className={linkStyle}>YouTube’s guide ↗</a></>}
+          </p>)}
         </div>
       </details>
-    </Card>
+    </>
   );
 }
 
-const STATUS_MARK: Record<ReleaseAsset['status'], { icon: string; cls: string }> = {
-  published: { icon: '✓', cls: 'text-positive' },
-  agreed: { icon: '◆', cls: 'text-longform' },
-  suggested: { icon: '○', cls: 'text-faint' },
-};
-
-export default function CoachLanding({ model, slug, classicHref, timelineEditor, readOnly = false, market }: { model: LandingModel; slug?: string; classicHref?: string; timelineEditor?: ReactNode; readOnly?: boolean; market?: string }) {
-  // The visual delivery map is the shared Coach experience, not an artist-only pilot.
-  const visualPilot = false;
-  const labelWorkspace = getLabelWorkspace(market);
-  const watcherHref = labelWorkspace ? `/labels/${labelWorkspace.slug}` : readOnly ? "/youtube-uk" : "/growth";
-  const campaignsHref = labelWorkspace ? watcherHref : readOnly ? "/youtube-uk/coach" : "/coach";
-  const uploads = [...model.assets.long, ...model.assets.shorts].filter(u => Number.isFinite(Date.parse(u.publishedAt))).sort((a,b) => Date.parse(a.publishedAt)-Date.parse(b.publishedAt));
-  const last = uploads.at(-1);
-  const first = uploads[0];
-  const rhythm = Array.from({length: 12}, (_,i) => {
-    if (!first || !last) return {long:0,short:0};
-    const start = Date.parse(first.publishedAt), span = Math.max(1,Date.parse(last.publishedAt)-start+1);
-    const slot = uploads.filter(u => Math.min(11,Math.floor((Date.parse(u.publishedAt)-start)/span*12))===i);
-    return {long:slot.filter(u=>u.shape==='long').length,short:slot.filter(u=>u.shape==='short').length};
-  });
-  const maxRhythm = Math.max(1,...rhythm.map(r=>r.long+r.short));
-  const gaps = uploads.slice(1).map((u,i)=>({days:Math.round((Date.parse(u.publishedAt)-Date.parse(uploads[i].publishedAt))/86400000),from:uploads[i],to:u})).filter(g=>g.days>14);
-  const largestGap = gaps.sort((a,b)=>b.days-a.days)[0];
-  // CHVRCHES-only editorial pilot: use the same observed assets and saved rollout plan.
-  const videoLeaders = [...model.assets.long].filter(v => v.views !== null && v.views > 0).sort((a,b)=>(b.views??0)-(a.views??0));
-  const leadingVideo = videoLeaders[0] ?? null;
-  const videoMedian = videoLeaders.length >= 3 ? [...videoLeaders].map(v=>v.views??0).sort((a,b)=>a-b)[Math.floor((videoLeaders.length-1)/2)] : null;
-  const notableLeader = leadingVideo && videoMedian !== null && videoMedian > 0 && (leadingVideo.views??0) >= videoMedian * 2 ? leadingVideo : null;
-  const rolloutMoments = model.rollout.filter(r=>r.assets.length>0).slice(0,5);
-  const rolloutCounts = {published:model.rollout.flatMap(r=>r.assets).filter(a=>a.status==='published').length, agreed:model.rollout.flatMap(r=>r.assets).filter(a=>a.status==='agreed').length,suggested:model.rollout.flatMap(r=>r.assets).filter(a=>a.status==='suggested').length};
+function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: Set<string> }) {
+  const progress = metric.due.target ? metric.due.observed / metric.due.target * 100 : 0;
   return (
-    <div className="max-w-[1060px] mx-auto px-5 pb-16">
+    <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border border-line bg-page p-3 sm:p-4 ${targetStyle}`}>
+      <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
+      <p className="text-[23px] leading-tight font-black tabular-nums m-0 mt-1">
+        {metric.due.observed}{metric.due.target > 0 && <span className="text-secondary font-normal text-[17px]">/{metric.due.target}</span>}
+        <span className="font-medium text-micro text-secondary ml-2"> due to date</span>
+      </p>
+      <div aria-hidden className="h-1 my-2 rounded bg-line overflow-hidden">
+        <div className="h-full rounded bg-positive" style={{ width: `${progress}%` }} />
+      </div>
+      <p className="text-micro text-secondary m-0">Full campaign guide <strong>{metric.full.observed}/{metric.full.target}</strong></p>
+      <p className={`text-micro m-0 mt-1 font-semibold ${metric.review.length ? 'text-[#814D14]' : 'text-secondary'}`}>
+        {metric.review.length ? `${metric.review.length} to review${metric.unverified ? ` · ${metric.unverified} with unverified coverage` : ''}`
+          : metric.pending ? `${metric.pending} awaiting publication evidence` : metric.due.target ? 'Covered to date' : 'Not due yet'}
+      </p>
+      {metric.observedNote && <p className="text-micro text-secondary m-0 mt-1">{metric.observedNote}</p>}
+      {metric.review.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2 text-micro">
+        {metric.review.map(action => <li key={action.slotId}>
+          <a className={linkStyle} href={`#${priorities.has(action.slotId) ? actionAnchor(action.slotId) : slotAnchor(action.slotId)}`}
+            aria-label={`Review ${action.context} · ${metric.label}`}>{action.context} ↘</a>
+        </li>)}
+      </ul>}
+    </div>
+  );
+}
 
-      <nav aria-label="Coach navigation" className="flex flex-wrap items-center gap-5 pt-5 pb-1 text-meta font-semibold">
-        <a href={watcherHref} className="text-secondary no-underline hover:text-electric hover:underline">← Back to Watcher</a>
-        <a href={campaignsHref} className="text-muted no-underline hover:text-electric hover:underline">All campaigns</a>
+function TimelineEntry({ item, priorities, metricIds, controls }: {
+  item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
+}) {
+  const isNow = item.kind === 'now';
+  const hasCompactSlots = item.phases.length > 0 && item.kind === 'single';
+  const label = item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.kind === 'uploads' ? 'Published uploads'
+    : item.phases.some(phase => phase.uploads.length) ? 'Published evidence' : 'Past date';
+  return (
+    <li className="relative mb-3 min-w-0">
+      <span aria-hidden className={`absolute -left-[21px] top-5 rounded-full border-2 w-3 h-3 ${isNow ? 'bg-signal border-signal' : item.state === 'upcoming' ? 'bg-surface border-line-strong' : 'bg-positive border-positive'}`} />
+      <article id={item.id} tabIndex={-1} className={`rounded-card border p-3 sm:p-4 bg-surface ${isNow ? 'border-[#DA674A] bg-[#FFF7F2]' : 'border-line shadow-card'} ${targetStyle}`}>
+        <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <time dateTime={item.date} className="text-micro font-bold text-secondary">{fullDate(item.date)}{item.end && item.end !== item.date ? ` – ${fullDate(item.end)}` : ''}</time>
+          <h3 className="text-[19px] sm:text-[21px] leading-snug font-black text-ink m-0">{item.title}</h3>
+          {isNow ? item.phases[0] && <Badge fg="#8F331C" bg={color.signalSoft}>{item.phases[0].label ?? PHASE_LABEL[item.phases[0].phase]}</Badge>
+            : <Badge {...stateColors[item.state === 'past' ? 'not-applicable' : item.state === 'today' ? 'due' : 'future']}>{label}</Badge>}
+        </header>
+        {item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}
+        {isNow && item.phases[0] && <p className="text-micro text-secondary m-0 mt-1.5">{item.phases[0].guidance}</p>}
+        {!isNow && !!item.phases.length && (
+          <div className={`mt-3 grid gap-2.5 ${hasCompactSlots ? 'lg:grid-cols-2' : ''}`}>
+            {item.phases.map((phase, index) => (
+              <section key={phase.phase + index} aria-label={phase.label ?? PHASE_LABEL[phase.phase]} className="min-w-0 rounded-control bg-page/70 border border-line px-3 py-2.5">
+                <h4 className="m-0 font-bold text-meta text-ink">{phase.label ?? PHASE_LABEL[phase.phase]}</h4>
+                <p className="m-0 mt-0.5 mb-2 text-micro text-secondary">{phase.guidance}</p>
+                {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
+                <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 4} />
+                {phase.action && (
+                  <div id={slotAnchor(phase.action.slotId)} tabIndex={-1}
+                    className={`flex gap-2.5 rounded-control border-2 border-dashed p-3 ${phase.uploads.length ? 'mt-3' : ''} ${['due','unverified','overdue'].includes(phase.action.state) ? 'bg-[#FFFAF2] border-[#D8AA71]' : 'bg-white border-line-strong'} ${targetStyle}`}>
+                    <span aria-hidden className="w-7 h-6 shrink-0 rounded border border-current grid place-items-center text-[#8C6645] text-micro">+</span>
+                    <div className="min-w-0 flex-1">
+                      <ActionDetails action={phase.action} controls={controls} timeline priority={priorities.has(phase.action.slotId)} metricId={metricIds.get(phase.action.slotId)} />
+                    </div>
+                  </div>
+                )}
+              </section>
+            ))}
+          </div>
+        )}
+      </article>
+    </li>
+  );
+}
+
+export default function CoachLanding({ model, slug, timelineEditor, readOnly = false, market }: {
+  model: LandingModel; slug: string; timelineEditor?: ReactNode; readOnly?: boolean; market?: string;
+}) {
+  const router = useRouter();
+  const label = getLabelWorkspace(market);
+  const regionalQuery = market && market !== 'uk' ? `?market=${encodeURIComponent(market)}` : '';
+  const watcherHref = label ? `/labels/${label.slug}` : readOnly ? '/youtube-uk' : `/growth${regionalQuery}`;
+  const campaignsHref = readOnly ? '/youtube-uk/coach' : `/coach${regionalQuery}`;
+  const priorities = new Set(model.actions.map(action => action.slotId));
+  const metricIds = new Map(model.metrics.flatMap(metric => metric.review.map(action => [action.slotId, metric.id] as const)));
+  const activeSaves = useRef(new Set<string>());
+  const [edits, setEdits] = useState<Record<string, PlanEdit>>({});
+  useEffect(() => {
+    setEdits(previous => Object.fromEntries(Object.entries(previous).filter(([, edit]) => edit.saving || edit.error)));
+  }, [model]);
+
+  async function save(action: LandingAction, patch: PlanPatch) {
+    if (readOnly || activeSaves.current.has(action.id)) return;
+    activeSaves.current.add(action.id);
+    setEdits(previous => ({ ...previous, [action.id]: { patch, saving: true } }));
+    try {
+      const result = await fetch('/api/coach/decisions', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, actionId: action.id, ...patch, ...(patch.status === 'planned' ? { targetDate: action.targetDate } : {}) }),
+      });
+      if (!result.ok) throw new Error('Decision not saved');
+      setEdits(previous => ({ ...previous, [action.id]: { patch, saving: false } }));
+      router.refresh();
+    } catch {
+      setEdits(previous => ({ ...previous, [action.id]: { patch: {}, saving: false, error: true } }));
+    } finally { activeSaves.current.delete(action.id); }
+  }
+  const controls = { readOnly, edits, save };
+
+  return (
+    <main className="max-w-[1060px] mx-auto px-4 sm:px-5 pb-16">
+      <nav aria-label="Coach navigation" className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 text-meta font-semibold">
+        <a href={watcherHref} className="text-secondary hover:text-electric">← Back to Watcher</a>
+        {!label && <a href={campaignsHref} className="text-secondary hover:text-electric">All campaigns</a>}
       </nav>
 
-      {/* 1 · header */}
-      <header className="flex flex-wrap items-center justify-between gap-3 pt-5 pb-1">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-5 pb-5">
         <div className="min-w-0">
-          <h1 className="text-[32px] sm:text-[40px] font-black tracking-tight text-ink m-0 leading-none">{model.artist}</h1>
-          <p className="text-body font-semibold text-secondary m-0 mt-2 leading-snug">{model.stageLine}</p>
+          <h1 className="text-[34px] sm:text-[42px] leading-none font-black tracking-tight text-ink m-0">{model.artist}</h1>
+          <p className="text-body text-secondary font-semibold m-0 mt-2">{model.project}</p>
         </div>
-        <Badge fg={TONE.ok.fg} bg={TONE.ok.bg}>{model.completed?'Rollout complete':model.project}</Badge>
+        {model.nextMoment && <a href={`#${model.nextMoment.id}`} className="block rounded-control border border-line bg-surface px-3.5 py-2 no-underline hover:border-electric">
+          <span className="block text-micro text-secondary">Next {model.nextMoment.kind ?? 'release'} · {fullDate(model.nextMoment.date)}</span>
+          <strong className="block text-body font-extrabold text-ink">{model.nextMoment.name} <span className="text-electric" aria-hidden>↘</span></strong>
+        </a>}
       </header>
 
-      {model.nextMoment && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-control border border-line bg-surface px-4 py-3">
-        <Eyebrow>{model.nextMoment.kind==='single'?'Next single':model.nextMoment.kind==='album'?'Next album':'Next release'}</Eyebrow><strong className="text-body text-ink">{model.nextMoment.name}</strong>
-        <span className="font-extrabold text-body text-electric">{shortDate(model.nextMoment.date)}</span>
-      </div>}
-
-      {/* 2 · do next */}
-      {!model.completed && <><Eyebrow className="mt-7 mb-2.5">Do next</Eyebrow>
-      <div className="grid gap-3 md:grid-cols-2">
-        {model.actions.map(a => <ActionCard key={a.id} action={a} slug={slug} readOnly={readOnly} />)}
-        {!model.actions.length && <p className="text-meta text-muted">No immediate action identified. Review the rollout below.</p>}
-      </div></>}
-
-      {/* 3 · one campaign card */}
-      <Eyebrow className="mt-7 mb-2.5">Campaign · {model.windowLabel}</Eyebrow>
-      <Card pad={false}>
-        <div className="grid grid-cols-2 md:grid-cols-3 divide-x divide-line-faint">
-          {model.figures.map(f => (
-            <div key={f.label} className="p-4">
-              <Kpi value={f.value} label={f.label} period={f.period} tone={f.tone==='good'?color.positive:f.tone==='behind'?color.negative:undefined} />
+      <section aria-labelledby="campaign-health">
+        <Card pad={false}>
+          <div className="px-4 sm:px-5 pt-4 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 id="campaign-health" className="text-[22px] font-black m-0">Campaign health</h2>
+              <Badge {...stateColors[model.completed ? 'published' : model.health.includes('review') || model.health.includes('verify') ? 'unverified' : 'future']}>{model.health}</Badge>
             </div>
-          ))}
-        </div>
-
-        {model.framework && model.framework.singles>0 && <div className="border-t border-line-faint p-4">
-          <div className="flex flex-wrap justify-between gap-2 items-baseline mb-3"><Eyebrow>Rollout guide · {model.framework.singles} singles</Eyebrow><span className="text-micro text-muted">Status against guide due today</span></div>
-          <div className="grid grid-cols-3 gap-3">
-            {[{label:'Release videos',value:model.framework.heroes,target:model.framework.singles,status:model.framework.assessment.heroes},
-              {label:'Follow-up videos',value:model.framework.followUps,target:model.framework.singles,status:model.framework.assessment.followUps},
-              {label:'Release-linked Shorts',value:model.framework.shorts,target:model.framework.shortsTarget,status:model.framework.assessment.shorts}].map(f=><div key={f.label}>
-                <p className="m-0 text-[24px] font-extrabold tabular-nums" style={{color:f.status.tone==='good'?color.positive:f.status.tone==='behind'?color.negative:color.ink}}>{f.value}<span className="text-muted font-normal"> / {f.target}</span></p>
-                <span className="text-meta font-semibold text-secondary">{f.label}</span>
-                <div className="h-1 mt-2 rounded bg-raised overflow-hidden"><div className="h-full rounded" style={{background:f.status.tone==='good'?color.positive:f.status.tone==='behind'?color.negative:'#B7B1A8',width:`${Math.min(100,f.target?f.value/f.target*100:0)}%`}} /></div>
-                <p className="text-micro text-muted m-0 mt-1">{f.status.label}</p>
-              </div>)}
+            <p className="text-meta text-secondary m-0 mt-1">{model.healthDetail}</p>
           </div>
-          <p className="m-0 mt-3 text-meta font-semibold text-secondary leading-relaxed">
-            {model.framework.assessment.followUps.tone === 'behind' || model.framework.assessment.shorts.tone === 'behind'
-              ? 'Possible multiformat support gap: the checked campaign uploads have fewer follow-up videos or release-linked Shorts than the rollout guide. Confirm other official and label channels before commissioning.'
-              : 'Multiformat support is tracking against the rollout guide in the checked uploads.'}
-          </p>
-          <p className="m-0 mt-3 text-meta font-semibold text-ink">Next 28 days: {model.framework.upcomingMoments} release moment{model.framework.upcomingMoments===1?'':'s'}{(model.framework.next28Videos??0)>0?` · ${model.framework.next28Videos} video moments`:''} · at least {model.framework.next28Shorts} Shorts</p>
-          <details className="mt-2 text-micro text-muted"><summary className="cursor-pointer text-electric font-semibold">How the guide works</summary><p className="m-0 mt-2">Per single: one release video, one distinct follow-up around days 7–14, and three Shorts across teaser, launch and follow-up. Totals include future singles; colours assess only support due by today. Cadence uses a working minimum of two Shorts per week, or more when dated release moments call for it. A saved team target takes precedence. This baseline is a planning choice, not a YouTube requirement. The next 28 days includes launch and follow-up video moments plus ongoing Shorts each week. Release-linked Shorts fill those weekly slots; extra release moments raise the weekly count. Actual upload dates are used where available. These are starting suggestions, not YouTube quotas. Only track-matched public uploads count toward the bars.</p></details>
-        </div>}
+          {model.figures.length > 0 && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
+            {model.figures.map(figure => <div key={figure.label} className="min-w-0 border-line-faint sm:border-r last:border-r-0 px-4 sm:px-5 py-3"><Kpi {...figure} periodClassName="text-secondary" /></div>)}
+          </div>}
+          {!!model.metrics.length && <div className="px-4 sm:px-5 pt-3.5 pb-4">
+            <div className="mb-2.5 flex flex-wrap justify-between items-center gap-2">
+              <h3 className="m-0 text-body font-extrabold">Release support</h3>
+              <a href="#campaign-now" className={`text-micro ${linkStyle}`}>Jump to today ↓</a>
+            </div>
+            <div className="grid gap-2.5 sm:grid-cols-3">
+              {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities} />)}
+            </div>
+            <details className="mt-3 text-micro text-secondary">
+              <summary className="cursor-pointer font-semibold text-ink">How the guide and coverage work</summary>
+              <p className="m-0 mt-2">The guide shows where a main video, one useful follow-up or song-associated Shorts could support each single. The full view includes future releases. Due to date counts launches that have arrived and follow-up windows that have opened. Use the guide to plan around your dates and capacity. Shorts count by song association. Related-video links are checked in Studio.</p>
+            </details>
+          </div>}
+          <p className="m-0 border-t border-line-faint px-4 sm:px-5 py-2.5 text-micro text-secondary">{model.coverage}</p>
+        </Card>
+      </section>
 
-        <div className="border-t border-line-faint px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-micro text-muted">
-          <span><strong className="text-secondary">Campaign evidence:</strong> {model.assets.long.length} videos · {model.assets.shorts.length} Shorts observed in the selected window</span>
-          <span>Partial coverage · other official or label channels may hold additional assets</span>
-        </div>
-        <div className="border-t border-line-faint px-4 pt-5 pb-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div><Eyebrow>Campaign evidence · what is working</Eyebrow><p className="text-[12px] text-secondary mt-1 mb-0">Real uploads and sampled fan response, separated from the suggested plan.</p></div>
-            <span className="text-[11px] text-muted">{model.assets.long.length} videos · {model.assets.shorts.length} Shorts checked</span>
-          </div>
-        </div>
-        <div className="border-t border-line-faint grid md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <div className="p-4 flex flex-col sm:flex-row gap-3.5">
-            {model.latest && (
-              <>
-                <a href={`https://youtube.com/watch?v=${model.latest.id}`} target="_blank" rel="noopener noreferrer" className="shrink-0 no-underline">
-                  <Thumb v={model.latest} className="w-[148px] aspect-video" />
-                </a>
-                <div className="min-w-0">
-                  <Badge fg="#2458CC" bg="#EDF3FF">{model.latest.format ?? 'Video'} · Latest upload</Badge>
-                  <h3 className="text-body font-extrabold text-ink m-0 mt-1.5 leading-snug">{model.latest.title}</h3>
-                  <p className="text-meta font-semibold text-ink m-0 mt-1">
-                    Uploaded {shortDate(model.latest.publishedAt)} · {model.latest.views == null ? '—' : exact(model.latest.views)} views
-                    {model.latest.likes != null && ` · ${exact(model.latest.likes)} likes`}
-                  </p>
-                  {model.launchComparison ? <div className="mt-3 pt-2 border-t border-line-faint">
-                    <Eyebrow>Launch vs {model.launchComparison.priorTrack}</Eyebrow>
-                    <div className="flex flex-wrap gap-x-8 gap-y-2 mt-1.5">
-                      {model.launchComparison.ageDays>1&&model.launchComparison.firstDayChangePct!==null&&<div>
-                        <span className="block text-micro font-semibold text-secondary">Day 1</span>
-                        <strong className="text-[24px] tabular-nums leading-tight" style={{color:model.launchComparison.firstDayChangePct>0?color.positive:model.launchComparison.firstDayChangePct<0?color.negative:color.ink}}>{model.launchComparison.firstDayChangePct>0?'+':''}{model.launchComparison.firstDayChangePct}%</strong>
-                      </div>}
-                      <div>
-                        <span className="block text-micro font-semibold text-secondary">Day {model.launchComparison.ageDays}{model.launchComparison.partial?' · so far':''}</span>
-                        <strong className="text-[24px] tabular-nums leading-tight" style={{color:model.launchComparison.changePct>0?color.positive:model.launchComparison.changePct<0?color.negative:color.ink}}>{model.launchComparison.changePct>0?'+':''}{model.launchComparison.changePct}%</strong>
-                      </div>
-                    </div>
-                    <p className="text-[12px] font-semibold text-secondary m-0 mt-1">{compact(model.launchComparison.currentViews)} vs {compact(model.launchComparison.priorViews)} views at day {model.launchComparison.ageDays}</p>
-                    {model.launchComparison.partial&&<p className="text-micro text-muted m-0 mt-0.5">Today’s reading is still updating.</p>}
-                  </div> : model.paceLine ? <p className="text-[12.5px] text-secondary leading-relaxed m-0 mt-2">{model.paceLine}</p> : null}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="p-4 border-t md:border-t-0 md:border-l border-line-faint">
-            {!model.fan && <div className="h-full flex flex-col justify-center"><Eyebrow>Fan response</Eyebrow><p className="text-body font-extrabold text-ink m-0 mt-2">Awaiting a reliable comment sample</p><p className="text-[12px] text-secondary m-0 mt-2 leading-relaxed">No verified sentiment reading for these campaign uploads yet. The Coach will show sampled comments and themes when enough evidence is available.</p></div>}
-            {model.fan && <>
-              <Eyebrow>Fan response</Eyebrow>
-              <p className="text-body font-extrabold text-ink m-0 mt-1 leading-snug">
-                {model.fan.tone}{model.fan.theme ? ` · ${model.fan.theme}` : ''}
-              </p>
-              {!!model.fan.quotes?.length && <div className="mt-3 space-y-3">
-                {model.fan.quotes.map(q=><blockquote key={q.videoId+q.text} className="m-0 pl-3 border-l-2 border-line-strong">
-                  <p className="text-[16px] font-semibold text-ink leading-snug m-0">“{q.text}”</p>
-                  <a href={`https://www.youtube.com/watch?v=${q.videoId}`} target="_blank" rel="noopener noreferrer" className="block mt-1 text-micro text-muted hover:text-electric">{compact(q.likes)} likes · {q.source??'Source video'} ↗</a>
-                </blockquote>)}
-              </div>}
-              <p className="text-micro text-muted m-0 mt-3 leading-relaxed">
-                Sampled from {exact(model.fan.commentsOnAsset)} comments across {model.fan.assetLabel},
-                read {shortDate(model.fan.at)}. A sample, not the view of the audience.
-              </p>
-            </>}
-          </div>
-        </div>
-
-        <div className="border-t border-line-faint p-4 grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <AssetRow title={model.windowLabel === 'window not set' ? 'Channel videos · reference' : 'Campaign videos'} items={model.assets.long} shape="long" />
-          <AssetRow title={model.windowLabel === 'window not set' ? 'Channel Shorts · reference' : 'Campaign Shorts'} items={model.assets.shorts} shape="short" />
-        </div>
-      </Card>
-
-      {/* 4 · rollout */}
-      <Eyebrow className="mt-7 mb-2.5">{model.completed?'Release history':'Rollout'}</Eyebrow>
-      {!model.completed && <p className="flex flex-wrap gap-4 text-micro text-muted m-0 mb-3">
-        <span><strong className="text-positive">✓</strong> Published on the channel</span>
-        <span><strong className="text-longform">◆</strong> Agreed by the team</span>
-        <span><strong className="text-faint">○</strong> Suggested</span>
-        <span>— Format not identified</span>
-      </p>}
-
-      <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[5px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
-        {model.rollout.map(r => (
-          <li key={r.name} className="relative mb-3">
-            <span
-              className="absolute -left-[21px] top-5 w-3 h-3 rounded-full border-[2.5px] bg-surface"
-              style={{
-                borderColor: r.stage === 'shipped' ? color.positive : r.stage === 'live' ? color.signal : '#D9D2C6',
-                background: r.stage === 'shipped' ? color.positive : r.stage === 'live' ? color.signal : '#fff',
-              }}
-              aria-hidden
-            />
-            <Card className={r.stage === 'live' ? 'border-line-strong' : ''}>
-              <div className="flex flex-wrap items-baseline gap-2.5">
-                <Eyebrow>{r.dateLabel}</Eyebrow>
-                <h3 className="text-h4 font-extrabold text-ink m-0">{r.name}</h3>
-                {r.badge && <Badge fg={TONE[r.badge.tone].fg} bg={TONE[r.badge.tone].bg}>{r.badge.label}</Badge>}
-              </div>
-
-              {model.coverage?.find(c=>c.name===r.name) && <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-micro" aria-label={`${r.name} format status`}>
-                {model.coverage.find(c=>c.name===r.name)!.cells.map(c=><span key={c.label} className={c.count?'text-positive font-semibold':c.planned?'text-electric font-semibold':c.reported?'text-secondary font-semibold':'text-muted'}>{c.label} {c.count?`✓${c.count>1?' '+c.count:''}`:c.planned?'◆':c.reported?'· promoted':'—'}</span>)}
-              </div>}
-              {r.holding ? (
-                <p className="text-meta text-muted m-0 mt-2.5">{r.holding}</p>
-              ) : (
-                <ul className="mt-3 list-none m-0 p-0 rounded-control overflow-hidden border border-line-faint divide-y divide-line-faint">
-                  {r.assets.map(a => (
-                    <li
-                      key={a.label}
-                      className={`flex gap-2.5 items-center px-3 py-2 text-meta ${a.status === 'suggested' ? 'bg-raised/40' : 'bg-surface'}`}
-                    >
-                      <span className={`w-4 text-center font-extrabold shrink-0 ${STATUS_MARK[a.status].cls}`} aria-hidden>
-                        {STATUS_MARK[a.status].icon}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        {a.videoId ? (
-                          <a href={`https://youtube.com/watch?v=${a.videoId}`} target="_blank" rel="noopener noreferrer" className="no-underline text-ink font-semibold hover:text-electric">
-                            {a.label}
-                          </a>
-                        ) : <span className="text-ink font-semibold">{a.label}</span>}
-                        {a.format && <small className="block text-micro font-semibold text-secondary mt-0.5">{a.format}</small>}
-                        {a.note && <small className="block text-micro text-muted font-normal">{a.note}</small>}
-                      </span>
-                      {a.meta && <span className="text-meta font-semibold text-ink tabular-nums whitespace-nowrap">{a.meta}</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {r.opportunity && <div className="mt-3 rounded-control bg-raised p-3 text-meta text-secondary"><span className="block text-micro font-bold text-ink mb-1">Opportunity to revisit</span>{r.opportunity}</div>}
+      {!model.completed && <section className="mt-6" aria-labelledby="do-next">
+        <h2 id="do-next" className="text-[22px] font-black m-0 mb-2.5">Do next</h2>
+        {model.actions.length ? <ol className="grid gap-3 md:grid-cols-2 list-none p-0 m-0">
+          {model.actions.map(action => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1} className={`rounded-card min-w-0 ${targetStyle}`}>
+            <Card className="h-full">
+              <Eyebrow className="mb-2">{action.context}</Eyebrow>
+              <ActionDetails action={action} controls={controls} metricId={metricIds.get(action.slotId)} />
             </Card>
-          </li>
-        ))}
-      </ol>
+          </li>)}
+        </ol> : <p className="text-meta text-secondary m-0">No action needs attention now. The timeline shows the next planning window.</p>}
+      </section>}
 
+      <section className="mt-7" aria-labelledby="timeline-heading">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
+          <h2 id="timeline-heading" className="text-[22px] font-black m-0">{model.completed ? 'Release history' : 'Campaign timeline'}</h2>
+          <a href="#campaign-now" className={`text-micro ${linkStyle}`}>You are here ↓</a>
+        </div>
+        <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
+          {model.timeline.map(item => <TimelineEntry key={item.id} item={item} priorities={priorities} metricIds={metricIds} controls={controls} />)}
+        </ol>
+      </section>
+
+      {(model.leading || model.launch || model.fan) && <section className="mt-7" aria-labelledby="evidence">
+        <h2 id="evidence" className="text-[22px] font-black m-0 mb-2.5">Campaign evidence</h2>
+        <Card className="grid gap-5 md:grid-cols-2">
+          <div>
+            {model.leading && <>
+              <Eyebrow className="mb-2">Most viewed campaign upload</Eyebrow>
+              <MediaCard upload={model.leading} inline />
+              <p className="text-micro text-secondary mb-0 mt-2">Lifetime views reflect how long each asset has been live.</p>
+            </>}
+            {model.launch && <div className="mt-3 border-t border-line pt-3 text-meta">
+              <Eyebrow>Matched-age launch comparison</Eyebrow>
+              <p className="m-0 mt-1 text-secondary"><a className={linkStyle} href={videoHref(model.launch.upload.id)} target="_blank" rel="noopener noreferrer">{model.launch.upload.title}</a></p>
+              {model.launch.comparison.ageDays > 1 && model.launch.comparison.firstDayChangePct != null && <p className="m-0 mt-1 text-secondary">Day 1 · {model.launch.comparison.firstDayChangePct > 0 ? '+' : ''}{model.launch.comparison.firstDayChangePct}%</p>}
+              <p className="m-0 mt-1 text-secondary"><strong>{model.launch.comparison.changePct > 0 ? '+' : ''}{model.launch.comparison.changePct}%</strong> vs {model.launch.comparison.priorTrack} at day {model.launch.comparison.ageDays}{model.launch.comparison.partial ? ' · reading in progress' : ''}. {compact(model.launch.comparison.currentViews)} vs {compact(model.launch.comparison.priorViews)} views.</p>
+            </div>}
+          </div>
+          <div>
+            <Eyebrow className="mb-2">Fan response</Eyebrow>
+            {model.fan ? <>
+              <p className="text-body font-bold m-0">{model.fan.tone}{model.fan.theme && ` · ${model.fan.theme}`}</p>
+              {model.fan.quotes.map(q => <blockquote key={q.videoId + q.text} className="m-0 mt-2 pl-3 border-l-2 border-line-strong">
+                <p className="m-0 text-meta text-ink font-semibold">“{q.text}”</p>
+                <a href={videoHref(q.videoId)} target="_blank" rel="noopener noreferrer" className={`text-micro ${linkStyle}`}>{q.source ?? 'Source video'} · {compact(q.likes)} likes ↗</a>
+              </blockquote>)}
+              <p className="text-micro text-secondary m-0 mt-2">{exact(model.fan.comments)} comments sampled across {model.fan.assets} campaign asset{model.fan.assets === 1 ? '' : 's'} on {fullDate(model.fan.date)}. The sample reflects the comments checked.</p>
+            </> : <p className="m-0 text-meta text-secondary">Awaiting a reliable comment sample for this campaign.</p>}
+          </div>
+        </Card>
+      </section>}
+
+      {!!model.assets.length && <details className="mt-4 rounded-card border border-line bg-surface px-4 py-3">
+        <summary className="cursor-pointer font-bold text-meta">Campaign asset library · {model.assets.length} uploads</summary>
+        <div className="mt-3"><MediaStrip uploads={model.assets} limit={8} /></div>
+      </details>}
+      {!!model.historical.length && <details className="mt-4 rounded-card border border-line bg-surface px-4 py-3">
+        <summary className="cursor-pointer font-bold text-meta">Earlier channel uploads</summary>
+        <p className="text-meta text-secondary my-2">Published before this campaign’s first scheduled date.</p>
+        <MediaStrip uploads={model.historical} limit={6} />
+      </details>}
+      {model.deepDive && <p className="mt-4 text-micro"><a href={model.deepDive} className={linkStyle}>Artist deep dive ↗</a></p>}
       {!readOnly && timelineEditor}
-
-
-    </div>
+    </main>
   );
 }

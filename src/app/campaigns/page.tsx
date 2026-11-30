@@ -611,6 +611,7 @@ export default async function CampaignsPage({
             { href: '/resources', label: 'Resources', match: '/resources' },
           ]}
           workspace={market.orgName}
+          hideAutoLabels={partner}
         />
       )}
 

@@ -1,354 +1,320 @@
-/* ═══════════════════════════════════════════════════════════════════════
-   COACH LANDING — adapting the real coach pipeline to the landing view
-
-   This file does NOT decide anything. Every judgement — which two
-   actions matter, whether a format is worth suggesting, whether the fan
-   read is fresh enough to show, whether a pace comparison is honest —
-   already happened in buildRoadmap / buildCoachStatus. This maps that
-   output onto the layout and nothing more.
-
-   That split is the point. The actions, the campaign card and the
-   rollout all read the SAME TrackRoadmap[] and the SAME Decisions, so
-   an asset that becomes published clears its rollout row and removes
-   the matching action in one pass. Nothing here recomputes state.
-
-   ── NO ARTIST RULES, NO REQUIRED DEEP DIVE ────────────────────────────
-   buildRoadmap degrades on its own: channel-audit format evidence where
-   it exists, deep-dive points where they exist, and generic release
-   guidance where neither does — each labelled with its basis. This
-   adapter must not add a floor of its own, so where the pipeline
-   produces nothing, the section is absent rather than filled.
-   ═══════════════════════════════════════════════════════════════════════ */
-
-import { songKey } from '../formatStack';
-import { coachUploadFormat } from './assetFormat';
-import { getFormatMeta } from '../formatClassifier';
-import { toCampaignUploads } from '../intelligence/campaignWindow';
 import type { RecentUpload } from '../artists';
-import type { CoachStatus } from './status';
+import { getFormatMeta } from '../formatClassifier';
+import type { GeneratedPlan } from '../planEngine';
+import { coachUploadFormat } from './assetFormat';
+import { isAlbumRelease, isSingleRelease } from './roadmap';
 import type { CoachEvidence, Decisions, RoadmapAction, TrackRoadmap } from './roadmap';
-import { actionStatus } from './roadmap';
+import type { CoachStatus } from './status';
 import {
-  compact, exact, shortDate, followUpWindow,
-  type LandingAction, type LandingModel, type ReleaseAsset, type ReleaseBlock, type UploadRef,
+  exact, fullDate, shortDate,
+  type CoverageMetric, type LandingAction, type LandingModel, type Phase, type SlotState,
+  type TimelineItem, type TimelinePhase, type UploadRef,
 } from './landingModel';
 
 const DAY = 86_400_000;
-const VISUAL = ['omv', 'lyric', 'visualiser', 'live', 'acoustic', 'longform'];
-/* Formats that only make sense once a release is out and its moment is
-   still open. Everything else (hero, linked, short) belongs to the
-   release itself and is legitimate to show before it lands. */
-const FOLLOW_UP = ['lyric', 'visualiser', 'live', 'acoustic', 'bts', 'followup'];
+const shift = (date: string, days: number) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
+const windowLabel = (from: string, to: string) => from === to ? fullDate(to)
+  : `${from.slice(0, 4) === to.slice(0, 4) ? shortDate(from) : fullDate(from)} – ${fullDate(to)}`;
 
-/** Published on the channel, versus a team decision. Never merged. */
-function stateOf(a: RoadmapAction, d: Decisions): ReleaseAsset['status'] {
-  if (a.video && !a.scheduled) return 'published';
-  const s = d[a.id]?.status;
-  return s === 'planned' || s === 'ready' || s === 'done' ? 'agreed' : 'suggested';
-}
+const GUIDANCE: Record<Phase, { body: string; href: string }> = {
+  'warm-up': { body: 'Introduce the song with a short preview when there is a hook and a date worth sharing.', href: 'https://artists.youtube/resources/pre-release-strategy/' },
+  release: { body: 'Give the release one clear destination. A music video, lyric video or performance can do that job.', href: 'https://artists.youtube/resources/release-strategy/' },
+  'follow-up': { body: 'Use a different format if it adds something to the song and the team has the material.', href: 'https://artists.youtube/resources/post-release-strategy/' },
+  between: { body: 'Keep the current song easy to find. Reuse a strong clip or update the playlist while the next release is being prepared.', href: 'https://artists.youtube/resources/post-release-strategy/' },
+};
 
-function toUploadRef(u: RecentUpload): UploadRef {
-  const f = toCampaignUploads([u])[0]?.kind;
-  const detected=coachUploadFormat(u);
-  const format=f==='short'?'Short':detected==='short'||detected==='longform'?'Video':getFormatMeta(detected).label;
+const followUpFormats = ['followup', 'lyric', 'visualiser', 'live', 'acoustic', 'bts'];
+
+function refFor(u: RecentUpload): UploadRef {
+  const format = coachUploadFormat(u);
   return {
-    id: u.id,
-    title: u.title,
-    publishedAt: u.publishedAt,
-    views: u.viewCount ?? null,
-    shape: f === 'short' ? 'short' : 'long',
-    format,
+    id: u.id, title: u.title, publishedAt: u.publishedAt, views: u.viewCount ?? null,
+    shape: format === 'short' ? 'short' : 'long',
+    format: format === 'longform' ? 'Video' : getFormatMeta(format).label,
   };
 }
 
-export function buildLandingModel({
-  status, tracks, evidence, decisions, artistName, projectName, now = Date.now(),
-}: {
+function phase(phase: Phase, uploads: UploadRef[] = [], action?: LandingAction): TimelinePhase {
+  return { phase, uploads, action, guidance: GUIDANCE[phase].body };
+}
+
+export function buildLandingModel({ plan, status, tracks, evidence, decisions, artistName, projectName, incompleteSources = false, now = Date.now() }: {
+  plan: GeneratedPlan;
   status: CoachStatus;
   tracks: TrackRoadmap[];
   evidence: CoachEvidence;
   decisions: Decisions;
   artistName: string;
   projectName: string;
+  incompleteSources?: boolean;
   now?: number;
 }): LandingModel {
   const today = new Date(now).toISOString().slice(0, 10);
+  const start = status.metrics?.start.slice(0, 10);
+  const complete = evidence.audit.catalogue?.complete && !incompleteSources;
+  const catalogueThrough = evidence.audit.catalogue?.fetchedAt.slice(0, 10);
+  const verifiedThrough = (date: string) => Boolean(status.fresh && complete && catalogueThrough && catalogueThrough >= date && catalogueThrough <= today);
+  const published = Array.from(new Map(evidence.uploads.filter(u =>
+    !u.isCollab && u.live !== 'upcoming' && Date.parse(u.publishedAt) <= now
+  ).map(u => [u.id, u])).values()).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+  const campaignUploads = start ? published.filter(u => u.publishedAt.slice(0, 10) >= start).map(refFor) : [];
+  // Keep channel context available before a campaign has published anything.
+  const historical = start && start > today ? published.slice(0, 6).map(refFor) : [];
+  const refs = new Map(campaignUploads.map(u => [u.id, u]));
+  const assigned = new Set<string>();
+  const milestoneIds = new Set<string>();
+  const timeline: TimelineItem[] = [];
+  const opportunities: { action: LandingAction; rank: number }[] = [];
+  const metrics: CoverageMetric[] = [
+    { id: 'release-videos', label: 'Release videos', full: { observed: 0, target: 0 }, due: { observed: 0, target: 0 }, review: [], pending: 0, unverified: 0 },
+    { id: 'follow-up-videos', label: 'Follow-up videos', full: { observed: 0, target: 0 }, due: { observed: 0, target: 0 }, review: [], pending: 0, unverified: 0 },
+    { id: 'release-shorts', label: 'Singles with Shorts', full: { observed: 0, target: 0 }, due: { observed: 0, target: 0 }, review: [], pending: 0, unverified: 0 },
+  ];
+  const [releases, followUps, shortsMetric] = metrics;
+  let shortCount = 0;
 
-  /* ── actions ───────────────────────────────────────────────────────
-     status.priorities is already capped at two and already filtered to
-     pending work. Taken as-is; nothing is added to reach the cap. */
-  const actions: LandingAction[] = status.priorities.flatMap(t =>
-    t.actions.map((a): LandingAction => {
-      /* A saved target date from the team overrides the derived one. */
-      const saved = decisions[a.id]?.targetDate;
-      const dueISO = saved ?? a.date ?? null;
-      const due = dueISO ? shortDate(dueISO) : '';
-      const soon = !!a.date && Date.parse(a.date) - now <= 10 * DAY;
-      /* status.ts prefixes the track name so the label reads standalone in
-         a list. Here the eyebrow already carries it, so strip it rather
-         than print "Overthinker" twice on one card. */
-      const label = a.label.startsWith(`${t.name}: `) ? a.label.slice(t.name.length + 2) : a.label;
-      const track=tracks.find(r=>r.actions.some(item=>item.id===a.id));
-      const latestTrackVideo=track?.actions.filter(item=>item.video&&!item.scheduled&&!item.format.startsWith('short')).slice().sort((x,y)=>y.video!.date.localeCompare(x.video!.date))[0];
-      const observed=latestTrackVideo?evidence.uploads.find(u=>u.id===latestTrackVideo.video!.id):evidence.uploads.find(u=>a.id===`observed:${u.id}:support`) ?? null;
-      const ref=observed?toUploadRef(observed):null;
-      const followUp = FOLLOW_UP.includes(a.format) && !!observed;
-      const window = followUp ? followUpWindow(observed!.publishedAt) : null;
-      const windowOpen = window && Date.parse(window.to) >= now;
-      const musicHistory=evidence.audit.visuals.formats.find(f=>f.key==='omv');
-      const lyricHistory=evidence.audit.visuals.formats.find(f=>f.key==='lyric');
-      const recentLyrics=evidence.uploads.filter(u=>!u.isCollab&&u.live!=='upcoming'&&Date.parse(u.publishedAt)<=now&&coachUploadFormat(u)==='lyric').sort((x,y)=>y.publishedAt.localeCompare(x.publishedAt)).slice(0,2);
-      const lyricExamples=recentLyrics.map(u=>`${songKey(u.title,artistName)}: ${compact(u.viewCount??0)} views`).join('; ');
-      const heroLabel=(musicHistory?.count??0)>=3?'Confirm music video':(lyricHistory?.count??0)>=3?'Confirm lyric video':'Choose music video or lyric video';
-      const conciseLabel = followUp ? 'Multi-format follow-up' : a.format === 'hero' ? heroLabel : label;
-      const conciseReason = followUp && window && Date.parse(window.to)<now ? 'Follow-up window has passed · review available material.' : followUp
-        ? a.format === 'live' ? 'Live version or visualiser · check available footage.'
-          : `${a.format === 'lyric' ? 'Lyric video' : a.format === 'visualiser' ? 'Visualiser' : a.format === 'acoustic' ? 'Acoustic performance' : 'Another video'} · check available material.`
-        : a.format === 'hero' ? (heroLabel==='Confirm lyric video'?'Prepare a lyric video; confirm the thumbnail and upload.':'If no music video is planned, prepare a lyric video.') : a.reason;
-      return {
-        id: a.id,
-        label: conciseLabel.charAt(0).toUpperCase() + conciseLabel.slice(1),
-        window: windowOpen ? `${window!.label} · 7–14 days` : undefined,
-        context: t.name,
-        stage: a.format==='campaign_album' ? (t.releaseDate>today?'Next album':'Album week') : ref ? 'Live now' : t.releaseDate>today ? 'Next single' : 'Review',
-        observation: ref ? `${ref.format} · ${ref.views==null?'Views unavailable':compact(ref.views)+' views'} · uploaded ${shortDate(ref.publishedAt)}` : undefined,
-        due: due ? `by ${due}` : 'date to set',
-        dueISO,
-        dueTone: soon ? 'soon' : 'normal',
-        reason: conciseReason,
-        evidence: [
-          { heading: 'On the channel.', body: a.format.startsWith('campaign_') ? a.basis : a.format === 'hero'
-            ? lyricExamples ? `Lyric videos are reaching fans here — ${lyricExamples}. A practical fallback if no music video is planned.` : (musicHistory?.count??0)>0 ? `Music videos are an established format on this channel (${musicHistory!.count} published). Confirm the launch video with the team.` : 'Choose the launch video with the artist team. A lyric video is an option when a music video is not available.'
-            : a.scheduled ? 'A linked video needs its visibility and release date checked.'
-            : 'One release video identified; no further long-form video found for this track.' },
-          ...(a.available
-            ? [{ heading: 'Available material.', body: `Matching file: ${a.available.name}. Confirm it is ready to use.` }]
-            : (() => {
-                const format = evidence.audit.visuals.formats.find(f => f.key === a.format && f.count >= 3);
-                return format ? [{ heading: 'Creative reference.', body: `${format.count} ${format.name.toLowerCase()} uploads on this channel. Check for suitable footage.` }] : [];
-              })()),
-          { heading: 'YouTube guidance.', body: a.format === 'hero' || a.scheduled || (a.format.startsWith('campaign_') && t.releaseDate > today)
-              ? 'Prepare the video launch and supporting teasers.'
-              : 'Keep supporting the song with additional videos after release.',
-            href: a.format === 'hero' || a.scheduled || (a.format.startsWith('campaign_') && t.releaseDate > today) ? 'https://artists.youtube/resources/pre-release-strategy/' : 'https://artists.youtube/resources/post-release-strategy/' },
-        ],
-        state: stateOf(a, decisions) === 'agreed' ? 'agreed' : 'suggested',
-      };
-    }),
-  );
+  function suggest({ id, slotId, title, context, kind, from, to, related, source, legacy = [], reason, rank, linked = false, check, verifyFrom = from }: {
+    id: string; slotId: string; title: string; context: string; kind: Phase; from: string; to: string;
+    source?: RoadmapAction; reason: string; related?: UploadRef; legacy?: string[]; rank: number; linked?: boolean; check?: string; verifyFrom?: string;
+  }): LandingAction {
+    const decisionId = [id, ...legacy].find(key => decisions[key]) ?? id;
+    const decision = decisions[decisionId];
+    const inPlan = decision?.status === 'planned' || decision?.status === 'ready';
+    const fromFuture = from > today;
+    const needCheck = today >= verifyFrom && !verifiedThrough(to < today ? to : today) && !linked;
+    const unplannedState: SlotState = linked ? 'unverified' : fromFuture ? 'future'
+      : needCheck ? 'unverified' : today > to ? 'overdue' : 'due';
+    const state: SlotState = decision?.status === 'dismissed' ? 'not-applicable'
+      : decision?.status === 'done' ? 'done' : inPlan ? 'planned' : unplannedState;
+    const explanation = linked
+      ? 'A video is linked in the saved plan. Confirm its publication or scheduled visibility in Studio.'
+      : needCheck ? 'Check the artist and label channels, plus team files, for an existing asset. If there is an opening, ' + reason.charAt(0).toLowerCase() + reason.slice(1)
+      : reason;
+    const preferredDate = decision?.targetDate ?? (today > to ? today : to);
+    const action: LandingAction = {
+      id: decisionId, slotId, label: linked ? 'Check the linked release video' : needCheck ? check ?? title : title,
+      context, reason: explanation, state, unplannedState, window: windowLabel(from, to),
+      targetDate: preferredDate, inPlan, canPlan: !linked && !['done', 'not-applicable'].includes(state),
+      related, file: source?.available, videoId: linked ? source?.video?.id : undefined,
+      evidence: [
+        { heading: 'Campaign reading', body: related ? `${related.format} published ${fullDate(related.publishedAt)}${related.views == null ? '' : ` · ${exact(related.views)} lifetime views`}.`
+          : fromFuture ? `Saved campaign date ${fullDate(to)}.` : 'This slot is based on the saved timeline and the YouTube uploads Coach could check.' },
+        ...(source?.basis && !linked ? [{ heading: 'Format choice', body: `${source.reason} ${source.basis}` }] : []),
+        { heading: 'Timing', body: 'This is a flexible planning window. The team can adjust it to the release and the material available.' },
+        { heading: 'YouTube guidance', ...GUIDANCE[kind] },
+      ],
+    };
+    if (rank > 0 && !['done', 'not-applicable'].includes(state)) opportunities.push({ action, rank });
+    return action;
+  }
 
-  /* ── the release currently carrying the campaign ───────────────── */
-  const published = tracks
-    .flatMap(t => t.actions.map(a => ({ t, a })))
-    .filter(({ a }) => a.video && !a.scheduled && VISUAL.includes(a.format.split(':')[0]));
-  const anchor = published.sort((x, y) => (y.a.video!.date).localeCompare(x.a.video!.date))[0] ?? null;
-  const anchorUpload = anchor ? evidence.uploads.find(u => u.id === anchor.a.video!.id) ?? null : null;
+  function count(metric: CoverageMetric, observed: boolean, due: boolean, action?: LandingAction, applicable = true) {
+    if (!applicable || action?.state === 'not-applicable') return;
+    metric.full.target++;
+    if (observed) metric.full.observed++;
+    if (due) {
+      metric.due.target++;
+      if (observed) metric.due.observed++;
+      if (action) {
+        if (action.state === 'unverified') metric.unverified++;
+        if (action.state === 'planned' || action.state === 'done') metric.pending++;
+        if (['due', 'overdue', 'unverified'].includes(action.state)) metric.review.push(action);
+      }
+    }
+  }
 
-  /* ── campaign assets: everything we know about, with or without
-        daily history. Views come from the upload reading itself, so an
-        asset with no per-day series is still listed. ─────────────── */
-  const campaignFrom = status.metrics?.start ? Date.parse(status.metrics.start) : null;
-  const campaignUploads = evidence.uploads
-    .filter(u => !u.isCollab && u.live !== 'upcoming' && Date.parse(u.publishedAt) <= now)
-    .filter(u => campaignFrom != null && Date.parse(u.publishedAt) >= campaignFrom)
-    .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-    .map(toUploadRef);
+  for (const track of tracks) {
+    const slot = 'release-' + track.id;
+    const found = track.actions.filter(a => a.video && !a.scheduled && refs.has(a.video.id));
+    const launchAction = found.find(a => a.role === 'launch');
+    const launch = launchAction?.video ? refs.get(launchAction.video.id) : undefined;
+    const actual = launch?.publishedAt.slice(0, 10) ?? track.releaseDate;
+    const upcoming = track.releaseDate > today;
+    const daysSince = (Date.parse(today) - Date.parse(actual)) / DAY;
+    const warmUp = shift(track.releaseDate, -7);
+    const nextRelease = tracks.find(t => t.releaseDate > track.releaseDate)?.releaseDate;
+    const followFrom = shift(actual, 7);
+    const followTo = nextRelease && nextRelease <= shift(actual, 14) ? shift(nextRelease, -1) : shift(actual, 14);
+    const hasFollowWindow = followTo >= followFrom;
+    const actions = track.actions.filter(a => !a.video || a.scheduled);
+    const heroSource = actions.find(a => a.format === 'hero' || a.scheduled);
+    const followSource = actions.find(a => followUpFormats.includes(a.format));
+    const shortSource = actions.find(a => a.format === 'short');
+    const groups = { pre: [] as UploadRef[], release: [] as UploadRef[], follow: [] as UploadRef[], extra: [] as UploadRef[] };
+    const trackShorts = found.filter(a => a.role === 'short');
+    shortCount += trackShorts.length;
+    for (const a of found) {
+      const upload = refs.get(a.video!.id)!;
+      assigned.add(upload.id);
+      const at = upload.publishedAt.slice(0, 10);
+      if (a.role === 'short') {
+        const group = at < actual ? groups.pre : at < followFrom ? groups.release : groups.follow;
+        group.push(upload);
+      } else if (a.role === 'launch') groups.release.unshift(upload);
+      else if (a.role === 'follow-up') groups.follow.unshift(upload);
+      else groups.extra.push(upload);
+    }
+    const hasFollow = found.some(a => a.role === 'follow-up');
+    const presentFormats = new Set(found.map(a => a.format.split(':')[0]));
+    const examples = [
+      !presentFormats.has('live') && !presentFormats.has('acoustic') ? 'a performance' : null,
+      !presentFormats.has('bts') ? 'a making-of video' : null,
+      !presentFormats.has('visualiser') ? 'a visualiser' : null,
+    ].filter(Boolean).slice(0, 2);
+    const knownFollowFormat = followSource && followSource.format !== 'followup';
+    const followFormat = knownFollowFormat ? getFormatMeta(followSource.format as Parameters<typeof getFormatMeta>[0]).label.toLowerCase() : null;
+    const followReason = followFormat
+      ? `Review existing material for a ${followFormat} that gives fans another way into the song.`
+      : `Look for one distinct version the team can make from available material${examples.length ? `, such as ${examples.join(' or ')}` : ''}.`;
+    const hero = !status.completed && !launch && heroSource ? suggest({
+      id: heroSource.id, slotId: slot + '-video', title: 'Confirm the release video', check: 'Check whether the release video went live',
+      context: track.name, kind: 'release', from: warmUp, to: track.releaseDate, verifyFrom: track.releaseDate, source: heroSource,
+      linked: heroSource.scheduled, reason: upcoming ? 'Confirm the main video and its upload date with the team. If a music video is unavailable, consider a lyric video or performance.'
+        : 'Confirm what went live. If the song still needs a destination, agree the most practical video with the team.',
+      rank: daysSince >= 0 && daysSince <= 7 ? 94 : upcoming && daysSince >= -42 ? (daysSince >= -14 ? 90 : 42) : 0,
+    }) : undefined;
+    const follow = !status.completed && launch && !hasFollow && hasFollowWindow ? suggest({
+      id: track.id + ':followup', legacy: followUpFormats.map(format => track.id + ':' + format),
+      slotId: slot + '-follow-up', title: today < followFrom || today > followTo ? 'Follow-up video' : 'Choose one follow-up video', check: 'Check for a follow-up video',
+      context: track.name, kind: 'follow-up', from: followFrom, to: followTo, source: followSource, related: launch,
+      reason: today > followTo ? 'The suggested window has passed. Revisit this only if the song is still a priority.' : followReason,
+      rank: daysSince >= 7 && daysSince <= 14 ? 100 : daysSince > 14 && daysSince <= 28 ? 65 : 0,
+    }) : undefined;
+    // One supporting Short is a useful starting point if no song-specific
+    // Shorts are visible. A matched Short already gives the team material.
+    const short = !status.completed && !trackShorts.length && shortSource && launch ? suggest({
+      id: shortSource.id, slotId: slot + '-short', title: 'Shorts support', check: 'Check for Shorts that support the song',
+      context: track.name, kind: 'release', from: actual, to: shift(actual, 6), source: shortSource, related: launch,
+      reason: 'Pick one strong moment from the release video and check the related-video setting in Studio.',
+      rank: daysSince >= 0 && daysSince <= 6 ? 78 : 0,
+    }) : undefined;
 
-  const windowLabel = status.metrics?.start
-    ? Date.parse(status.metrics.start)>now ? `Starts ${shortDate(status.metrics.start)}` : `${shortDate(status.metrics.start)} – ${shortDate(new Date(now).toISOString())}`
-    : 'window not set';
+    count(releases, Boolean(launch), track.releaseDate <= today, hero);
+    count(followUps, hasFollow, Boolean(launch) && followFrom <= today, follow, hasFollow || hasFollowWindow);
+    count(shortsMetric, Boolean(trackShorts.length), track.releaseDate <= today && Boolean(launch || trackShorts.length), short);
 
-  /* ── figures: each once, each with the window it was measured over ── */
+    const phases: TimelinePhase[] = [];
+    if (groups.pre.length || (upcoming && daysSince >= -7)) phases.push(phase('warm-up', groups.pre));
+    phases.push(phase('release', groups.release, hero ?? short));
+    if (groups.follow.length || follow) phases.push(phase('follow-up', groups.follow, follow));
+    if (launch && !hasFollowWindow && !hasFollow && !status.completed) phases.push({
+      ...phase('follow-up'), note: { state: 'not-applicable', label: 'The next release arrives before this suggested window.' },
+    });
+    if (groups.extra.length) phases.push({
+      ...phase('between', groups.extra), label: 'Other release coverage',
+      guidance: 'Editorial coverage can add context around the release.',
+    });
+    timeline.push({
+      id: slot, title: track.name, date: track.releaseDate, state: upcoming ? 'upcoming' : track.releaseDate === today ? 'today' : 'past',
+      kind: 'single', phases,
+      note: launch && actual !== track.releaseDate ? `Release video published ${fullDate(actual)}.` : undefined,
+    });
+  }
+  shortsMetric.observedNote = `${shortCount} song-associated Short${shortCount === 1 ? '' : 's'} observed`;
+
+  for (const event of plan.events) {
+    if (isSingleRelease(event)) continue;
+    const album = isAlbumRelease(event);
+    const linked = event.videoId ? refs.get(event.videoId) : undefined;
+    const key = event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const id = `${album ? 'album' : 'milestone'}-${event.dateISO}-${key}`;
+    if (milestoneIds.has(id)) continue;
+    milestoneIds.add(id);
+    const age = (Date.parse(today) - Date.parse(event.dateISO)) / DAY;
+    const hasLinked = linked && !assigned.has(linked.id);
+    if (hasLinked) assigned.add(linked.id);
+    const releaseKind = age >= 7 ? 'follow-up' : 'release';
+    const albumAction = album && !status.completed && age >= -14 && age <= 14 ? suggest({
+      id: `album:${event.dateISO}:${age < 0 ? 'prepare' : 'connect'}`, slotId: id + '-plan',
+      title: age < 0 ? 'Prepare the album-week playlist' : 'Connect the album rollout',
+      context: event.title, kind: releaseKind, from: shift(event.dateISO, -7), to: shift(event.dateISO, 14), verifyFrom: shift(event.dateISO, 15),
+      related: linked, rank: 91,
+      reason: 'Put the campaign videos in one playlist and confirm the featured video and related-video links with the team.',
+    }) : undefined;
+    timeline.push({
+      id, title: event.title, date: event.dateISO, kind: album ? 'album' : 'milestone',
+      state: age < 0 ? 'upcoming' : age === 0 ? 'today' : 'past',
+      phases: hasLinked || albumAction ? [phase(album ? releaseKind : 'between', hasLinked ? [linked] : [], albumAction)] : [],
+      note: event.videoId && !linked ? 'Team-linked video · publication unverified' : undefined,
+    });
+  }
+
+  const nextItem = timeline.filter(item => item.state === 'upcoming' && (item.kind === 'single' || item.kind === 'album'))
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  const newest = tracks.map(t => t.actions.find(a => a.role === 'launch')?.video?.date)
+    .filter((d): d is string => !!d).sort().pop();
+  const albumDate = timeline.filter(item => item.kind === 'album' && item.date <= today).map(item => item.date).sort().pop();
+  const reachedDate = timeline.filter(item => (item.kind === 'single' || item.kind === 'album') && item.date <= today).map(item => item.date).sort().pop();
+  const lastLaunch = [newest, albumDate].filter((d): d is string => !!d).sort().pop();
+  const launchAge = lastLaunch ? (Date.parse(today) - Date.parse(lastLaunch)) / DAY : null;
+  const preRelease = Boolean(nextItem && !reachedDate && !lastLaunch);
+  const nextAge = nextItem ? (Date.parse(nextItem.date) - Date.parse(today)) / DAY : null;
+  const currentPhase: Phase | null = status.completed ? null
+    : (reachedDate && today <= shift(reachedDate, 6)) || (launchAge != null && launchAge <= 6) ? 'release'
+    : nextAge != null && nextAge <= 7 ? 'warm-up'
+    : launchAge != null && launchAge <= 14 ? 'follow-up' : 'between';
+  const currentRelease = newest ? tracks.find(t => t.actions.some(a => a.role === 'launch' && a.video?.date === newest)) : undefined;
+  const nowNote = status.completed ? 'The rollout dates have passed. Published results continue to update.'
+    : currentPhase === 'warm-up' && nextItem ? `Prepare for ${nextItem.title} on ${fullDate(nextItem.date)}.`
+    : currentPhase === 'follow-up' && currentRelease ? `${currentRelease.name} is in its follow-up window.`
+    : currentPhase === 'release' && currentRelease ? `${currentRelease.name} is in its release week.`
+    : currentPhase === 'release' ? 'The scheduled release week is here. Check the main video in the timeline.'
+    : nextItem ? `${nextItem.title} is the next release. Its warm-up window is still ahead.` : 'Use the latest confirmed uploads to decide what needs support.';
+  const nowPhase = currentPhase === 'between' && preRelease
+    ? { ...phase('between'), label: 'Pre-release planning', guidance: 'Confirm the main video and release dates with the team before scheduling warm-up content.' }
+    : currentPhase ? phase(currentPhase) : undefined;
+  timeline.push({ id: 'campaign-now', title: 'You are here', date: today, kind: 'now', state: 'current',
+    phases: nowPhase ? [nowPhase] : [], note: nowNote });
+
+  // Leave ambiguous uploads in the period where they happened.
+  const boundaries = [...timeline].sort((a, b) => a.date.localeCompare(b.date));
+  const unmatched = new Map<string, UploadRef[]>();
+  for (const upload of campaignUploads) {
+    if (assigned.has(upload.id)) continue;
+    const day = upload.publishedAt.slice(0, 10);
+    const next = boundaries.find(item => item.date > day)?.id ?? 'latest';
+    unmatched.set(next, [...(unmatched.get(next) ?? []), upload]);
+  }
+  for (const group of Array.from(unmatched.values())) {
+    group.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+    const first = group[0].publishedAt.slice(0, 10);
+    const last = group[group.length - 1].publishedAt.slice(0, 10);
+    timeline.push({
+      id: 'channel-uploads-' + first, title: 'Other campaign-window uploads', date: first, end: last, kind: 'uploads', state: 'past',
+      phases: [phase('between', group)],
+      note: 'The release association is unverified.',
+    });
+  }
+  timeline.sort((a, b) => a.date.localeCompare(b.date) || Number(a.kind === 'now') - Number(b.kind === 'now'));
+
+  const metricsStart = status.metrics?.start ? fullDate(status.metrics.start) : 'Start date pending';
   const figures: LandingModel['figures'] = [];
   if (status.metrics) {
-    if (status.metrics.views != null) {
-      figures.push({ value: exact(status.metrics.views), label: 'Campaign views', period: `campaign uploads · ${windowLabel}` });
-    } else {
-      figures.push({value:'—',label:'Campaign views',period:'No campaign uploads yet'});
-    }
-    figures.push({
-      value: String(status.metrics.assets), label: 'Campaign assets',
-      period: `${status.metrics.shorts} Shorts · ${status.metrics.longform} long-form`,
-    });
+    figures.push({ value: status.metrics.views == null ? '—' : exact(status.metrics.views), label: 'Campaign views',
+      period: start && start > today ? `Campaign starts ${metricsStart}` : `Upload lifetime views · since ${metricsStart}` });
+    figures.push({ value: exact(status.metrics.assets), label: 'Campaign assets', period: `${status.metrics.shorts} Shorts · ${status.metrics.longform} long-form` });
   }
-  if (status.shortsRead.count > 0) figures.push({
-    value: String(status.shortsRead.weekly), label:'Shorts / week',
-    period:`last 28 days${status.shortsRead.mean!=null?' · '+compact(status.shortsRead.mean)+' avg views':''}`,
-  });
-
-  /* ── rollout, from the same tracks and decisions ─────────────────── */
-  const rollout: ReleaseBlock[] = [...tracks]
-    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate))
-    .map((t): ReleaseBlock => {
-      const live = t.actions.some(a => a.video && !a.scheduled);
-      const isAnchor = anchor?.t.id === t.id;
-      const future = t.releaseDate > today;
-      const publishedLong = t.actions.filter(a => {if(!a.video||a.scheduled)return false;const u=evidence.uploads.find(u=>u.id===a.video!.id);return u?toUploadRef(u).shape==='long':!a.format.startsWith('short');});
-      const usedFormats = new Set(publishedLong.map(a => a.format.split(':')[0]));
-      const followUpOptions = [['live','live performance'],['visualiser','visualiser'],['lyric','lyric video'],['bts','behind-the-scenes video']].filter(([key]) => !usedFormats.has(key)).slice(0,2).map(([,label]) => label);
-      const opportunity = (!isAnchor || (publishedLong[0]?.video?.date ?? today) < new Date(now-14*DAY).toISOString().slice(0,10)) && !future && publishedLong.length === 1
-        ? `No further long-form video identified for ${t.name}. Explore a ${followUpOptions.join(' or ')} if suitable material is available.`
-        : undefined;
-      return {
-        name: t.name,
-        opportunity,
-        dateLabel: shortDate(t.releaseDate),
-        stage: isAnchor ? 'live' : live ? 'shipped' : 'upcoming',
-        badge: isAnchor
-          ? { label: 'Live', tone: 'ok' }
-          : live ? { label: 'Shipped', tone: 'ghost' } : { label: 'In preparation', tone: 'warn' },
-        // Future releases keep provisional preparation rows at any distance.
-        // Old unagreed follow-ups become review notes; saved team decisions stay.
-        assets: t.actions.filter(a => {
-          if (a.video && !a.scheduled) return true;
-          if (stateOf(a, decisions) === 'agreed') return true;
-          const kind = a.format.split(':')[0];
-          return future || !FOLLOW_UP.includes(kind) || (isAnchor && !!a.date && a.date >= today && publishedLong.length < 2);
-        }).map((a): ReleaseAsset => ({
-          label: a.video && !a.scheduled ? a.video.title : actions.find(p=>p.id===a.id)?.label ?? (future&&a.format==='hero' ? (evidence.audit.visuals.formats.find(f=>f.key==='omv'&&f.count>=3)?'Confirm music video':'Plan launch video') : future&&a.format==='short'?'Plan Shorts support':a.label),
-          note: a.video && !a.scheduled ? undefined : actions.find(p=>p.id===a.id)?.reason ?? (future&&a.format==='hero'?'Music video, or lyric video if unavailable.':future&&a.format==='short'?`Teaser ${shortDate(new Date(Date.parse(t.releaseDate)-3*DAY).toISOString())} · launch ${shortDate(t.releaseDate)} · follow-up ${shortDate(new Date(Date.parse(t.releaseDate)+7*DAY).toISOString())}`:future&&FOLLOW_UP.includes(a.format)?`Provisional · ${followUpWindow(t.releaseDate).label} (days 7–14). Confirm suitable material.`:a.reason),
-          status: stateOf(a, decisions),
-          meta: a.video && !a.scheduled
-            ? `${compact(evidence.uploads.find(u => u.id === a.video!.id)?.viewCount ?? 0)} · ${shortDate(a.video.date)}`
-            : (decisions[a.id]?.targetDate ?? status.priorities.flatMap(t => t.actions).find(p => p.id === a.id)?.date ?? a.date) ? shortDate((decisions[a.id]?.targetDate ?? status.priorities.flatMap(t => t.actions).find(p => p.id === a.id)?.date ?? a.date)!) : actionStatus(a, decisions[a.id]),
-          videoId: a.video?.id,
-          format: a.video&&!a.scheduled ? (()=>{const u=evidence.uploads.find(u=>u.id===a.video!.id);return u?toUploadRef(u).format:undefined;})() : undefined,
-        })),
-      };
-    });
-
-  for (const priority of status.priorities) {
-    for (const action of priority.actions.filter(a => a.format === 'campaign_support')) {
-      const upload=evidence.uploads.find(u => `observed:${u.id}:support` === action.id);
-      if (!upload) continue;
-      rollout.push({name:upload.title,dateLabel:shortDate(upload.publishedAt),stage:'live',badge:{label:'Observed on channel',tone:'ok'},assets:[
-        {label:upload.title,status:'published',videoId:upload.id,format:toUploadRef(upload).format,meta:`${compact(upload.viewCount ?? 0)} views · ${shortDate(upload.publishedAt)}`} ,
-        {label:action.label,note:action.reason,status:stateOf(action,decisions),meta:(decisions[action.id]?.targetDate ?? action.date) ? shortDate((decisions[action.id]?.targetDate ?? action.date)!) : 'To review'}
-      ]});
-    }
+  const weeklyTarget = decisions['campaign:shorts-target']?.shortsWeeklyTarget;
+  if (!status.completed && (!start || start <= today)) {
+    figures.push({ value: evidence.audit.dataAt || status.shortsRead.count ? exact(status.shortsRead.count) : '—', label: 'Channel Shorts · last 28 days',
+      period: weeklyTarget ? `Saved team target · ${weeklyTarget * 4} in 28 days` : evidence.audit.dataAt || status.shortsRead.count ? `${status.shortsRead.weekly}/week observed` : 'Channel reading unavailable' });
   }
-
-  // A transparent planning scaffold, not a performance-derived quota.
-  // One teaser (-3d), launch Short (day 0), follow-up Short (+7d) per single.
-  const trackCounts=tracks.map(t=>{
-    const ids=Array.from(new Set(t.actions.filter(a=>a.video&&!a.scheduled).map(a=>a.video!.id)));
-    const refs=ids.flatMap(id=>{const u=evidence.uploads.find(u=>u.id===id);return u?[toUploadRef(u)]:[];});
-    return {t,long:refs.filter(u=>u.shape==='long').length,shorts:refs.filter(u=>u.shape==='short').length,
-      at:refs.filter(u=>u.shape==='long').map(u=>u.publishedAt.slice(0,10)).sort()[0]??t.releaseDate};
-  });
-  const momentDates=Array.from(new Set([...trackCounts.map(r=>r.at),...(status.albumReleaseDate?[status.albumReleaseDate]:[])]));
-  const weeklyTarget=decisions['campaign:shorts-target']?.shortsWeeklyTarget;
-  // Two ongoing Short moments each week; a crowded release week can add more.
-  // Release-linked moments occupy the baseline rather than being double-counted.
-  const shortsGuideForWindow=(start:number)=>Array.from({length:4},(_,week)=>{
-    const from=start+week*7*DAY,to=from+7*DAY;
-    const moments=momentDates.reduce((n,at)=>n+[-3,0,7].filter(d=>{const ts=Date.parse(at)+d*DAY;return ts>=from&&ts<to;}).length,0);
-    return Math.max(weeklyTarget??2,moments);
-  }).reduce((n,count)=>n+count,0);
-  const forecastStart=Date.parse(today),forecastEnd=forecastStart+28*DAY;
-  const next28Shorts=shortsGuideForWindow(forecastStart);
-  const inForecast=(at:number)=>at>=forecastStart&&at<forecastEnd;
-  const next28Videos=trackCounts.reduce((n,r)=>n+
-    (r.long===0&&inForecast(Date.parse(r.t.releaseDate))?1:0)+
-    (r.long<2&&inForecast(Date.parse(r.at)+10*DAY)?1:0),0)+
-    (status.albumReleaseDate&&inForecast(Date.parse(status.albumReleaseDate))&&status.albumReleaseDate>today?1:0);
-  const todayMs=Date.parse(today);
-  const heroDue=trackCounts.filter(r=>Date.parse(r.at)<todayMs);
-  const followDue=trackCounts.filter(r=>Date.parse(r.at)+14*DAY<todayMs);
-  const shortDue=trackCounts.map(r=>({r,due:[-3,0,7].filter(d=>Date.parse(r.at)+d*DAY<todayMs).length}));
-  const assess=(due:number,missing:number,noun:string):NonNullable<LandingModel['framework']>['assessment']['heroes']=>
-    !status.fresh?{tone:'neutral',label:'Refresh channel data'}:missing>0?{tone:'behind',label:`${missing} ${noun} to review`}:due>0?{tone:'good',label:'On track to date'}:{tone:'neutral',label:'Not due yet'};
-  const assessment={heroes:assess(heroDue.length,heroDue.filter(r=>!r.long).length,'release video'),
-    followUps:assess(followDue.length,followDue.filter(r=>r.long<2).length,'follow-up'),
-    shorts:assess(shortDue.reduce((n,x)=>n+x.due,0),shortDue.reduce((n,x)=>n+Math.max(0,x.due-x.r.shorts),0),'Shorts')};
-  // Working campaign floor: two Shorts/week, with release moments able to
-  // raise the guide. A deliberate saved team target still takes precedence.
-  const guideCount=shortsGuideForWindow(now-28*DAY);
-  const cadenceFigure=figures.find(f=>f.label==='Shorts / week');
-  if(cadenceFigure&&guideCount>0&&status.fresh){
-    cadenceFigure.tone=status.shortsRead.count>=guideCount?'good':'behind';
-    cadenceFigure.period=`${weeklyTarget!=null?'Team target':'Campaign guide'} ≥${Math.round(guideCount/4*10)/10}/wk · ${status.shortsRead.count}/${guideCount} in last 28 days`;
-  }
-  const framework={singles:tracks.length,heroes:trackCounts.filter(r=>r.long>0).length,
-    followUps:trackCounts.filter(r=>r.long>1).length,shorts:trackCounts.reduce((n,r)=>n+r.shorts,0),
-    shortsTarget:tracks.length*3,next28Shorts,next28Videos,assessment,
-    upcomingMoments:momentDates.filter(at=>Date.parse(at)>=Date.parse(today)&&Date.parse(at)<Date.parse(today)+28*DAY).length};
-  const result:LandingModel = {
-    completed:status.completed,
-    framework,
-    artist: artistName,
-    nextMoment: status.nextMoment,
-    project: projectName,
-    stageLine: [status.current, status.next ? `next ${status.next}` : null]
-      .filter(Boolean).join(' · '),
-    windowLabel,
-    actions,
-    coverage: tracks.map(t => {
-      const uploads = Array.from(new Set(t.actions.filter(a=>a.video&&!a.scheduled).map(a=>a.video!.id)))
-        .flatMap(id=>{const u=evidence.uploads.find(u=>u.id===id); return u?[toUploadRef(u)]:[];});
-      const actualDate=uploads.filter(u=>u.shape==='long').map(u=>u.publishedAt.slice(0,10)).sort()[0]??t.releaseDate;
-      const age=Math.floor((Date.parse(today)-Date.parse(actualDate))/DAY);
-      const guide=age< -3?'Teaser before launch':age<0?'Teaser window':age<=6?'Launch support':age<=14?'Follow-up window':'Review support';
-      return {name:t.name,date:shortDate(actualDate),guide,cells:[
-        ['Music video','Official Music Video','omv'],['Lyric','Lyric Video','lyric'],
-        ['Visualiser','Visualiser','visualiser'],['Live / acoustic','Live Performance','live'],['Shorts','Short','short']
-      ].map(([label,format,key])=>({label:key==='omv'&&!uploads.some(u=>u.format==='Official Music Video')&&uploads.some(u=>u.format==='Video')?'Video':label,
-        count:uploads.filter(u=>u.format===format||(key==='live'&&u.format==='Acoustic')||(key==='omv'&&!uploads.some(v=>v.format==='Official Music Video')&&u.format==='Video')).length,
-        reported:key==='lyric'&&uploads.some(u=>u.shape==='short'&&/lyric video/i.test(u.title)),
-        planned:t.actions.some(a=>!a.video&&(a.format===key||a.format.startsWith(key+':'))&&stateOf(a,decisions)==='agreed')}))};
-    }),
-    shortsProgress: {count:status.shortsRead.count,weekly:status.shortsRead.weekly,average:status.shortsRead.mean,
-      target:decisions['campaign:shorts-target']?.shortsWeeklyTarget ?? null},
-    figures,
-    latest: campaignUploads.find(u => u.shape === 'long') ? {...campaignUploads.find(u => u.shape === 'long')!, likes:null} : null,
-    launchComparison: campaignUploads.find(u=>u.shape==='long')?.id===anchorUpload?.id ? status.launchComparison??null : null,
-    paceLine: campaignUploads.find(u => u.shape === 'long')?.id === anchorUpload?.id ? status.launch : null,
-    fan: status.audience
-      ? {
-          quote: '', likes: 0,
-          quotes: status.audience.quotes,
-          commentsOnAsset: status.audience.comments,
-          assetLabel: `${status.audience.assets} campaign asset${status.audience.assets === 1 ? '' : 's'}`,
-          at: status.audience.date,
-          tone: status.audience.tone,
-          theme: status.audience.theme,
-        }
-      : null,
-    assets: {
-      long: campaignUploads.filter(u => u.shape === 'long'),
-      shorts: campaignUploads.filter(u => u.shape === 'short'),
-    },
-    rollout:rollout.map(r=>{const counts=trackCounts.find(c=>c.t.name===r.name);return counts?{...r,
-      supportSummary:`Release video ${counts.long?'✓':'—'} · Follow-up ${counts.long>1?'✓':'—'} · Shorts ${counts.shorts}/3 guide`}:r;}),
-    caveats: [
-      status.metrics
-        ? `Campaign figures are measured over ${windowLabel}. Whole-channel growth includes the back catalogue and is not shown here.`
-        : 'No campaign window is set, so campaign totals are not shown.',
-      evidence.dive
-        ? `Deep dive read ${evidence.dive.dataCapturedAt ? shortDate(evidence.dive.dataCapturedAt) : "date unavailable"}. Findings are historical and reconfirmed against the current channel reading.`
-        : 'No deep dive for this artist. Suggestions use the channel reading and general release guidance, and say which.',
-      !status.fresh ? 'The channel reading is more than three days old, so suggestions are held back until it refreshes.' : '',
-      'Progress ticks are stored against this campaign when saved.',
-    ].filter(Boolean),
+  const activeMetrics = status.completed ? [] : metrics.filter(metric => metric.full.target > 0);
+  const hasReviews = activeMetrics.some(metric => metric.review.length);
+  const actions = opportunities.sort((a, b) => b.rank - a.rank).slice(0, 2).map(o => o.action);
+  const leading = [...campaignUploads].filter(u => u.views != null)
+    .sort((a, b) => b.views! - a.views!)[0] ?? null;
+  const launch = status.launchComparison && status.launchVideoId && refs.get(status.launchVideoId);
+  return {
+    completed: Boolean(status.completed), artist: artistName, project: projectName, today, phase: currentPhase,
+    health: status.completed ? 'Rollout complete' : hasReviews ? 'Support to review' : preRelease ? 'Pre-release' : !status.fresh ? 'Coverage to verify' : 'Rollout in progress',
+    healthDetail: nowNote,
+    nextMoment: nextItem ? { name: nextItem.title, date: nextItem.date, kind: nextItem.kind === 'album' ? 'album' : 'single', id: nextItem.id } : null,
+    actions, metrics: activeMetrics, figures, timeline, assets: campaignUploads, historical, leading,
+    launch: launch && status.launchComparison ? { upload: launch, comparison: status.launchComparison } : null,
+    fan: status.audience,
+    coverage: !status.fresh ? 'Channel reading is unavailable or older than three days. Published cards show the last available evidence.'
+      : !complete ? 'Partial channel coverage. Other artist or label uploads may exist.' : `Artist uploads reviewed through ${fullDate(catalogueThrough!)}. Check other channels and team files before commissioning.`,
+    deepDive: evidence.dive?.deckUrl ?? undefined,
   };
-  if(status.completed){
-    result.nextMoment=null;
-    result.stageLine=`Rollout complete · final timeline moment ${shortDate(status.lastTimelineDate!)}. Results updated as views grow.`;
-    result.actions=[];
-    result.framework=undefined;
-    result.coverage=undefined;
-    result.shortsProgress=undefined;
-    result.launchComparison=null;
-    result.paceLine=null;
-    result.figures=result.figures.filter(f=>f.label!=='Shorts / week').map(f=>({...f,tone:undefined}));
-    result.figures.push({value:String(tracks.length),label:'Singles in timeline',period:'Completed rollout'});
-    result.rollout=result.rollout.map(r=>{
-      const published=r.assets.filter(a=>a.status==='published');
-      return {...r,stage:published.length?'shipped':'distant',badge:{label:'Past release',tone:'ghost'},assets:published,
-        opportunity:undefined,supportSummary:undefined,
-        holding:published.length?undefined:'Timeline moment · published assets not matched.'};
-    });
-    result.caveats=[result.caveats[0],`Results view starts 28 days after the final timeline moment. Add future dates to the timeline to resume planning. Upload view totals continue updating.`];
-  }
-  return result;
 }
