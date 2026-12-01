@@ -22,8 +22,8 @@ export type CoachStatus = {
 };
 const DAY=86400000;
 /** Campaign measurements and source-backed evidence shared by Coach. */
-export function buildCoachStatus({plan,evidence,tracks,campaignStartDate,now=Date.now(),series={}}:{
-  plan:GeneratedPlan;evidence:CoachEvidence;tracks:TrackRoadmap[];campaignStartDate?:string;
+export function buildCoachStatus({plan,evidence,tracks,campaignStartDate,trackingStartDate,now=Date.now(),series={}}:{
+  plan:GeneratedPlan;evidence:CoachEvidence;tracks:TrackRoadmap[];campaignStartDate?:string;trackingStartDate?:string;
   now?:number;series?:Record<string,VideoSeries>;
 }):CoachStatus {
   const today=new Date(now).toISOString().slice(0,10);
@@ -36,7 +36,7 @@ export function buildCoachStatus({plan,evidence,tracks,campaignStartDate,now=Dat
   // uploads do not extend a campaign; editing the timeline reopens it.
   const completed=!!lastTimelineDate&&now>=Date.parse(lastTimelineDate)+29*DAY;
   const matchedDates=tracks.flatMap(t=>t.actions.filter(a=>a.video&&!a.scheduled).map(a=>a.video!.date));
-  const start=[...timelineDates,...matchedDates].sort()[0]??campaignStartDate;
+  const start=trackingStartDate??[...timelineDates,...matchedDates].sort()[0]??campaignStartDate;
   const campaignInventory=start?inventory.filter(u=>u.publishedAt.slice(0,10)>=start):[];
   const long=campaignInventory.filter(u=>toCampaignUploads([u])[0].kind!=='short').sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt));
   const actual=(t:TrackRoadmap)=>t.actions.filter(a=>a.video&&a.role==='launch');

@@ -50,23 +50,34 @@ async function ensurePinnedForMarket(
   }
 }
 
+function validTrackingStart(value: unknown): value is string | null | undefined {
+  if (value === undefined || value === null) return true;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const day = new Date(value + 'T12:00:00Z');
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value;
+}
+
 /**
  * POST /api/coach — Generate + save a campaign plan.
- * Body: { artist, timeline, channelCtx?, market? }
+ * Body: { artist, timeline, channelCtx?, market?, trackingStartDate? }
  * Returns the saved plan with its slug for navigation.
  */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { artist, timeline, channelCtx, customSlug, campaignStartDate, campaignName, market } = body as {
+    const { artist, timeline, channelCtx, customSlug, campaignStartDate, campaignName, market, trackingStartDate } = body as {
       artist: string;
       timeline: string;
       channelCtx?: ChannelContext | null;
       customSlug?: string;
       campaignStartDate?: string | null;
+      trackingStartDate?: unknown;
       campaignName?: string | null;
       market?: string | null;
     };
+    if (!validTrackingStart(trackingStartDate)) {
+      return NextResponse.json({ error: 'Use a valid campaign tracking start date.' }, { status: 400 });
+    }
     const existingPlan = customSlug ? await loadPlan(customSlug) : null;
     const marketId = resolveMarket(market ?? existingPlan?.market).id;
 
@@ -87,7 +98,7 @@ export async function POST(req: NextRequest) {
 
     const slug = labelPlanSlug(getLabelWorkspace(marketId), customSlug || generateSlug(artist, plan.campaignName));
     const isNew = !(await loadPlan(slug));
-    const saved = await savePlan(slug, artist, plan, channelCtx ?? null, timeline, marketId);
+    const saved = await savePlan(slug, artist, plan, channelCtx ?? null, timeline, marketId, trackingStartDate);
 
     // Close the loop: artist → campaign → dates → save → it is on the weekly
     // view. Only on first save, so a deliberate unpin is never undone.
@@ -119,15 +130,22 @@ export async function POST(req: NextRequest) {
  * Body: { slug, plan? , campaignName? }
  *   - plan: replaces the plan data (marking actions complete, etc.)
  *   - campaignName: renames the campaign (slug/URL stays the same)
+ *   - trackingStartDate: sets the reporting window independently of the timeline
  */
 export async function PATCH(req: NextRequest) {
   try {
     const body = await req.json();
-    const { slug, plan, campaignName, timelineText } = body as { slug: string; plan?: GeneratedPlan; campaignName?: string; timelineText?: string };
-    if (!slug || (!plan && !campaignName && !timelineText)) {
-      return NextResponse.json({ error: 'slug and one of plan, campaignName, or timelineText are required' }, { status: 400 });
+    const { slug, plan, campaignName, timelineText, trackingStartDate } = body as {
+      slug: string; plan?: GeneratedPlan; campaignName?: string; timelineText?: string; trackingStartDate?: unknown;
+    };
+    if (!validTrackingStart(trackingStartDate)) {
+      return NextResponse.json({ error: 'Use a valid campaign tracking start date.' }, { status: 400 });
     }
-    const updates: { plan?: GeneratedPlan; campaignName?: string; timelineText?: string } = {};
+    if (!slug || (!plan && !campaignName && !timelineText && trackingStartDate === undefined)) {
+      return NextResponse.json({ error: 'Provide a campaign slug and at least one field to update.' }, { status: 400 });
+    }
+    const updates: Parameters<typeof updateSavedPlan>[1] = {};
+    if (trackingStartDate !== undefined) updates.trackingStartDate = trackingStartDate;
     if (plan) updates.plan = plan;
     if (typeof campaignName === 'string') updates.campaignName = campaignName;
     if (typeof timelineText === 'string') updates.timelineText = timelineText;

@@ -114,6 +114,7 @@ export function buildRoadmap(
   evidence: CoachEvidence,
   now = Date.now(),
   library?: AssetLibrary | null,
+  trackingStartDate?: string,
 ): TrackRoadmap[] {
   const inventory = Array.from(
     new Map(
@@ -122,7 +123,8 @@ export function buildRoadmap(
           (u) =>
             !u.isCollab &&
             u.live !== "upcoming" &&
-            Date.parse(u.publishedAt) <= now,
+            Date.parse(u.publishedAt) <= now &&
+            (!trackingStartDate || u.publishedAt.slice(0, 10) >= trackingStartDate),
         )
         .map((u) => [u.id, u]),
     ).values(),
@@ -144,7 +146,7 @@ export function buildRoadmap(
   // Discover a release absent from the saved plan only when its canonical
   // artist–song upload is backed by a same-track launch promotion nearby.
   // Do not turn every catalogue video or performance into a new single.
-  const firstPlanDate=plan.events.map(e=>e.dateISO).filter(Boolean).sort()[0];
+  const firstPlanDate=trackingStartDate??plan.events.map(e=>e.dateISO).filter(Boolean).sort()[0];
   const recorded=new Set(plan.events.filter(isSingleRelease).map(e=>key(trackName(e.title))));
   const observed: GeneratedPlan['events']=[];
   for (const u of inventory) {

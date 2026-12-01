@@ -185,7 +185,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     ]);
 
     const now = Date.now();
-    const tracks = buildRoadmap(saved.plan, evidence, now, driveLibrary);
+    const tracks = buildRoadmap(saved.plan, evidence, now, driveLibrary, saved.trackingStartDate ?? undefined);
 
     /* Only the videos the roadmap matched. Nothing speculative. */
     const matchedIds = tracks.flatMap(t => t.actions.filter(a => a.role === 'launch').map(a => a.video?.id)).filter((x): x is string => !!x);
@@ -197,6 +197,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       tracks,
       now,
       campaignStartDate: artistConfig?.campaignStartDate,
+      trackingStartDate: saved.trackingStartDate ?? undefined,
       series,
     });
 
@@ -211,7 +212,8 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       <CoachLanding model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
-        channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />
+        channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate}
+        trackingStartDate={saved.trackingStartDate} market={saved.market} />
     } />
     );
   }
@@ -223,7 +225,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       artistName={saved.artist}
       timelineText={saved.timelineText}
       channelCtx={saved.channelCtx}
-      campaignStartDate={artistConfig?.campaignStartDate}
+      campaignStartDate={saved.trackingStartDate ?? artistConfig?.campaignStartDate}
       driveLibrary={driveLibrary}
       driveConfig={driveConfig}
       driveFolderUrl={driveFolderUrl}

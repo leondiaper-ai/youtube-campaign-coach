@@ -47,7 +47,7 @@ const DIVE = {
 function model(opts: {
   uploads: RecentUpload[]; events: ParsedEvent[]; dive?: boolean;
   fan?: import('../../intelligence/fanResponse').FanResponse;
-  dataAt?: string | null; decisions?: Decisions; series?: Record<string, unknown>; start?: string;
+  dataAt?: string | null; decisions?: Decisions; series?: Record<string, unknown>; start?: string; trackingStartDate?: string;
   complete?: boolean; incompleteSources?: boolean; now?: number;
 }) {
   const p = plan('Artist', opts.events);
@@ -64,9 +64,9 @@ function model(opts: {
     uploads: opts.uploads,
   };
   const decisions = opts.decisions ?? {};
-  const tracks = buildRoadmap(p, evidence, now, null);
+  const tracks = buildRoadmap(p, evidence, now, null, opts.trackingStartDate);
   const status = buildCoachStatus({
-    plan: p, evidence, tracks, campaignStartDate: opts.start, now,
+    plan: p, evidence, tracks, campaignStartDate: opts.start, trackingStartDate: opts.trackingStartDate, now,
     series: (opts.series ?? {}) as never,
   });
   return {
@@ -101,6 +101,27 @@ test('campaign guide shows full scope separately from due-to-date work', () => {
   assert.equal(metric(m, 'follow-up-videos').unverified, 2);
   assert.equal(metric(m, 'release-shorts').observedNote, '1 song-associated Short observed');
   assert.doesNotMatch(m.figures.find(f => f.label.includes('Channel Shorts'))!.period, /target|minimum|quota/i);
+});
+
+test('an explicit tracking start brings earlier campaign uploads into a new plan', () => {
+  const uploads = [
+    upload('hero', 'Artist - First Light (Official Music Video)', 24, 40_000),
+    upload('short', 'First Light out now', 24, 3_000, 35),
+    upload('extra', 'Behind the scenes', 12, 500),
+    upload('archive', 'Old catalogue', 25, 900_000),
+  ];
+  const events = [event('Second Light - single release', 26)];
+  const withoutStart = model({ uploads, events });
+  assert.equal(withoutStart.model.figures.find(f => f.label === 'Campaign views')?.value, '—');
+
+  const { model: m, tracks } = model({ uploads, events, trackingStartDate: day(-24) });
+  assert.equal(m.figures.find(f => f.label === 'Campaign views')?.value, '43,500');
+  assert.equal(m.figures.find(f => f.label === 'Campaign assets')?.period, '1 Shorts · 2 long-form');
+  assert.deepEqual(m.assets.map(a => a.id).sort(), ['extra', 'hero', 'short']);
+  assert.equal(m.nextMoment?.date, day(26));
+  assert.notEqual(m.health, 'Pre-release');
+  assert.equal(tracks.find(t => t.name === 'First Light')?.actions.find(a => a.role === 'launch')?.video?.id, 'hero');
+  assert.ok(m.timeline.some(item => item.kind === 'uploads' && item.phases.some(p => p.uploads.some(u => u.id === 'extra'))));
 });
 
 test('a partial or stale reading never calls an asset overdue', () => {

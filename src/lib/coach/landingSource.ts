@@ -247,7 +247,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   const reachedDate = timeline.filter(item => (item.kind === 'single' || item.kind === 'album') && item.date <= today).map(item => item.date).sort().pop();
   const lastLaunch = [newest, albumDate].filter((d): d is string => !!d).sort().pop();
   const launchAge = lastLaunch ? (Date.parse(today) - Date.parse(lastLaunch)) / DAY : null;
-  const preRelease = Boolean(nextItem && !reachedDate && !lastLaunch);
+  const preRelease = Boolean(nextItem && !reachedDate && !lastLaunch && !campaignUploads.length);
   const nextAge = nextItem ? (Date.parse(nextItem.date) - Date.parse(today)) / DAY : null;
   const currentPhase: Phase | null = status.completed ? null
     : (reachedDate && today <= shift(reachedDate, 6)) || (launchAge != null && launchAge <= 6) ? 'release'
@@ -259,6 +259,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     : currentPhase === 'follow-up' && currentRelease ? `${currentRelease.name} is in its follow-up window.`
     : currentPhase === 'release' && currentRelease ? `${currentRelease.name} is in its release week.`
     : currentPhase === 'release' ? 'The scheduled release week is here. Check the main video in the timeline.'
+    : nextItem && campaignUploads.length ? `${campaignUploads.length} ${campaignUploads.length === 1 ? 'upload' : 'uploads'} in the campaign window. Next release is ${nextItem.title} on ${fullDate(nextItem.date)}.`
     : nextItem ? `${nextItem.title} is the next release. Its warm-up window is still ahead.` : 'Use the latest confirmed uploads to decide what needs support.';
   const nowPhase = currentPhase === 'between' && preRelease
     ? { ...phase('between'), label: 'Pre-release planning', guidance: 'Confirm the main video and release dates with the team before scheduling warm-up content.' }

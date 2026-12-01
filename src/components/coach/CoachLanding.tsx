@@ -349,7 +349,7 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
       </details>}
       {!!model.historical.length && <details className="mt-4 rounded-card border border-line bg-surface px-4 py-3">
         <summary className="cursor-pointer font-bold text-meta">Earlier channel uploads</summary>
-        <p className="text-meta text-secondary my-2">Published before this campaign’s first scheduled date.</p>
+        <p className="text-meta text-secondary my-2">Published before the campaign window.</p>
         <MediaStrip uploads={model.historical} limit={6} />
       </details>}
       {model.deepDive && <p className="mt-4 text-micro"><a href={model.deepDive} className={linkStyle}>Artist deep dive ↗</a></p>}

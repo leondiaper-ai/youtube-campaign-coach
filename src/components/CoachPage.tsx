@@ -65,6 +65,7 @@ export default function CoachPage({
   const [selectedSlug, setSelectedSlug] = useState('');
   const [artistName, setArtistName] = useState('');
   const [campaignName, setCampaignName] = useState('');
+  const [trackingStartDate, setTrackingStartDate] = useState('');
   const [channelData, setChannelData] = useState<ChannelData | null>(null);
   const [derived, setDerived] = useState<Derived | null>(null);
   const [channelCtx, setChannelCtx] = useState<ChannelContext | null>(null);
@@ -160,6 +161,7 @@ export default function CoachPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           market, artist: artistName.trim(), timeline, channelCtx, campaignName: campaignName || null,
+          trackingStartDate: trackingStartDate || undefined,
         }),
       });
       const saved = await res.json().catch(() => null);
@@ -180,7 +182,7 @@ export default function CoachPage({
       if (!persisted) submitting.current = false;
       setPlanLoading(false);
     }
-  }, [timeline, artistName, channelCtx, campaignName, market, router, savedUrl]);
+  }, [timeline, artistName, channelCtx, campaignName, trackingStartDate, market, router, savedUrl]);
 
   // ── Render ─────────────────────────────────────────────────────────────
 
@@ -368,6 +370,17 @@ export default function CoachPage({
         {channelData && derived && !loadingChannel && (
           <ChannelStrip data={channelData} derived={derived} />
         )}
+
+        <div style={{ marginBottom: 24 }}>
+          <Label text="Campaign tracking start (optional)" htmlFor="coach-tracking-start" />
+          <input id="coach-tracking-start" type="date" value={trackingStartDate}
+            onChange={(event) => setTrackingStartDate(event.target.value)}
+            aria-describedby="coach-tracking-start-help"
+            className="rounded-control border border-line-strong bg-surface px-3 py-2 text-meta text-ink" />
+          <p id="coach-tracking-start-help" className="mt-1 text-micro text-secondary">
+            Already in campaign? Choose when the rollout began to include earlier uploads.
+          </p>
+        </div>
 
         {/* ── Timeline Input ──────────────────────────────────────── */}
         <div style={{ marginBottom: 28 }}>
@@ -648,9 +661,9 @@ function Nav({ market = 'uk' }: { market?: string }) {
   );
 }
 
-function Label({ text }: { text: string }) {
+function Label({ text, htmlFor }: { text: string; htmlFor?: string }) {
   return (
-    <label
+    <label htmlFor={htmlFor}
       style={{
         display: 'block',
         fontSize: 11,
