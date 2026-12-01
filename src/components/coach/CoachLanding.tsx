@@ -271,7 +271,25 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
             </div>
             <p className="text-meta text-secondary m-0 mt-1">{model.healthDetail}</p>
           </div>
-          {model.figures.length > 0 && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
+          {model.channel && <div className="border-t border-line-faint px-4 sm:px-5 py-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h3 className="m-0 text-body font-extrabold">Channel snapshot</h3>
+              {model.channel.observedAt && <span className="text-micro text-secondary">Watcher · {fullDate(model.channel.observedAt)}</span>}
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
+              {model.channel.figures.map(figure => <Kpi key={figure.label} {...figure} periodClassName="text-secondary" />)}
+            </div>
+            {model.channel.growth.length > 0 && <div className="mt-3 border-t border-line-faint pt-2 text-micro">
+              <strong>Whole-channel change</strong>
+              <ul className="m-0 mt-1 flex flex-wrap gap-x-5 gap-y-1 list-none p-0 text-secondary">
+                {model.channel.growth.map(metric => <li key={metric}>{metric}</li>)}
+              </ul>
+            </div>}
+          </div>}
+          {model.campaignStartsOn && <p className="m-0 border-t border-line-faint px-4 sm:px-5 py-2.5 text-meta text-secondary">
+            Campaign tracking starts {fullDate(model.campaignStartsOn)}.
+          </p>}
+          {!model.campaignStartsOn && model.figures.length > 0 && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
             {model.figures.map(figure => <div key={figure.label} className="min-w-0 border-line-faint sm:border-r last:border-r-0 px-4 sm:px-5 py-3"><Kpi {...figure} periodClassName="text-secondary" /></div>)}
           </div>}
           {!!model.metrics.length && <div className="px-4 sm:px-5 pt-3.5 pb-4">
@@ -349,7 +367,7 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
       </details>}
       {!!model.historical.length && <details className="mt-4 rounded-card border border-line bg-surface px-4 py-3">
         <summary className="cursor-pointer font-bold text-meta">Earlier channel uploads</summary>
-        <p className="text-meta text-secondary my-2">Published before this campaign’s first scheduled date.</p>
+        <p className="text-meta text-secondary my-2">Published before the campaign window.</p>
         <MediaStrip uploads={model.historical} limit={6} />
       </details>}
       {model.deepDive && <p className="mt-4 text-micro"><a href={model.deepDive} className={linkStyle}>Artist deep dive ↗</a></p>}

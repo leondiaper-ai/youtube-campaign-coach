@@ -54,6 +54,7 @@ export type SavedPlan = {
   createdAt: string;      // ISO timestamp
   updatedAt: string;      // ISO timestamp
   timelineText: string;   // original input — useful for re-generation
+  trackingStartDate?: string | null; // First day of this campaign’s upload reporting window
   /** Manually seeded or imported historical activity */
   historicalActivity?: HistoricalActivity[];
   /** Data coverage metadata */
@@ -125,6 +126,7 @@ export async function savePlan(
   timelineText: string,
   /** Market whose Content Planner saved this. Defaults to UK. */
   market?: string,
+  trackingStartDate?: string | null,
 ): Promise<SavedPlan> {
   const store = await kv();
   const now = new Date().toISOString();
@@ -151,6 +153,7 @@ export async function savePlan(
     // market, keep whatever the plan already had rather than silently
     // re-homing an Australian campaign to the UK default.
     if (!market && existing.market) saved.market = existing.market;
+    if (existing.trackingStartDate !== undefined) saved.trackingStartDate = existing.trackingStartDate;
     if (existing.historicalActivity) saved.historicalActivity = existing.historicalActivity;
     if (existing.dataCoverage) saved.dataCoverage = existing.dataCoverage;
     const previousEvents = repairVaccinesSchedule(existing).plan.events;
@@ -159,6 +162,8 @@ export async function savePlan(
       if (previous && !event.videoId) event.videoId = previous.videoId;
     }
   }
+
+  if (trackingStartDate !== undefined) saved.trackingStartDate = trackingStartDate;
 
   // Write the campaign and its index entry together.
   const index = ((await store.get(INDEX_KEY)) as PlanIndexEntry[] | null) ?? [];
@@ -200,7 +205,7 @@ export async function listPlans(): Promise<PlanIndexEntry[]> {
 
 export async function updateSavedPlan(
   slug: string,
-  updates: Partial<Pick<SavedPlan, 'plan' | 'campaignName' | 'timelineText'>>,
+  updates: Partial<Pick<SavedPlan, 'plan' | 'campaignName' | 'timelineText' | 'trackingStartDate'>>,
 ): Promise<SavedPlan | null> {
   const store = await kv();
   if (!store) return null;

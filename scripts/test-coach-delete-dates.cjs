@@ -38,7 +38,7 @@ function load(file, req = require) {
     }
   }
   const repair = load('src/lib/coach/repairVaccinesSchedule.ts', n => n === '../planEngine' ? planEngine : require(n));
-  const { deletePlan, listPlans, loadPlan, savePlan, PlanStorageUnavailable } = load('src/lib/planStore.ts', n => {
+  const { deletePlan, listPlans, loadPlan, savePlan, updateSavedPlan, PlanStorageUnavailable } = load('src/lib/planStore.ts', n => {
     if (n === '@upstash/redis') return { Redis };
     if (n === './coach/repairVaccinesSchedule') return repair;
     return require(n);
@@ -51,12 +51,21 @@ function load(file, req = require) {
   const initial = '2027-01-15 - Single: New Song\n19 Feb - Album release';
   const generated = generatePlan(initial, 'Test Artist');
   generated.events[0].videoId = 'known-video';
-  await savePlan(slug, 'Test Artist', generated, null, initial, 'au');
+  await savePlan(slug, 'Test Artist', generated, null, initial, 'au', '2026-11-09');
   assert.equal((await loadPlan(slug)).plan.events[1].dateISO, '2027-02-19');
   const edited = initial + '\n2027-03-02 - artist presale';
   await savePlan(slug, 'Test Artist', generatePlan(edited, 'Test Artist'), null, edited);
   assert.equal((await loadPlan(slug)).market, 'au');
   assert.equal((await loadPlan(slug)).plan.events[0].videoId, 'known-video');
+  const saved = await loadPlan(slug);
+  assert.equal(saved.trackingStartDate, '2026-11-09');
+  const changedStart = await updateSavedPlan(slug, { trackingStartDate: '2026-11-13' });
+  assert.equal(changedStart.trackingStartDate, '2026-11-13');
+  assert.deepEqual(changedStart.plan, saved.plan);
+  assert.equal(changedStart.createdAt, saved.createdAt);
+  const clearedStart = await updateSavedPlan(slug, { trackingStartDate: null });
+  assert.equal(clearedStart.trackingStartDate, null);
+  assert.deepEqual(clearedStart.plan, saved.plan);
   delete process.env.KV_REST_API_URL;
   delete process.env.KV_REST_API_TOKEN;
   await assert.rejects(savePlan('failed', 'Test Artist', generated, null, initial), PlanStorageUnavailable);

@@ -7,10 +7,10 @@ import { notFound } from 'next/navigation';
 import { getLabelWorkspace, normaliseLabelArtist } from '@/lib/labels';
 import { loadPlan } from '@/lib/planStore';
 import { readLiveSnapByHandle, readChannelMapping } from '@/lib/kvCache';
-import { readHistory } from '@/lib/snapshots';
+import { readHistory, type ChannelSnapshot } from '@/lib/snapshots';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
-import { normalizeChannelData, rawDelta } from '@/lib/youtube/normalizeChannelData';
+import { normalizeChannelData, rawDelta, type NormalizedChannel } from '@/lib/youtube/normalizeChannelData';
 import { loadDriveLibrary } from '@/lib/driveStore';
 import { reclassifyFromPlan } from '@/lib/driveAssets';
 import { mappingConfigFor, getCampaignConfig } from '@/lib/campaignConfig';
@@ -83,6 +83,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   } | null = null;
 
   let recentUploads: RecentUpload[] = [];
+  let channel: { stats: NormalizedChannel; history: ChannelSnapshot[] } | undefined;
   /* Hoisted so the channel audit can use the same reading the war room
      does, rather than taking a second, possibly different one. */
   let channelIdForAudit: string | null = null;
@@ -128,8 +129,9 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
         const channelId = await readChannelMapping(artistConfig.channelHandle);
         channelIdForAudit = channelId ?? snap.channelId ?? null;
         dataAtForAudit = snap.cachedAt ?? null;
-        const history = classic && channelId ? await readHistory(channelId) : [];
+        const history = channelIdForAudit ? await readHistory(channelIdForAudit).catch(() => []) : [];
         const nc = normalizeChannelData(snap, history);
+        channel = { stats: nc, history };
 
         liveChannel = {
           subs: nc.subs ?? undefined,
@@ -185,7 +187,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     ]);
 
     const now = Date.now();
-    const tracks = buildRoadmap(saved.plan, evidence, now, driveLibrary);
+    const tracks = buildRoadmap(saved.plan, evidence, now, driveLibrary, saved.trackingStartDate ?? undefined);
 
     /* Only the videos the roadmap matched. Nothing speculative. */
     const matchedIds = tracks.flatMap(t => t.actions.filter(a => a.role === 'launch').map(a => a.video?.id)).filter((x): x is string => !!x);
@@ -197,11 +199,12 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       tracks,
       now,
       campaignStartDate: artistConfig?.campaignStartDate,
+      trackingStartDate: saved.trackingStartDate ?? undefined,
       series,
     });
 
     const model = buildLandingModel({
-      plan: saved.plan, status, tracks, evidence, decisions, now,
+      plan: saved.plan, status, tracks, evidence, decisions, now, channel,
       incompleteSources: saved.artist.toLowerCase() === 'palaye royale' && palayeLabelVideos.length === 0,
       artistName: saved.artist,
       projectName: saved.campaignName || saved.plan.campaignName || 'Campaign',
@@ -211,7 +214,8 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       <CoachLanding model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
-        channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />
+        channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate}
+        trackingStartDate={saved.trackingStartDate} market={saved.market} />
     } />
     );
   }
@@ -223,7 +227,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       artistName={saved.artist}
       timelineText={saved.timelineText}
       channelCtx={saved.channelCtx}
-      campaignStartDate={artistConfig?.campaignStartDate}
+      campaignStartDate={saved.trackingStartDate ?? artistConfig?.campaignStartDate}
       driveLibrary={driveLibrary}
       driveConfig={driveConfig}
       driveFolderUrl={driveFolderUrl}

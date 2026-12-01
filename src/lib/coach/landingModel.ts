@@ -72,6 +72,8 @@ export type CoverageMetric = {
   observedNote?: string;
 };
 
+type Figure = { value: string; label: string; period: string };
+
 export type LandingModel = {
   completed: boolean;
   artist: string;
@@ -81,7 +83,9 @@ export type LandingModel = {
   health: string;
   healthDetail: string;
   nextMoment: { name: string; date: string; kind?: 'single' | 'album'; id: string } | null;
-  figures: { value: string; label: string; period: string }[];
+  figures: Figure[];
+  campaignStartsOn: string | null;
+  channel: { observedAt: string | null; figures: Figure[]; growth: string[] } | null;
   metrics: CoverageMetric[];
   actions: LandingAction[];
   timeline: TimelineItem[];

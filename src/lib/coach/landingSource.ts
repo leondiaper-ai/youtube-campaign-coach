@@ -1,12 +1,14 @@
 import type { RecentUpload } from '../artists';
 import { getFormatMeta } from '../formatClassifier';
 import type { GeneratedPlan } from '../planEngine';
+import { channelDeltaSince, type ChannelSnapshot } from '../snapshots';
+import { rawDelta, type NormalizedChannel } from '../youtube/normalizeChannelData';
 import { coachUploadFormat } from './assetFormat';
 import { isAlbumRelease, isSingleRelease } from './roadmap';
 import type { CoachEvidence, Decisions, RoadmapAction, TrackRoadmap } from './roadmap';
 import type { CoachStatus } from './status';
 import {
-  exact, fullDate, shortDate,
+  compact, exact, fullDate, shortDate,
   type CoverageMetric, type LandingAction, type LandingModel, type Phase, type SlotState,
   type TimelineItem, type TimelinePhase, type UploadRef,
 } from './landingModel';
@@ -23,6 +25,13 @@ const GUIDANCE: Record<Phase, { body: string; href: string }> = {
   between: { body: 'Keep the current song easy to find. Reuse a strong clip or update the playlist while the next release is being prepared.', href: 'https://artists.youtube/resources/post-release-strategy/' },
 };
 
+const signed = (value: number) => (value > 0 ? '+' : '') + compact(value);
+function movementLabel(delta: NormalizedChannel['views7d'], fallback: string, prefix?: string): string {
+  const value = rawDelta(delta);
+  if (value == null || !delta) return fallback;
+  const movement = `${signed(value)} in ${delta.daysCovered}d`;
+  return prefix ? `${prefix} · ${movement}` : movement;
+}
 const followUpFormats = ['followup', 'lyric', 'visualiser', 'live', 'acoustic', 'bts'];
 
 function refFor(u: RecentUpload): UploadRef {
@@ -38,7 +47,7 @@ function phase(phase: Phase, uploads: UploadRef[] = [], action?: LandingAction):
   return { phase, uploads, action, guidance: GUIDANCE[phase].body };
 }
 
-export function buildLandingModel({ plan, status, tracks, evidence, decisions, artistName, projectName, incompleteSources = false, now = Date.now() }: {
+export function buildLandingModel({ plan, status, tracks, evidence, decisions, artistName, projectName, channel, incompleteSources = false, now = Date.now() }: {
   plan: GeneratedPlan;
   status: CoachStatus;
   tracks: TrackRoadmap[];
@@ -46,6 +55,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   decisions: Decisions;
   artistName: string;
   projectName: string;
+  channel?: { stats: Pick<NormalizedChannel, 'subs' | 'views' | 'subs7d' | 'views7d' | 'cadence' | 'dataFetchedAt'>; history: ChannelSnapshot[] };
   incompleteSources?: boolean;
   now?: number;
 }): LandingModel {
@@ -247,7 +257,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   const reachedDate = timeline.filter(item => (item.kind === 'single' || item.kind === 'album') && item.date <= today).map(item => item.date).sort().pop();
   const lastLaunch = [newest, albumDate].filter((d): d is string => !!d).sort().pop();
   const launchAge = lastLaunch ? (Date.parse(today) - Date.parse(lastLaunch)) / DAY : null;
-  const preRelease = Boolean(nextItem && !reachedDate && !lastLaunch);
+  const preRelease = Boolean(nextItem && !reachedDate && !lastLaunch && !campaignUploads.length);
   const nextAge = nextItem ? (Date.parse(nextItem.date) - Date.parse(today)) / DAY : null;
   const currentPhase: Phase | null = status.completed ? null
     : (reachedDate && today <= shift(reachedDate, 6)) || (launchAge != null && launchAge <= 6) ? 'release'
@@ -259,6 +269,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     : currentPhase === 'follow-up' && currentRelease ? `${currentRelease.name} is in its follow-up window.`
     : currentPhase === 'release' && currentRelease ? `${currentRelease.name} is in its release week.`
     : currentPhase === 'release' ? 'The scheduled release week is here. Check the main video in the timeline.'
+    : nextItem && campaignUploads.length ? `${campaignUploads.length} ${campaignUploads.length === 1 ? 'upload' : 'uploads'} in the campaign window. Next release is ${nextItem.title} on ${fullDate(nextItem.date)}.`
     : nextItem ? `${nextItem.title} is the next release. Its warm-up window is still ahead.` : 'Use the latest confirmed uploads to decide what needs support.';
   const nowPhase = currentPhase === 'between' && preRelease
     ? { ...phase('between'), label: 'Pre-release planning', guidance: 'Confirm the main video and release dates with the team before scheduling warm-up content.' }
@@ -294,8 +305,28 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       period: start && start > today ? `Campaign starts ${metricsStart}` : `Upload lifetime views · since ${metricsStart}` });
     figures.push({ value: exact(status.metrics.assets), label: 'Campaign assets', period: `${status.metrics.shorts} Shorts · ${status.metrics.longform} long-form` });
   }
+  const snapshot: LandingModel['channel'] = channel ? {
+    observedAt: channel.stats.dataFetchedAt,
+    figures: [
+      { label: 'Subscribers', value: channel.stats.subs == null ? '—' : compact(channel.stats.subs),
+        period: movementLabel(channel.stats.subs7d, 'Channel total') },
+      { label: 'Channel views', value: channel.stats.views == null ? '—' : compact(channel.stats.views),
+        period: movementLabel(channel.stats.views7d, 'Lifetime views', 'Lifetime') },
+      { label: 'Uploads · last 30 days', value: exact(channel.stats.cadence.uploads30d),
+        period: `${exact(channel.stats.cadence.shorts30d)} Shorts · ${exact(channel.stats.cadence.videos30d)} long-form` },
+    ],
+    growth: [],
+  } : null;
+  if (snapshot && channel && start && start <= today) {
+    const history = channel.history.filter(item => item.ts <= today);
+    for (const [field, label] of [['views', 'channel views'], ['subs', 'subscribers']] as const) {
+      const change = channelDeltaSince(history, start, field);
+      if (!change || change.daysCovered < 1 || change.baselineDate < start) continue;
+      snapshot.growth.push(`${signed(change.delta)} ${label} · ${windowLabel(change.baselineDate, change.last.ts)}`);
+    }
+  }
   const weeklyTarget = decisions['campaign:shorts-target']?.shortsWeeklyTarget;
-  if (!status.completed && (!start || start <= today)) {
+  if (!status.completed && (!start || start <= today) && (!snapshot || weeklyTarget)) {
     figures.push({ value: evidence.audit.dataAt || status.shortsRead.count ? exact(status.shortsRead.count) : '—', label: 'Channel Shorts · last 28 days',
       period: weeklyTarget ? `Saved team target · ${weeklyTarget * 4} in 28 days` : evidence.audit.dataAt || status.shortsRead.count ? `${status.shortsRead.weekly}/week observed` : 'Channel reading unavailable' });
   }
@@ -311,6 +342,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     healthDetail: nowNote,
     nextMoment: nextItem ? { name: nextItem.title, date: nextItem.date, kind: nextItem.kind === 'album' ? 'album' : 'single', id: nextItem.id } : null,
     actions, metrics: activeMetrics, figures, timeline, assets: campaignUploads, historical, leading,
+    channel: snapshot, campaignStartsOn: start && start > today ? start : null,
     launch: launch && status.launchComparison ? { upload: launch, comparison: status.launchComparison } : null,
     fan: status.audience,
     coverage: !status.fresh ? 'Channel reading is unavailable or older than three days. Published cards show the last available evidence.'

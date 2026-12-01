@@ -47,8 +47,9 @@ const DIVE = {
 function model(opts: {
   uploads: RecentUpload[]; events: ParsedEvent[]; dive?: boolean;
   fan?: import('../../intelligence/fanResponse').FanResponse;
-  dataAt?: string | null; decisions?: Decisions; series?: Record<string, unknown>; start?: string;
+  dataAt?: string | null; decisions?: Decisions; series?: Record<string, unknown>; start?: string; trackingStartDate?: string;
   complete?: boolean; incompleteSources?: boolean; now?: number;
+  channel?: Parameters<typeof buildLandingModel>[0]['channel'];
 }) {
   const p = plan('Artist', opts.events);
   const now = opts.now ?? NOW;
@@ -64,14 +65,14 @@ function model(opts: {
     uploads: opts.uploads,
   };
   const decisions = opts.decisions ?? {};
-  const tracks = buildRoadmap(p, evidence, now, null);
+  const tracks = buildRoadmap(p, evidence, now, null, opts.trackingStartDate);
   const status = buildCoachStatus({
-    plan: p, evidence, tracks, campaignStartDate: opts.start, now,
+    plan: p, evidence, tracks, campaignStartDate: opts.start, trackingStartDate: opts.trackingStartDate, now,
     series: (opts.series ?? {}) as never,
   });
   return {
     model: buildLandingModel({
-      plan: p, status, tracks, evidence, decisions, artistName: 'Artist', projectName: 'Campaign', now, incompleteSources: opts.incompleteSources,
+      plan: p, status, tracks, evidence, decisions, artistName: 'Artist', projectName: 'Campaign', now, channel: opts.channel, incompleteSources: opts.incompleteSources,
     }),
     tracks,
   };
@@ -101,6 +102,54 @@ test('campaign guide shows full scope separately from due-to-date work', () => {
   assert.equal(metric(m, 'follow-up-videos').unverified, 2);
   assert.equal(metric(m, 'release-shorts').observedNote, '1 song-associated Short observed');
   assert.doesNotMatch(m.figures.find(f => f.label.includes('Channel Shorts'))!.period, /target|minimum|quota/i);
+});
+
+test('an explicit tracking start brings earlier campaign uploads into a new plan', () => {
+  const uploads = [
+    upload('hero', 'Artist - First Light (Official Music Video)', 24, 40_000),
+    upload('short', 'First Light out now', 24, 3_000, 35),
+    upload('extra', 'Behind the scenes', 12, 500),
+    upload('archive', 'Old catalogue', 25, 900_000),
+  ];
+  const events = [event('Second Light - single release', 26)];
+  const withoutStart = model({ uploads, events });
+  assert.equal(withoutStart.model.figures.find(f => f.label === 'Campaign views')?.value, '—');
+
+  const { model: m, tracks } = model({ uploads, events, trackingStartDate: day(-24) });
+  assert.equal(m.figures.find(f => f.label === 'Campaign views')?.value, '43,500');
+  assert.equal(m.figures.find(f => f.label === 'Campaign assets')?.period, '1 Shorts · 2 long-form');
+  assert.deepEqual(m.assets.map(a => a.id).sort(), ['extra', 'hero', 'short']);
+  assert.equal(m.nextMoment?.date, day(26));
+  assert.notEqual(m.health, 'Pre-release');
+  assert.equal(tracks.find(t => t.name === 'First Light')?.actions.find(a => a.role === 'launch')?.video?.id, 'hero');
+  assert.ok(m.timeline.some(item => item.kind === 'uploads' && item.phases.some(p => p.uploads.some(u => u.id === 'extra'))));
+});
+
+test('channel snapshot shows pre-release health and dates whole-channel growth from available history', () => {
+  const channel = {
+    stats: { subs: 20_000, views: 2_000_000, subs7d: null,
+      views7d: { delta: 55_000, meaningful: true, daysCovered: 7, pct: 0.03, confidence: 'HIGH' as const },
+      cadence: { uploads30d: 6, shorts30d: 4, videos30d: 2, lastUploadDaysAgo: 2,
+        avgUploadGapDays: 3, cadenceLabel: 'moderate' as const, cadenceLine: '' },
+      dataFetchedAt: iso(-0.2) },
+    history: [
+      { ts: day(-14), views: 1_500_000, subs: 15_000 },
+      { ts: day(-5), views: 1_950_000, subs: 19_500 },
+      { ts: day(0), views: 2_000_000, subs: 20_000 },
+    ].map(item => ({ ...item, uploads30d: 6, shorts30d: 4, upcomingCount: 0, lastUploadAt: null })),
+  };
+  const events = [event('Next Song - single release', 18)];
+  const future = model({ uploads: [], events, channel }).model;
+  assert.equal(future.campaignStartsOn, day(18));
+  assert.deepEqual(future.channel?.figures.map(figure => figure.value), ['20k', '2m', '6']);
+  assert.deepEqual(future.channel?.growth, []);
+
+  const started = model({ uploads: [], events, channel, trackingStartDate: day(-6) }).model;
+  assert.equal(started.campaignStartsOn, null);
+  assert.deepEqual(started.channel?.growth, ['+50k channel views · 25 Nov – 30 Nov 2026', '+500 subscribers · 25 Nov – 30 Nov 2026']);
+  assert.equal(started.figures.find(f => f.label === 'Campaign views')?.value, '—');
+  const noBaseline = model({ uploads: [], events, channel, trackingStartDate: day(-1) }).model;
+  assert.deepEqual(noBaseline.channel?.growth, []);
 });
 
 test('a partial or stale reading never calls an asset overdue', () => {
