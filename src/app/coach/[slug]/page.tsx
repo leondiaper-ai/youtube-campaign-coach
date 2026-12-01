@@ -7,10 +7,10 @@ import { notFound } from 'next/navigation';
 import { getLabelWorkspace, normaliseLabelArtist } from '@/lib/labels';
 import { loadPlan } from '@/lib/planStore';
 import { readLiveSnapByHandle, readChannelMapping } from '@/lib/kvCache';
-import { readHistory } from '@/lib/snapshots';
+import { readHistory, type ChannelSnapshot } from '@/lib/snapshots';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
-import { normalizeChannelData, rawDelta } from '@/lib/youtube/normalizeChannelData';
+import { normalizeChannelData, rawDelta, type NormalizedChannel } from '@/lib/youtube/normalizeChannelData';
 import { loadDriveLibrary } from '@/lib/driveStore';
 import { reclassifyFromPlan } from '@/lib/driveAssets';
 import { mappingConfigFor, getCampaignConfig } from '@/lib/campaignConfig';
@@ -83,6 +83,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   } | null = null;
 
   let recentUploads: RecentUpload[] = [];
+  let channel: { stats: NormalizedChannel; history: ChannelSnapshot[] } | undefined;
   /* Hoisted so the channel audit can use the same reading the war room
      does, rather than taking a second, possibly different one. */
   let channelIdForAudit: string | null = null;
@@ -128,8 +129,9 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
         const channelId = await readChannelMapping(artistConfig.channelHandle);
         channelIdForAudit = channelId ?? snap.channelId ?? null;
         dataAtForAudit = snap.cachedAt ?? null;
-        const history = classic && channelId ? await readHistory(channelId) : [];
+        const history = channelIdForAudit ? await readHistory(channelIdForAudit).catch(() => []) : [];
         const nc = normalizeChannelData(snap, history);
+        channel = { stats: nc, history };
 
         liveChannel = {
           subs: nc.subs ?? undefined,
@@ -202,7 +204,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     });
 
     const model = buildLandingModel({
-      plan: saved.plan, status, tracks, evidence, decisions, now,
+      plan: saved.plan, status, tracks, evidence, decisions, now, channel,
       incompleteSources: saved.artist.toLowerCase() === 'palaye royale' && palayeLabelVideos.length === 0,
       artistName: saved.artist,
       projectName: saved.campaignName || saved.plan.campaignName || 'Campaign',
