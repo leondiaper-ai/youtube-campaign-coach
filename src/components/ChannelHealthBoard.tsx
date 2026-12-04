@@ -11,6 +11,7 @@ import { fmtNum, trustedViewDelta, type ChannelState, type ArtistClassification 
 import Sparkline from './Sparkline';
 import ChannelAuditButton from './ChannelAuditButton';
 import { SectionHead } from './ui';
+import { publishingActivity } from '@/lib/publishingActivity';
 // WeeklySpotlight has moved to its own page at /weekly-pulse/channel-spotlight
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -132,9 +133,6 @@ const SPARK_COLOR: Record<ChannelState, { stroke: string; fill: string }> = {
   COLD:              { stroke: '#FF4A1C', fill: 'rgba(255,74,28,0.06)' },
 };
 
-// Publishing frequency is separate from audience demand and channel health.
-const publishingActivity = (uploads30d: number): 'ACTIVE' | 'OCCASIONAL' | 'INACTIVE' =>
-  uploads30d >= 4 ? 'ACTIVE' : uploads30d >= 1 ? 'OCCASIONAL' : 'INACTIVE';
 const PUBLISHING_STYLE = {
   ACTIVE: { bg: '#E6F8EE', fg: '#0C6A3F', dot: '#1FBE7A', rowBg: '#F8FDF9' },
   OCCASIONAL: { bg: '#FFF5D6', fg: '#7A5A00', dot: '#F5C542', rowBg: '#FBF9F3' },

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Badge, Card, Eyebrow, Kpi } from '@/components/ui';
 import CoachUploadSchedule from './CoachUploadSchedule';
 import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
+import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
 import {
@@ -207,8 +208,9 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today }
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, scheduleTotals, followUpReference, readOnly = false, market }: {
+export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, channelActivity, scheduleTotals, followUpReference, readOnly = false, market }: {
   model: LandingModel; slug: string; timelineEditor?: ReactNode; timelineUploads?: Record<string, TimelineUploadGroup>;
+  channelActivity?: WatcherActivity;
   scheduleTotals?: ReturnType<typeof buildUploadSchedule>['totals'];
   followUpReference?: ReturnType<typeof buildUploadSchedule>['followUpReference'];
   readOnly?: boolean; market?: string;
@@ -277,6 +279,36 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           <strong className="block text-body font-extrabold text-ink">{model.nextMoment.name} <span className="text-electric" aria-hidden>↘</span></strong>
         </a>}
       </header>
+
+      {channelActivity && (
+        <section aria-labelledby="channel-activity" className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-card border border-line bg-surface px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="channel-activity" className="m-0 text-meta font-black">Channel activity</h2>
+              {channelActivity.status && (
+                <Badge {...stateColors[channelActivity.status === 'ACTIVE' ? 'published' : channelActivity.status === 'OCCASIONAL' ? 'future' : 'not-applicable']}>
+                  {channelActivity.status}
+                </Badge>
+              )}
+            </div>
+            <p className="m-0 mt-1 text-micro text-secondary">
+              Watcher{channelActivity.snapshotDate ? ` · ${fullDate(channelActivity.snapshotDate)}` : ''}
+            </p>
+          </div>
+          <dl className="m-0 flex flex-wrap items-center gap-x-6 gap-y-2">
+            {([
+              [channelActivity.lastUploadDaysAgo, 'Days since last upload'],
+              [channelActivity.uploads30d, 'Uploads · last 30 days'],
+              [channelActivity.shorts30d, 'Shorts · last 30 days'],
+            ] as const).filter(([value]) => value !== null).map(([value, label]) => (
+              <div key={label} className="flex flex-col-reverse gap-0.5">
+                <dt className="text-micro font-semibold text-secondary">{label}</dt>
+                <dd className="m-0 text-[29px] leading-none font-black tabular-nums">{exact(value!)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       {!model.completed && <section aria-labelledby="campaign-direction">
         <div className="overflow-hidden rounded-card bg-[#171717] text-white">
