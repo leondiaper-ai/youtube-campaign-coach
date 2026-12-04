@@ -28,6 +28,8 @@ export type LandingAction = {
   slotId: string;
   label: string;
   context: string;
+  contextLabel?: string;
+  timingLabel?: string;
   state: SlotState;
   reason: string;
   window: string;

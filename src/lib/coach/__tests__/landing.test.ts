@@ -107,7 +107,7 @@ test('a partial or stale reading never calls an asset overdue', () => {
   for (const options of [{}, { complete: true, incompleteSources: true }, { complete: true, dataAt: iso(-6) }]) {
     const { model: m } = model({ uploads: RICH, events: RICH_EVENTS, ...options });
     assert.equal(slotActions(m).filter(a => a.state === 'overdue' || a.state === 'due').length, 0);
-    assert.ok(m.actions.some(a => a.state === 'unverified' && /check the artist and label channels/i.test(a.reason)));
+    assert.ok(m.actions.some(a => a.state === 'unverified' && /no matching upload found in tracked channels/i.test(a.reason)));
   }
 });
 
@@ -115,9 +115,14 @@ test('an observed, complete reading distinguishes open, past and future planning
   const { model: m } = model({ uploads: RICH, events: RICH_EVENTS, complete: true });
   const actions = slotActions(m);
   assert.equal(actions.find(a => a.context === 'Overthinker' && a.slotId.endsWith('follow-up'))?.state, 'due');
-  assert.equal(actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'))?.state, 'overdue');
+  const roses = actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'));
+  assert.equal(roses?.state, 'overdue');
+  assert.equal(roses?.timingLabel, 'Missed window');
+  const overthinker = actions.find(a => a.context === 'Overthinker' && a.slotId.endsWith('follow-up'));
+  assert.equal(overthinker?.contextLabel, 'Latest single');
+  assert.equal(overthinker?.timingLabel, 'Window open');
   assert.equal(actions.find(a => a.context === 'Evil')?.state, 'future');
-  assert.match(actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'))!.reason, /window has passed/);
+  assert.match(actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'))!.reason, /window closed on/);
 });
 
 test('one slot supplies the same action and campaign health link, with a two-item cap', () => {
