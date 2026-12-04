@@ -106,14 +106,15 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       : decision?.status === 'done' ? 'done' : inPlan ? 'planned' : unplannedState;
     const windowPassed = today > to;
     const timingLabel = followUpWindow
-      ? fromFuture ? 'Window ahead' : windowPassed ? (unplannedState === 'overdue' ? 'Missed window' : 'Window closed') : 'Window open'
+      ? fromFuture ? 'Sweet spot ahead' : windowPassed ? 'Still worth doing' : 'Sweet spot now'
       : undefined;
+    const spot = followUpWindow?.startsWith('7–14') ? 'days 7–14' : 'the first two weeks';
     const timing = followUpWindow
-      ? windowPassed ? `${followUpWindow} closed on ${shortDate(to)}.`
-        : fromFuture ? `${followUpWindow} opens on ${shortDate(from)}.`
-          : `${followUpWindow} is open until ${shortDate(to)}.`
+      ? windowPassed ? `YouTube’s sweet spot for a follow-up is ${spot} after release (that was ${windowLabel(from, to)}). It still helps, so post it now.`
+        : fromFuture ? `YouTube’s sweet spot for a follow-up is ${spot} after release. That starts on ${shortDate(from)}.`
+          : `You’re in YouTube’s sweet spot for a follow-up (${spot} after release) until ${shortDate(to)}.`
       : undefined;
-    const coverageNote = needCheck ? 'No matching upload found in tracked channels.' : undefined;
+    const coverageNote = needCheck ? 'No follow-up posted yet.' : undefined;
     const explanation = linked
       ? 'A release video is linked. Publication is unverified.'
       : followUpWindow ? [timing, coverageNote].filter(Boolean).join(' ')

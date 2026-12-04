@@ -334,8 +334,8 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     const check = metric.review.filter(action => action.state === 'due' || action.state === 'unverified');
     const linkFor = (action: typeof metric.review[number]) => ({ label: action.context,
       href: `#${priorities.has(action.slotId) ? actionAnchor(action.slotId) : slotAnchor(action.slotId)}` });
-    if (overdue.length) planGaps.push({ tone: 'bad', text: `${overdue.length} ${metric.label.toLowerCase()} missed`, links: overdue.map(linkFor) });
-    if (check.length) planGaps.push({ tone: 'warn', text: `${check.length} ${metric.label.toLowerCase()} to confirm`, links: check.map(linkFor) });
+    if (overdue.length) planGaps.push({ tone: 'bad', text: `${overdue.length} ${overdue.length === 1 ? metric.label.toLowerCase().replace(/s$/, '') : metric.label.toLowerCase()} missed`, links: overdue.map(linkFor) });
+    if (check.length) planGaps.push({ tone: 'warn', text: `${check.length} ${check.length === 1 ? metric.label.toLowerCase().replace(/s$/, '') : metric.label.toLowerCase()} to confirm`, links: check.map(linkFor) });
   }
   const shortsFigure = model.figures.find(figure => figure.label.startsWith('Channel Shorts'));
   const shortsPace = Number(shortsFigure?.period.match(/([\d.]+)\/week observed/)?.[1] ?? NaN);

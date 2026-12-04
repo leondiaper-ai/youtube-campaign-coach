@@ -117,12 +117,12 @@ test('an observed, complete reading distinguishes open, past and future planning
   assert.equal(actions.find(a => a.context === 'Overthinker' && a.slotId.endsWith('follow-up'))?.state, 'due');
   const roses = actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'));
   assert.equal(roses?.state, 'overdue');
-  assert.equal(roses?.timingLabel, 'Missed window');
+  assert.equal(roses?.timingLabel, 'Still worth doing');
   const overthinker = actions.find(a => a.context === 'Overthinker' && a.slotId.endsWith('follow-up'));
   assert.equal(overthinker?.contextLabel, 'Latest single');
-  assert.equal(overthinker?.timingLabel, 'Window open');
+  assert.equal(overthinker?.timingLabel, 'Sweet spot now');
   assert.equal(actions.find(a => a.context === 'Evil')?.state, 'future');
-  assert.match(actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'))!.reason, /window closed on/);
+  assert.match(actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'))!.reason, /still helps/);
 });
 
 test('one slot supplies the same action and campaign health link, with a two-item cap', () => {
