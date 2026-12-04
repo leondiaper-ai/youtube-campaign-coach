@@ -236,9 +236,6 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const supportingAssets = scheduleTotals?.filter(asset => !headlineAssetFormats.has(asset.format)) ?? [];
   const hasDueCoverage = model.metrics.some(metric => metric.due.target > 0);
   const hasPerformance = model.figures.some(figure => figure.label === 'Campaign views' && figure.value !== '—');
-  const gaps = model.metrics.flatMap(metric => metric.review);
-  const missed = gaps.filter(action => action.state === 'overdue').length;
-  const toVerify = gaps.filter(action => action.state === 'unverified').length;
   const priorities = new Set(model.actions.map(action => action.slotId));
   const metricIds = new Map(model.metrics.flatMap(metric => metric.review.map(action => [action.slotId, metric.id] as const)));
   const activeSaves = useRef(new Set<string>());
@@ -334,17 +331,12 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
 
       {!model.completed && <section aria-labelledby="campaign-direction">
         <div className="overflow-hidden rounded-card bg-[#171717] text-white">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-5">
+          <div className="px-4 py-2.5 sm:px-5">
             <h2 id="campaign-direction" className="m-0 text-[21px] font-black">Campaign direction</h2>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {missed > 0 && <a href="#campaign-health" className="no-underline"><Badge {...stateColors.overdue}>{missed} missed</Badge></a>}
-              {toVerify > 0 && <a href="#campaign-health" className="no-underline"><Badge {...stateColors.unverified}>{toVerify} to verify</Badge></a>}
-              {!missed && !toVerify && <Badge {...stateColors[model.health.includes('review') || model.health.includes('verify') ? 'unverified' : 'future']}>{model.health}</Badge>}
-            </div>
           </div>
           {scheduleTotals && <div className="border-t border-white/20 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <h3 className="m-0 text-meta font-bold text-white">Upcoming campaign assets</h3>
+              <h3 className="m-0 text-meta font-bold text-white">Full campaign asset targets</h3>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-micro font-semibold">
                 {model.deepDive && <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
                   className="text-white/80 underline underline-offset-2 hover:text-white">Strategy · Artist deep dive ↗</a>}
@@ -354,7 +346,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
               {scheduleScope.singleCount > 0 && (
                 <span className="rounded bg-white/10 px-2 py-1">
-                  {scheduleScope.singleCount} key {scheduleScope.singleCount === 1 ? 'single' : 'singles'} with assets ahead
+                  {scheduleScope.singleCount} key {scheduleScope.singleCount === 1 ? 'single' : 'singles'}
                 </span>
               )}
               {scheduleScope.albumDate && (
