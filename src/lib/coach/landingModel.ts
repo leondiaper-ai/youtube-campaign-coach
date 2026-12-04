@@ -30,6 +30,8 @@ export type LandingAction = {
   context: string;
   contextLabel?: string;
   timingLabel?: string;
+  /** One factual line about the window, e.g. "The 7–14 day window closed on 2 Dec." */
+  timingLine?: string;
   state: SlotState;
   reason: string;
   window: string;

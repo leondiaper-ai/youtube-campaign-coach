@@ -10,7 +10,7 @@ const FORMAT_TONE: Partial<Record<AssetFormat, string>> = {
   performance: 'bg-[#FDEBD9] text-[#9A4A0C]', short: 'bg-[#FDE4E4] text-[#B4232A]', community: 'bg-[#E2EEFB] text-[#1E5A99]',
 };
 
-export default function CoachUploadSchedule({ group, today }: { group: TimelineUploadGroup; today: string }) {
+export default function CoachUploadSchedule({ group, today, defaultOpen = false }: { group: TimelineUploadGroup; today: string; defaultOpen?: boolean }) {
   const { weeks, totals } = group;
   const [selected, setSelected] = useState<string>();
   const active = weeks.find(week => week[0].date === selected)
@@ -18,7 +18,7 @@ export default function CoachUploadSchedule({ group, today }: { group: TimelineU
     ?? weeks[weeks.length - 1];
 
   return (
-    <details className="mt-3 rounded-control border border-line bg-page px-3 py-2 text-meta">
+    <details open={defaultOpen || undefined} className="mt-3 rounded-control border border-line bg-page px-3 py-2 text-meta">
       <summary className="cursor-pointer font-bold text-ink">
         Expected assets
         <span className="ml-2 inline-flex flex-wrap gap-1 align-middle text-micro">

@@ -10,6 +10,8 @@ type DatedAction = Pick<ContentAction, 'title' | 'format'> & {
   assetFormat: AssetFormat;
   single?: { date: string; title: string };
   purpose?: 'launch' | 'follow-up' | 'teaser' | 'short';
+  /** The plan assumed this launch format; the saved timeline did not name it. */
+  assumed?: boolean;
 };
 export type UploadDay = { date: string; items: DatedAction[] };
 
@@ -24,7 +26,7 @@ export function summarizeUploads(days: UploadDay[]) {
   });
 }
 
-export type TimelineUploadGroup = { totals: ReturnType<typeof summarizeUploads>; weeks: UploadDay[][] };
+export type TimelineUploadGroup = { totals: ReturnType<typeof summarizeUploads>; weeks: UploadDay[][]; assumedLaunch?: boolean };
 
 export function scheduleByTimeline(days: UploadDay[], timeline: TimelineItem[]): Record<string, TimelineUploadGroup> {
   const milestones = timeline.filter(item => ['single', 'album', 'milestone'].includes(item.kind))
@@ -66,7 +68,8 @@ export function scheduleByTimeline(days: UploadDay[], timeline: TimelineItem[]):
       group.push(day);
       weeks.set(week, group);
     }
-    return [id, { totals: summarizeUploads(days), weeks: Array.from(weeks.values()) }];
+    const assumedLaunch = days.some(day => day.items.some(item => item.purpose === 'launch' && item.assumed));
+    return [id, { totals: summarizeUploads(days), weeks: Array.from(weeks.values()), assumedLaunch }];
   }));
 }
 
@@ -90,7 +93,8 @@ function singleSupport(
     const name = trackName(single.title);
     const date = single.dateISO;
     const next = releaseDates.find(release => release > date);
-    const launch = explicitVideoFormat(single.title) ?? 'musicVideo';
+    const named = explicitVideoFormat(single.title);
+    const launch = named ?? 'musicVideo';
     const followUp = preferredFormats.find(format => format !== launch) ?? (launch === 'lyric' ? 'visualiser' : 'lyric');
     let followUpDate = addDays(date, followUpDays);
     if (next && next <= followUpDate && next > addDays(date, 1)) {
@@ -100,7 +104,7 @@ function singleSupport(
     const announce = /\balbum\s+announc/i.test(single.title) ? 'release and album announcement' : 'release announcement';
     const actions: DatedAction[] = [
       { dateISO: addDays(date, -3), format: 'short', assetFormat: 'short', purpose: 'teaser', title: `${name} · teaser cut` },
-      { dateISO: date, format: 'video', assetFormat: launch, purpose: 'launch', title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },
+      { dateISO: date, format: 'video', assetFormat: launch, purpose: 'launch', assumed: !named, title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },
       { dateISO: date, format: 'short', assetFormat: 'short', purpose: 'short', title: `${name} · release-day chorus cut` },
       { dateISO: date, format: 'community', assetFormat: 'community', title: `${name} · ${announce}` },
       { dateISO: addDays(date, 3), format: 'short', assetFormat: 'short', purpose: 'short', title: `${name} · behind-the-scenes or performance cut` },

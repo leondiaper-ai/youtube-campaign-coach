@@ -116,6 +116,12 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
           : `Add another format so more fans discover the song. Best in ${spot} after release, so post by ${shortDate(to)}.`
       : undefined;
     const coverageNote = needCheck ? 'No follow-up posted yet.' : undefined;
+    const windowName = followUpWindow?.startsWith('7–14') ? 'The 7–14 day window' : 'The follow-up window';
+    const timingLine = followUpWindow
+      ? windowPassed ? `${windowName} closed on ${shortDate(to)}.${needCheck ? ' No follow-up found in tracked uploads.' : ''}`
+        : fromFuture ? `${windowName} opens on ${shortDate(from)}.`
+          : `${windowName} is open until ${shortDate(to)}.${needCheck ? ' No follow-up found in tracked uploads yet.' : ''}`
+      : undefined;
     const explanation = linked
       ? 'A release video is linked. Publication is unverified.'
       : followUpWindow ? [timing, coverageNote].filter(Boolean).join(' ')
@@ -123,7 +129,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     const preferredDate = decision?.targetDate ?? (today > to ? today : to);
     const action: LandingAction = {
       id: decisionId, slotId, label: linked ? 'Linked release video' : title,
-      context, contextLabel, timingLabel, reason: explanation, state, unplannedState, window: windowLabel(from, to),
+      context, contextLabel, timingLabel, timingLine, reason: explanation, state, unplannedState, window: windowLabel(from, to),
       targetDate: preferredDate, inPlan, canPlan: !linked && !['done', 'not-applicable'].includes(state),
       related, file: source?.available, videoId: linked ? source?.video?.id : undefined,
       evidence: [

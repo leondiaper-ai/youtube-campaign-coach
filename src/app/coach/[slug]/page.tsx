@@ -54,6 +54,9 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   const sp = (await searchParams) ?? {};
   const partner = sp.partner === 'youtube-uk';
   const classic = !partner && (Array.isArray(sp.view) ? sp.view[0] : sp.view) === 'classic';
+  // Usability pilot: two campaigns only, opt-in by URL, until it is reviewed.
+  const PILOT_SLUGS = new Set(['chvrches-chvrches-campaign', 'the-vaccines-can-t-kill-a-fire-with-kindness']);
+  const pilot = PILOT_SLUGS.has(slug) && (Array.isArray(sp.pilot) ? sp.pilot[0] : sp.pilot) === '1';
   const saved = await loadPlan(slug);
   if (!saved) notFound();
   const requestedMarket = Array.isArray(sp.market) ? sp.market[0] : sp.market;
@@ -233,7 +236,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     }
 
     return (
-      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} expectedAssets={scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
+      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} expectedAssets={scheduleByTimeline(uploadSchedule.days, model.timeline)} pilot={pilot} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
         channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />
