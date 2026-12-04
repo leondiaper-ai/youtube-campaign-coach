@@ -56,7 +56,7 @@ export type TimelineItem = {
   date: string;
   end?: string;
   state: 'past' | 'today' | 'upcoming' | 'current';
-  kind: 'single' | 'album' | 'milestone' | 'uploads' | 'now';
+  kind: 'single' | 'album' | 'post-album' | 'milestone' | 'uploads' | 'now';
   phases: TimelinePhase[];
   note?: string;
 };

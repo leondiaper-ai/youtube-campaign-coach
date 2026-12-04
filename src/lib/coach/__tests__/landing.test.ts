@@ -365,7 +365,7 @@ test('a matching deep dive rollout follows saved milestones and its proposed ass
   assert.ok(buildUploadSchedule({ plan: later, dive: VACCINES_DEEP_DIVE }).days.some(day =>
     day.date === '2027-06-25' && day.items.some(item => item.title.includes('Second captured song'))));
   assert.ok(!buildUploadSchedule({ plan: { ...plan, campaignName: 'Another album' }, dive: VACCINES_DEEP_DIVE })
-    .days.some(day => day.date === '2027-06-18'));
+    .days.some(day => day.items.some(item => item.title.includes('Second captured song'))));
 });
 
 test('timeline groups upload dates under the release or exact milestone without losing suggestions', () => {
@@ -431,4 +431,27 @@ test('every single gets a full support package on its own timeline card, includi
     assert.ok(assets.some(asset => asset.assetFormat === 'lyric' && asset.dateISO > single.date));
     assert.ok(assets.some(asset => asset.assetFormat === 'community'));
   }
+});
+
+test('album schedules without a deep dive still plan six weeks of follow-through', () => {
+  const { generatePlan } = require('../../planEngine') as typeof import('../../planEngine');
+  const { buildUploadSchedule, scheduleByTimeline } = require('../uploadSchedule') as typeof import('../uploadSchedule');
+  const plan = generatePlan('2027-05-07 - Album release', 'Example artist')!;
+  const schedule = buildUploadSchedule({ plan });
+  assert.equal(schedule.scope.shortsPerWeek, 2);
+  const post = schedule.scope.postAlbum!;
+  assert.equal(post.end, '2027-06-18');
+  assert.equal(post.weeks, 6);
+  const groups = scheduleByTimeline(schedule.days, [
+    { id: 'album', title: 'Album release', date: '2027-05-07', kind: 'album', state: 'upcoming', phases: [] },
+    { ...post, title: 'Post-album rollout', kind: 'post-album', state: 'upcoming', phases: [] },
+  ]);
+  assert.equal(groups[post.id].weeks.length, 6);
+  for (const week of groups[post.id].weeks) {
+    const items = week.flatMap(day => day.items);
+    assert.equal(items.filter(item => item.assetFormat === 'short').length, 2);
+    assert.ok(items.some(item => item.assetFormat === 'community'));
+  }
+  assert.ok(groups[post.id].weeks[5].flatMap(day => day.items)
+    .some(item => item.dateISO === post.end && item.assetFormat === 'performance'));
 });

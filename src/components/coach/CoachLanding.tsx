@@ -173,7 +173,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today }
 }) {
   const isNow = item.kind === 'now';
   const hasCompactSlots = item.phases.length > 0 && item.kind === 'single';
-  const label = item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.kind === 'uploads' ? 'Published uploads'
+  const label = item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.state === 'current' ? 'In progress' : item.kind === 'uploads' ? 'Published uploads'
     : item.phases.some(phase => phase.uploads.length) ? 'Published evidence' : 'Past date';
   return (
     <li className="relative mb-3 min-w-0">
@@ -213,9 +213,10 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today }
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, channelActivity, scheduleTotals, followUpReference, readOnly = false, market }: {
+export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, channelActivity, scheduleScope, scheduleTotals, followUpReference, readOnly = false, market }: {
   model: LandingModel; slug: string; timelineEditor?: ReactNode; timelineUploads?: Record<string, TimelineUploadGroup>;
   channelActivity?: WatcherActivity;
+  scheduleScope?: ReturnType<typeof buildUploadSchedule>['scope'];
   scheduleTotals?: ReturnType<typeof buildUploadSchedule>['totals'];
   followUpReference?: ReturnType<typeof buildUploadSchedule>['followUpReference'];
   readOnly?: boolean; market?: string;
@@ -338,20 +339,43 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               {!missed && !toVerify && <Badge {...stateColors[model.health.includes('review') || model.health.includes('verify') ? 'unverified' : 'future']}>{model.health}</Badge>}
             </div>
           </div>
-          {scheduleTotals && <a href="#upload-schedule" className="block border-t border-white/20 px-4 py-3 text-white no-underline hover:bg-white/10 sm:px-5">
-            <span className="flex items-center justify-between gap-2 text-micro font-bold uppercase tracking-label text-white/80">Suggested campaign assets <span aria-hidden>↘</span></span>
-            {model.timeline.some(item => item.kind === 'single') && (
-              <p className="m-0 mt-1 text-meta text-white/80">Default per key single · 1 music video, 1 follow-up video, 3 Shorts, 1 Community post</p>
-            )}
-            <dl className="grid grid-cols-2 gap-3 m-0 mt-2 sm:grid-cols-3 lg:grid-cols-4">
+          {scheduleTotals && <div className="border-t border-white/20 px-4 py-3.5 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h3 className="m-0 text-meta font-bold text-white">Suggested campaign assets</h3>
+              <a href="#upload-schedule" className="text-micro font-semibold text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
+            </div>
+            {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
+              {scheduleScope.singleCount > 0 && (
+                <span className="rounded bg-white/10 px-2 py-1">
+                  {scheduleScope.singleCount} key {scheduleScope.singleCount === 1 ? 'single' : 'singles'}
+                </span>
+              )}
+              {scheduleScope.albumDate && (
+                <span className="rounded bg-white/10 px-2 py-1">Album launch · {fullDate(scheduleScope.albumDate)}</span>
+              )}
+              {scheduleScope.postAlbum && (
+                <a href={`#${scheduleScope.postAlbum.id}`} className="rounded bg-white/10 px-2 py-1 text-white underline-offset-2 hover:underline">
+                  {scheduleScope.postAlbum.weeks} weeks post-album ↘
+                </a>
+              )}
+            </div>}
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 m-0 mt-3 sm:grid-cols-3 lg:grid-cols-4">
               {scheduleTotals.map(({ format, count }) => (
                 <div key={format}>
                   <dt className="text-meta font-semibold text-white/80">{ASSET_FORMATS[format].plural}</dt>
-                  <dd className="m-0 text-[38px] leading-none font-black tabular-nums">{exact(count)}</dd>
+                  <dd className="m-0">
+                    <span className="block text-[36px] leading-none font-black tabular-nums">{exact(count)}</span>
+                    {format === 'short' && scheduleScope && <span className="mt-1 block text-micro text-white/80">Aim for {scheduleScope.shortsPerWeek} per week</span>}
+                  </dd>
                 </div>
               ))}
             </dl>
-          </a>}
+            {model.deepDive && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/15 pt-2.5 text-micro">
+              <span className="text-white/70">Strategy reference</span>
+              <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
+                className="font-semibold text-white underline underline-offset-2">Artist deep dive ↗</a>
+            </div>}
+          </div>}
         </div>
 
         <div className="mt-3 grid gap-3 md:grid-cols-2">

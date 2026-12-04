@@ -195,6 +195,10 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     const matchedIds = tracks.flatMap(t => t.actions.filter(a => a.role === 'launch').map(a => a.video?.id)).filter((x): x is string => !!x);
     const series = matchedIds.length ? Object.fromEntries(await readVideoSeriesMany(Array.from(new Set(matchedIds))).catch(() => new Map())) : {};
 
+    const uploadSchedule = buildUploadSchedule({
+      plan: saved.plan, channelCtx: saved.channelCtx, campaignStartDate: artistConfig?.campaignStartDate, dive: evidence.dive, audit: evidence.audit,
+    });
+
     const status = buildCoachStatus({
       plan: saved.plan,
       evidence,
@@ -202,6 +206,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       now,
       campaignStartDate: artistConfig?.campaignStartDate,
       series,
+      postAlbumEnd: uploadSchedule.scope.postAlbum?.end,
     });
 
     const model = buildLandingModel({
@@ -211,12 +216,18 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       projectName: saved.campaignName || saved.plan.campaignName || 'Campaign',
     });
 
-    const uploadSchedule = buildUploadSchedule({
-      plan: saved.plan, channelCtx: saved.channelCtx, campaignStartDate: artistConfig?.campaignStartDate, dive: evidence.dive, audit: evidence.audit,
-    });
+    const postAlbum = uploadSchedule.scope.postAlbum;
+    if (postAlbum && !model.completed) {
+      model.timeline.push({
+        ...postAlbum, title: 'Post-album rollout', kind: 'post-album',
+        state: model.today < postAlbum.date ? 'upcoming' : model.today <= postAlbum.end ? 'current' : 'past',
+        phases: [],
+      });
+      model.timeline.sort((a, b) => a.date.localeCompare(b.date));
+    }
 
     return (
-      <CoachLanding channelActivity={channelActivity} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
+      <CoachLanding channelActivity={channelActivity} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
         channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />
