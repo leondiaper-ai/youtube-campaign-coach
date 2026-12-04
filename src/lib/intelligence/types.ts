@@ -204,6 +204,14 @@ export interface DeepDiveContext {
 
   recommendedContentDirections: DeepDivePoint[];
   recommendedCampaignArchitecture: DeepDivePoint[];
+  albumRollout?: {
+    campaignName: string;
+    singleFollowUpDays: number;
+    albumFollowUps: { day: number; title: string }[];
+    weeklyShorts: number;
+    albumWeekShorts: number;
+    postAlbumWeeks: number;
+  };
 
   /** Things this artist has already done that worked, per the deck. */
   existingSuccesses: DeepDivePoint[];

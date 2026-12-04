@@ -210,8 +210,8 @@ function TimelineEntry({ item, priorities, metricIds, controls }: {
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, readOnly = false, market }: {
-  model: LandingModel; slug: string; timelineEditor?: ReactNode; readOnly?: boolean; market?: string;
+export default function CoachLanding({ model, slug, timelineEditor, uploadSchedule, readOnly = false, market }: {
+  model: LandingModel; slug: string; timelineEditor?: ReactNode; uploadSchedule?: ReactNode; readOnly?: boolean; market?: string;
 }) {
   const router = useRouter();
   const label = getLabelWorkspace(market);
@@ -302,6 +302,8 @@ export default function CoachLanding({ model, slug, timelineEditor, readOnly = f
           </li>)}
         </ol> : <p className="text-meta text-secondary m-0">No action needs attention now. The timeline shows the next planning window.</p>}
       </section>}
+
+      {!model.completed && uploadSchedule}
 
       <section className="mt-7" aria-labelledby="timeline-heading">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
