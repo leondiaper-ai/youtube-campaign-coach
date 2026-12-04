@@ -11,6 +11,7 @@ import { readLiveSnapByHandle, readChannelMapping } from '@/lib/kvCache';
 import { readHistory } from '@/lib/snapshots';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
+import { watcherActivity, type WatcherActivity } from '@/lib/publishingActivity';
 import { normalizeChannelData, rawDelta } from '@/lib/youtube/normalizeChannelData';
 import { loadDriveLibrary } from '@/lib/driveStore';
 import { reclassifyFromPlan } from '@/lib/driveAssets';
@@ -83,6 +84,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     subs7Delta?: number | null;
   } | null = null;
 
+  let channelActivity: WatcherActivity | undefined;
   let recentUploads: RecentUpload[] = [];
   /* Hoisted so the channel audit can use the same reading the war room
      does, rather than taking a second, possibly different one. */
@@ -131,6 +133,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
         dataAtForAudit = snap.cachedAt ?? null;
         const history = classic && channelId ? await readHistory(channelId) : [];
         const nc = normalizeChannelData(snap, history);
+        channelActivity = watcherActivity(snap, nc.cadence);
 
         liveChannel = {
           subs: nc.subs ?? undefined,
@@ -213,7 +216,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     });
 
     return (
-      <CoachLanding scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
+      <CoachLanding channelActivity={channelActivity} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
         channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />
