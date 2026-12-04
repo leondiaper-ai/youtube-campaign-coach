@@ -191,6 +191,7 @@ export interface DeepDiveContext {
   /** When the DECK was authored, not when this record was written. */
   deckUpdated: string;
   deckUrl: string | null;
+  channelHomeUrl?: string;
   /** Date the deck states its figures were captured. */
   dataCapturedAt: string | null;
 

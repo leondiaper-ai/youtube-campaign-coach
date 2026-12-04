@@ -328,6 +328,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     fan: status.audience,
     coverage: !status.fresh ? 'Channel reading is unavailable or older than three days. Published cards show the last available evidence.'
       : !complete ? 'Partial channel coverage. Other artist or label uploads may exist.' : `Artist uploads reviewed through ${fullDate(catalogueThrough!)}. Check other channels and team files before commissioning.`,
+    channelHome: evidence.dive?.channelHomeUrl,
     deepDive: evidence.dive?.deckUrl ?? PUBLISHED_ARTIST_DECKS[normaliseName(artistName)],
   };
 }

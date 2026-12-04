@@ -92,6 +92,7 @@ export type LandingModel = {
   fan: CoachStatus['audience'];
   coverage: string;
   deepDive?: string;
+  channelHome?: string;
 };
 
 const number = new Intl.NumberFormat('en-GB');

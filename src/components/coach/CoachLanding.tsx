@@ -259,11 +259,17 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         <div className="min-w-0">
           <h1 className="text-[34px] sm:text-[42px] leading-none font-black tracking-tight text-ink m-0">{model.artist}</h1>
           <p className="text-body text-secondary font-semibold m-0 mt-2">{model.project}</p>
-          {model.deepDive && (
-            <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
-              className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-meta font-bold text-ink no-underline hover:border-electric hover:text-electric">
-              Artist deep dive <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
-            </a>
+          {(model.deepDive || model.channelHome) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {([
+                ['Artist deep dive', model.deepDive], ['Channel home plan', model.channelHome],
+              ] as const).map(([label, url]) => url && (
+                <a key={label} href={url} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-meta font-bold text-ink no-underline hover:border-electric hover:text-electric">
+                  {label} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ))}
+            </div>
           )}
         </div>
         {model.nextMoment && <a href={`#${model.nextMoment.id}`} className="block rounded-control border border-line bg-surface px-3.5 py-2 no-underline hover:border-electric">
