@@ -282,7 +282,9 @@ export function buildUploadSchedule({
       dated.push({ dateISO: single.dateISO, format: 'video', assetFormat: 'musicVideo', purpose: 'launch', assumed: true,
         title: `${name} · music video`, single: { date: single.dateISO, title: name } });
     }
-    const followUps = (['lyric', 'visualiser'] as const).filter(format => (launch ?? 'musicVideo') !== format);
+    // Top tier: every key single gets a music video, a lyric video and a visualiser.
+    // Whichever went out first is the release video; the other two follow, 7 days apart.
+    const followUps = (['musicVideo', 'lyric', 'visualiser'] as const).filter(format => (launch ?? 'musicVideo') !== format);
     followUps.forEach((format, index) => {
       if (dated.some(action => mine(action) && action.assetFormat === format && action.purpose !== 'launch')) return;
       // Each follow-up lands 7 days after the previous asset: release → +7 → +14.

@@ -218,7 +218,8 @@ function Coverage({ metric, priorities, override }: { metric: CoverageMetric; pr
   );
 }
 
-const assetGroup = (format: AssetFormat) => format === 'musicVideo' ? 0 : ['lyric', 'visualiser', 'performance'].includes(format) ? 1 : 2;
+const entryGroup = (entry: { format: AssetFormat; label?: string }) => entry.label ? 0
+  : ['musicVideo', 'lyric', 'visualiser', 'performance'].includes(entry.format) ? 1 : 2;
 type AssetKind = 'music' | 'lyric' | 'visualiser' | 'live';
 const ASSET_NAME: Record<AssetKind, string> = { music: 'music video', lyric: 'lyric video', visualiser: 'visualiser', live: 'live performance' };
 function assetKind(upload: UploadRef): AssetKind | null {
@@ -236,7 +237,7 @@ const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
 
 
 type ChecklistEntry = { format: AssetFormat; count: number; got: number; tone: string; label?: string };
-const FOLLOW_UP_FORMATS: AssetFormat[] = ['lyric', 'visualiser', 'performance'];
+const FOLLOW_UP_FORMATS: AssetFormat[] = ['musicVideo', 'lyric', 'visualiser', 'performance'];
 
 /** One source of truth for a release's expected vs delivered assets. The
  *  expected-assets row, the Missing placeholders and Release checks all read it. */
@@ -296,7 +297,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
   const { checklist } = assetChecklist(item, expected, launchFormat);
   const isRelease = item.kind === 'single' || item.kind === 'album';
   // Missing placeholders follow the expected-assets row, so the two always agree.
-  const planGaps = checklist.filter(entry => entry.tone === 'missing' && ['lyric', 'visualiser', 'performance'].includes(entry.format))
+  const planGaps = checklist.filter(entry => entry.tone === 'missing' && !entry.label && FOLLOW_UP_FORMATS.includes(entry.format))
     .map(entry => ASSET_FORMATS[entry.format].single);
   const ghostNames = planGaps.length ? planGaps
     : missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1));
@@ -326,9 +327,9 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
           why={<>top video of the campaign, {compact(biggest.views ?? 0)} views.</>} />}
         {checklist.length > 0 && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-micro font-semibold">
           {!pilot && <span className="mr-1 text-secondary">Expected assets</span>}
-          {(pilot ? [...checklist].sort((a, b) => assetGroup(a.format) - assetGroup(b.format)) : checklist).map(({ format, count, got, tone }, index, list) => {
-            const group = assetGroup(format);
-            const heading = pilot && (index === 0 || assetGroup(list[index - 1].format) !== group)
+          {(pilot ? [...checklist].sort((a, b) => entryGroup(a) - entryGroup(b)) : checklist).map(({ format, count, got, tone }, index, list) => {
+            const group = entryGroup(list[index]);
+            const heading = pilot && (index === 0 || entryGroup(list[index - 1]) !== group)
               ? <span key={`h-${group}`} className={`text-micro font-bold text-secondary ${index ? 'ml-2' : ''}`}>{['Release', 'Follow-ups', 'Shorts & posts'][group]}</span> : null;
             const name = ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'];
             const custom = list[index].label;
@@ -671,6 +672,10 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             </span>
           </div>
           {scheduleTotals && <div className="px-4 pb-3 sm:px-5">
+            {scheduleScope && scheduleScope.singleCount > 0 && <p className="m-0 mt-1 text-meta text-white/80">
+              Key singles: <strong className="text-white">{scheduleScope.singleCount} release videos</strong> is the base.{' '}
+              <strong className="text-white">{scheduleScope.singleCount * 3}</strong> is top tier: a music video, lyric video and visualiser for each single.
+            </p>}
             {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
               <span className="text-white/60">Covers</span>
               {scheduleScope.singleCount > 0 && (
