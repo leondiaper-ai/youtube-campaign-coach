@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Badge, Card, Eyebrow, Kpi } from '@/components/ui';
 import CoachUploadSchedule from './CoachUploadSchedule';
 import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
+import { ASSET_FORMATS } from '@/lib/coach/uploadFormats';
 import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
@@ -323,13 +324,10 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           {scheduleTotals && <a href="#upload-schedule" className="block border-t border-white/20 px-4 py-3 text-white no-underline hover:bg-white/10 sm:px-5">
             <span className="flex items-center justify-between gap-2 text-micro font-bold uppercase tracking-label text-white/80">Suggested campaign assets <span aria-hidden>↘</span></span>
             <dl className="grid grid-cols-2 gap-3 m-0 mt-2 sm:grid-cols-3 lg:grid-cols-4">
-              {([
-                ['Videos', scheduleTotals.videos], ['Shorts', scheduleTotals.shorts],
-                ['Community posts', scheduleTotals.community], ['Livestreams', scheduleTotals.live],
-              ] as const).filter(([, value]) => value > 0).map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-meta font-semibold text-white/80">{label}</dt>
-                  <dd className="m-0 text-[38px] leading-none font-black tabular-nums">{exact(value)}</dd>
+              {scheduleTotals.map(({ format, count }) => (
+                <div key={format}>
+                  <dt className="text-meta font-semibold text-white/80">{ASSET_FORMATS[format].plural}</dt>
+                  <dd className="m-0 text-[38px] leading-none font-black tabular-nums">{exact(count)}</dd>
                 </div>
               ))}
             </dl>
