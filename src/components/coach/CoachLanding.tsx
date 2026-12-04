@@ -347,8 +347,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             </ol> : <Card className="text-meta"><strong>Next up</strong><p className="m-0 mt-1 text-secondary">{model.nextMoment?.name ?? 'No action due'}</p></Card>}
           </div>
           {followUpReference && <Card>
-            <Eyebrow className="mb-2">Channel evidence · follow-up format</Eyebrow>
+            <Eyebrow className="mb-2">Recommended format</Eyebrow>
             <strong className="text-[23px] font-black">{followUpReference.format}</strong>
+            <p className="m-0 mt-1 text-meta text-secondary">Use it on release day if there’s no music video, or as a follow-up.</p>
             <div className="mt-1 text-meta text-secondary">
               <strong className="text-[26px] leading-none font-black tabular-nums text-ink">{compact(followUpReference.median)}</strong> median lifetime views · {followUpReference.count} uploads
             </div>
