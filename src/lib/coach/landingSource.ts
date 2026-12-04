@@ -1,6 +1,7 @@
 import type { RecentUpload } from '../artists';
 import { getFormatMeta } from '../formatClassifier';
 import type { GeneratedPlan } from '../planEngine';
+import { normaliseName } from '../intelligence/deepDives/index';
 import { coachUploadFormat } from './assetFormat';
 import { isAlbumRelease, isSingleRelease } from './roadmap';
 import type { CoachEvidence, Decisions, RoadmapAction, TrackRoadmap } from './roadmap';
@@ -10,6 +11,18 @@ import {
   type CoverageMetric, type LandingAction, type LandingModel, type Phase, type SlotState,
   type TimelineItem, type TimelinePhase, type UploadRef,
 } from './landingModel';
+
+// Published decks that do not have a structured intelligence record yet.
+const PUBLISHED_ARTIST_DECKS: Record<string, string> = {
+  everythingbutthegirl: '/ebtg',
+  flightfacilities: '/flightfacilities',
+  manwomanchainsaw: '/mwc',
+  nickelback: '/nickelback',
+  odenfatzo: '/odenfatzo',
+  sidepiece: '/sidepiece-can-i-ride',
+  stevenwilson: '/stevenwilson',
+  tomasmith: '/tomasmith',
+};
 
 const DAY = 86_400_000;
 const shift = (date: string, days: number) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
@@ -315,6 +328,6 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     fan: status.audience,
     coverage: !status.fresh ? 'Channel reading is unavailable or older than three days. Published cards show the last available evidence.'
       : !complete ? 'Partial channel coverage. Other artist or label uploads may exist.' : `Artist uploads reviewed through ${fullDate(catalogueThrough!)}. Check other channels and team files before commissioning.`,
-    deepDive: evidence.dive?.deckUrl ?? undefined,
+    deepDive: evidence.dive?.deckUrl ?? PUBLISHED_ARTIST_DECKS[normaliseName(artistName)],
   };
 }

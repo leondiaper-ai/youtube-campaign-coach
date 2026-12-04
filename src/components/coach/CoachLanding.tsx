@@ -255,6 +255,12 @@ export default function CoachLanding({ model, slug, timelineEditor, uploadSchedu
         <div className="min-w-0">
           <h1 className="text-[34px] sm:text-[42px] leading-none font-black tracking-tight text-ink m-0">{model.artist}</h1>
           <p className="text-body text-secondary font-semibold m-0 mt-2">{model.project}</p>
+          {model.deepDive && (
+            <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
+              className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-meta font-bold text-ink no-underline hover:border-electric hover:text-electric">
+              Artist deep dive <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
         </div>
         {model.nextMoment && <a href={`#${model.nextMoment.id}`} className="block rounded-control border border-line bg-surface px-3.5 py-2 no-underline hover:border-electric">
           <span className="block text-micro text-secondary">Next {model.nextMoment.kind ?? 'release'} · {fullDate(model.nextMoment.date)}</span>
@@ -354,7 +360,6 @@ export default function CoachLanding({ model, slug, timelineEditor, uploadSchedu
         <p className="text-meta text-secondary my-2">Published before this campaign’s first scheduled date.</p>
         <MediaStrip uploads={model.historical} limit={6} />
       </details>}
-      {model.deepDive && <p className="mt-4 text-micro"><a href={model.deepDive} className={linkStyle}>Artist deep dive ↗</a></p>}
       {!readOnly && timelineEditor}
     </main>
   );
