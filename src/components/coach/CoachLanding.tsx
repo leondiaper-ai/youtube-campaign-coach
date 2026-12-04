@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Badge, Card, Eyebrow, Kpi } from '@/components/ui';
 import CoachUploadSchedule from './CoachUploadSchedule';
 import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
-import { ASSET_FORMATS, type AssetFormat } from '@/lib/coach/uploadFormats';
+import { ASSET_FORMATS, explicitVideoFormat, type AssetFormat } from '@/lib/coach/uploadFormats';
 import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
@@ -188,7 +188,8 @@ const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
   music: ['lyric', 'visualiser'], lyric: ['visualiser', 'live'], visualiser: ['lyric', 'live'], live: ['lyric', 'visualiser'], none: ['lyric', 'visualiser'],
 };
 
-function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected }: {
+  expected?: TimelineUploadGroup['totals'];
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
   uploads?: TimelineUploadGroup; today: string;
   warmUp?: { name: string; date: string; id: string; quietDays: number | null } | null;
@@ -202,6 +203,17 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
   const haveKinds = new Set(allUploads.map(assetKind).filter(Boolean));
   const missedPhase = hasCompactSlots ? item.phases.find(phase => phase.action?.state === 'overdue' && phase.phase === 'follow-up') : undefined;
   const missingKinds = FOLLOW_UPS[leadKind ?? 'none'].filter(kind => !haveKinds.has(kind));
+  const delivered = new Map<string, number>();
+  for (const upload of allUploads) {
+    const key = upload.shape === 'short' ? 'short' : explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title);
+    if (key) delivered.set(key, (delivered.get(key) ?? 0) + 1);
+  }
+  const checklist = (expected ?? []).filter(({ format }) => format !== 'unconfirmed').map(({ format, count }) => {
+    const tracked = format !== 'community';
+    const got = Math.min(delivered.get(format) ?? 0, count);
+    const tone = !tracked ? 'neutral' : got >= count ? 'done' : got > 0 ? 'part' : 'missing';
+    return { format, count, got, tone };
+  });
   const outNow = item.state === 'past' && (item.kind === 'single' || item.kind === 'album');
   const label = outNow ? `${item.kind === 'album' ? 'Album' : 'Key single'} · Out now` : item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.state === 'current' ? 'In progress' : item.kind === 'uploads' ? 'Published uploads'
     : item.phases.some(phase => phase.uploads.length) ? 'Published evidence' : 'Past date';
@@ -225,6 +237,20 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
           </p>
         </div>
           : item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}
+        {checklist.length > 0 && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-micro font-semibold">
+          <span className="mr-1 text-secondary">Expected assets</span>
+          {checklist.map(({ format, count, got, tone }) => {
+            const name = ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'];
+            const style = tone === 'done' ? 'bg-[#E6F2EA] text-[#1F6B3A]' : tone === 'part' ? 'bg-[#FBF0DF] text-[#814D14]'
+              : tone === 'missing' ? 'bg-[#FBE7E2] text-[#9B2C14] ring-1 ring-[#E3A595]' : 'bg-raised text-secondary';
+            const mark = tone === 'done' ? '✓' : tone === 'missing' ? '✕' : tone === 'part' ? '◐' : '';
+            return <span key={format} className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${style}`}>
+              {mark && <span aria-hidden>{mark}</span>}
+              {tone === 'neutral' ? `${count} ${name}` : `${name} ${got}/${count}`}
+              <span className="sr-only">{tone === 'done' ? ' delivered' : tone === 'missing' ? ' missing' : tone === 'part' ? ' partly delivered' : ' not tracked'}</span>
+            </span>;
+          })}
+        </div>}
         {!isNow && !!item.phases.length && (
           <div className={`mt-3 grid gap-2.5 ${hasCompactSlots ? 'lg:grid-cols-2' : ''}`}>
             {item.phases.map((phase, index) => (
@@ -266,9 +292,10 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, channelActivity, channel, scheduleScope, scheduleTotals, followUpReference, readOnly = false, market }: {
+export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, expectedAssets, channelActivity, channel, scheduleScope, scheduleTotals, followUpReference, readOnly = false, market }: {
   model: LandingModel; slug: string; timelineEditor?: ReactNode; timelineUploads?: Record<string, TimelineUploadGroup>;
   channelActivity?: WatcherActivity;
+  expectedAssets?: Record<string, TimelineUploadGroup>;
   channel?: { handle?: string | null; id?: string | null };
   scheduleScope?: ReturnType<typeof buildUploadSchedule>['scope'];
   scheduleTotals?: ReturnType<typeof buildUploadSchedule>['totals'];
@@ -400,24 +427,19 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
 
       {!model.completed && <section aria-labelledby="campaign-direction">
         <div className="overflow-hidden rounded-card bg-[#171717] text-white">
-          <div className="px-4 py-2.5 sm:px-5">
-            <h2 id="campaign-direction" className="m-0 text-[21px] font-black">Campaign direction</h2>
-          </div>
-          {scheduleTotals && <div className="border-t border-white/20 px-4 py-3 sm:px-5">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <div>
-                <h3 className="m-0 text-meta font-bold text-white">Asset targets for the whole campaign</h3>
-                {scheduleScope?.start && scheduleScope.end && scheduleScope.end > scheduleScope.start && (() => {
-                  const weeks = Math.max(1, Math.round((Date.parse(scheduleScope.end!) - Date.parse(scheduleScope.start!)) / (7 * 86_400_000)));
-                  return <p className="m-0 mt-1 text-micro text-white/70">
-                    <span className="font-bold text-white">{fullDate(scheduleScope.start!)} → {fullDate(scheduleScope.end!)}</span> · {weeks} weeks, from first warm-up to the end of post-album. Totals cover all of it.
-                  </p>;
-                })()}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-micro font-semibold">
-                <a href="#upload-schedule" className="text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
-              </div>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3 sm:px-5">
+            <div>
+              <h2 id="campaign-direction" className="m-0 text-[21px] font-black">Full campaign asset targets</h2>
+              {scheduleScope?.start && scheduleScope.end && scheduleScope.end > scheduleScope.start && (() => {
+                const weeks = Math.max(1, Math.round((Date.parse(scheduleScope.end!) - Date.parse(scheduleScope.start!)) / (7 * 86_400_000)));
+                return <p className="m-0 mt-1 text-meta text-white/75">
+                  What to upload across the whole campaign: <span className="font-bold text-white">{fullDate(scheduleScope.start!)} → {fullDate(scheduleScope.end!)}</span> ({weeks} weeks)
+                </p>;
+              })()}
             </div>
+            <a href="#upload-schedule" className="mt-1 text-micro font-semibold text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
+          </div>
+          {scheduleTotals && <div className="px-4 pb-3 sm:px-5">
             {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
               <span className="text-white/60">Covers</span>
               {scheduleScope.singleCount > 0 && (
@@ -526,6 +548,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         </div>
         <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
           {model.timeline.map(item => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls}
+            expected={item.state === 'past' && (item.kind === 'single' || item.kind === 'album') ? expectedAssets?.[item.id]?.totals : undefined}
             warmUp={warmUpRelease ? { name: warmUpRelease.name, date: warmUpRelease.date, id: warmUpRelease.id, quietDays: channelActivity?.lastUploadDaysAgo ?? null } : null} />)}
         </ol>
       </section>
