@@ -96,6 +96,8 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
       </div>
       <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{title ?? action.label}</Heading>
       {!timeline && <p className="mt-1.5 mb-0 text-meta text-secondary">{action.reason}</p>}
+      {!timeline && action.timingLabel && <a href="https://artists.youtube/resources/multi-format-release-strategy/" target="_blank" rel="noopener noreferrer"
+        className={`mt-1 inline-block text-micro ${linkStyle}`}>YouTube’s multi-format release strategy ↗</a>}
       {!timeline && action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
       {action.videoId && <a href={videoHref(action.videoId)} target="_blank" rel="noopener noreferrer" className={`block mt-2 text-micro ${linkStyle}`}>Open team-linked video ↗</a>}
       {action.file && (

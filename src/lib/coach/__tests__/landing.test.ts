@@ -122,7 +122,7 @@ test('an observed, complete reading distinguishes open, past and future planning
   assert.equal(overthinker?.contextLabel, 'Latest single');
   assert.equal(overthinker?.timingLabel, 'Sweet spot now');
   assert.equal(actions.find(a => a.context === 'Evil')?.state, 'future');
-  assert.match(actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'))!.reason, /still helps/);
+  assert.match(actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'))!.reason, /still worth doing now/);
 });
 
 test('one slot supplies the same action and campaign health link, with a two-item cap', () => {

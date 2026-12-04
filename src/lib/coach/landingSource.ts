@@ -111,9 +111,9 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       : undefined;
     const spot = followUpWindow?.startsWith('7–14') ? 'days 7–14' : 'the first two weeks';
     const timing = followUpWindow
-      ? windowPassed ? `YouTube’s sweet spot for a follow-up is ${spot} after release (that was ${windowLabel(from, to)}). It still helps, so post it now.`
-        : fromFuture ? `YouTube’s sweet spot for a follow-up is ${spot} after release. That starts on ${shortDate(from)}.`
-          : `You’re in YouTube’s sweet spot for a follow-up (${spot} after release) until ${shortDate(to)}.`
+      ? windowPassed ? `Add another format so more fans discover the song. Best in ${spot} after release, and still worth doing now.`
+        : fromFuture ? `Add another format so more fans discover the song. The sweet spot is ${spot} after release, from ${shortDate(from)}.`
+          : `Add another format so more fans discover the song. You’re in the ${spot} sweet spot until ${shortDate(to)}.`
       : undefined;
     const coverageNote = needCheck ? 'No follow-up posted yet.' : undefined;
     const explanation = linked
