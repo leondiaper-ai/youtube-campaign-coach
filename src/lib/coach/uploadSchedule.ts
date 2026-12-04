@@ -5,7 +5,11 @@ import type { TimelineItem } from './landingModel';
 import type { ChannelAudit } from '../channelAudit';
 import type { DeepDiveContext } from '../intelligence/types';
 
-type DatedAction = Pick<ContentAction, 'title' | 'format'> & { dateISO: string; assetFormat: AssetFormat };
+type DatedAction = Pick<ContentAction, 'title' | 'format'> & {
+  dateISO: string;
+  assetFormat: AssetFormat;
+  single?: { date: string; title: string };
+};
 export type UploadDay = { date: string; items: DatedAction[] };
 
 export function summarizeUploads(days: UploadDay[]) {
@@ -28,19 +32,28 @@ export function scheduleByTimeline(days: UploadDay[], timeline: TimelineItem[]):
 
   const releases = milestones.filter(item => item.kind === 'single' || item.kind === 'album');
   const anchors = releases.length ? releases : milestones;
-  const grouped = new Map<string, UploadDay[]>();
+  const grouped = new Map<string, Map<string, UploadDay>>();
   for (const day of days) {
     const exact = releases.find(item => item.date === day.date) ?? milestones.find(item => item.date === day.date);
     const next = anchors.find(item => item.date > day.date);
     const current = [...anchors].reverse().find(item => item.date <= day.date);
     const warmUp = next && day.date >= addDays(next.date, -7);
-    const milestone = exact ?? (warmUp ? next : current ?? anchors[0]);
-    const group = grouped.get(milestone.id) ?? [];
-    group.push(day);
-    grouped.set(milestone.id, group);
+    const defaultMilestone = exact ?? (warmUp ? next : current ?? anchors[0]);
+    for (const action of day.items) {
+      const single = action.single;
+      const owner = single && releases.find(item =>
+        item.date === single.date && item.title === single.title && item.kind === 'single');
+      const milestone = owner || defaultMilestone;
+      const group = grouped.get(milestone.id) ?? new Map<string, UploadDay>();
+      const entry = group.get(day.date) ?? { date: day.date, items: [] };
+      entry.items.push(action);
+      group.set(day.date, entry);
+      grouped.set(milestone.id, group);
+    }
   }
 
-  return Object.fromEntries(Array.from(grouped, ([id, days]) => {
+  return Object.fromEntries(Array.from(grouped, ([id, group]) => {
+    const days = Array.from(group.values());
     const weeks = new Map<number, UploadDay[]>();
     const firstDay = Date.parse(days[0].date);
     for (const day of days) {
@@ -59,23 +72,53 @@ function addDays(date: string, days: number) {
   return day.toISOString().slice(0, 10);
 }
 
-function buildAlbumSchedule(plan: GeneratedPlan, rollout: NonNullable<DeepDiveContext['albumRollout']>, followUpFormat?: string): DatedAction[] | null {
+const supportFormats: Record<string, AssetFormat> = {
+  visualiser: 'visualiser', lyric: 'lyric', live: 'performance', acoustic: 'performance',
+};
+
+function singleSupport(
+  singles: GeneratedPlan['events'],
+  releaseDates: string[],
+  preferredFormats: AssetFormat[],
+  followUpDays = 10,
+): DatedAction[] {
+  return singles.flatMap(single => {
+    const name = trackName(single.title);
+    const date = single.dateISO;
+    const next = releaseDates.find(release => release > date);
+    const launch = explicitVideoFormat(single.title) ?? 'musicVideo';
+    const followUp = preferredFormats.find(format => format !== launch) ?? (launch === 'lyric' ? 'visualiser' : 'lyric');
+    let followUpDate = addDays(date, followUpDays);
+    if (next && next <= followUpDate && next > addDays(date, 1)) {
+      followUpDate = addDays(next, -1);
+    }
+    while (releaseDates.includes(followUpDate)) followUpDate = addDays(followUpDate, 1);
+    const announce = /\balbum\s+announc/i.test(single.title) ? 'release and album announcement' : 'release announcement';
+    const actions: DatedAction[] = [
+      { dateISO: addDays(date, -3), format: 'short', assetFormat: 'short', title: `${name} · teaser cut` },
+      { dateISO: date, format: 'video', assetFormat: launch, title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },
+      { dateISO: date, format: 'short', assetFormat: 'short', title: `${name} · release-day chorus cut` },
+      { dateISO: date, format: 'community', assetFormat: 'community', title: `${name} · ${announce}` },
+      { dateISO: addDays(date, 3), format: 'short', assetFormat: 'short', title: `${name} · behind-the-scenes or performance cut` },
+      { dateISO: followUpDate, format: 'video', assetFormat: followUp, title: `${name} · ${ASSET_FORMATS[followUp].single.toLowerCase()} follow-up` },
+    ];
+    return actions.map(action => ({ ...action, single: { date, title: name } }));
+  });
+}
+
+function buildAlbumSchedule(plan: GeneratedPlan, rollout: NonNullable<DeepDiveContext['albumRollout']>, preferredFormats: AssetFormat[]): DatedAction[] | null {
   const album = plan.events.find(isAlbumRelease);
   const singles = plan.events.filter(event => isSingleRelease(event) && (!album || event.dateISO < album.dateISO));
   if (!album || !singles.length) return null;
 
-  const actions: DatedAction[] = [];
+  const allSingles = plan.events.filter(isSingleRelease);
+  const releaseDates = [...allSingles.map(single => single.dateISO), album.dateISO].sort();
+  const support = singleSupport(allSingles, releaseDates, preferredFormats, rollout.singleFollowUpDays);
+  const actions = [...support];
   const add = (dateISO: string, format: DatedAction['format'], title: string, assetFormat = scheduledAssetFormat({ format, title })) =>
     actions.push({ dateISO, format, title, assetFormat });
-  singles.forEach((single, index) => {
-    const name = trackName(single.title);
-    const next = singles[index + 1]?.dateISO ?? album.dateISO;
-    const followUp = addDays(single.dateISO, rollout.singleFollowUpDays);
-    const launchFormat = explicitVideoFormat(single.title);
-    add(single.dateISO, 'video', `${name} · ${launchFormat ? ASSET_FORMATS[launchFormat].single.toLowerCase() : 'release video'}`, launchFormat ?? 'unconfirmed');
-    if (followUp < next) add(followUp, 'video', `${name} · ${followUpFormat ?? 'full-song follow-up'}`, followUpFormat ? explicitVideoFormat(followUpFormat) : 'unconfirmed');
-  });
-  add(album.dateISO, 'video', 'Album-day focus track visual');
+  const albumFormat = preferredFormats[0] ?? 'visualiser';
+  add(album.dateISO, 'video', `Album focus track · ${ASSET_FORMATS[albumFormat].single.toLowerCase()}`, albumFormat);
   for (const followUp of rollout.albumFollowUps) {
     add(addDays(album.dateISO, followUp.day), 'video', followUp.title);
   }
@@ -92,15 +135,20 @@ function buildAlbumSchedule(plan: GeneratedPlan, rollout: NonNullable<DeepDiveCo
     const recentSingle = [...singles].reverse().find(event => event.dateISO < start);
     const focus = release && release !== album ? trackName(release.title)
       : week < 0 && recentSingle ? trackName(recentSingle.title) : 'Album focus track';
-    const cut = followUpFormat === 'live performance' ? 'performance cut' : 'chorus cut';
+    const cut = preferredFormats[0] === 'performance' ? 'performance cut' : 'chorus cut';
     const shortIdeas = [`${focus} · ${cut}`, `${focus} · band story`, 'Album track spotlight', 'Live clip'];
     const shorts = week === 0 ? rollout.albumWeekShorts : rollout.weeklyShorts;
-    for (let index = 0; index < shorts; index++) {
-      const offset = Math.floor(index * 7 / shorts);
-      add(addDays(start, offset), 'short', shortIdeas[index] ?? `Additional clip for the ${focus}`);
+    const weekSupport = support.filter(action => action.dateISO >= start && action.dateISO < end);
+    const existingShorts = weekSupport.filter(action => action.format === 'short');
+    const shortDates = new Set(existingShorts.map(action => action.dateISO));
+    for (let index = 0, added = 0; added + existingShorts.length < shorts && index < 7; index++) {
+      const date = addDays(start, index);
+      if (shortDates.has(date)) continue;
+      add(date, 'short', shortIdeas[added] ?? `Additional clip for the ${focus}`);
+      added++;
     }
     const promotion = plan.events.find(event => event.dateISO >= start && event.dateISO < end && /\b(?:presale|on sale|pre-order|announce)\b/i.test(event.title));
-    add(week === 0 ? start : promotion?.dateISO ?? start, 'community', week === 0 ? 'Album out now and official playlist link' : promotion ? (promotion === release ? `${focus} · release announcement` : promotion.title) : `${focus} · fan post`);
+    if (week === 0 || !weekSupport.some(action => action.format === 'community')) add(week === 0 ? start : promotion?.dateISO ?? start, 'community', week === 0 ? 'Album out now and official playlist link' : promotion ? (promotion === release ? `${focus} · release announcement` : promotion.title) : `${focus} · fan post`);
   }
   return actions;
 }
@@ -116,37 +164,34 @@ export function buildUploadSchedule({
 }) {
   const rollout = dive?.albumRollout;
   const campaignKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const repeat = audit && followUpFormatsForChannel(audit, dive)
-    .find(format => format.key !== 'bts' && format.examples[0]);
-  const followUpNames: Record<string, string> = {
-    visualiser: 'visualiser follow-up', lyric: 'lyric video', live: 'live performance', acoustic: 'acoustic performance',
-  };
+  const ranked = audit ? followUpFormatsForChannel(audit, dive)
+    .filter(format => supportFormats[format.key] && format.examples[0]) : [];
+  const repeat = ranked[0];
+  const preferredFormats = ranked.map(format => supportFormats[format.key]);
   const albumSchedule = rollout && campaignKey(rollout.campaignName) === campaignKey(plan.campaignName)
-    ? buildAlbumSchedule(plan, rollout, repeat && followUpNames[repeat.key])
+    ? buildAlbumSchedule(plan, rollout, preferredFormats)
     : null;
   let actions = plan.weeks.flatMap(week => week.actions);
-  // Previously saved plans carry relative offsets, but several milestones can
-  // share a week. Regenerate from the original events to recover the anchors.
-  if (!actions.length || actions.some(action => !action.dateISO)) {
-    actions = generatePlanFromEvents(
-      plan.events, plan.artist, channelCtx, campaignStartDate, plan.campaignName,
-    )?.weeks.flatMap(week => week.actions) ?? [];
+  // Recover the originating milestone for plans saved before action sources were stored.
+  if (!actions.length || actions.some(action => !action.dateISO || (!action.sourceKind && !action.custom))) {
+    const custom = actions.filter(action => action.custom && action.dateISO);
+    actions = [
+      ...(generatePlanFromEvents(plan.events, plan.artist, channelCtx, campaignStartDate, plan.campaignName)
+        ?.weeks.flatMap(week => week.actions) ?? []),
+      ...custom,
+    ];
   }
 
-  const launchFormats = new Map<string, ReturnType<typeof explicitVideoFormat>>();
-  for (const event of plan.events.filter(isSingleRelease)) {
-    launchFormats.set(event.dateISO, launchFormats.has(event.dateISO) ? undefined : explicitVideoFormat(event.title));
-  }
-  const dated: DatedAction[] = albumSchedule ?? actions.flatMap(action => {
-    if (!action.dateISO) return [];
-    const format = scheduledAssetFormat(action);
-    const launchFormat = action.day === 0 && (action.format === 'video' || action.format === 'premiere') && format === 'musicVideo'
-      ? launchFormats.get(action.dateISO) : undefined;
-    const title = launchFormat && launchFormat !== format
-      ? action.title.replace(/^(Official Video|Premiere) — /, `${ASSET_FORMATS[launchFormat].single} — `)
-      : action.title;
-    return [{ dateISO: action.dateISO, title, format: action.format, assetFormat: launchFormat ?? format }];
-  });
+  const singles = plan.events.filter(isSingleRelease);
+  const releaseDates = plan.events.filter(event => isSingleRelease(event) || isAlbumRelease(event))
+    .map(event => event.dateISO).sort();
+  const dated: DatedAction[] = albumSchedule ?? [
+    ...singleSupport(singles, releaseDates, preferredFormats),
+    ...actions.flatMap(action => {
+      if (!action.dateISO || (!action.custom && action.sourceKind === 'singleRelease' && action.format !== 'live')) return [];
+      return [{ dateISO: action.dateISO, title: action.title, format: action.format, assetFormat: scheduledAssetFormat(action) }];
+    }),
+  ];
   dated.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
   const days = new Map<string, DatedAction[]>();
   for (const action of dated) {

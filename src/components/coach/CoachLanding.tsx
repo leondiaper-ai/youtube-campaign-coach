@@ -323,6 +323,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           </div>
           {scheduleTotals && <a href="#upload-schedule" className="block border-t border-white/20 px-4 py-3 text-white no-underline hover:bg-white/10 sm:px-5">
             <span className="flex items-center justify-between gap-2 text-micro font-bold uppercase tracking-label text-white/80">Suggested campaign assets <span aria-hidden>↘</span></span>
+            {model.timeline.some(item => item.kind === 'single') && (
+              <p className="m-0 mt-1 text-meta text-white/80">Default per key single · 1 music video, 1 follow-up video, 3 Shorts, 1 Community post</p>
+            )}
             <dl className="grid grid-cols-2 gap-3 m-0 mt-2 sm:grid-cols-3 lg:grid-cols-4">
               {scheduleTotals.map(({ format, count }) => (
                 <div key={format}>

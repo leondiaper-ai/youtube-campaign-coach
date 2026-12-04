@@ -46,9 +46,9 @@ export const VACCINES_DEEP_DIVE: DeepDiveContext = {
     campaignName: 'Can’t Kill A Fire With Kindness',
     singleFollowUpDays: 10,
     albumFollowUps: [
-      { day: 10, title: 'Focus-track performance or alternate visual' },
+      { day: 10, title: 'Focus track · live performance' },
       { day: 28, title: 'Lyric video for a standout album track' },
-      { day: 42, title: 'Second captured song or responsive album track' },
+      { day: 42, title: 'Second captured song · live performance' },
     ],
     weeklyShorts: 2,
     albumWeekShorts: 4,

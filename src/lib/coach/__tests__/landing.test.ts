@@ -409,3 +409,26 @@ test('upload totals split planned video formats and retain open format decisions
   assert.ok(schedule.totals.some(row => row.format === 'unconfirmed'));
   assert.equal(schedule.totals.reduce((sum, row) => sum + row.count, 0), schedule.days.flatMap(day => day.items).length);
 });
+
+test('every single gets a full support package on its own timeline card, including closely spaced releases', () => {
+  const { generatePlan } = require('../../planEngine') as typeof import('../../planEngine');
+  const { buildUploadSchedule, scheduleByTimeline } = require('../uploadSchedule') as typeof import('../uploadSchedule');
+  const singles = [
+    { id: 'a', date: '2027-01-15', title: 'First Song' },
+    { id: 'b', date: '2027-01-19', title: 'Second Song' },
+  ];
+  const plan = generatePlan(singles.map(single => `${single.date} - Single: ${single.title}`).join('\n'), 'Example artist')!;
+  const schedule = buildUploadSchedule({ plan });
+  const groups = scheduleByTimeline(schedule.days, singles.map(single => ({
+    ...single, kind: 'single', state: 'upcoming', phases: [],
+  })));
+  for (const single of singles) {
+    const assets = groups[single.id].weeks.flat().flatMap(day => day.items)
+      .filter(asset => asset.single?.title === single.title);
+    assert.equal(assets.length, 6);
+    assert.equal(assets.filter(asset => asset.assetFormat === 'short').length, 3);
+    assert.ok(assets.some(asset => asset.assetFormat === 'musicVideo' && asset.dateISO === single.date));
+    assert.ok(assets.some(asset => asset.assetFormat === 'lyric' && asset.dateISO > single.date));
+    assert.ok(assets.some(asset => asset.assetFormat === 'community'));
+  }
+});
