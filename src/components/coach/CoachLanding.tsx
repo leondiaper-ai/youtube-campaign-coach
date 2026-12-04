@@ -40,22 +40,21 @@ function MediaCard({ upload, inline = false }: { upload: UploadRef; inline?: boo
         <Image fill sizes={short ? '96px' : inline ? '112px' : '240px'} src={`https://i.ytimg.com/vi/${upload.id}/mqdefault.jpg`}
           alt="" loading="lazy" className="object-cover transition-opacity group-hover:opacity-90" />
       </span>
-      <span className={`block min-w-0 ${inline ? '' : 'mt-1.5'}`}>
+      {short && !inline ? <span className="block mt-1 text-[11px] tabular-nums font-semibold text-ink" title={`${upload.title} · ${fullDate(upload.publishedAt)}`}>
+        <span className="sr-only">{upload.title}, </span>{upload.views == null ? '—' : `${compact(upload.views)} views`}
+      </span> : <span className={`block min-w-0 ${inline ? '' : 'mt-1.5'}`}>
         <span className="block line-clamp-2 break-words text-micro font-bold leading-snug" title={upload.title}>{upload.title}</span>
-        <span className="block text-[11px] leading-snug text-secondary mt-1">
-          {upload.format} · <time dateTime={upload.publishedAt.slice(0, 10)}>{fullDate(upload.publishedAt)}</time>
-          <span className="block tabular-nums font-semibold text-ink" title={upload.views == null ? undefined : `${exact(upload.views)} lifetime views`}>
-            {upload.views == null ? 'Views unavailable' : `${compact(upload.views)} views`}
-          </span>
+        <span className="block text-[11px] leading-snug text-secondary mt-0.5" title={upload.views == null ? undefined : `${exact(upload.views)} lifetime views · ${fullDate(upload.publishedAt)}`}>
+          {upload.format} · <span className="tabular-nums font-semibold text-ink">{upload.views == null ? 'views n/a' : `${compact(upload.views)} views`}</span>
         </span>
-      </span>
+      </span>}
     </a>
   );
 }
 
-function MediaStrip({ uploads, limit = 4, heroId }: { uploads: UploadRef[]; limit?: number; heroId?: string }) {
+function MediaStrip({ uploads, limit = 4, heroId, ghosts = [] }: { uploads: UploadRef[]; limit?: number; heroId?: string; ghosts?: string[] }) {
   const [expanded, setExpanded] = useState(false);
-  if (!uploads.length) return null;
+  if (!uploads.length && !ghosts.length) return null;
   return (
     <div>
       <ul className="flex flex-wrap gap-x-2 gap-y-3 list-none m-0 p-0 items-start">
@@ -65,6 +64,10 @@ function MediaStrip({ uploads, limit = 4, heroId }: { uploads: UploadRef[]; limi
             <MediaCard upload={upload} />
           </li>
         ))}
+        {ghosts.map(name => <li key={name} className="w-[160px] sm:w-[180px] min-w-0 max-w-full">
+          <span className="grid aspect-video w-full place-items-center rounded border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-2 text-center text-micro font-bold text-[#9B2C14]">+ {name}</span>
+          <span className="block mt-1 text-[11px] font-semibold text-[#9B2C14]">Missing</span>
+        </li>)}
       </ul>
       {uploads.length > limit && <button type="button" aria-expanded={expanded}
         className={`mt-3 text-micro ${linkStyle}`} onClick={() => setExpanded(!expanded)}>
@@ -284,7 +287,12 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
 
                 {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
                 <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 3}
+                  ghosts={phase === missedPhase ? (missingKinds.length ? missingKinds : (['visualiser'] as AssetKind[])).map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)) : []}
                   heroId={phase.phase === 'release' && isRelease ? phase.uploads.find(upload => upload.shape === 'long')?.id : undefined} />
+                {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
+                  <p className="m-0 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. More formats, more ways in.` : 'no long-form follow-up yet.'}</p>
+                  <ActionDetails action={phase.action} controls={controls} timeline compact priority={priorities.has(phase.action.slotId)} />
+                </div>}
                 {phase.action && phase !== missedPhase && (
                   <div id={slotAnchor(phase.action.slotId)} tabIndex={-1}
                     className={`flex gap-2.5 rounded-control border-2 border-dashed p-3 ${phase.uploads.length ? 'mt-3' : ''} ${['due','unverified','overdue'].includes(phase.action.state) ? 'bg-[#FFFAF2] border-[#D8AA71]' : 'bg-white border-line-strong'} ${targetStyle}`}>
@@ -296,20 +304,6 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
                 )}
               </section>
             ))}
-            {missedPhase?.action && (
-              <section aria-label="Missing follow-up assets" className="flex-[1_1_0%] min-w-[220px] self-start rounded-control border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-3 py-2.5">
-                <p className="m-0 text-micro font-bold text-[#9B2C14]">Missing follow-up</p>
-                <h4 className="m-0 mt-0.5 font-extrabold text-[17px] leading-snug text-ink">
-                  {missingKinds.length ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)).join(' + ') : 'A second format'}
-                </h4>
-                <p className="m-0 mt-0.5 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. More formats, more ways in.` : 'no long-form follow-up yet.'}</p>
-                <div id={slotAnchor(missedPhase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
-                  <ActionDetails action={missedPhase.action} controls={controls} timeline priority={priorities.has(missedPhase.action.slotId)}
-                    metricId={metricIds.get(missedPhase.action.slotId)} compact
-                    title={missingKinds.length ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)).join(' + ') : undefined} />
-                </div>
-              </section>
-            )}
           </div>
         )}
         {uploads && <CoachUploadSchedule group={uploads} today={today} />}
