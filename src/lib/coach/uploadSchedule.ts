@@ -1,5 +1,5 @@
 import { generatePlanFromEvents, type ChannelContext, type ContentAction, type GeneratedPlan } from '../planEngine';
-import { isAlbumRelease, isSingleRelease, trackName } from './roadmap';
+import { followUpFormatsForChannel, isAlbumRelease, isSingleRelease, trackName } from './roadmap';
 import type { ChannelAudit } from '../channelAudit';
 import type { DeepDiveContext } from '../intelligence/types';
 
@@ -66,10 +66,8 @@ export function buildUploadSchedule({
 }) {
   const rollout = dive?.albumRollout;
   const campaignKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
-  const repeat = audit?.visuals.formats
-    .filter(format => ['visualiser', 'lyric', 'live', 'acoustic'].includes(format.key)
-      && format.count >= 3 && format.median > 0 && format.examples[0])
-    .sort((a, b) => b.median - a.median)[0];
+  const repeat = audit && followUpFormatsForChannel(audit, dive)
+    .find(format => format.key !== 'bts' && format.examples[0]);
   const followUpNames: Record<string, string> = {
     visualiser: 'visualiser follow-up', lyric: 'lyric video', live: 'live performance', acoustic: 'acoustic performance',
   };
