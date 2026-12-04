@@ -277,7 +277,8 @@ export function buildUploadSchedule({
   } : undefined;
   return {
     days: grouped, totals, followUpReference,
-    scope: { singleCount: singles.length, albumDate: album?.dateISO, postAlbum, shortsPerWeek: profile?.weeklyShorts ?? 2 },
+    scope: { singleCount: singles.length, albumDate: album?.dateISO, postAlbum, shortsPerWeek: profile?.weeklyShorts ?? 2,
+      start: grouped[0]?.date, end: grouped[grouped.length - 1]?.date },
   };
 }
 

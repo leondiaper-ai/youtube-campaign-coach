@@ -346,12 +346,21 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           </div>
           {scheduleTotals && <div className="border-t border-white/20 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <h3 className="m-0 text-meta font-bold text-white">Full campaign asset targets</h3>
+              <div>
+                <h3 className="m-0 text-meta font-bold text-white">Asset targets for the whole campaign</h3>
+                {scheduleScope?.start && scheduleScope.end && scheduleScope.end > scheduleScope.start && (() => {
+                  const weeks = Math.max(1, Math.round((Date.parse(scheduleScope.end!) - Date.parse(scheduleScope.start!)) / (7 * 86_400_000)));
+                  return <p className="m-0 mt-1 text-micro text-white/70">
+                    <span className="font-bold text-white">{fullDate(scheduleScope.start!)} → {fullDate(scheduleScope.end!)}</span> · {weeks} weeks, from first warm-up to the end of post-album. Totals cover all of it.
+                  </p>;
+                })()}
+              </div>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-micro font-semibold">
                 <a href="#upload-schedule" className="text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
               </div>
             </div>
             {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
+              <span className="text-white/60">Covers</span>
               {scheduleScope.singleCount > 0 && (
                 <span className="rounded bg-white/10 px-2 py-1">
                   {scheduleScope.singleCount} key {scheduleScope.singleCount === 1 ? 'single' : 'singles'}
