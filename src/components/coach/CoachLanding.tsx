@@ -215,10 +215,10 @@ const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
   music: ['lyric', 'visualiser'], lyric: ['visualiser', 'live'], visualiser: ['lyric', 'live'], live: ['lyric', 'visualiser'], none: ['lyric', 'visualiser'],
 };
 
-function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, biggest, isNext, pilot = false, assumedLaunch = false }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, biggest, isNext, pilot = false, launchFormat }: {
   isNext?: boolean;
   pilot?: boolean;
-  assumedLaunch?: boolean;
+  launchFormat?: AssetFormat;
   biggest?: UploadRef;
   expected?: TimelineUploadGroup['totals'];
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
@@ -239,25 +239,25 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
     const key = upload.shape === 'short' ? 'short' : explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title);
     if (key) delivered.set(key, (delivered.get(key) ?? 0) + 1);
   }
-  // Pilot: the main release video fills the launch slot whatever its format.
-  // A separate music video is only expected when the saved plan named one.
+  // The release video fills the launch slot whatever its format; follow-ups are counted apart from it.
   const mainVideo = releaseUploads.find(upload => upload.shape === 'long');
   const mainKey = mainVideo ? explicitVideoFormat(mainVideo.format) ?? explicitVideoFormat(mainVideo.title) : undefined;
-  const releaseSlot = pilot && assumedLaunch && (expected ?? []).some(entry => entry.format === 'musicVideo');
+  const releaseSlot = pilot && !!launchFormat && (expected ?? []).some(entry => entry.format === launchFormat);
   if (releaseSlot && mainKey) delivered.set(mainKey, Math.max(0, (delivered.get(mainKey) ?? 0) - 1));
-  const checklist: { format: AssetFormat; count: number; got: number; tone: string; label?: string }[] = (expected ?? [])
+  type Entry = { format: AssetFormat; count: number; got: number; tone: string; label?: string };
+  const releaseEntry: Entry[] = releaseSlot ? [mainVideo
+    ? { format: 'musicVideo', count: 1, got: 1, tone: 'done', label: `Release video · ${mainVideo.format}` }
+    : { format: 'musicVideo', count: 1, got: 0, tone: 'missing', label: 'Release video' }] : [];
+  const checklist: Entry[] = [...releaseEntry, ...(expected ?? [])
     .filter(({ format }) => format !== 'unconfirmed')
-    .filter(({ format }) => !(releaseSlot && mainKey && mainKey !== 'musicVideo' && format === mainKey))
+    .map(entry => releaseSlot && entry.format === launchFormat ? { ...entry, count: entry.count - 1 } : entry)
+    .filter(entry => entry.count > 0)
     .map(({ format, count }) => {
-      if (releaseSlot && format === 'musicVideo') {
-        return mainVideo ? { format, count: 1, got: 1, tone: 'done', label: `Release video · ${mainVideo.format}` }
-          : { format, count: 1, got: 0, tone: 'missing', label: 'Release video' };
-      }
       const tracked = format !== 'community';
       const got = Math.min(delivered.get(format) ?? 0, count);
       const tone = !tracked ? 'neutral' : got >= count ? 'done' : got > 0 ? 'part' : 'missing';
       return { format, count, got, tone };
-    });
+    })];
   const isRelease = item.kind === 'single' || item.kind === 'album';
   // Missing placeholders follow the expected-assets row, so the two always agree.
   const planGaps = checklist.filter(entry => entry.tone === 'missing' && ['lyric', 'visualiser', 'performance'].includes(entry.format))
@@ -295,11 +295,11 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
             const heading = pilot && (index === 0 || assetGroup(list[index - 1].format) !== group)
               ? <span key={`h-${group}`} className={`text-micro font-bold text-secondary ${index ? 'ml-2' : ''}`}>{['Release', 'Follow-ups', 'Shorts & posts'][group]}</span> : null;
             const name = ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'];
-            const custom = checklist.find(entry => entry.format === format)?.label;
+            const custom = list[index].label;
             const style = tone === 'done' ? 'bg-[#E6F2EA] text-[#1F6B3A]' : tone === 'part' ? 'bg-[#FBF0DF] text-[#814D14]'
               : tone === 'missing' ? 'bg-[#FBE7E2] text-[#9B2C14] ring-1 ring-[#E3A595]' : 'bg-raised text-secondary';
             const mark = tone === 'done' ? '✓' : tone === 'missing' ? '✕' : tone === 'part' ? '◐' : '';
-            return <span key={format} className="contents">{heading}<span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${style}`}>
+            return <span key={`${format}:${custom ?? ''}`} className="contents">{heading}<span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${style}`}>
               {mark && <span aria-hidden>{mark}</span>}
               {tone === 'neutral' ? `${count} ${name}` : custom ?? `${name} ${got}/${count}`}
               <span className="sr-only">{tone === 'done' ? ' delivered' : tone === 'missing' ? ' missing' : tone === 'part' ? ' partly delivered' : ' not tracked'}</span>
@@ -526,7 +526,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const renderEntry = (item: TimelineItem) => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls}
     biggest={biggest?.id === item.id ? biggest.top : undefined}
     isNext={item.id === model.nextMoment?.id}
-    pilot={pilot} assumedLaunch={expectedAssets?.[item.id]?.assumedLaunch}
+    pilot={pilot} launchFormat={expectedAssets?.[item.id]?.launchFormat}
     expected={item.state === 'past' && (item.kind === 'single' || item.kind === 'album') ? expectedAssets?.[item.id]?.totals : undefined}
     warmUp={warmUpRelease ? { name: warmUpRelease.name, date: warmUpRelease.date, id: warmUpRelease.id, quietDays: channelActivity?.lastUploadDaysAgo ?? null } : null} />;
 

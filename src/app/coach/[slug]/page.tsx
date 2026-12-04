@@ -20,7 +20,8 @@ import CampaignWarRoom from '@/components/CampaignWarRoom';
 import CoachLanding from '@/components/coach/CoachLanding';
 import CoachTimelineEditor from '@/components/coach/CoachTimelineEditor';
 import { loadCoachEvidence, readDecisions } from '@/lib/coach/evidence';
-import { buildRoadmap } from '@/lib/coach/roadmap';
+import { buildRoadmap, trackName } from '@/lib/coach/roadmap';
+import { explicitVideoFormat } from '@/lib/coach/uploadFormats';
 import { buildCoachStatus } from '@/lib/coach/status';
 import { buildLandingModel } from '@/lib/coach/landingSource';
 import { readVideoSeriesMany } from '@/lib/videoSnapshots';
@@ -197,7 +198,14 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     const matchedIds = tracks.flatMap(t => t.actions.filter(a => a.role === 'launch').map(a => a.video?.id)).filter((x): x is string => !!x);
     const series = matchedIds.length ? Object.fromEntries(await readVideoSeriesMany(Array.from(new Set(matchedIds))).catch(() => new Map())) : {};
 
+    // What each single actually launched with, so targets follow reality.
+    const shippedReleases = Object.fromEntries(tracks.flatMap(track => {
+      const video = track.actions.find(action => action.role === 'launch' && action.video && !action.scheduled)?.video;
+      const format = video ? explicitVideoFormat(video.title) : undefined;
+      return format ? [[trackName(track.name).toLowerCase(), format] as const] : [];
+    }));
     const uploadSchedule = buildUploadSchedule({
+      shippedReleases,
       plan: saved.plan, channelCtx: saved.channelCtx, campaignStartDate: artistConfig?.campaignStartDate, dive: evidence.dive, audit: evidence.audit,
       channelWarmUp: channelActivity?.status === 'INACTIVE' ? (() => {
         const today = new Date(now).toISOString().slice(0, 10);

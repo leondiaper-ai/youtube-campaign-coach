@@ -26,7 +26,7 @@ export function summarizeUploads(days: UploadDay[]) {
   });
 }
 
-export type TimelineUploadGroup = { totals: ReturnType<typeof summarizeUploads>; weeks: UploadDay[][]; assumedLaunch?: boolean };
+export type TimelineUploadGroup = { totals: ReturnType<typeof summarizeUploads>; weeks: UploadDay[][]; assumedLaunch?: boolean; launchFormat?: AssetFormat };
 
 export function scheduleByTimeline(days: UploadDay[], timeline: TimelineItem[]): Record<string, TimelineUploadGroup> {
   const milestones = timeline.filter(item => ['single', 'album', 'milestone'].includes(item.kind))
@@ -69,7 +69,8 @@ export function scheduleByTimeline(days: UploadDay[], timeline: TimelineItem[]):
       weeks.set(week, group);
     }
     const assumedLaunch = days.some(day => day.items.some(item => item.purpose === 'launch' && item.assumed));
-    return [id, { totals: summarizeUploads(days), weeks: Array.from(weeks.values()), assumedLaunch }];
+    const launchFormat = days.flatMap(day => day.items).find(item => item.purpose === 'launch')?.assetFormat;
+    return [id, { totals: summarizeUploads(days), weeks: Array.from(weeks.values()), assumedLaunch, launchFormat }];
   }));
 }
 
@@ -87,41 +88,35 @@ function singleSupport(
   singles: GeneratedPlan['events'],
   releaseDates: string[],
   preferredFormats: AssetFormat[],
-  followUpDays = 10,
+  shipped: Record<string, AssetFormat> = {},
 ): DatedAction[] {
+  // Follow-up videos are added once, for every single, after the schedule is built.
+  void releaseDates; void preferredFormats;
   return singles.flatMap(single => {
     const name = trackName(single.title);
     const date = single.dateISO;
-    const next = releaseDates.find(release => release > date);
     const named = explicitVideoFormat(single.title);
-    const launch = named ?? 'musicVideo';
-    const followUp = preferredFormats.find(format => format !== launch) ?? (launch === 'lyric' ? 'visualiser' : 'lyric');
-    let followUpDate = addDays(date, followUpDays);
-    if (next && next <= followUpDate && next > addDays(date, 1)) {
-      followUpDate = addDays(next, -1);
-    }
-    while (releaseDates.includes(followUpDate)) followUpDate = addDays(followUpDate, 1);
+    const launch = shipped[name.toLowerCase()] ?? named ?? 'musicVideo';
     const announce = /\balbum\s+announc/i.test(single.title) ? 'release and album announcement' : 'release announcement';
     const actions: DatedAction[] = [
       { dateISO: addDays(date, -3), format: 'short', assetFormat: 'short', purpose: 'teaser', title: `${name} · teaser cut` },
-      { dateISO: date, format: 'video', assetFormat: launch, purpose: 'launch', assumed: !named, title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },
+      { dateISO: date, format: 'video', assetFormat: launch, purpose: 'launch', assumed: !named && !shipped[name.toLowerCase()], title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },
       { dateISO: date, format: 'short', assetFormat: 'short', purpose: 'short', title: `${name} · release-day chorus cut` },
       { dateISO: date, format: 'community', assetFormat: 'community', title: `${name} · ${announce}` },
       { dateISO: addDays(date, 3), format: 'short', assetFormat: 'short', purpose: 'short', title: `${name} · behind-the-scenes or performance cut` },
-      { dateISO: followUpDate, format: 'video', assetFormat: followUp, purpose: 'follow-up', title: `${name} · ${ASSET_FORMATS[followUp].single.toLowerCase()} follow-up` },
     ];
     return actions.map(action => ({ ...action, single: { date, title: name } }));
   });
 }
 
-function buildAlbumSchedule(plan: GeneratedPlan, rollout: NonNullable<DeepDiveContext['albumRollout']>, preferredFormats: AssetFormat[]): DatedAction[] | null {
+function buildAlbumSchedule(plan: GeneratedPlan, rollout: NonNullable<DeepDiveContext['albumRollout']>, preferredFormats: AssetFormat[], shipped: Record<string, AssetFormat> = {}): DatedAction[] | null {
   const album = plan.events.find(isAlbumRelease);
   const singles = plan.events.filter(event => isSingleRelease(event) && (!album || event.dateISO < album.dateISO));
   if (!album || !singles.length) return null;
 
   const allSingles = plan.events.filter(isSingleRelease);
   const releaseDates = [...allSingles.map(single => single.dateISO), album.dateISO].sort();
-  const support = singleSupport(allSingles, releaseDates, preferredFormats, rollout.singleFollowUpDays);
+  const support = singleSupport(allSingles, releaseDates, preferredFormats, shipped);
   const actions = [...support];
   const add = (dateISO: string, format: DatedAction['format'], title: string, assetFormat = scheduledAssetFormat({ format, title })) =>
     actions.push({ dateISO, format, title, assetFormat });
@@ -172,10 +167,14 @@ function extendAlbumSchedule(actions: DatedAction[], albumDate: string, weeks: n
     ['Album track spotlight', 'Rehearsal or studio clip'],
     ['Live session · performance cut', 'Live session · behind the scenes'],
   ];
+  // The album launch video uses the artist's best format; after that, vary it.
+  const focus = preferredFormats[0] ?? 'visualiser';
+  const rest = Array.from(new Set<AssetFormat>([...preferredFormats, 'visualiser', 'lyric', 'performance']))
+    .filter(format => format !== focus && (format === 'lyric' || format === 'visualiser' || format === 'performance'));
   const videoIdeas: { week: number; day: number; format: AssetFormat; title: string }[] = [
-    { week: 2, day: 10, format: preferredFormats[0] ?? 'performance', title: 'Focus track' },
-    { week: 4, day: 27, format: preferredFormats.find(format => format !== preferredFormats[0]) ?? 'lyric', title: 'Standout album track' },
-    { week: 6, day: 42, format: 'performance', title: 'Another album track' },
+    { week: 2, day: 10, format: rest[0] ?? 'performance', title: 'Focus track' },
+    { week: 4, day: 27, format: rest[1] ?? 'lyric', title: 'Standout album track' },
+    { week: 6, day: 42, format: rest[2] ?? 'performance', title: 'Another album track' },
   ];
   for (let week = 1; week <= weeks; week++) {
     const start = addDays(albumDate, (week - 1) * 7 + 1);
@@ -203,8 +202,10 @@ function extendAlbumSchedule(actions: DatedAction[], albumDate: string, weeks: n
 }
 
 export function buildUploadSchedule({
-  plan, channelCtx, campaignStartDate, dive, audit, channelWarmUp,
+  plan, channelCtx, campaignStartDate, dive, audit, channelWarmUp, shippedReleases = {},
 }: {
+  /** Release-video format that actually went live, by lower-case track name. */
+  shippedReleases?: Record<string, AssetFormat>;
   /** Channel was inactive when the coach started: build back with Shorts up to the first single. */
   channelWarmUp?: { from: string; today: string };
   plan: GeneratedPlan;
@@ -221,7 +222,7 @@ export function buildUploadSchedule({
   const preferredFormats = ranked.map(format => supportFormats[format.key]);
   const profile = rollout && campaignKey(rollout.campaignName) === campaignKey(plan.campaignName) ? rollout : undefined;
   const album = plan.events.find(isAlbumRelease);
-  const albumSchedule = profile ? buildAlbumSchedule(plan, profile, preferredFormats) : null;
+  const albumSchedule = profile ? buildAlbumSchedule(plan, profile, preferredFormats, shippedReleases) : null;
   const postAlbumWeeks = albumSchedule && profile ? profile.postAlbumWeeks : 6;
   const postAlbum = album ? {
     id: `post-album-${album.dateISO}`,
@@ -244,7 +245,7 @@ export function buildUploadSchedule({
   const releaseDates = plan.events.filter(event => isSingleRelease(event) || isAlbumRelease(event))
     .map(event => event.dateISO).sort();
   const dated: DatedAction[] = albumSchedule ?? [
-    ...singleSupport(singles, releaseDates, preferredFormats),
+    ...singleSupport(singles, releaseDates, preferredFormats, shippedReleases),
     ...actions.flatMap(action => {
       if (!action.dateISO || (!action.custom && action.sourceKind === 'singleRelease' && action.format !== 'live')) return [];
       const assetFormat = scheduledAssetFormat(action);
@@ -281,10 +282,12 @@ export function buildUploadSchedule({
       dated.push({ dateISO: single.dateISO, format: 'video', assetFormat: 'musicVideo', purpose: 'launch', assumed: true,
         title: `${name} · music video`, single: { date: single.dateISO, title: name } });
     }
-    for (const [format, offset] of [['lyric', 7], ['visualiser', 12]] as const) {
-      if (launch === format || dated.some(action => mine(action) && action.assetFormat === format)) continue;
-      let day = addDays(single.dateISO, offset);
-      if (next && next <= day && next > addDays(single.dateISO, 2)) day = addDays(next, -1);
+    const followUps = (['lyric', 'visualiser'] as const).filter(format => (launch ?? 'musicVideo') !== format);
+    for (const [index, format] of followUps.entries()) {
+      if (dated.some(action => mine(action) && action.assetFormat === format && action.purpose !== 'launch')) continue;
+      // Each follow-up lands 7 days after the previous asset: release → +7 → +14.
+      let day = addDays(single.dateISO, 7 * (index + 1));
+      if (next && next <= day && next > addDays(single.dateISO, 2)) day = addDays(next, -1 - (followUps.length - 1 - index));
       dated.push({ dateISO: day, format: 'video', assetFormat: format, purpose: 'follow-up',
         title: `${name} · ${ASSET_FORMATS[format].single.toLowerCase()}`, single: { date: single.dateISO, title: name } });
     }
