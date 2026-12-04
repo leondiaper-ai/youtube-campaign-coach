@@ -54,9 +54,8 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   const sp = (await searchParams) ?? {};
   const partner = sp.partner === 'youtube-uk';
   const classic = !partner && (Array.isArray(sp.view) ? sp.view[0] : sp.view) === 'classic';
-  // Usability pilot: two campaigns only, opt-in by URL, until it is reviewed.
-  const PILOT_SLUGS = new Set(['chvrches-chvrches-campaign', 'the-vaccines-can-t-kill-a-fire-with-kindness']);
-  const pilot = PILOT_SLUGS.has(slug) && (Array.isArray(sp.pilot) ? sp.pilot[0] : sp.pilot) === '1';
+  // Reviewed usability layout, now the default. ?pilot=0 shows the previous layout.
+  const pilot = (Array.isArray(sp.pilot) ? sp.pilot[0] : sp.pilot) !== '0';
   const saved = await loadPlan(slug);
   if (!saved) notFound();
   const requestedMarket = Array.isArray(sp.market) ? sp.market[0] : sp.market;
