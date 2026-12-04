@@ -568,7 +568,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           })()}
         </div>
         {model.nextMoment && <a href={`#${model.nextMoment.id}`} className="block rounded-control border border-line bg-surface px-3.5 py-2 no-underline hover:border-electric">
-          <span className="block text-micro text-secondary">Next {model.nextMoment.kind ?? 'release'} · {fullDate(model.nextMoment.date)}</span>
+          <span className="block text-micro text-secondary">{model.nextMoment.kind === 'album' ? 'Next album' : model.nextMoment.kind === 'single' ? 'Next key single' : 'Next release'} · {fullDate(model.nextMoment.date)}</span>
           <strong className="block text-body font-extrabold text-ink">{model.nextMoment.name} <span className="text-electric" aria-hidden>↘</span></strong>
         </a>}
       </header>
