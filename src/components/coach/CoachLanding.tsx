@@ -321,7 +321,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             </div>
           </div>
           {scheduleTotals && <a href="#upload-schedule" className="block border-t border-white/20 px-4 py-3 text-white no-underline hover:bg-white/10 sm:px-5">
-            <span className="flex items-center justify-between gap-2 text-micro font-bold uppercase tracking-label text-white/80">Suggested campaign plan <span aria-hidden>↘</span></span>
+            <span className="flex items-center justify-between gap-2 text-micro font-bold uppercase tracking-label text-white/80">Suggested campaign assets <span aria-hidden>↘</span></span>
             <dl className="grid grid-cols-2 gap-3 m-0 mt-2 sm:grid-cols-3 lg:grid-cols-4">
               {([
                 ['Videos', scheduleTotals.videos], ['Shorts', scheduleTotals.shorts],
