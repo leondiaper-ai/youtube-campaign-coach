@@ -174,7 +174,7 @@ function extendAlbumSchedule(actions: DatedAction[], albumDate: string, weeks: n
   const videoIdeas: { week: number; day: number; format: AssetFormat; title: string }[] = [
     { week: 2, day: 10, format: rest[0] ?? 'performance', title: 'Focus track' },
     { week: 4, day: 27, format: rest[1] ?? 'lyric', title: 'Standout album track' },
-    { week: 6, day: 42, format: rest[2] ?? 'performance', title: 'Another album track' },
+    ...(rest[2] ? [{ week: 6, day: 42, format: rest[2], title: 'Another album track' }] : []),
   ];
   for (let week = 1; week <= weeks; week++) {
     const start = addDays(albumDate, (week - 1) * 7 + 1);
