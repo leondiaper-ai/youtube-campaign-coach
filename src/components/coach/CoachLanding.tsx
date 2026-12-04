@@ -168,11 +168,13 @@ function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: 
   );
 }
 
-function TimelineEntry({ item, priorities, metricIds, controls, uploads, today }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp }: {
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
   uploads?: TimelineUploadGroup; today: string;
+  warmUp?: { name: string; date: string; id: string; quietDays: number | null } | null;
 }) {
   const isNow = item.kind === 'now';
+  const warmNow = isNow && warmUp ? warmUp : null;
   const hasCompactSlots = item.phases.length > 0 && item.kind === 'single';
   const label = item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.state === 'current' ? 'In progress' : item.kind === 'uploads' ? 'Published uploads'
     : item.phases.some(phase => phase.uploads.length) ? 'Published evidence' : 'Past date';
@@ -183,10 +185,19 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today }
         <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <time dateTime={item.date} className="text-micro font-bold text-secondary">{fullDate(item.date)}{item.end && item.end !== item.date ? ` – ${fullDate(item.end)}` : ''}</time>
           <h3 className="text-[19px] sm:text-[21px] leading-snug font-black text-ink m-0">{item.title}</h3>
-          {isNow ? item.phases[0] && <Badge fg="#8F331C" bg={color.signalSoft}>{item.phases[0].label ?? PHASE_LABEL[item.phases[0].phase]}</Badge>
+          {warmNow ? <Badge fg="#FFFFFF" bg="#C2410C">Warm up the channel now</Badge>
+            : isNow ? item.phases[0] && <Badge fg="#8F331C" bg={color.signalSoft}>{item.phases[0].label ?? PHASE_LABEL[item.phases[0].phase]}</Badge>
             : <Badge {...stateColors[item.state === 'past' ? 'not-applicable' : item.state === 'today' ? 'due' : 'future']}>{label}</Badge>}
         </header>
-        {item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}
+        {warmNow ? <div className="mt-2">
+          <p className="m-0 text-[17px] sm:text-[19px] font-black leading-snug text-[#8F331C]">
+            It’s time to wake the channel up{warmNow.quietDays !== null ? ` — ${exact(warmNow.quietDays)} days without an upload` : ''}.
+          </p>
+          <p className="m-0 mt-1 text-meta font-medium text-ink">
+            Start posting now so fans are back before <a href={`#${warmNow.id}`} className={linkStyle}>{warmNow.name}</a> on {fullDate(warmNow.date)}: a teaser Short this week, then a steady drip of Shorts until release.
+          </p>
+        </div>
+          : item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}
         {!isNow && !!item.phases.length && (
           <div className={`mt-3 grid gap-2.5 ${hasCompactSlots ? 'lg:grid-cols-2' : ''}`}>
             {item.phases.map((phase, index) => (
@@ -438,7 +449,8 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           <a href="#campaign-now" className={`text-micro ${linkStyle}`}>You are here ↓</a>
         </div>
         <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
-          {model.timeline.map(item => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls} />)}
+          {model.timeline.map(item => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls}
+            warmUp={warmUpRelease ? { name: warmUpRelease.name, date: warmUpRelease.date, id: warmUpRelease.id, quietDays: channelActivity?.lastUploadDaysAgo ?? null } : null} />)}
         </ol>
       </section>
 
