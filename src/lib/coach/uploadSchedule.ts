@@ -318,23 +318,35 @@ export function buildUploadSchedule({
       if (action.dateISO < floorDate && !action.title.startsWith('Wake-up Short')) dated.splice(index, 1);
     }
   }
-  // Shorts run every week of the campaign at the weekly aim, so the target is weeks × aim.
+  // Cadence: every campaign week carries exactly the weekly aim of Shorts and one
+  // community post. Release content counts toward the week; gaps are filled.
   const perWeek = profile?.weeklyShorts ?? 2;
   if (dated.length) {
     const dates = dated.map(action => action.dateISO).sort();
     const first = dates[0], last = dates[dates.length - 1];
     const windows = Math.ceil((Date.parse(last) - Date.parse(first) + DAY_MS) / (7 * DAY_MS));
+    const keepFirst = (action: DatedAction) => action.purpose === 'short' || action.purpose === 'teaser' ? 0 : action.title.startsWith('Wake-up') ? 1 : 2;
     for (let week = 0; week < windows; week++) {
       const start = addDays(first, week * 7);
       const end = addDays(start, 6);
-      const inWeek = dated.filter(action => action.assetFormat === 'short' && action.dateISO >= start && action.dateISO <= end);
-      const taken = new Set(inWeek.map(action => action.dateISO));
-      for (let offset = 1, have = inWeek.length; have < perWeek && offset < 8; offset += 3) {
-        const day = addDays(start, offset % 7);
-        if (taken.has(day) || day > last) continue;
-        dated.push({ dateISO: day, format: 'short', assetFormat: 'short', title: 'Weekly Short · keep the channel moving' });
-        taken.add(day);
-        have++;
+      for (const [format, aim, offsets, title] of [
+        ['short', perWeek, [1, 4, 6, 0, 2], 'Weekly Short · keep the channel moving'],
+        ['community', 1, [3, 0, 5], 'Weekly community post'],
+      ] as const) {
+        const inWeek = dated.filter(action => action.assetFormat === format && action.dateISO >= start && action.dateISO <= end)
+          .sort((a, b) => keepFirst(a) - keepFirst(b));
+        // Too many: keep the release-linked ones, drop the rest.
+        for (const extra of inWeek.slice(aim)) dated.splice(dated.indexOf(extra), 1);
+        const taken = new Set(inWeek.slice(0, aim).map(action => action.dateISO));
+        let have = Math.min(inWeek.length, aim);
+        for (const offset of offsets) {
+          if (have >= aim) break;
+          const day = addDays(start, offset);
+          if (taken.has(day) || day > last) continue;
+          dated.push({ dateISO: day, format: format === 'short' ? 'short' : 'community', assetFormat: format, title });
+          taken.add(day);
+          have++;
+        }
       }
     }
   }
