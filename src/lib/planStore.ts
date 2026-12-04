@@ -10,7 +10,7 @@
  */
 
 import type { GeneratedPlan, ChannelContext } from './planEngine';
-import { repairVaccinesSchedule } from './coach/repairVaccinesSchedule';
+import { repairPastYearlessSchedule, repairVaccinesSchedule } from './coach/repairVaccinesSchedule';
 
 export class PlanStorageUnavailable extends Error {}
 
@@ -153,7 +153,7 @@ export async function savePlan(
     if (!market && existing.market) saved.market = existing.market;
     if (existing.historicalActivity) saved.historicalActivity = existing.historicalActivity;
     if (existing.dataCoverage) saved.dataCoverage = existing.dataCoverage;
-    const previousEvents = repairVaccinesSchedule(existing).plan.events;
+    const previousEvents = repairPastYearlessSchedule(repairVaccinesSchedule(existing)).plan.events;
     for (const event of plan.events) {
       const previous = previousEvents.find(e => e.videoId && e.dateISO === event.dateISO && e.title === event.title);
       if (previous && !event.videoId) event.videoId = previous.videoId;
@@ -187,7 +187,7 @@ export async function loadPlan(slug: string): Promise<SavedPlan | null> {
   const store = await kv();
   if (!store) return null;
   const saved = await store.get<SavedPlan>(planKey(slug));
-  return saved ? repairVaccinesSchedule(saved) : null;
+  return saved ? repairPastYearlessSchedule(repairVaccinesSchedule(saved)) : null;
 }
 
 export async function listPlans(): Promise<PlanIndexEntry[]> {

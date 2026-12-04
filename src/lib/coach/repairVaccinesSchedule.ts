@@ -38,3 +38,32 @@ export function repairVaccinesSchedule(saved: SavedPlan): SavedPlan {
   plan.events.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
   return { ...saved, timelineText, plan };
 }
+
+/** Yearless schedules saved before forward-year parsing landed in the year
+ * they were written, e.g. a January single typed in October became last
+ * January. Re-read them against the plan's creation date. Reading never
+ * writes to the record, and only a whole-schedule one-year shift is repaired. */
+export function repairPastYearlessSchedule(saved: SavedPlan): SavedPlan {
+  if (!saved.timelineText || !saved.createdAt || /\b20\d{2}\b/.test(saved.timelineText)) return saved;
+  const corrected = parseTimeline(saved.timelineText, new Date(saved.createdAt));
+  if (!corrected.length) return saved;
+  const key = (iso: string, title: string) => `${iso}:${normalise(title)}`;
+  const lastYear = (iso: string) => `${Number(iso.slice(0, 4)) - 1}${iso.slice(4)}`;
+  const savedKeys = new Set(saved.plan.events.map(event => key(event.dateISO, event.title)));
+  const moved = corrected.filter(event => !savedKeys.has(key(event.dateISO, event.title)));
+  if (!moved.length || moved.length !== corrected.length
+    || !moved.every(event => savedKeys.has(key(lastYear(event.dateISO), event.title)))) return saved;
+
+  const timelineText = corrected.map(event => `${event.dateISO} - ${event.title}`).join('\n');
+  const plan = generatePlan(timelineText, saved.artist, saved.channelCtx, null, saved.campaignName);
+  if (!plan) return saved;
+  const original = new Map(saved.plan.events.map(event => [key(event.dateISO, event.title), event]));
+  const replaced = new Set(corrected.map(event => key(lastYear(event.dateISO), event.title)));
+  for (const event of plan.events) {
+    const id = original.get(key(lastYear(event.dateISO), event.title))?.videoId;
+    if (id) event.videoId = id;
+  }
+  plan.events.push(...saved.plan.events.filter(event => !replaced.has(key(event.dateISO, event.title))));
+  plan.events.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
+  return { ...saved, timelineText, plan };
+}

@@ -150,6 +150,7 @@ export function parseTimeline(text: string, reference = new Date()): ParsedEvent
   const lines = text.split(/\r?\n/);
   const events: ParsedEvent[] = [];
   let previous: { year: number; month: number } | undefined;
+  let sawYear = false;
 
   for (const raw of lines) {
     let line = raw.trim().replace(/^[-•*•]\s*/, '');
@@ -200,6 +201,7 @@ export function parseTimeline(text: string, reference = new Date()): ParsedEvent
 
     const trailingYear = line.slice(consumed).match(/^\s+(20\d{2})\b/);
     if (year == null && trailingYear) year = Number(trailingYear[1]);
+    if (year != null) sawYear = true;
     // Yearless dates follow the previous line across New Year. Explicit years
     // reset that context. For a new plan in Nov/Dec, Jan/Feb means next year.
     year ??= previous ? previous.year + Number(previous.month - month > 6)
@@ -221,6 +223,13 @@ export function parseTimeline(text: string, reference = new Date()): ParsedEvent
 
     events.push({ dateISO, title: rest, kind, featuredArtist, scale });
     previous = { year, month };
+  }
+
+  // A yearless schedule that would sit entirely in the past is a forward plan
+  // for next year (e.g. "Jan 8 single" written in October).
+  const cutoff = new Date(reference.getTime() - 45 * 86_400_000).toISOString().slice(0, 10);
+  if (!sawYear && events.length && events.every(event => event.dateISO < cutoff)) {
+    for (const event of events) event.dateISO = `${Number(event.dateISO.slice(0, 4)) + 1}${event.dateISO.slice(4)}`;
   }
 
   return events.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
