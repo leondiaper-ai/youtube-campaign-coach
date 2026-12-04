@@ -1,23 +1,22 @@
 import { generatePlanFromEvents, type ChannelContext, type ContentAction, type GeneratedPlan } from '../planEngine';
 import { followUpFormatsForChannel, isAlbumRelease, isSingleRelease, trackName } from './roadmap';
+import { ASSET_FORMATS, explicitVideoFormat, scheduledAssetFormat, type AssetFormat } from './uploadFormats';
 import type { TimelineItem } from './landingModel';
 import type { ChannelAudit } from '../channelAudit';
 import type { DeepDiveContext } from '../intelligence/types';
 
-type DatedAction = Pick<ContentAction, 'title' | 'format'> & { dateISO: string };
+type DatedAction = Pick<ContentAction, 'title' | 'format'> & { dateISO: string; assetFormat: AssetFormat };
 export type UploadDay = { date: string; items: DatedAction[] };
 
 export function summarizeUploads(days: UploadDay[]) {
-  const totals = { videos: 0, shorts: 0, community: 0, live: 0 };
+  const counts = new Map<AssetFormat, number>();
   for (const { items } of days) {
-    for (const { format } of items) {
-      if (format === 'short') totals.shorts++;
-      else if (format === 'community' || format === 'post') totals.community++;
-      else if (format === 'live') totals.live++;
-      else totals.videos++;
-    }
+    for (const { assetFormat } of items) counts.set(assetFormat, (counts.get(assetFormat) ?? 0) + 1);
   }
-  return totals;
+  return (Object.keys(ASSET_FORMATS) as AssetFormat[]).flatMap(format => {
+    const count = counts.get(format);
+    return count ? [{ format, count }] : [];
+  });
 }
 
 export type TimelineUploadGroup = { totals: ReturnType<typeof summarizeUploads>; weeks: UploadDay[][] };
@@ -66,13 +65,15 @@ function buildAlbumSchedule(plan: GeneratedPlan, rollout: NonNullable<DeepDiveCo
   if (!album || !singles.length) return null;
 
   const actions: DatedAction[] = [];
-  const add = (dateISO: string, format: DatedAction['format'], title: string) => actions.push({ dateISO, format, title });
+  const add = (dateISO: string, format: DatedAction['format'], title: string, assetFormat = scheduledAssetFormat({ format, title })) =>
+    actions.push({ dateISO, format, title, assetFormat });
   singles.forEach((single, index) => {
     const name = trackName(single.title);
     const next = singles[index + 1]?.dateISO ?? album.dateISO;
     const followUp = addDays(single.dateISO, rollout.singleFollowUpDays);
-    add(single.dateISO, 'video', `${name} · release video`);
-    if (followUp < next) add(followUp, 'video', `${name} · ${followUpFormat ?? "full-song follow-up"}`);
+    const launchFormat = explicitVideoFormat(single.title);
+    add(single.dateISO, 'video', `${name} · ${launchFormat ? ASSET_FORMATS[launchFormat].single.toLowerCase() : 'release video'}`, launchFormat ?? 'unconfirmed');
+    if (followUp < next) add(followUp, 'video', `${name} · ${followUpFormat ?? 'full-song follow-up'}`, followUpFormat ? explicitVideoFormat(followUpFormat) : 'unconfirmed');
   });
   add(album.dateISO, 'video', 'Album-day focus track visual');
   for (const followUp of rollout.albumFollowUps) {
@@ -132,8 +133,20 @@ export function buildUploadSchedule({
     )?.weeks.flatMap(week => week.actions) ?? [];
   }
 
-  const dated: DatedAction[] = albumSchedule
-    ?? actions.flatMap(action => action.dateISO ? [{ dateISO: action.dateISO, title: action.title, format: action.format }] : []);
+  const launchFormats = new Map<string, ReturnType<typeof explicitVideoFormat>>();
+  for (const event of plan.events.filter(isSingleRelease)) {
+    launchFormats.set(event.dateISO, launchFormats.has(event.dateISO) ? undefined : explicitVideoFormat(event.title));
+  }
+  const dated: DatedAction[] = albumSchedule ?? actions.flatMap(action => {
+    if (!action.dateISO) return [];
+    const format = scheduledAssetFormat(action);
+    const launchFormat = action.day === 0 && (action.format === 'video' || action.format === 'premiere') && format === 'musicVideo'
+      ? launchFormats.get(action.dateISO) : undefined;
+    const title = launchFormat && launchFormat !== format
+      ? action.title.replace(/^(Official Video|Premiere) — /, `${ASSET_FORMATS[launchFormat].single} — `)
+      : action.title;
+    return [{ dateISO: action.dateISO, title, format: action.format, assetFormat: launchFormat ?? format }];
+  });
   dated.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
   const days = new Map<string, DatedAction[]>();
   for (const action of dated) {

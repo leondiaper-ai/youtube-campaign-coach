@@ -392,3 +392,20 @@ test('timeline groups upload dates under the release or exact milestone without 
     .sort((a, b) => a.date.localeCompare(b.date));
   assert.deepEqual(groupedDays, schedule.days);
 });
+
+test('upload totals split planned video formats and retain open format decisions', () => {
+  const { generatePlan } = require('../../planEngine') as typeof import('../../planEngine');
+  const { buildUploadSchedule } = require('../uploadSchedule') as typeof import('../uploadSchedule');
+  const { explicitVideoFormat, scheduledAssetFormat } = require('../uploadFormats') as typeof import('../uploadFormats');
+  assert.equal(explicitVideoFormat('Single: Example + lyric visualiser'), 'lyric');
+  assert.equal(explicitVideoFormat('Either an official video or visualiser'), undefined);
+  assert.equal(scheduledAssetFormat({ title: 'Album Premiere', format: 'premiere' }), 'unconfirmed');
+  assert.equal(scheduledAssetFormat({ title: 'Official Video — My Visualiser', format: 'video' }), 'musicVideo');
+  assert.equal(scheduledAssetFormat({ title: 'Performance cut', format: 'short' }), 'short');
+  const plan = generatePlan('2027-01-15 - Single: One Song + visualiser\n2027-02-12 - Album release', 'Example artist')!;
+  const schedule = buildUploadSchedule({ plan });
+  assert.ok(schedule.days.find(day => day.date === '2027-01-15')?.items.some(item => item.assetFormat === 'visualiser'));
+  assert.ok(schedule.totals.some(row => row.format === 'lyric'));
+  assert.ok(schedule.totals.some(row => row.format === 'unconfirmed'));
+  assert.equal(schedule.totals.reduce((sum, row) => sum + row.count, 0), schedule.days.flatMap(day => day.items).length);
+});

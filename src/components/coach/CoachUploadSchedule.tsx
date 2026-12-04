@@ -3,12 +3,7 @@
 import { useState } from 'react';
 import { fullDate, shortDate } from '@/lib/coach/landingModel';
 import type { TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
-import type { ContentAction } from '@/lib/planEngine';
-
-const formatNames: Record<ContentAction['format'], string> = {
-  video: 'Video', premiere: 'Premiere', short: 'Short',
-  live: 'Live', community: 'Community', post: 'Community',
-};
+import { ASSET_FORMATS } from '@/lib/coach/uploadFormats';
 
 export default function CoachUploadSchedule({ group, today }: { group: TimelineUploadGroup; today: string }) {
   const { weeks, totals } = group;
@@ -22,11 +17,10 @@ export default function CoachUploadSchedule({ group, today }: { group: TimelineU
       <summary className="cursor-pointer font-bold text-ink">
         Suggested uploads
         <span className="ml-2 inline-flex flex-wrap gap-1 align-middle text-micro">
-          {([
-            [totals.videos, 'video', 'videos'], [totals.shorts, 'Short', 'Shorts'],
-            [totals.community, 'Community post', 'Community posts'], [totals.live, 'livestream', 'livestreams'],
-          ] as const).filter(([count]) => count > 0).map(([count, singular, plural]) => (
-            <span className="rounded bg-raised px-1.5 py-0.5 text-secondary" key={singular}>{count} {count === 1 ? singular : plural}</span>
+          {totals.map(({ format, count }) => (
+            <span className="rounded bg-raised px-1.5 py-0.5 text-secondary" key={format}>
+              {count} {ASSET_FORMATS[format][count === 1 ? 'single' : 'plural']}
+            </span>
           ))}
         </span>
       </summary>
@@ -49,7 +43,7 @@ export default function CoachUploadSchedule({ group, today }: { group: TimelineU
             <time dateTime={date} title={fullDate(date)} className="font-semibold text-secondary">{shortDate(date)}</time>
             <ul className="m-0 list-none space-y-1 p-0">
               {items.map(item => <li key={`${item.format}:${item.title}`}>
-                <span className="mr-2 rounded bg-raised px-1.5 py-0.5 text-micro font-bold text-secondary">{formatNames[item.format]}</span>
+                <span className="mr-2 rounded bg-raised px-1.5 py-0.5 text-micro font-bold text-secondary">{ASSET_FORMATS[item.assetFormat].single}</span>
                 {item.title}
               </li>)}
             </ul>
