@@ -112,12 +112,14 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
       <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{title ?? action.label}</Heading>
       </>}
       {!timeline && (action.timingLabel ? (() => {
-        const format = action.label.replace(/^Follow up with (?:an?|the) /i, '').replace(/^Plan a follow-up video$/i, 'a second format');
-        const named = format === 'a second format' ? format : `the ${format}`;
-        const ahead = action.timingLabel === 'Sweet spot ahead';
+        const lead = action.related ? assetKind(action.related) : null;
+        const generic = /^Plan a follow-up video$/i.test(action.label);
+        const named = generic ? (lead ? `a ${FOLLOW_UPS[lead].map(kind => ASSET_NAME[kind]).join(' or ')}` : 'a second format')
+          : `the ${action.label.replace(/^Follow up with (?:an?|the) /i, '')}`;
+        const ahead = action.timingLabel === 'Coming up';
         return <DoWhy className="mt-2"
           action={ahead ? <>Line up {named} for {action.window}.</> : <>Post {named} now.</>}
-          why={<>each new format is another way for fans to discover the song. Days 7–14 are the sweet spot. <a href="https://artists.youtube/resources/multi-format-release-strategy/" target="_blank" rel="noopener noreferrer" className={linkStyle}>YouTube ↗</a></>} />;
+          why={<>each new format is another way for fans to discover the song. Days 7–14 after release work best. <a href="https://artists.youtube/resources/multi-format-release-strategy/" target="_blank" rel="noopener noreferrer" className={linkStyle}>YouTube ↗</a></>} />;
       })() : <p className="mt-1.5 mb-0 text-meta text-secondary">{action.reason}</p>)}
       {!timeline && action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
       {action.videoId && <a href={videoHref(action.videoId)} target="_blank" rel="noopener noreferrer" className={`block mt-2 text-micro ${linkStyle}`}>Open team-linked video ↗</a>}

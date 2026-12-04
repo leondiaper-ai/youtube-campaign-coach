@@ -120,7 +120,7 @@ test('an observed, complete reading distinguishes open, past and future planning
   assert.equal(roses?.timingLabel, 'Still worth doing');
   const overthinker = actions.find(a => a.context === 'Overthinker' && a.slotId.endsWith('follow-up'));
   assert.equal(overthinker?.contextLabel, 'Latest single');
-  assert.equal(overthinker?.timingLabel, 'Sweet spot now');
+  assert.equal(overthinker?.timingLabel, 'Best time: now');
   assert.equal(actions.find(a => a.context === 'Evil')?.state, 'future');
   assert.match(actions.find(a => a.context === 'Roses' && a.slotId.endsWith('follow-up'))!.reason, /still worth doing now/);
 });

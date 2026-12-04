@@ -107,13 +107,13 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       : decision?.status === 'done' ? 'done' : inPlan ? 'planned' : unplannedState;
     const windowPassed = today > to;
     const timingLabel = followUpWindow
-      ? fromFuture ? 'Sweet spot ahead' : windowPassed ? 'Still worth doing' : 'Sweet spot now'
+      ? fromFuture ? 'Coming up' : windowPassed ? 'Still worth doing' : 'Best time: now'
       : undefined;
     const spot = followUpWindow?.startsWith('7–14') ? 'days 7–14' : 'the first two weeks';
     const timing = followUpWindow
       ? windowPassed ? `Add another format so more fans discover the song. Best in ${spot} after release, and still worth doing now.`
-        : fromFuture ? `Add another format so more fans discover the song. The sweet spot is ${spot} after release, from ${shortDate(from)}.`
-          : `Add another format so more fans discover the song. You’re in the ${spot} sweet spot until ${shortDate(to)}.`
+        : fromFuture ? `Add another format so more fans discover the song. Best in ${spot} after release, from ${shortDate(from)}.`
+          : `Add another format so more fans discover the song. Best in ${spot} after release, so post by ${shortDate(to)}.`
       : undefined;
     const coverageNote = needCheck ? 'No follow-up posted yet.' : undefined;
     const explanation = linked
