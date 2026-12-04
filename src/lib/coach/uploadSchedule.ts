@@ -305,6 +305,16 @@ export function buildUploadSchedule({
       step = step === 3 ? 4 : 3;
     }
   }
+  // The campaign starts two weeks before the first release (or with the channel
+  // warm-up, if one was added). Older template items are not part of the targets.
+  const firstRelease = releaseDates[0];
+  if (firstRelease) {
+    const floorDate = addDays(firstRelease, -14);
+    for (let index = dated.length - 1; index >= 0; index--) {
+      const action = dated[index];
+      if (action.dateISO < floorDate && !action.title.startsWith('Wake-up Short')) dated.splice(index, 1);
+    }
+  }
   dated.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
   const days = new Map<string, DatedAction[]>();
   for (const action of dated) {
