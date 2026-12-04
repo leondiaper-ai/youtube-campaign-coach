@@ -81,7 +81,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   const opportunities: { action: LandingAction; rank: number }[] = [];
   const metrics: CoverageMetric[] = [
     { id: 'release-videos', label: 'Release videos', full: { observed: 0, target: 0 }, due: { observed: 0, target: 0 }, review: [], pending: 0, unverified: 0 },
-    { id: 'follow-up-videos', label: 'Follow-up videos', full: { observed: 0, target: 0 }, due: { observed: 0, target: 0 }, review: [], pending: 0, unverified: 0 },
+    { id: 'follow-up-videos', label: 'Follow-up assets', full: { observed: 0, target: 0 }, due: { observed: 0, target: 0 }, review: [], pending: 0, unverified: 0 },
     { id: 'release-shorts', label: 'Singles with Shorts', full: { observed: 0, target: 0 }, due: { observed: 0, target: 0 }, review: [], pending: 0, unverified: 0 },
   ];
   const [releases, followUps, shortsMetric] = metrics;

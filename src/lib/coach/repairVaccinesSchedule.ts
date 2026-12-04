@@ -51,8 +51,7 @@ export function repairPastYearlessSchedule(saved: SavedPlan): SavedPlan {
   const lastYear = (iso: string) => `${Number(iso.slice(0, 4)) - 1}${iso.slice(4)}`;
   const savedKeys = new Set(saved.plan.events.map(event => key(event.dateISO, event.title)));
   const moved = corrected.filter(event => !savedKeys.has(key(event.dateISO, event.title)));
-  if (!moved.length || moved.length !== corrected.length
-    || !moved.every(event => savedKeys.has(key(lastYear(event.dateISO), event.title)))) return saved;
+  if (!moved.length || !moved.every(event => savedKeys.has(key(lastYear(event.dateISO), event.title)))) return saved;
 
   const timelineText = corrected.map(event => `${event.dateISO} - ${event.title}`).join('\n');
   const plan = generatePlan(timelineText, saved.artist, saved.channelCtx, null, saved.campaignName);

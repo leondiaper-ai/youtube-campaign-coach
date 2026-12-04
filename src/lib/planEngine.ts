@@ -149,8 +149,6 @@ export function parseTimeline(text: string, reference = new Date()): ParsedEvent
   const fallbackYear = reference.getUTCFullYear();
   const lines = text.split(/\r?\n/);
   const events: ParsedEvent[] = [];
-  let previous: { year: number; month: number } | undefined;
-  let sawYear = false;
 
   for (const raw of lines) {
     let line = raw.trim().replace(/^[-•*•]\s*/, '');
@@ -201,11 +199,13 @@ export function parseTimeline(text: string, reference = new Date()): ParsedEvent
 
     const trailingYear = line.slice(consumed).match(/^\s+(20\d{2})\b/);
     if (year == null && trailingYear) year = Number(trailingYear[1]);
-    if (year != null) sawYear = true;
-    // Yearless dates follow the previous line across New Year. Explicit years
-    // reset that context. For a new plan in Nov/Dec, Jan/Feb means next year.
-    year ??= previous ? previous.year + Number(previous.month - month > 6)
-      : fallbackYear + Number(reference.getUTCMonth() >= 10 && month <= 1);
+    // A yearless date is the next occurrence unless it falls within six months
+    // before the plan was written (recent singles stay in the past).
+    if (year == null) {
+      const thisYear = Date.UTC(fallbackYear, month, day, 12);
+      year = thisYear < reference.getTime() - 180 * 86_400_000 ? fallbackYear + 1
+        : thisYear > reference.getTime() + 185 * 86_400_000 ? fallbackYear - 1 : fallbackYear;
+    }
     const dt = new Date(Date.UTC(year, month, day, 12, 0, 0));
     if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month || dt.getUTCDate() !== day) continue;
     const dateISO = dt.toISOString().split('T')[0];
@@ -222,14 +222,6 @@ export function parseTimeline(text: string, reference = new Date()): ParsedEvent
     const scale = assignScale(kind);
 
     events.push({ dateISO, title: rest, kind, featuredArtist, scale });
-    previous = { year, month };
-  }
-
-  // A yearless schedule that would sit entirely in the past is a forward plan
-  // for next year (e.g. "Jan 8 single" written in October).
-  const cutoff = new Date(reference.getTime() - 45 * 86_400_000).toISOString().slice(0, 10);
-  if (!sawYear && events.length && events.every(event => event.dateISO < cutoff)) {
-    for (const event of events) event.dateISO = `${Number(event.dateISO.slice(0, 4)) + 1}${event.dateISO.slice(4)}`;
   }
 
   return events.sort((a, b) => a.dateISO.localeCompare(b.dateISO));

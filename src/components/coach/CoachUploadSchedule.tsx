@@ -3,7 +3,12 @@
 import { useState } from 'react';
 import { fullDate, shortDate } from '@/lib/coach/landingModel';
 import type { TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
-import { ASSET_FORMATS } from '@/lib/coach/uploadFormats';
+import { ASSET_FORMATS, type AssetFormat } from '@/lib/coach/uploadFormats';
+
+const FORMAT_TONE: Partial<Record<AssetFormat, string>> = {
+  musicVideo: 'bg-[#E8E6FF] text-[#2C25B8]', lyric: 'bg-[#F1E6FF] text-[#6B2FB3]', visualiser: 'bg-[#DFF3F1] text-[#14665E]',
+  performance: 'bg-[#FDEBD9] text-[#9A4A0C]', short: 'bg-[#FDE4E4] text-[#B4232A]', community: 'bg-[#E2EEFB] text-[#1E5A99]',
+};
 
 export default function CoachUploadSchedule({ group, today }: { group: TimelineUploadGroup; today: string }) {
   const { weeks, totals } = group;
@@ -18,7 +23,7 @@ export default function CoachUploadSchedule({ group, today }: { group: TimelineU
         Expected assets
         <span className="ml-2 inline-flex flex-wrap gap-1 align-middle text-micro">
           {totals.map(({ format, count }) => (
-            <span className="rounded bg-raised px-1.5 py-0.5 text-secondary" key={format}>
+            <span className={`rounded px-1.5 py-0.5 font-bold ${FORMAT_TONE[format] ?? 'bg-raised text-secondary'}`} key={format}>
               {count} {ASSET_FORMATS[format][count === 1 ? 'single' : 'plural']}
             </span>
           ))}
@@ -43,7 +48,7 @@ export default function CoachUploadSchedule({ group, today }: { group: TimelineU
             <time dateTime={date} title={fullDate(date)} className="font-semibold text-secondary">{shortDate(date)}</time>
             <ul className="m-0 list-none space-y-1 p-0">
               {items.map(item => <li key={`${item.format}:${item.title}`}>
-                <span className="mr-2 rounded bg-raised px-1.5 py-0.5 text-micro font-bold text-secondary">{ASSET_FORMATS[item.assetFormat].single}</span>
+                <span className={`mr-2 rounded px-1.5 py-0.5 text-micro font-bold ${FORMAT_TONE[item.assetFormat] ?? 'bg-raised text-secondary'}`}>{ASSET_FORMATS[item.assetFormat].single}</span>
                 {item.title}
               </li>)}
             </ul>

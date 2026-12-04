@@ -58,9 +58,9 @@ function MediaStrip({ uploads, limit = 4, heroId }: { uploads: UploadRef[]; limi
   if (!uploads.length) return null;
   return (
     <div>
-      <ul className="flex flex-wrap gap-x-3 gap-y-4 list-none m-0 p-0 items-start">
+      <ul className="flex flex-wrap gap-x-2 gap-y-3 list-none m-0 p-0 items-start">
         {(expanded ? uploads : uploads.slice(0, limit)).map(upload => (
-          <li key={upload.id} className={upload.shape === 'short' ? 'w-[82px] sm:w-[92px] min-w-0' : upload.id === heroId ? 'w-[220px] sm:w-[280px] min-w-0 max-w-full' : 'w-[165px] sm:w-[210px] min-w-0 max-w-full'}>
+          <li key={upload.id} className={upload.shape === 'short' ? 'w-[76px] min-w-0' : upload.id === heroId ? 'w-[200px] sm:w-[230px] min-w-0 max-w-full' : 'w-[160px] sm:w-[180px] min-w-0 max-w-full'}>
             {upload.id === heroId && <span className="mb-1 inline-block rounded bg-ink px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Main video</span>}
             <MediaCard upload={upload} />
           </li>
@@ -263,13 +263,13 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
           })}
         </div>}
         {!isNow && !!item.phases.length && (
-          <div className={`mt-3 grid gap-2.5 ${hasCompactSlots ? 'lg:grid-cols-2' : ''}`}>
+          <div className="mt-3 flex flex-wrap gap-2">
             {item.phases.map((phase, index) => (
-              <section key={phase.phase + index} aria-label={phase.label ?? PHASE_LABEL[phase.phase]} className="min-w-0 rounded-control bg-page/70 border border-line px-3 py-2.5">
+              <section key={phase.phase + index} aria-label={phase.label ?? PHASE_LABEL[phase.phase]} className={`min-w-0 rounded-control bg-page/70 border border-line px-2.5 py-2 ${hasCompactSlots ? 'flex-[1_1_0%] min-w-[220px]' : 'w-full'}`}>
                 <h4 className="m-0 font-bold text-meta text-ink">{phase.label ?? PHASE_LABEL[phase.phase]}</h4>
 
                 {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
-                <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 4}
+                <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 3}
                   heroId={phase.phase === 'release' && isRelease ? phase.uploads.find(upload => upload.shape === 'long')?.id : undefined} />
                 {phase.action && phase !== missedPhase && (
                   <div id={slotAnchor(phase.action.slotId)} tabIndex={-1}
@@ -283,7 +283,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
               </section>
             ))}
             {missedPhase?.action && (
-              <section aria-label="Missing follow-up assets" className="min-w-0 rounded-control border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-3 py-2.5">
+              <section aria-label="Missing follow-up assets" className="flex-[1_1_0%] min-w-[220px] rounded-control border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-3 py-2.5">
                 <h4 className="m-0 font-bold text-meta text-[#8F331C]">Missing follow-up assets</h4>
                 <p className="m-0 mt-1 text-micro text-secondary">
                   {leadKind ? <>Released with a {ASSET_NAME[leadKind]}.</> : <>No long-form follow-up yet.</>}
