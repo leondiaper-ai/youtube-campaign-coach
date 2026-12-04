@@ -22,9 +22,9 @@ export type CoachStatus = {
 };
 const DAY=86400000;
 /** Campaign measurements and source-backed evidence shared by Coach. */
-export function buildCoachStatus({plan,evidence,tracks,campaignStartDate,now=Date.now(),series={}}:{
+export function buildCoachStatus({plan,evidence,tracks,campaignStartDate,postAlbumEnd,now=Date.now(),series={}}:{
   plan:GeneratedPlan;evidence:CoachEvidence;tracks:TrackRoadmap[];campaignStartDate?:string;
-  now?:number;series?:Record<string,VideoSeries>;
+  postAlbumEnd?: string; now?:number;series?:Record<string,VideoSeries>;
 }):CoachStatus {
   const today=new Date(now).toISOString().slice(0,10);
   const fresh=!!evidence.audit.dataAt && now-Date.parse(evidence.audit.dataAt)<=3*DAY && Date.parse(evidence.audit.dataAt)<=now+DAY;
@@ -34,7 +34,9 @@ export function buildCoachStatus({plan,evidence,tracks,campaignStartDate,now=Dat
   const lastTimelineDate=timelineDates.slice().sort().pop()??null;
   // A transparent 28-day wrap-up after the final saved moment. New channel
   // uploads do not extend a campaign; editing the timeline reopens it.
-  const completed=!!lastTimelineDate&&now>=Date.parse(lastTimelineDate)+29*DAY;
+  const end = lastTimelineDate ? Date.parse(lastTimelineDate) + 29 * DAY : null;
+  const albumEnd = postAlbumEnd ? Date.parse(postAlbumEnd) + DAY : 0;
+  const completed = end !== null && now >= Math.max(end, albumEnd);
   const matchedDates=tracks.flatMap(t=>t.actions.filter(a=>a.video&&!a.scheduled).map(a=>a.video!.date));
   const start=[...timelineDates,...matchedDates].sort()[0]??campaignStartDate;
   const campaignInventory=start?inventory.filter(u=>u.publishedAt.slice(0,10)>=start):[];
