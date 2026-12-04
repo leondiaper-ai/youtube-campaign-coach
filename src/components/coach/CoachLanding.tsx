@@ -90,8 +90,8 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false 
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-        <Badge {...stateColors[state]}>{SLOT_LABEL[state]}</Badge>
-        <span className="text-micro font-medium text-secondary">{action.window}</span>
+        <Badge {...stateColors[state]}>{state === action.unplannedState && action.timingLabel ? action.timingLabel : SLOT_LABEL[state]}</Badge>
+        {(!action.timingLabel || timeline) && <span className="text-micro font-medium text-secondary">{action.window}</span>}
       </div>
       <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{action.label}</Heading>
       {!timeline && <p className="mt-1.5 mb-0 text-meta text-secondary">{action.reason}</p>}
@@ -379,24 +379,24 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           </div>}
         </div>
 
-        <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div className="mt-3 grid items-start gap-3 md:grid-cols-2">
           <div>
             <h3 className="sr-only">Do next</h3>
             {model.actions.length ? <ol className="grid gap-2 list-none p-0 m-0">
               {model.actions.map(action => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1} className={targetStyle}>
                 <Card className="h-full">
-                  <Eyebrow className="mb-2">Do next · {action.context}</Eyebrow>
+                  <Eyebrow className="mb-2">{action.contextLabel ?? 'Do next'} · {action.context}</Eyebrow>
                   <ActionDetails action={action} controls={controls} metricId={metricIds.get(action.slotId)} />
                 </Card>
               </li>)}
             </ol> : <Card className="text-meta"><strong>Next up</strong><p className="m-0 mt-1 text-secondary">{model.nextMoment?.name ?? 'No action due'}</p></Card>}
           </div>
-          {followUpReference && <Card>
-            <Eyebrow className="mb-2">Recommended format</Eyebrow>
+          {followUpReference && <Card className="self-start">
+            <Eyebrow className="mb-1.5">Artist’s next-best format</Eyebrow>
             <strong className="text-[23px] font-black">{followUpReference.format}</strong>
-            <p className="m-0 mt-1 text-meta text-secondary">Use it on release day if there’s no music video, or as a follow-up.</p>
+            <p className="m-0 mt-1 text-meta text-secondary">No music video? Lead with this. If there is one, use this as the follow-up.</p>
             <div className="mt-1 text-meta text-secondary">
-              <strong className="text-[26px] leading-none font-black tabular-nums text-ink">{compact(followUpReference.median)}</strong> median lifetime views · {followUpReference.count} uploads
+              <strong className="text-[26px] leading-none font-black tabular-nums text-ink">{compact(followUpReference.median)}</strong> median lifetime views across {followUpReference.count} channel uploads
             </div>
             <div className="mt-3 border-t border-line pt-2 text-meta">
               <a className={linkStyle} href={videoHref(followUpReference.example.id)} target="_blank" rel="noopener noreferrer">

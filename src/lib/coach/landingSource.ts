@@ -85,10 +85,15 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   ];
   const [releases, followUps, shortsMetric] = metrics;
   let shortCount = 0;
+  const latestSingle = tracks.flatMap(track => track.actions.flatMap(action =>
+    action.role === 'launch' && action.video && !action.scheduled && refs.has(action.video.id)
+      ? [{ id: track.id, date: refs.get(action.video.id)!.publishedAt }] : [],
+  )).sort((a, b) => b.date.localeCompare(a.date))[0]?.id;
+  const nextSingle = tracks.find(track => track.releaseDate > today)?.id;
 
-  function suggest({ id, slotId, title, context, kind, from, to, related, source, legacy = [], reason, rank, linked = false, check, verifyFrom = from }: {
+  function suggest({ id, slotId, title, context, kind, from, to, related, source, legacy = [], reason, rank, linked = false, contextLabel, followUpWindow, verifyFrom = from }: {
     id: string; slotId: string; title: string; context: string; kind: Phase; from: string; to: string;
-    source?: RoadmapAction; reason: string; related?: UploadRef; legacy?: string[]; rank: number; linked?: boolean; check?: string; verifyFrom?: string;
+    source?: RoadmapAction; reason: string; related?: UploadRef; legacy?: string[]; rank: number; linked?: boolean; contextLabel?: string; followUpWindow?: string; verifyFrom?: string;
   }): LandingAction {
     const decisionId = [id, ...legacy].find(key => decisions[key]) ?? id;
     const decision = decisions[decisionId];
@@ -99,14 +104,24 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       : needCheck ? 'unverified' : today > to ? 'overdue' : 'due';
     const state: SlotState = decision?.status === 'dismissed' ? 'not-applicable'
       : decision?.status === 'done' ? 'done' : inPlan ? 'planned' : unplannedState;
+    const windowPassed = today > to;
+    const timingLabel = followUpWindow
+      ? fromFuture ? 'Window ahead' : windowPassed ? (unplannedState === 'overdue' ? 'Missed window' : 'Window closed') : 'Window open'
+      : undefined;
+    const timing = followUpWindow
+      ? windowPassed ? `${followUpWindow} closed on ${shortDate(to)}.`
+        : fromFuture ? `${followUpWindow} opens on ${shortDate(from)}.`
+          : `${followUpWindow} is open until ${shortDate(to)}.`
+      : undefined;
+    const coverageNote = needCheck ? 'No matching upload found in tracked channels.' : undefined;
     const explanation = linked
-      ? 'A video is linked in the saved plan. Confirm its publication or scheduled visibility in Studio.'
-      : needCheck ? 'Check the artist and label channels for an existing upload.'
-      : reason;
+      ? 'A release video is linked. Publication is unverified.'
+      : followUpWindow ? [timing, coverageNote].filter(Boolean).join(' ')
+        : coverageNote ?? reason;
     const preferredDate = decision?.targetDate ?? (today > to ? today : to);
     const action: LandingAction = {
-      id: decisionId, slotId, label: linked ? 'Check the linked release video' : needCheck ? check ?? title : title,
-      context, reason: explanation, state, unplannedState, window: windowLabel(from, to),
+      id: decisionId, slotId, label: linked ? 'Linked release video' : title,
+      context, contextLabel, timingLabel, reason: explanation, state, unplannedState, window: windowLabel(from, to),
       targetDate: preferredDate, inPlan, canPlan: !linked && !['done', 'not-applicable'].includes(state),
       related, file: source?.available, videoId: linked ? source?.video?.id : undefined,
       evidence: [
@@ -168,36 +183,32 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       else groups.extra.push(upload);
     }
     const hasFollow = found.some(a => a.role === 'follow-up');
-    const presentFormats = new Set(found.map(a => a.format.split(':')[0]));
-    const examples = [
-      !presentFormats.has('live') && !presentFormats.has('acoustic') ? 'a performance' : null,
-      !presentFormats.has('bts') ? 'a making-of video' : null,
-      !presentFormats.has('visualiser') ? 'a visualiser' : null,
-    ].filter(Boolean).slice(0, 2);
-    const knownFollowFormat = followSource && followSource.format !== 'followup';
-    const followFormat = knownFollowFormat ? getFormatMeta(followSource.format as Parameters<typeof getFormatMeta>[0]).label.toLowerCase() : null;
-    const followReason = followFormat
-      ? `Check footage for a ${followFormat}.`
-      : `Look for one distinct version the team can make from available material${examples.length ? `, such as ${examples.join(' or ')}` : ''}.`;
+    const followFormat = followSource && followSource.format !== 'followup'
+      ? getFormatMeta(followSource.format as Parameters<typeof getFormatMeta>[0]).label.toLowerCase() : null;
+    const followTitle = followFormat
+      ? `Follow up with ${/^[aeiou]/i.test(followFormat) ? 'an' : 'a'} ${followFormat}`
+      : 'Plan a follow-up video';
+    const contextLabel = track.id === latestSingle ? 'Latest single' : track.id === nextSingle ? 'Next single' : undefined;
     const hero = !status.completed && !launch && heroSource ? suggest({
-      id: heroSource.id, slotId: slot + '-video', title: 'Confirm the release video', check: 'Check whether the release video went live',
-      context: track.name, kind: 'release', from: warmUp, to: track.releaseDate, verifyFrom: track.releaseDate, source: heroSource,
+      id: heroSource.id, slotId: slot + '-video', title: 'Confirm the release video',
+      context: track.name, contextLabel, kind: 'release', from: warmUp, to: track.releaseDate, verifyFrom: track.releaseDate, source: heroSource,
       linked: heroSource.scheduled, reason: upcoming ? 'Lock the main video and upload date.'
         : 'Confirm what went live and add the video if it is missing.',
       rank: daysSince >= 0 && daysSince <= 7 ? 94 : upcoming && daysSince >= -42 ? (daysSince >= -14 ? 90 : 42) : 0,
     }) : undefined;
     const follow = !status.completed && launch && !hasFollow && hasFollowWindow ? suggest({
       id: track.id + ':followup', legacy: followUpFormats.map(format => track.id + ':' + format),
-      slotId: slot + '-follow-up', title: today < followFrom || today > followTo ? 'Follow-up video' : 'Choose one follow-up video', check: 'Check for a follow-up video',
-      context: track.name, kind: 'follow-up', from: followFrom, to: followTo, source: followSource, related: launch,
-      reason: today > followTo ? 'The suggested window has passed. Revisit this only if the song is still a priority.' : followReason,
+      slotId: slot + '-follow-up', title: followTitle,
+      context: track.name, contextLabel, kind: 'follow-up', from: followFrom, to: followTo, source: followSource, related: launch,
+      followUpWindow: followTo === shift(actual, 14) ? '7–14 day follow-up window' : 'Follow-up window',
+      reason: 'Give the single a second video to bring viewers back.',
       rank: daysSince >= 7 && daysSince <= 14 ? 100 : daysSince > 14 && daysSince <= 28 ? 65 : 0,
     }) : undefined;
     // One supporting Short is a useful starting point if no song-specific
     // Shorts are visible. A matched Short already gives the team material.
     const short = !status.completed && !trackShorts.length && shortSource && launch ? suggest({
-      id: shortSource.id, slotId: slot + '-short', title: 'Shorts support', check: 'Check for Shorts that support the song',
-      context: track.name, kind: 'release', from: actual, to: shift(actual, 6), source: shortSource, related: launch,
+      id: shortSource.id, slotId: slot + '-short', title: 'Cut a Short from the release video',
+      context: track.name, contextLabel, kind: 'release', from: actual, to: shift(actual, 6), source: shortSource, related: launch,
       reason: 'Pick one strong moment from the release video and check the related-video setting in Studio.',
       rank: daysSince >= 0 && daysSince <= 6 ? 78 : 0,
     }) : undefined;
