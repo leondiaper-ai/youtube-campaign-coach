@@ -367,3 +367,28 @@ test('a matching deep dive rollout follows saved milestones and its proposed ass
   assert.ok(!buildUploadSchedule({ plan: { ...plan, campaignName: 'Another album' }, dive: VACCINES_DEEP_DIVE })
     .days.some(day => day.date === '2027-06-18'));
 });
+
+test('timeline groups upload dates under the release or exact milestone without losing suggestions', () => {
+  const { generatePlan } = require('../../planEngine') as typeof import('../../planEngine');
+  const { buildUploadSchedule, scheduleByTimeline } = require('../uploadSchedule') as typeof import('../uploadSchedule');
+  const plan = generatePlan([
+    '2027-01-15 - Single: First Song',
+    '2027-02-05 - Announce tour tickets',
+    '2027-02-12 - Album release',
+  ].join('\n'), 'Example artist')!;
+  const schedule = buildUploadSchedule({ plan });
+  const timeline: import('../landingModel').TimelineItem[] = [
+    { id: 'today', date: '2027-01-12', title: 'Today', kind: 'now', state: 'today', phases: [] },
+    { id: 'single', date: '2027-01-15', title: 'First Song', kind: 'single', state: 'upcoming', phases: [] },
+    { id: 'tour', date: '2027-02-05', title: 'Announce tour tickets', kind: 'milestone', state: 'upcoming', phases: [] },
+    { id: 'album', date: '2027-02-12', title: 'Album release', kind: 'album', state: 'upcoming', phases: [] },
+  ];
+  const groups = scheduleByTimeline(schedule.days, timeline);
+  assert.equal(groups.today, undefined);
+  assert.ok(groups.single.weeks.flat().some(day => day.date === '2027-01-12'));
+  assert.ok(groups.tour.weeks.flat().some(day => day.date === '2027-02-05'));
+  assert.ok(groups.album.weeks.flat().some(day => day.date === '2027-02-07'));
+  const groupedDays = Object.values(groups).flatMap(group => group.weeks.flat())
+    .sort((a, b) => a.date.localeCompare(b.date));
+  assert.deepEqual(groupedDays, schedule.days);
+});
