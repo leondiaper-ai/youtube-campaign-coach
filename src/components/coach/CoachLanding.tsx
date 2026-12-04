@@ -722,7 +722,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               {gap.links.map(link => <a key={link.href} href={link.href} className={`text-micro ${linkStyle}`}>{link.label} ↘</a>)}
             </li>)}
           </ul>}
-          {hasPerformance && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
+          {hasPerformance && <div className={`border-y border-line-faint grid ${pilot ? 'grid-cols-1' : 'grid-cols-2'} sm:grid-cols-3`}>
             {model.figures.map(figure => {
               if (!pilot) return <div key={figure.label} className="min-w-0 px-4 py-3 sm:px-5"><Kpi {...figure} periodClassName="text-secondary" /></div>;
               const since = model.figures.find(f => f.label === 'Campaign views')?.period.match(/since (.+)$/)?.[1];
