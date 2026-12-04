@@ -160,7 +160,26 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
   );
 }
 
-function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: Set<string> }) {
+function Coverage({ metric, priorities, override }: { metric: CoverageMetric; priorities: Set<string>;
+  override?: { observed: number; target: number; note: string; links: { label: string; href: string }[] } }) {
+  if (override) {
+    const tone = override.observed >= override.target ? { text: 'On track', ...stateColors.published } : { text: 'Behind', ...stateColors.overdue };
+    return (
+      <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border bg-page p-3 sm:p-4 ${override.observed < override.target ? 'border-[#E3A595]' : 'border-line'} ${targetStyle}`}>
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
+          <Badge fg={tone.fg} bg={tone.bg}>{tone.text}</Badge>
+        </div>
+        <p className="text-[28px] leading-tight font-black tabular-nums m-0 mt-1">
+          {override.observed}<span className="font-semibold text-meta text-secondary ml-2">of {override.target} published</span>
+        </p>
+        <p className="text-micro text-secondary m-0 mt-1 font-semibold">{override.note}</p>
+        {override.links.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2 text-micro">
+          {override.links.map(link => <li key={link.href}><a className={linkStyle} href={link.href}>{link.label} ↘</a></li>)}
+        </ul>}
+      </div>
+    );
+  }
   const due = metric.due.target > 0;
   const missed = metric.review.filter(action => action.state === 'overdue').length;
   const toCheck = metric.unverified;
@@ -215,6 +234,46 @@ const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
   music: ['lyric', 'visualiser'], lyric: ['visualiser', 'live'], visualiser: ['lyric', 'live'], live: ['lyric', 'visualiser'], none: ['lyric', 'visualiser'],
 };
 
+
+type ChecklistEntry = { format: AssetFormat; count: number; got: number; tone: string; label?: string };
+const FOLLOW_UP_FORMATS: AssetFormat[] = ['lyric', 'visualiser', 'performance'];
+
+/** One source of truth for a release's expected vs delivered assets. The
+ *  expected-assets row, the Missing placeholders and Release checks all read it. */
+function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['totals'] | undefined, launchFormat?: AssetFormat) {
+  const allUploads = item.phases.flatMap(phase => phase.uploads);
+  const releaseUploads = item.phases.filter(phase => phase.phase === 'release').flatMap(phase => phase.uploads);
+  const delivered = new Map<string, number>();
+  for (const upload of allUploads) {
+    const key = upload.shape === 'short' ? 'short' : explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title);
+    if (key) delivered.set(key, (delivered.get(key) ?? 0) + 1);
+  }
+  // The release video fills the launch slot whatever its format; follow-ups are counted apart from it.
+  const mainVideo = releaseUploads.find(upload => upload.shape === 'long');
+  const mainKey = mainVideo ? explicitVideoFormat(mainVideo.format) ?? explicitVideoFormat(mainVideo.title) : undefined;
+  const releaseSlot = !!launchFormat && (expected ?? []).some(entry => entry.format === launchFormat);
+  if (releaseSlot && mainKey) delivered.set(mainKey, Math.max(0, (delivered.get(mainKey) ?? 0) - 1));
+  const releaseEntry: ChecklistEntry[] = releaseSlot ? [mainVideo
+    ? { format: 'musicVideo', count: 1, got: 1, tone: 'done', label: `Release video · ${mainVideo.format}` }
+    : { format: 'musicVideo', count: 1, got: 0, tone: 'missing', label: 'Release video' }] : [];
+  const checklist: ChecklistEntry[] = [...releaseEntry, ...(expected ?? [])
+    .filter(({ format }) => format !== 'unconfirmed')
+    .map(entry => releaseSlot && entry.format === launchFormat ? { ...entry, count: entry.count - 1 } : entry)
+    .filter(entry => entry.count > 0)
+    .map(({ format, count }) => {
+      const tracked = format !== 'community';
+      const got = Math.min(delivered.get(format) ?? 0, count);
+      const tone = !tracked ? 'neutral' : got >= count ? 'done' : got > 0 ? 'part' : 'missing';
+      return { format, count, got, tone };
+    })];
+  const followUps = checklist.filter(entry => !entry.label && FOLLOW_UP_FORMATS.includes(entry.format));
+  return {
+    checklist,
+    followUps: { expected: followUps.reduce((sum, entry) => sum + entry.count, 0), got: followUps.reduce((sum, entry) => sum + entry.got, 0),
+      missing: followUps.filter(entry => entry.got < entry.count).map(entry => ASSET_FORMATS[entry.format].single) },
+  };
+}
+
 function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, biggest, isNext, pilot = false, launchFormat }: {
   isNext?: boolean;
   pilot?: boolean;
@@ -234,30 +293,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
   const haveKinds = new Set(allUploads.map(assetKind).filter(Boolean));
   const missedPhase = hasCompactSlots ? item.phases.find(phase => phase.phase === 'follow-up' && ['overdue', 'due', 'unverified'].includes(phase.action?.state ?? '')) : undefined;
   const missingKinds = FOLLOW_UPS[leadKind ?? 'none'].filter(kind => !haveKinds.has(kind));
-  const delivered = new Map<string, number>();
-  for (const upload of allUploads) {
-    const key = upload.shape === 'short' ? 'short' : explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title);
-    if (key) delivered.set(key, (delivered.get(key) ?? 0) + 1);
-  }
-  // The release video fills the launch slot whatever its format; follow-ups are counted apart from it.
-  const mainVideo = releaseUploads.find(upload => upload.shape === 'long');
-  const mainKey = mainVideo ? explicitVideoFormat(mainVideo.format) ?? explicitVideoFormat(mainVideo.title) : undefined;
-  const releaseSlot = pilot && !!launchFormat && (expected ?? []).some(entry => entry.format === launchFormat);
-  if (releaseSlot && mainKey) delivered.set(mainKey, Math.max(0, (delivered.get(mainKey) ?? 0) - 1));
-  type Entry = { format: AssetFormat; count: number; got: number; tone: string; label?: string };
-  const releaseEntry: Entry[] = releaseSlot ? [mainVideo
-    ? { format: 'musicVideo', count: 1, got: 1, tone: 'done', label: `Release video · ${mainVideo.format}` }
-    : { format: 'musicVideo', count: 1, got: 0, tone: 'missing', label: 'Release video' }] : [];
-  const checklist: Entry[] = [...releaseEntry, ...(expected ?? [])
-    .filter(({ format }) => format !== 'unconfirmed')
-    .map(entry => releaseSlot && entry.format === launchFormat ? { ...entry, count: entry.count - 1 } : entry)
-    .filter(entry => entry.count > 0)
-    .map(({ format, count }) => {
-      const tracked = format !== 'community';
-      const got = Math.min(delivered.get(format) ?? 0, count);
-      const tone = !tracked ? 'neutral' : got >= count ? 'done' : got > 0 ? 'part' : 'missing';
-      return { format, count, got, tone };
-    })];
+  const { checklist } = assetChecklist(item, expected, launchFormat);
   const isRelease = item.kind === 'single' || item.kind === 'album';
   // Missing placeholders follow the expected-assets row, so the two always agree.
   const planGaps = checklist.filter(entry => entry.tone === 'missing' && ['lyric', 'visualiser', 'performance'].includes(entry.format))
@@ -481,9 +517,31 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
       .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))[0] }))
     .filter(entry => entry.top?.views);
   const biggest = releaseTops.length >= 2 ? releaseTops.reduce((best, entry) => (entry.top!.views! > best.top!.views! ? entry : best)) : null;
+  // Follow-up checks use the same per-release checklist as the timeline.
+  const followRows = model.timeline.filter(item => item.kind === 'single' && item.state === 'past').map(item => {
+    const group = expectedAssets?.[item.id];
+    const { followUps } = assetChecklist(item, group?.totals, group?.launchFormat);
+    const due = (group?.weeks.flat() ?? []).flatMap(day => day.items.map(entry => ({ ...entry, date: day.date })))
+      .filter(entry => entry.purpose === 'follow-up' && entry.date <= model.today).length;
+    const target = Math.min(followUps.expected, due || followUps.expected);
+    return { item, target, got: Math.min(followUps.got, target), missing: followUps.missing, later: followUps.expected - target };
+  }).filter(row => row.target > 0);
+  const followTarget = followRows.reduce((sum, row) => sum + row.target, 0);
+  const followGot = followRows.reduce((sum, row) => sum + row.got, 0);
+  const followLater = followRows.reduce((sum, row) => sum + row.later, 0);
+  const followLinks = followRows.filter(row => row.got < row.target).map(row => ({ label: row.item.title, href: `#${row.item.id}` }));
+  const followOverride = followTarget ? {
+    observed: followGot, target: followTarget, links: followLinks,
+    note: `${followTarget - followGot} not posted yet${followLater ? ` · ${followLater} more coming up` : ''}`,
+  } : undefined;
   const planGaps: { tone: 'bad' | 'warn'; text: string; links: { label: string; href: string }[] }[] = [];
+  if (followOverride && followGot < followTarget) {
+    const n = followTarget - followGot;
+    planGaps.push({ tone: 'bad', text: `${n} follow-up ${n === 1 ? 'asset' : 'assets'} not posted`, links: followLinks });
+  }
   for (const metric of model.metrics) {
     if (metric.due.target <= 0) continue;
+    if (metric.id === 'follow-up-videos' && followOverride) continue;
     const overdue = metric.review.filter(action => action.state === 'overdue');
     const check = metric.review.filter(action => action.state === 'due' || action.state === 'unverified');
     const linkFor = (action: typeof metric.review[number]) => ({ label: action.context,
@@ -739,7 +797,8 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             {hasPerformance && <h3 className="m-0 mb-2 text-meta font-bold">Release checks</h3>}
             {hasDueCoverage ? (
               <div className="grid gap-2.5 sm:grid-cols-3">
-                {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities} />)}
+                {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities}
+                  override={metric.id === 'follow-up-videos' ? followOverride : undefined} />)}
               </div>
             ) : (
               <p className="m-0 text-meta text-secondary">
