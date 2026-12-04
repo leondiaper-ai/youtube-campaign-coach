@@ -282,8 +282,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             const url = id ? `https://www.youtube.com/channel/${id}`
               : handle ? `https://www.youtube.com/${handle}`
               : raw && /^UC[A-Za-z0-9_-]{22}$/.test(raw) ? `https://www.youtube.com/channel/${raw}` : null;
-            const extras = ([['Deep dive', model.deepDive], ['Channel mock-ups', model.channelHome]] as const)
-              .filter((entry): entry is readonly [string, string] => !!entry[1]);
+            const extras: Array<[string, string]> = [];
+            if (model.deepDive) extras.push(['Deep dive', model.deepDive]);
+            if (model.channelHome) extras.push(['Channel mock-ups', model.channelHome]);
             if (!url && !extras.length) return null;
             return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-[13px]">
               {url && handle && <span className="font-semibold text-ink/65">{handle}</span>}
