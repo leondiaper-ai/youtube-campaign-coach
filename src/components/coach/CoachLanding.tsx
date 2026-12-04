@@ -77,8 +77,8 @@ type PlanPatch = { status?: 'planned' | 'suggested'; targetDate?: string };
 type PlanEdit = { patch: PlanPatch; saving: boolean; error?: boolean };
 type PlanControls = { readOnly: boolean; edits: Record<string, PlanEdit>; save: (action: LandingAction, patch: PlanPatch) => Promise<void> };
 
-function ActionDetails({ action, controls, metricId, priority, timeline = false }: {
-  action: LandingAction; controls: PlanControls; metricId?: string; priority?: boolean; timeline?: boolean;
+function ActionDetails({ action, controls, metricId, priority, timeline = false, title }: {
+  action: LandingAction; controls: PlanControls; metricId?: string; priority?: boolean; timeline?: boolean; title?: string;
 }) {
   const override = controls.edits[action.id];
   const inPlan = override?.patch.status ? override.patch.status === 'planned' : action.inPlan;
@@ -93,7 +93,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false 
         <Badge {...stateColors[state]}>{state === action.unplannedState && action.timingLabel ? action.timingLabel : SLOT_LABEL[state]}</Badge>
         {(!action.timingLabel || timeline) && <span className="text-micro font-medium text-secondary">{action.window}</span>}
       </div>
-      <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{action.label}</Heading>
+      <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{title ?? action.label}</Heading>
       {!timeline && <p className="mt-1.5 mb-0 text-meta text-secondary">{action.reason}</p>}
       {!timeline && action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
       {action.videoId && <a href={videoHref(action.videoId)} target="_blank" rel="noopener noreferrer" className={`block mt-2 text-micro ${linkStyle}`}>Open team-linked video ↗</a>}
@@ -173,6 +173,21 @@ function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: 
   );
 }
 
+type AssetKind = 'music' | 'lyric' | 'visualiser' | 'live';
+const ASSET_NAME: Record<AssetKind, string> = { music: 'music video', lyric: 'lyric video', visualiser: 'visualiser', live: 'live performance' };
+function assetKind(upload: UploadRef): AssetKind | null {
+  if (upload.shape !== 'long') return null;
+  const text = `${upload.format} ${upload.title}`.toLowerCase();
+  if (text.includes('lyric')) return 'lyric';
+  if (text.includes('visuali')) return 'visualiser';
+  if (/\blive\b|performance|session|acoustic/.test(text)) return 'live';
+  if (text.includes('music video') || text.includes('official video')) return 'music';
+  return null;
+}
+const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
+  music: ['lyric', 'visualiser'], lyric: ['visualiser', 'live'], visualiser: ['lyric', 'live'], live: ['lyric', 'visualiser'], none: ['lyric', 'visualiser'],
+};
+
 function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp }: {
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
   uploads?: TimelineUploadGroup; today: string;
@@ -181,7 +196,14 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
   const isNow = item.kind === 'now';
   const warmNow = isNow && warmUp ? warmUp : null;
   const hasCompactSlots = item.phases.length > 0 && item.kind === 'single';
-  const label = item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.state === 'current' ? 'In progress' : item.kind === 'uploads' ? 'Published uploads'
+  const allUploads = item.phases.flatMap(phase => phase.uploads);
+  const releaseUploads = item.phases.filter(phase => phase.phase === 'release').flatMap(phase => phase.uploads);
+  const leadKind = releaseUploads.map(assetKind).find(Boolean) ?? null;
+  const haveKinds = new Set(allUploads.map(assetKind).filter(Boolean));
+  const missedPhase = hasCompactSlots ? item.phases.find(phase => phase.action?.state === 'overdue' && phase.phase === 'follow-up') : undefined;
+  const missingKinds = FOLLOW_UPS[leadKind ?? 'none'].filter(kind => !haveKinds.has(kind));
+  const outNow = item.state === 'past' && (item.kind === 'single' || item.kind === 'album');
+  const label = outNow ? `${item.kind === 'album' ? 'Album' : 'Key single'} · Out now` : item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.state === 'current' ? 'In progress' : item.kind === 'uploads' ? 'Published uploads'
     : item.phases.some(phase => phase.uploads.length) ? 'Published evidence' : 'Past date';
   return (
     <li className="relative mb-3 min-w-0">
@@ -211,7 +233,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
 
                 {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
                 <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 4} />
-                {phase.action && (
+                {phase.action && phase !== missedPhase && (
                   <div id={slotAnchor(phase.action.slotId)} tabIndex={-1}
                     className={`flex gap-2.5 rounded-control border-2 border-dashed p-3 ${phase.uploads.length ? 'mt-3' : ''} ${['due','unverified','overdue'].includes(phase.action.state) ? 'bg-[#FFFAF2] border-[#D8AA71]' : 'bg-white border-line-strong'} ${targetStyle}`}>
                     <span aria-hidden className="w-7 h-6 shrink-0 rounded border border-current grid place-items-center text-[#8C6645] text-micro">+</span>
@@ -222,6 +244,20 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
                 )}
               </section>
             ))}
+            {missedPhase?.action && (
+              <section aria-label="Missing follow-up assets" className="min-w-0 rounded-control border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-3 py-2.5">
+                <h4 className="m-0 font-bold text-meta text-[#8F331C]">Missing follow-up assets</h4>
+                <p className="m-0 mt-1 text-micro text-secondary">
+                  {leadKind ? <>Released with a {ASSET_NAME[leadKind]}.</> : <>No long-form follow-up yet.</>}
+                  {missingKinds.length > 0 && <> Add {missingKinds.map(kind => ASSET_NAME[kind]).join(' and ')} to keep it going.</>}
+                </p>
+                <div id={slotAnchor(missedPhase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
+                  <ActionDetails action={missedPhase.action} controls={controls} timeline priority={priorities.has(missedPhase.action.slotId)}
+                    metricId={metricIds.get(missedPhase.action.slotId)}
+                    title={missingKinds.length ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)).join(' + ') : undefined} />
+                </div>
+              </section>
+            )}
           </div>
         )}
         {uploads && <CoachUploadSchedule group={uploads} today={today} />}
