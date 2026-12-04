@@ -126,7 +126,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false 
         {timeline && inPlan && <span className="text-secondary">Target {fullDate(date)}</span>}
         {timeline && priority && <a href={`#${actionAnchor(action.slotId)}`} className={linkStyle}>Priority action ↑</a>}
         {!timeline && <a href={`#${slotAnchor(action.slotId)}`} className={linkStyle}>Timeline slot ↓</a>}
-        {metricId && <a href={`#health-${metricId}`} className={linkStyle}>Campaign health ↑</a>}
+        {metricId && <a href={`#health-${metricId}`} className={linkStyle}>Release checks ↑</a>}
       </div>
       {override?.error && <p className="text-negative mt-2 mb-0 text-micro" role="alert">Couldn’t save the plan. Try again.</p>}
     </>
@@ -141,18 +141,22 @@ function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: 
   return (
     <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border border-line bg-page p-3 sm:p-4 ${targetStyle}`}>
       <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
-      <p className="text-[28px] leading-tight font-black tabular-nums m-0 mt-1">
-        {due ? `${metric.due.observed}/${metric.due.target}` : metric.full.target}
-        <span className="font-medium text-micro text-secondary ml-2">{due ? 'published / due' : 'suggested'}</span>
-      </p>
-      <p className="text-micro text-secondary m-0 mt-1 font-semibold">
-        {missed > 0 && <span className="mr-2 text-negative">{missed} missed</span>}
-        {dueNow > 0 && <span className="mr-2 text-[#814D14]">{dueNow} due now</span>}
-        {toCheck > 0 && <span className="mr-2 text-[#814D14]">{toCheck} to verify</span>}
-        {metric.pending > 0 && <span className="mr-2">{metric.pending} awaiting publication</span>}
-        {!due && 'Not due yet'}
-        {due && metric.due.observed === metric.due.target && 'Covered'}
-      </p>
+      {due ? (
+        <>
+          <p className="text-[28px] leading-tight font-black tabular-nums m-0 mt-1">
+            {metric.due.observed}
+            <span className="font-semibold text-meta text-secondary ml-2">
+              of {metric.due.target} {metric.id === 'release-shorts' ? 'singles have Shorts' : 'published'}
+            </span>
+          </p>
+          <p className="text-micro text-secondary m-0 mt-1 font-semibold">
+            {missed > 0 && <span className="mr-2 text-negative">{missed} missed</span>}
+            {dueNow > 0 && <span className="mr-2 text-[#814D14]">{dueNow} due now</span>}
+            {toCheck > 0 && <span className="mr-2 text-[#814D14]">{toCheck} to verify</span>}
+            {metric.pending > 0 && <span className="mr-2">{metric.pending} awaiting publication</span>}
+          </p>
+        </>
+      ) : <p className="text-meta text-secondary m-0 mt-1">Not due yet</p>}
       {metric.review.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2 text-micro">
         {metric.review.map(action => <li key={action.slotId}>
           <a className={linkStyle} href={`#${priorities.has(action.slotId) ? actionAnchor(action.slotId) : slotAnchor(action.slotId)}`}
@@ -226,6 +230,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     : null;
   const warmUpRelease = channelActivity?.status === 'INACTIVE' && activityAge !== null
     && activityAge >= 0 && activityAge <= 3 && !model.completed ? model.nextMoment : null;
+  const hasDueCoverage = model.metrics.some(metric => metric.due.target > 0);
   const hasPerformance = model.figures.some(figure => figure.label === 'Campaign views' && figure.value !== '—');
   const gaps = model.metrics.flatMap(metric => metric.review);
   const missed = gaps.filter(action => action.state === 'overdue').length;
@@ -381,16 +386,24 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
       <section className="mt-5 scroll-mt-20" aria-labelledby="campaign-health">
         <Card pad={false}>
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
-            <h2 id="campaign-health" className="text-[20px] font-black m-0">{hasPerformance ? 'Campaign performance' : 'Release coverage'}</h2>
+            <h2 id="campaign-health" className="text-[20px] font-black m-0">{hasPerformance ? 'Campaign performance' : 'Release checks'}</h2>
             <a href="#campaign-now" className={`text-micro ${linkStyle}`}>Timeline ↓</a>
           </div>
           {hasPerformance && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
             {model.figures.map(figure => <div key={figure.label} className="min-w-0 px-4 py-3 sm:px-5"><Kpi {...figure} periodClassName="text-secondary" /></div>)}
           </div>}
-          {!!model.metrics.length && <div className="px-4 pb-4 sm:px-5">
-            <div className="grid gap-2.5 sm:grid-cols-3">
-              {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities} />)}
-            </div>
+          {!!model.metrics.length && <div className={`px-4 pb-4 sm:px-5 ${hasPerformance ? 'pt-3' : ''}`}>
+            {hasPerformance && <h3 className="m-0 mb-2 text-meta font-bold">Release checks</h3>}
+            {hasDueCoverage ? (
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities} />)}
+              </div>
+            ) : (
+              <p className="m-0 text-meta text-secondary">
+                <strong className="text-ink">No release checks due yet.</strong>
+                {model.nextMoment && <> First check on {fullDate(model.nextMoment.date)} for <a className={linkStyle} href={`#${model.nextMoment.id}`}>{model.nextMoment.name}</a>.</>}
+              </p>
+            )}
           </div>}
         </Card>
       </section>
