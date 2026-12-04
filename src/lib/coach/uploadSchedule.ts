@@ -282,8 +282,8 @@ export function buildUploadSchedule({
 }
 
 
-export function forwardUploadSchedule(schedule: ReturnType<typeof buildUploadSchedule>, tracks: TrackRoadmap[], today: string) {
-  const days = schedule.days.flatMap(day => {
+export function upcomingUploadDays(days: UploadDay[], tracks: TrackRoadmap[], today: string): UploadDay[] {
+  return days.flatMap(day => {
     if (day.date < today) return [];
     const items = day.items.filter(item => {
       const single = item.single;
@@ -299,18 +299,4 @@ export function forwardUploadSchedule(schedule: ReturnType<typeof buildUploadSch
     });
     return items.length ? [{ date: day.date, items }] : [];
   });
-  const singles = new Set(days.flatMap(day => day.items.flatMap(item =>
-    item.single ? [JSON.stringify(item.single)] : [],
-  )));
-  const { albumDate, postAlbum } = schedule.scope;
-  return {
-    days,
-    totals: summarizeUploads(days),
-    scope: {
-      ...schedule.scope,
-      singleCount: singles.size,
-      albumDate: albumDate && albumDate >= today ? albumDate : undefined,
-      postAlbum: postAlbum && postAlbum.end >= today ? postAlbum : undefined,
-    },
-  };
 }

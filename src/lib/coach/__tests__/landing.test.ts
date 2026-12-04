@@ -459,7 +459,7 @@ test('album schedules without a deep dive still plan six weeks of follow-through
 
 test('forward suggestions omit past slots and verified early uploads for the matching single', () => {
   const { generatePlan } = require('../../planEngine') as typeof import('../../planEngine');
-  const { buildUploadSchedule, forwardUploadSchedule } = require('../uploadSchedule') as typeof import('../uploadSchedule');
+  const { buildUploadSchedule, upcomingUploadDays } = require('../uploadSchedule') as typeof import('../uploadSchedule');
   const plan = generatePlan([
     '2027-01-15 - Single: Previous Song',
     '2027-02-19 - Single: Next Song',
@@ -474,10 +474,12 @@ test('forward suggestions omit past slots and verified early uploads for the mat
         video: { id: 'p2', date: '2027-02-19', title: 'Next Song music video' } },
     ],
   }];
-  const forward = forwardUploadSchedule(buildUploadSchedule({ plan }), tracks, '2027-02-11');
-  const items = forward.days.flatMap(day => day.items);
-  assert.equal(forward.scope.singleCount, 1);
-  assert.ok(forward.days.every(day => day.date >= '2027-02-11'));
+  const full = buildUploadSchedule({ plan });
+  const upcoming = upcomingUploadDays(full.days, tracks, '2027-02-11');
+  const items = upcoming.flatMap(day => day.items);
+  assert.equal(full.scope.singleCount, 2);
+  assert.equal(full.totals.find(item => item.format === 'musicVideo')?.count, 2);
+  assert.ok(upcoming.every(day => day.date >= '2027-02-11'));
   assert.ok(!items.some(item => item.single?.title === 'Previous Song' || item.purpose === 'teaser'));
   assert.ok(items.some(item => item.single?.title === 'Next Song' && item.purpose === 'launch'));
   assert.ok(items.some(item => item.single?.title === 'Next Song' && item.purpose === 'short'));
