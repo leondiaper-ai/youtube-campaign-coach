@@ -6,7 +6,7 @@ export const VACCINES_DEEP_DIVE: DeepDiveContext = {
   artistName: 'The Vaccines',
   title: 'The Vaccines × YouTube — Channel review and future recommendations',
   deckUpdated: '2026-11-09',
-  deckUrl: '/vaccines',
+  deckUrl: 'https://youtube-campaign-coach-7550vf4lv-leon-phillips-projects.vercel.app/',
   dataCapturedAt: '2026-11-09',
   coreThesis: 'Begin with the channel: Chartmetric daily history totals 2,835,749 artist YouTube views across 180 reported days (9 May–5 Nov 2026; 21 Jun missing), averaging 15,754 per reported day; artist scope includes channel plus featured videos, alongside 141,000 public subscribers, 91,649,008 lifetime views and 60 days since the latest upload at capture. Review Pink Carnations through its eight identified album video assets: visualisers contributed 66.3% of lifetime viewing, but same-song follow-ups were late and no additional Pink Carnations full-song video appears in the thirteen weeks after release. Build the next campaign around a coherent visual world, a fuller multi-format rhythm and clear post-release support. Catalogue strength and the existing fifteenth-anniversary story support the warm-up rather than lead the whole review. Station programming is integrated into the deck. All rollout, creative and partner opportunities remain proposals.',
   channelStrengths: [
