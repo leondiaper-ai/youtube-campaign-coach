@@ -109,7 +109,13 @@ export default async function DemoPage({ searchParams }: { searchParams?: Promis
                 </li>
               ))}
             </ol>
-            <Image className="mt-4 block h-auto w-full max-w-[260px] rounded-[10px]" src="/demo/coach-missing.png" alt="Campaign Coach: missing follow-up, visualiser and live performance" width={243} height={168} />
+            <div className="mt-4 max-w-[280px] rounded-[12px] border border-[#DEDAD0] bg-white p-3" aria-label="Example from Campaign Coach: Roses is missing a visualiser">
+              <p className="m-0 text-[12px] font-bold text-[#6B6A72]">Follow-up · Roses</p>
+              <div className="mt-2 grid aspect-video w-[160px] place-items-center rounded border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] text-[13px] font-bold text-[#9B2C14]">+ Visualiser</div>
+              <p className="m-0 mt-1 text-[11px] font-semibold text-[#9B2C14]">Missing</p>
+              <p className="m-0 mt-2 text-[12px] leading-snug text-[#4A4A55]">Why: it only has a lyric video. Each new format is another way for fans to discover the song.</p>
+              <span className="mt-2 inline-block rounded-[8px] bg-[#15151A] px-3 py-1.5 text-[12px] font-bold text-white">+ Add to plan</span>
+            </div>
             <p className="m-0 mt-4 border-l-[3px] border-[#2C25FF] pl-3 text-[14px] leading-snug text-[#4A4A55]">
               {simple ? <>
                 Built around YouTube’s{' '}
