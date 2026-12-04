@@ -221,6 +221,11 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const regionalQuery = market && market !== 'uk' ? `?market=${encodeURIComponent(market)}` : '';
   const watcherHref = label ? `/labels/${label.slug}` : readOnly ? '/youtube-uk' : `/growth${regionalQuery}`;
   const campaignsHref = readOnly ? '/youtube-uk/coach' : `/coach${regionalQuery}`;
+  const activityAge = channelActivity?.snapshotDate
+    ? (Date.parse(model.today) - Date.parse(channelActivity.snapshotDate)) / 86_400_000
+    : null;
+  const warmUpRelease = channelActivity?.status === 'INACTIVE' && activityAge !== null
+    && activityAge >= 0 && activityAge <= 3 && !model.completed ? model.nextMoment : null;
   const hasPerformance = model.figures.some(figure => figure.label === 'Campaign views' && figure.value !== '—');
   const gaps = model.metrics.flatMap(metric => metric.review);
   const missed = gaps.filter(action => action.state === 'overdue').length;
@@ -308,6 +313,13 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               </div>
             ))}
           </dl>
+          {warmUpRelease && (
+            <div className="mt-1 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-[#E4BC80] bg-[#FFF5E4] px-3 py-2 text-meta">
+              <strong className="text-[#814D14]">Needs warm-up</strong>
+              <span className="text-ink">Plan a teaser Short ahead of {warmUpRelease.name}.</span>
+              <a href={`#${warmUpRelease.id}`} className={`ml-auto whitespace-nowrap ${linkStyle}`}>View release plan ↘</a>
+            </div>
+          )}
         </section>
       )}
 
@@ -323,6 +335,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           </div>
           {scheduleTotals && <a href="#upload-schedule" className="block border-t border-white/20 px-4 py-3 text-white no-underline hover:bg-white/10 sm:px-5">
             <span className="flex items-center justify-between gap-2 text-micro font-bold uppercase tracking-label text-white/80">Suggested campaign assets <span aria-hidden>↘</span></span>
+            {model.timeline.some(item => item.kind === 'single') && (
+              <p className="m-0 mt-1 text-meta text-white/80">Default per key single · 1 music video, 1 follow-up video, 3 Shorts, 1 Community post</p>
+            )}
             <dl className="grid grid-cols-2 gap-3 m-0 mt-2 sm:grid-cols-3 lg:grid-cols-4">
               {scheduleTotals.map(({ format, count }) => (
                 <div key={format}>

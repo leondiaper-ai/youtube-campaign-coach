@@ -38,6 +38,7 @@ export type ContentAction = {
   format: 'short' | 'video' | 'post' | 'live' | 'premiere' | 'community';
   day: number;
   dateISO?: string;
+  sourceKind?: TimelineKind | 'cadence';
   /** Marked complete by the user — campaign is alive */
   completed?: boolean;
   /** User-added action (not generated) */
@@ -1031,7 +1032,7 @@ export function generatePlanFromEvents(
 
       const template = actionsForEvent(ev, actx);
       for (const a of template) {
-        if (a.day >= -7 && a.day <= 7) actions.push({ ...a, dateISO: addDays(ev.dateISO, a.day) });
+        if (a.day >= -7 && a.day <= 7) actions.push({ ...a, dateISO: addDays(ev.dateISO, a.day), sourceKind: ev.kind });
       }
 
       if (isRelease) releaseCounter++;
@@ -1042,12 +1043,12 @@ export function generatePlanFromEvents(
     // so the timeline shows activity from the campaign start date
     if (phase === 'BUILD' && weekEvents.length === 0 && actions.length === 0) {
       const warmUp = warmUpActions(weekNum - (buildPhase?.weekStart ?? 1) + 1, totalBuildWeeks, ctx);
-      actions.push(...warmUp.map(action => ({ ...action, dateISO: addDays(weekStartISO, action.day) })));
+      actions.push(...warmUp.map(action => ({ ...action, dateISO: addDays(weekStartISO, action.day), sourceKind: 'cadence' as const })));
     }
 
     // Bridge content for gap weeks (only if no events this week)
     if (isGapWeek && weekEvents.length === 0 && gapInfo) {
-      actions.push(...bridgeActions(gapInfo, ctx).map(action => ({ ...action, dateISO: addDays(weekStartISO, action.day) })));
+      actions.push(...bridgeActions(gapInfo, ctx).map(action => ({ ...action, dateISO: addDays(weekStartISO, action.day), sourceKind: 'cadence' as const })));
     }
 
     // Strategic insight for this week

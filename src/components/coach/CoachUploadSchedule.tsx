@@ -15,7 +15,7 @@ export default function CoachUploadSchedule({ group, today }: { group: TimelineU
   return (
     <details className="mt-3 rounded-control border border-line bg-page px-3 py-2 text-meta">
       <summary className="cursor-pointer font-bold text-ink">
-        Suggested uploads
+        Expected assets
         <span className="ml-2 inline-flex flex-wrap gap-1 align-middle text-micro">
           {totals.map(({ format, count }) => (
             <span className="rounded bg-raised px-1.5 py-0.5 text-secondary" key={format}>
