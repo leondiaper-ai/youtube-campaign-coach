@@ -31,7 +31,7 @@ function Arrow() {
 export default async function DemoPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = (await searchParams) ?? {};
   // Simplified layout, opt-in until reviewed.
-  const simple = (Array.isArray(sp.preview) ? sp.preview[0] : sp.preview) === '1';
+  const simple = (Array.isArray(sp.preview) ? sp.preview[0] : sp.preview) !== '0';
   return (
     <main className="min-h-screen bg-[#F6F3EC] px-5 py-10 text-[#15151A] sm:px-10 lg:px-14">
       <div className="mx-auto max-w-[1360px]">
@@ -53,7 +53,7 @@ export default async function DemoPage({ searchParams }: { searchParams?: Promis
               <Image className={shot} src="/demo/watcher-kpi.png" alt="Watcher channel health: active, occasional and inactive channels" width={1134} height={252} />
               <Image className={shot} src="/demo/watcher-rows.png" alt="Watcher table of artist channels with trend, activity and formats" width={1132} height={280} />
             </div>
-            <Link href="/growth" className={open}>Open Watcher →</Link>
+            <Link target="_blank" rel="noopener noreferrer" href="/growth" className={open}>Open Watcher →</Link>
           </section>
           <Arrow />
           <section className="rounded-[22px] border-[3px] border-[#2C25FF] bg-[#FBFAF6] p-5 shadow-[0_18px_40px_rgba(44,37,255,0.12)] sm:p-6">
@@ -66,11 +66,11 @@ export default async function DemoPage({ searchParams }: { searchParams?: Promis
                   Copy the dates below. In Content Planner, pick <b>The Vaccines</b>, name the campaign <b>“Live demo”</b>, paste the dates and click <b>Build Rollout</b>.
                 </p>
                 <div className="mt-3"><CopyDates text={VACCINES_DATES} /></div>
-                <Link href="/coach" className="mt-3 inline-flex items-center gap-1.5 rounded-[10px] bg-[#2C25FF] px-4 py-2.5 text-[15px] font-bold text-white no-underline hover:bg-[#1F19D6]">
+                <Link target="_blank" rel="noopener noreferrer" href="/coach" className="mt-3 inline-flex items-center gap-1.5 rounded-[10px] bg-[#2C25FF] px-4 py-2.5 text-[15px] font-bold text-white no-underline hover:bg-[#1F19D6]">
                   Open Content Planner →
                 </Link>
               </div>
-              <Link href="/coach/the-vaccines-can-t-kill-a-fire-with-kindness" className="mt-3 inline-block text-[14px] font-semibold text-[#6B6A72] underline decoration-[#C9C4B8] underline-offset-4 hover:text-[#2C25FF]">
+              <Link target="_blank" rel="noopener noreferrer" href="/coach/the-vaccines-can-t-kill-a-fire-with-kindness" className="mt-3 inline-block text-[14px] font-semibold text-[#6B6A72] underline decoration-[#C9C4B8] underline-offset-4 hover:text-[#2C25FF]">
                 See the finished rollout
               </Link>
             </> : <>
@@ -84,7 +84,7 @@ export default async function DemoPage({ searchParams }: { searchParams?: Promis
                 <li>Paste the dates into Campaign timeline and press <b>Build Rollout</b>.</li>
               </ol>
               <div className="mt-3"><CopyDates text={VACCINES_DATES} /></div>
-              <Link href="/coach" className="mt-3 inline-flex items-center gap-1.5 rounded-[10px] bg-[#2C25FF] px-4 py-2.5 text-[14px] font-bold text-white no-underline hover:bg-[#1F19D6]">
+              <Link target="_blank" rel="noopener noreferrer" href="/coach" className="mt-3 inline-flex items-center gap-1.5 rounded-[10px] bg-[#2C25FF] px-4 py-2.5 text-[14px] font-bold text-white no-underline hover:bg-[#1F19D6]">
                 Open the Content Planner →
               </Link>
             </div>
@@ -93,7 +93,7 @@ export default async function DemoPage({ searchParams }: { searchParams?: Promis
             <Image className={`${shot} mt-2 max-w-[520px]`} src="/demo/planner.png" alt="Content Planner with release dates pasted into the campaign timeline" width={780} height={258} />
             <p className="m-0 mt-4 text-[13px] font-bold text-[#15151A]">↓ What comes out: a YouTube upload schedule for the whole campaign</p>
             <Image className={`${shot} mt-2`} src="/demo/targets.png" alt="Full campaign asset targets for The Vaccines" width={1020} height={174} />
-            <Link href="/coach/the-vaccines-can-t-kill-a-fire-with-kindness" className={open}>See The Vaccines’ rollout →</Link>
+            <Link target="_blank" rel="noopener noreferrer" href="/coach/the-vaccines-can-t-kill-a-fire-with-kindness" className={open}>See The Vaccines’ rollout →</Link>
             </>}
           </section>
           <Arrow />
@@ -126,16 +126,16 @@ export default async function DemoPage({ searchParams }: { searchParams?: Promis
               Shorts, video and live in every phase, so songs stay discoverable after launch.
               </>}
             </p>
-            <Link href="/coach/chvrches-chvrches-campaign" className={open}>See CHVRCHES mid-campaign →</Link>
+            <Link target="_blank" rel="noopener noreferrer" href="/coach/chvrches-chvrches-campaign" className={open}>See CHVRCHES mid-campaign →</Link>
           </section>
         </div>
 
         {!simple && <footer className="mt-12 flex flex-wrap items-center gap-3 border-t border-[#DEDAD0] pt-6">
           <p className="m-0 mr-1 text-[13px] font-extrabold uppercase tracking-[0.16em] text-[#C2410C]">Live demo</p>
-          <Link href="/coach" className="rounded-full border-2 border-[#15151A] bg-white px-4 py-2 text-[15px] text-[#15151A] no-underline hover:border-[#2C25FF]">
+          <Link target="_blank" rel="noopener noreferrer" href="/coach" className="rounded-full border-2 border-[#15151A] bg-white px-4 py-2 text-[15px] text-[#15151A] no-underline hover:border-[#2C25FF]">
             <b>The Vaccines</b> — build a plan from release dates
           </Link>
-          <Link href="/coach/chvrches-chvrches-campaign" className="rounded-full border-2 border-[#15151A] bg-white px-4 py-2 text-[15px] text-[#15151A] no-underline hover:border-[#2C25FF]">
+          <Link target="_blank" rel="noopener noreferrer" href="/coach/chvrches-chvrches-campaign" className="rounded-full border-2 border-[#15151A] bg-white px-4 py-2 text-[15px] text-[#15151A] no-underline hover:border-[#2C25FF]">
             <b>CHVRCHES</b> — see how it works mid-campaign
           </Link>
         </footer>}
