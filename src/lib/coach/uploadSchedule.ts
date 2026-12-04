@@ -283,14 +283,14 @@ export function buildUploadSchedule({
         title: `${name} · music video`, single: { date: single.dateISO, title: name } });
     }
     const followUps = (['lyric', 'visualiser'] as const).filter(format => (launch ?? 'musicVideo') !== format);
-    for (const [index, format] of followUps.entries()) {
-      if (dated.some(action => mine(action) && action.assetFormat === format && action.purpose !== 'launch')) continue;
+    followUps.forEach((format, index) => {
+      if (dated.some(action => mine(action) && action.assetFormat === format && action.purpose !== 'launch')) return;
       // Each follow-up lands 7 days after the previous asset: release → +7 → +14.
       let day = addDays(single.dateISO, 7 * (index + 1));
       if (next && next <= day && next > addDays(single.dateISO, 2)) day = addDays(next, -1 - (followUps.length - 1 - index));
       dated.push({ dateISO: day, format: 'video', assetFormat: format, purpose: 'follow-up',
         title: `${name} · ${ASSET_FORMATS[format].single.toLowerCase()}`, single: { date: single.dateISO, title: name } });
-    }
+    });
   }
   const firstSingle = [...singles].sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0];
   if (channelWarmUp && firstSingle && firstSingle.dateISO > channelWarmUp.today) {
