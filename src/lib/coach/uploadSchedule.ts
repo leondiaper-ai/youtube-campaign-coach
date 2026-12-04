@@ -74,6 +74,7 @@ export function scheduleByTimeline(days: UploadDay[], timeline: TimelineItem[]):
   }));
 }
 
+const DAY_MS = 86_400_000;
 function addDays(date: string, days: number) {
   const day = new Date(`${date}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() + days);
@@ -315,6 +316,26 @@ export function buildUploadSchedule({
     for (let index = dated.length - 1; index >= 0; index--) {
       const action = dated[index];
       if (action.dateISO < floorDate && !action.title.startsWith('Wake-up Short')) dated.splice(index, 1);
+    }
+  }
+  // Shorts run every week of the campaign at the weekly aim, so the target is weeks × aim.
+  const perWeek = profile?.weeklyShorts ?? 2;
+  if (dated.length) {
+    const dates = dated.map(action => action.dateISO).sort();
+    const first = dates[0], last = dates[dates.length - 1];
+    const windows = Math.ceil((Date.parse(last) - Date.parse(first) + DAY_MS) / (7 * DAY_MS));
+    for (let week = 0; week < windows; week++) {
+      const start = addDays(first, week * 7);
+      const end = addDays(start, 6);
+      const inWeek = dated.filter(action => action.assetFormat === 'short' && action.dateISO >= start && action.dateISO <= end);
+      const taken = new Set(inWeek.map(action => action.dateISO));
+      for (let offset = 1, have = inWeek.length; have < perWeek && offset < 8; offset += 3) {
+        const day = addDays(start, offset % 7);
+        if (taken.has(day) || day > last) continue;
+        dated.push({ dateISO: day, format: 'short', assetFormat: 'short', title: 'Weekly Short · keep the channel moving' });
+        taken.add(day);
+        have++;
+      }
     }
   }
   dated.sort((a, b) => a.dateISO.localeCompare(b.dateISO));

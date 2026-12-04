@@ -660,7 +660,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h2 id="campaign-direction" className="m-0 text-[21px] font-black">Full campaign asset targets</h2>
               {scheduleScope?.start && scheduleScope.end && scheduleScope.end > scheduleScope.start && (() => {
-                const weeks = Math.max(1, Math.round((Date.parse(scheduleScope.end!) - Date.parse(scheduleScope.start!)) / (7 * 86_400_000)));
+                const weeks = Math.max(1, Math.ceil((Date.parse(scheduleScope.end!) - Date.parse(scheduleScope.start!) + 86_400_000) / (7 * 86_400_000)));
                 return <span className="text-meta text-white/70">
                   <span className="font-bold text-white">{fullDate(scheduleScope.start!)} → {fullDate(scheduleScope.end!)}</span> · {weeks} weeks
                 </span>;
