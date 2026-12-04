@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, Eyebrow, Kpi } from '@/components/ui';
-import type { buildUploadSchedule } from '@/lib/coach/uploadSchedule';
+import CoachUploadSchedule from './CoachUploadSchedule';
+import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
 import {
@@ -160,8 +161,9 @@ function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: 
   );
 }
 
-function TimelineEntry({ item, priorities, metricIds, controls }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today }: {
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
+  uploads?: TimelineUploadGroup; today: string;
 }) {
   const isNow = item.kind === 'now';
   const hasCompactSlots = item.phases.length > 0 && item.kind === 'single';
@@ -199,13 +201,14 @@ function TimelineEntry({ item, priorities, metricIds, controls }: {
             ))}
           </div>
         )}
+        {uploads && <CoachUploadSchedule group={uploads} today={today} />}
       </article>
     </li>
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, uploadSchedule, scheduleTotals, followUpReference, readOnly = false, market }: {
-  model: LandingModel; slug: string; timelineEditor?: ReactNode; uploadSchedule?: ReactNode;
+export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, scheduleTotals, followUpReference, readOnly = false, market }: {
+  model: LandingModel; slug: string; timelineEditor?: ReactNode; timelineUploads?: Record<string, TimelineUploadGroup>;
   scheduleTotals?: ReturnType<typeof buildUploadSchedule>['totals'];
   followUpReference?: ReturnType<typeof buildUploadSchedule>['followUpReference'];
   readOnly?: boolean; market?: string;
@@ -256,11 +259,17 @@ export default function CoachLanding({ model, slug, timelineEditor, uploadSchedu
         <div className="min-w-0">
           <h1 className="text-[34px] sm:text-[42px] leading-none font-black tracking-tight text-ink m-0">{model.artist}</h1>
           <p className="text-body text-secondary font-semibold m-0 mt-2">{model.project}</p>
-          {model.deepDive && (
-            <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
-              className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-meta font-bold text-ink no-underline hover:border-electric hover:text-electric">
-              Artist deep dive <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
-            </a>
+          {(model.deepDive || model.channelHome) && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {([
+                ['Artist deep dive', model.deepDive], ['Channel home plan', model.channelHome],
+              ] as const).map(([label, url]) => url && (
+                <a key={label} href={url} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-meta font-bold text-ink no-underline hover:border-electric hover:text-electric">
+                  {label} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ))}
+            </div>
           )}
         </div>
         {model.nextMoment && <a href={`#${model.nextMoment.id}`} className="block rounded-control border border-line bg-surface px-3.5 py-2 no-underline hover:border-electric">
@@ -340,15 +349,13 @@ export default function CoachLanding({ model, slug, timelineEditor, uploadSchedu
         </Card>
       </section>
 
-      {!model.completed && uploadSchedule}
-
-      <section className="mt-7" aria-labelledby="timeline-heading">
+      <section id="upload-schedule" className="mt-7 scroll-mt-20" aria-labelledby="timeline-heading">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
           <h2 id="timeline-heading" className="text-[22px] font-black m-0">{model.completed ? 'Release history' : 'Campaign timeline'}</h2>
           <a href="#campaign-now" className={`text-micro ${linkStyle}`}>You are here ↓</a>
         </div>
         <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
-          {model.timeline.map(item => <TimelineEntry key={item.id} item={item} priorities={priorities} metricIds={metricIds} controls={controls} />)}
+          {model.timeline.map(item => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls} />)}
         </ol>
       </section>
 

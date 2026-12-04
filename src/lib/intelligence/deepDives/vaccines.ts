@@ -5,6 +5,7 @@ export const VACCINES_DEEP_DIVE: DeepDiveContext = {
   artistSlug: 'thevaccinesuk',
   artistName: 'The Vaccines',
   title: 'The Vaccines × YouTube — Channel review and future recommendations',
+  channelHomeUrl: 'https://youtube-campaign-coach-7550vf4lv-leon-phillips-projects.vercel.app/mockups/proposed-channel.html',
   deckUpdated: '2026-11-09',
   deckUrl: 'https://youtube-campaign-coach-7550vf4lv-leon-phillips-projects.vercel.app/',
   dataCapturedAt: '2026-11-09',

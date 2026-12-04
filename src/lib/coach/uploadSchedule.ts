@@ -1,9 +1,58 @@
 import { generatePlanFromEvents, type ChannelContext, type ContentAction, type GeneratedPlan } from '../planEngine';
 import { followUpFormatsForChannel, isAlbumRelease, isSingleRelease, trackName } from './roadmap';
+import type { TimelineItem } from './landingModel';
 import type { ChannelAudit } from '../channelAudit';
 import type { DeepDiveContext } from '../intelligence/types';
 
 type DatedAction = Pick<ContentAction, 'title' | 'format'> & { dateISO: string };
+export type UploadDay = { date: string; items: DatedAction[] };
+
+export function summarizeUploads(days: UploadDay[]) {
+  const totals = { videos: 0, shorts: 0, community: 0, live: 0 };
+  for (const { items } of days) {
+    for (const { format } of items) {
+      if (format === 'short') totals.shorts++;
+      else if (format === 'community' || format === 'post') totals.community++;
+      else if (format === 'live') totals.live++;
+      else totals.videos++;
+    }
+  }
+  return totals;
+}
+
+export type TimelineUploadGroup = { totals: ReturnType<typeof summarizeUploads>; weeks: UploadDay[][] };
+
+export function scheduleByTimeline(days: UploadDay[], timeline: TimelineItem[]): Record<string, TimelineUploadGroup> {
+  const milestones = timeline.filter(item => ['single', 'album', 'milestone'].includes(item.kind))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (!milestones.length) return {};
+
+  const releases = milestones.filter(item => item.kind === 'single' || item.kind === 'album');
+  const anchors = releases.length ? releases : milestones;
+  const grouped = new Map<string, UploadDay[]>();
+  for (const day of days) {
+    const exact = releases.find(item => item.date === day.date) ?? milestones.find(item => item.date === day.date);
+    const next = anchors.find(item => item.date > day.date);
+    const current = [...anchors].reverse().find(item => item.date <= day.date);
+    const warmUp = next && day.date >= addDays(next.date, -7);
+    const milestone = exact ?? (warmUp ? next : current ?? anchors[0]);
+    const group = grouped.get(milestone.id) ?? [];
+    group.push(day);
+    grouped.set(milestone.id, group);
+  }
+
+  return Object.fromEntries(Array.from(grouped, ([id, days]) => {
+    const weeks = new Map<number, UploadDay[]>();
+    const firstDay = Date.parse(days[0].date);
+    for (const day of days) {
+      const week = Math.floor((Date.parse(day.date) - firstDay) / (7 * 86_400_000));
+      const group = weeks.get(week) ?? [];
+      group.push(day);
+      weeks.set(week, group);
+    }
+    return [id, { totals: summarizeUploads(days), weeks: Array.from(weeks.values()) }];
+  }));
+}
 
 function addDays(date: string, days: number) {
   const day = new Date(`${date}T00:00:00Z`);
@@ -95,15 +144,7 @@ export function buildUploadSchedule({
     }
   }
   const grouped = Array.from(days, ([date, items]) => ({ date, items }));
-  const totals = { videos: 0, shorts: 0, community: 0, live: 0 };
-  for (const { items } of grouped) {
-    for (const { format } of items) {
-      if (format === 'short') totals.shorts++;
-      else if (format === 'community' || format === 'post') totals.community++;
-      else if (format === 'live') totals.live++;
-      else totals.videos++;
-    }
-  }
+  const totals = summarizeUploads(grouped);
   const followUpReference = repeat ? {
     format: repeat.name, count: repeat.count, median: repeat.median, example: repeat.examples[0],
   } : undefined;
