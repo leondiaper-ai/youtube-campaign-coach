@@ -108,6 +108,17 @@ const tags: Partial<Record<UploadFormat, string[]>> = {
   visualiser: ["visualiser"],
 };
 
+export function followUpFormatsForChannel(audit: ChannelAudit, dive?: DeepDiveContext | null) {
+  const followUpDirections = dive?.recommendedContentDirections.filter(point =>
+    point.needTags.includes('follow_up_7_14')) ?? [];
+  const supportedByDive = (format: string) => followUpDirections.some(point =>
+    (tags[format as UploadFormat] ?? []).some(tag => point.needTags.some(need => need === tag)));
+  return audit.visuals.formats
+    .filter(format => ['lyric', 'visualiser', 'live', 'acoustic', 'bts'].includes(format.key)
+      && format.count >= 3 && format.median > 0)
+    .sort((a, b) => Number(supportedByDive(b.key)) - Number(supportedByDive(a.key)) || b.median - a.median);
+}
+
 /** Pure derivation: re-run against the newest cache, never mutate agreed dates. */
 export function buildRoadmap(
   plan: GeneratedPlan,
@@ -127,14 +138,7 @@ export function buildRoadmap(
         .map((u) => [u.id, u]),
     ).values(),
   );
-  const repeat = evidence.audit.visuals.formats
-    .filter(
-      (f) =>
-        ["lyric", "visualiser", "live", "acoustic", "bts"].includes(f.key) &&
-        f.count >= 3 &&
-        f.median > 0,
-    )
-    .sort((a, b) => b.median - a.median);
+  const repeat = followUpFormatsForChannel(evidence.audit, evidence.dive);
   const points = evidence.dive
     ? [
         ...evidence.dive.channelStrengths,
@@ -287,9 +291,7 @@ export function buildRoadmap(
         );
       }
       // Recommend ONE evidence-supported follow-up, rather than six generic assets.
-      const preferredLive = points.some(p=>p.needTags.includes("archive_live")&&p.needTags.includes("follow_up_7_14"));
-      const ranked = preferredLive ? [...repeat.filter(f=>f.key==="live"),...repeat.filter(f=>f.key!=="live")] : repeat;
-      const candidate = ranked.find(
+      const candidate = repeat.find(
         (f) => !classified.some((x) => x.f === f.key),
       );
       if (candidate && !actions.some(a => a.role === 'follow-up')) {

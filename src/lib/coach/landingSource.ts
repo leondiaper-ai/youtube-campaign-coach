@@ -101,7 +101,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       : decision?.status === 'done' ? 'done' : inPlan ? 'planned' : unplannedState;
     const explanation = linked
       ? 'A video is linked in the saved plan. Confirm its publication or scheduled visibility in Studio.'
-      : needCheck ? 'Check the artist and label channels, plus team files, for an existing asset. If there is an opening, ' + reason.charAt(0).toLowerCase() + reason.slice(1)
+      : needCheck ? 'Check the artist and label channels for an existing upload.'
       : reason;
     const preferredDate = decision?.targetDate ?? (today > to ? today : to);
     const action: LandingAction = {
@@ -177,13 +177,13 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     const knownFollowFormat = followSource && followSource.format !== 'followup';
     const followFormat = knownFollowFormat ? getFormatMeta(followSource.format as Parameters<typeof getFormatMeta>[0]).label.toLowerCase() : null;
     const followReason = followFormat
-      ? `Review existing material for a ${followFormat} that gives fans another way into the song.`
+      ? `Check footage for a ${followFormat}.`
       : `Look for one distinct version the team can make from available material${examples.length ? `, such as ${examples.join(' or ')}` : ''}.`;
     const hero = !status.completed && !launch && heroSource ? suggest({
       id: heroSource.id, slotId: slot + '-video', title: 'Confirm the release video', check: 'Check whether the release video went live',
       context: track.name, kind: 'release', from: warmUp, to: track.releaseDate, verifyFrom: track.releaseDate, source: heroSource,
-      linked: heroSource.scheduled, reason: upcoming ? 'Confirm the main video and its upload date with the team. If a music video is unavailable, consider a lyric video or performance.'
-        : 'Confirm what went live. If the song still needs a destination, agree the most practical video with the team.',
+      linked: heroSource.scheduled, reason: upcoming ? 'Lock the main video and upload date.'
+        : 'Confirm what went live and add the video if it is missing.',
       rank: daysSince >= 0 && daysSince <= 7 ? 94 : upcoming && daysSince >= -42 ? (daysSince >= -14 ? 90 : 42) : 0,
     }) : undefined;
     const follow = !status.completed && launch && !hasFollow && hasFollowWindow ? suggest({

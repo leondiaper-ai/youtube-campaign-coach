@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, Eyebrow, Kpi } from '@/components/ui';
+import type { buildUploadSchedule } from '@/lib/coach/uploadSchedule';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
 import {
@@ -80,7 +81,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false 
   const date = override?.patch.targetDate ?? action.targetDate;
   const state = inPlan ? 'planned' : override?.patch.status === 'suggested' ? action.unplannedState : action.state;
   const [editing, setEditing] = useState(false);
-  const Heading = timeline ? 'h5' : 'h3';
+  const Heading = timeline ? 'h5' : 'h4';
 
   return (
     <>
@@ -89,7 +90,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false 
         <span className="text-micro font-medium text-secondary">{action.window}</span>
       </div>
       <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{action.label}</Heading>
-      <p className="mt-1.5 mb-0 text-meta leading-relaxed text-secondary">{action.reason}</p>
+      {!timeline && <p className="mt-1.5 mb-0 text-meta text-secondary">{action.reason}</p>}
       {!timeline && action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
       {action.videoId && <a href={videoHref(action.videoId)} target="_blank" rel="noopener noreferrer" className={`block mt-2 text-micro ${linkStyle}`}>Open team-linked video ↗</a>}
       {action.file && (
@@ -125,36 +126,30 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false 
         {metricId && <a href={`#health-${metricId}`} className={linkStyle}>Campaign health ↑</a>}
       </div>
       {override?.error && <p className="text-negative mt-2 mb-0 text-micro" role="alert">Couldn’t save the plan. Try again.</p>}
-      <details className="mt-3 border-t border-line pt-2.5">
-        <summary className={`cursor-pointer w-fit text-micro ${linkStyle}`}>Why this?</summary>
-        <div className="mt-2 space-y-2 text-micro leading-relaxed text-secondary">
-          {action.evidence.map(item => <p key={item.heading} className="m-0">
-            <strong className="text-ink">{item.heading}.</strong> {item.body}{item.href && <> <a href={item.href} target="_blank" rel="noopener noreferrer" className={linkStyle}>YouTube’s guide ↗</a></>}
-          </p>)}
-        </div>
-      </details>
     </>
   );
 }
 
 function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: Set<string> }) {
-  const progress = metric.due.target ? metric.due.observed / metric.due.target * 100 : 0;
+  const due = metric.due.target > 0;
+  const missed = metric.review.filter(action => action.state === 'overdue').length;
+  const toCheck = metric.unverified;
+  const dueNow = metric.review.filter(action => action.state === 'due').length;
   return (
     <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border border-line bg-page p-3 sm:p-4 ${targetStyle}`}>
       <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
-      <p className="text-[23px] leading-tight font-black tabular-nums m-0 mt-1">
-        {metric.due.observed}{metric.due.target > 0 && <span className="text-secondary font-normal text-[17px]">/{metric.due.target}</span>}
-        <span className="font-medium text-micro text-secondary ml-2"> due to date</span>
+      <p className="text-[28px] leading-tight font-black tabular-nums m-0 mt-1">
+        {due ? `${metric.due.observed}/${metric.due.target}` : metric.full.target}
+        <span className="font-medium text-micro text-secondary ml-2">{due ? 'published / due' : 'suggested'}</span>
       </p>
-      <div aria-hidden className="h-1 my-2 rounded bg-line overflow-hidden">
-        <div className="h-full rounded bg-positive" style={{ width: `${progress}%` }} />
-      </div>
-      <p className="text-micro text-secondary m-0">Full campaign guide <strong>{metric.full.observed}/{metric.full.target}</strong></p>
-      <p className={`text-micro m-0 mt-1 font-semibold ${metric.review.length ? 'text-[#814D14]' : 'text-secondary'}`}>
-        {metric.review.length ? `${metric.review.length} to review${metric.unverified ? ` · ${metric.unverified} with unverified coverage` : ''}`
-          : metric.pending ? `${metric.pending} awaiting publication evidence` : metric.due.target ? 'Covered to date' : 'Not due yet'}
+      <p className="text-micro text-secondary m-0 mt-1 font-semibold">
+        {missed > 0 && <span className="mr-2 text-negative">{missed} missed</span>}
+        {dueNow > 0 && <span className="mr-2 text-[#814D14]">{dueNow} due now</span>}
+        {toCheck > 0 && <span className="mr-2 text-[#814D14]">{toCheck} to verify</span>}
+        {metric.pending > 0 && <span className="mr-2">{metric.pending} awaiting publication</span>}
+        {!due && 'Not due yet'}
+        {due && metric.due.observed === metric.due.target && 'Covered'}
       </p>
-      {metric.observedNote && <p className="text-micro text-secondary m-0 mt-1">{metric.observedNote}</p>}
       {metric.review.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2 text-micro">
         {metric.review.map(action => <li key={action.slotId}>
           <a className={linkStyle} href={`#${priorities.has(action.slotId) ? actionAnchor(action.slotId) : slotAnchor(action.slotId)}`}
@@ -183,13 +178,12 @@ function TimelineEntry({ item, priorities, metricIds, controls }: {
             : <Badge {...stateColors[item.state === 'past' ? 'not-applicable' : item.state === 'today' ? 'due' : 'future']}>{label}</Badge>}
         </header>
         {item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}
-        {isNow && item.phases[0] && <p className="text-micro text-secondary m-0 mt-1.5">{item.phases[0].guidance}</p>}
         {!isNow && !!item.phases.length && (
           <div className={`mt-3 grid gap-2.5 ${hasCompactSlots ? 'lg:grid-cols-2' : ''}`}>
             {item.phases.map((phase, index) => (
               <section key={phase.phase + index} aria-label={phase.label ?? PHASE_LABEL[phase.phase]} className="min-w-0 rounded-control bg-page/70 border border-line px-3 py-2.5">
                 <h4 className="m-0 font-bold text-meta text-ink">{phase.label ?? PHASE_LABEL[phase.phase]}</h4>
-                <p className="m-0 mt-0.5 mb-2 text-micro text-secondary">{phase.guidance}</p>
+
                 {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
                 <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 4} />
                 {phase.action && (
@@ -210,14 +204,21 @@ function TimelineEntry({ item, priorities, metricIds, controls }: {
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, uploadSchedule, readOnly = false, market }: {
-  model: LandingModel; slug: string; timelineEditor?: ReactNode; uploadSchedule?: ReactNode; readOnly?: boolean; market?: string;
+export default function CoachLanding({ model, slug, timelineEditor, uploadSchedule, scheduleTotals, followUpReference, readOnly = false, market }: {
+  model: LandingModel; slug: string; timelineEditor?: ReactNode; uploadSchedule?: ReactNode;
+  scheduleTotals?: ReturnType<typeof buildUploadSchedule>['totals'];
+  followUpReference?: ReturnType<typeof buildUploadSchedule>['followUpReference'];
+  readOnly?: boolean; market?: string;
 }) {
   const router = useRouter();
   const label = getLabelWorkspace(market);
   const regionalQuery = market && market !== 'uk' ? `?market=${encodeURIComponent(market)}` : '';
   const watcherHref = label ? `/labels/${label.slug}` : readOnly ? '/youtube-uk' : `/growth${regionalQuery}`;
   const campaignsHref = readOnly ? '/youtube-uk/coach' : `/coach${regionalQuery}`;
+  const hasPerformance = model.figures.some(figure => figure.label === 'Campaign views' && figure.value !== '—');
+  const gaps = model.metrics.flatMap(metric => metric.review);
+  const missed = gaps.filter(action => action.state === 'overdue').length;
+  const toVerify = gaps.filter(action => action.state === 'unverified').length;
   const priorities = new Set(model.actions.map(action => action.slotId));
   const metricIds = new Map(model.metrics.flatMap(metric => metric.review.map(action => [action.slotId, metric.id] as const)));
   const activeSaves = useRef(new Set<string>());
@@ -268,46 +269,76 @@ export default function CoachLanding({ model, slug, timelineEditor, uploadSchedu
         </a>}
       </header>
 
-      <section aria-labelledby="campaign-health">
-        <Card pad={false}>
-          <div className="px-4 sm:px-5 pt-4 pb-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="campaign-health" className="text-[22px] font-black m-0">Campaign health</h2>
-              <Badge {...stateColors[model.completed ? 'published' : model.health.includes('review') || model.health.includes('verify') ? 'unverified' : 'future']}>{model.health}</Badge>
+      {!model.completed && <section aria-labelledby="campaign-direction">
+        <div className="overflow-hidden rounded-card bg-[#171717] text-white">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+            <h2 id="campaign-direction" className="m-0 text-[21px] font-black">Campaign direction</h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {missed > 0 && <a href="#campaign-health" className="no-underline"><Badge {...stateColors.overdue}>{missed} missed</Badge></a>}
+              {toVerify > 0 && <a href="#campaign-health" className="no-underline"><Badge {...stateColors.unverified}>{toVerify} to verify</Badge></a>}
+              {!missed && !toVerify && <Badge {...stateColors[model.health.includes('review') || model.health.includes('verify') ? 'unverified' : 'future']}>{model.health}</Badge>}
             </div>
-            <p className="text-meta text-secondary m-0 mt-1">{model.healthDetail}</p>
           </div>
-          {model.figures.length > 0 && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
-            {model.figures.map(figure => <div key={figure.label} className="min-w-0 border-line-faint sm:border-r last:border-r-0 px-4 sm:px-5 py-3"><Kpi {...figure} periodClassName="text-secondary" /></div>)}
-          </div>}
-          {!!model.metrics.length && <div className="px-4 sm:px-5 pt-3.5 pb-4">
-            <div className="mb-2.5 flex flex-wrap justify-between items-center gap-2">
-              <h3 className="m-0 text-body font-extrabold">Release support</h3>
-              <a href="#campaign-now" className={`text-micro ${linkStyle}`}>Jump to today ↓</a>
+          {scheduleTotals && <a href="#upload-schedule" className="block border-t border-white/20 px-4 py-3 text-white no-underline hover:bg-white/10 sm:px-5">
+            <span className="flex items-center justify-between gap-2 text-micro font-bold uppercase tracking-label text-white/80">Suggested campaign plan <span aria-hidden>↘</span></span>
+            <dl className="grid grid-cols-2 gap-3 m-0 mt-2 sm:grid-cols-3 lg:grid-cols-4">
+              {([
+                ['Videos', scheduleTotals.videos], ['Shorts', scheduleTotals.shorts],
+                ['Community posts', scheduleTotals.community], ['Livestreams', scheduleTotals.live],
+              ] as const).filter(([, value]) => value > 0).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-meta font-semibold text-white/80">{label}</dt>
+                  <dd className="m-0 text-[38px] leading-none font-black tabular-nums">{exact(value)}</dd>
+                </div>
+              ))}
+            </dl>
+          </a>}
+        </div>
+
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          <div>
+            <h3 className="sr-only">Do next</h3>
+            {model.actions.length ? <ol className="grid gap-2 list-none p-0 m-0">
+              {model.actions.map(action => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1} className={targetStyle}>
+                <Card className="h-full">
+                  <Eyebrow className="mb-2">Do next · {action.context}</Eyebrow>
+                  <ActionDetails action={action} controls={controls} metricId={metricIds.get(action.slotId)} />
+                </Card>
+              </li>)}
+            </ol> : <Card className="text-meta"><strong>Next up</strong><p className="m-0 mt-1 text-secondary">{model.nextMoment?.name ?? 'No action due'}</p></Card>}
+          </div>
+          {followUpReference && <Card>
+            <Eyebrow className="mb-2">Channel evidence · follow-up format</Eyebrow>
+            <strong className="text-[23px] font-black">{followUpReference.format}</strong>
+            <div className="mt-1 text-meta text-secondary">
+              <strong className="text-[26px] leading-none font-black tabular-nums text-ink">{compact(followUpReference.median)}</strong> median lifetime views · {followUpReference.count} uploads
             </div>
+            <div className="mt-3 border-t border-line pt-2 text-meta">
+              <a className={linkStyle} href={videoHref(followUpReference.example.id)} target="_blank" rel="noopener noreferrer">
+                {followUpReference.example.title} ↗
+              </a>
+              <div className="mt-0.5 text-micro text-secondary">{compact(followUpReference.example.views)} lifetime views</div>
+            </div>
+          </Card>}
+        </div>
+      </section>}
+
+      <section className="mt-5 scroll-mt-20" aria-labelledby="campaign-health">
+        <Card pad={false}>
+          <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
+            <h2 id="campaign-health" className="text-[20px] font-black m-0">{hasPerformance ? 'Campaign performance' : 'Release coverage'}</h2>
+            <a href="#campaign-now" className={`text-micro ${linkStyle}`}>Timeline ↓</a>
+          </div>
+          {hasPerformance && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
+            {model.figures.map(figure => <div key={figure.label} className="min-w-0 px-4 py-3 sm:px-5"><Kpi {...figure} periodClassName="text-secondary" /></div>)}
+          </div>}
+          {!!model.metrics.length && <div className="px-4 pb-4 sm:px-5">
             <div className="grid gap-2.5 sm:grid-cols-3">
               {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities} />)}
             </div>
-            <details className="mt-3 text-micro text-secondary">
-              <summary className="cursor-pointer font-semibold text-ink">How the guide and coverage work</summary>
-              <p className="m-0 mt-2">The guide shows where a main video, one useful follow-up or song-associated Shorts could support each single. The full view includes future releases. Due to date counts launches that have arrived and follow-up windows that have opened. Use the guide to plan around your dates and capacity. Shorts count by song association. Related-video links are checked in Studio.</p>
-            </details>
           </div>}
-          <p className="m-0 border-t border-line-faint px-4 sm:px-5 py-2.5 text-micro text-secondary">{model.coverage}</p>
         </Card>
       </section>
-
-      {!model.completed && <section className="mt-6" aria-labelledby="do-next">
-        <h2 id="do-next" className="text-[22px] font-black m-0 mb-2.5">Do next</h2>
-        {model.actions.length ? <ol className="grid gap-3 md:grid-cols-2 list-none p-0 m-0">
-          {model.actions.map(action => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1} className={`rounded-card min-w-0 ${targetStyle}`}>
-            <Card className="h-full">
-              <Eyebrow className="mb-2">{action.context}</Eyebrow>
-              <ActionDetails action={action} controls={controls} metricId={metricIds.get(action.slotId)} />
-            </Card>
-          </li>)}
-        </ol> : <p className="text-meta text-secondary m-0">No action needs attention now. The timeline shows the next planning window.</p>}
-      </section>}
 
       {!model.completed && uploadSchedule}
 
