@@ -3,6 +3,7 @@ import { getFormatMeta } from '../formatClassifier';
 import type { GeneratedPlan } from '../planEngine';
 import { normaliseName } from '../intelligence/deepDives/index';
 import { coachUploadFormat } from './assetFormat';
+import { explicitVideoFormat } from './uploadFormats';
 import { isAlbumRelease, isSingleRelease } from './roadmap';
 import type { CoachEvidence, Decisions, RoadmapAction, TrackRoadmap } from './roadmap';
 import type { CoachStatus } from './status';
@@ -152,6 +153,29 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     }
   }
 
+  // Tie every campaign upload to a single: first by song name in the title,
+  // then by date (the week before release through two weeks after).
+  const linkedIds = new Set(tracks.flatMap(t => t.actions.flatMap(a => a.video && !a.scheduled ? [a.video.id] : [])));
+  const releaseAnchors = tracks.map(t => {
+    const launchVideo = t.actions.find(a => a.role === 'launch' && a.video && !a.scheduled && refs.has(a.video.id))?.video;
+    return { id: t.id, name: t.name, at: launchVideo ? refs.get(launchVideo.id)!.publishedAt.slice(0, 10) : t.releaseDate };
+  });
+  const escapeRe = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const claimed = new Map<string, UploadRef[]>();
+  for (const upload of campaignUploads) {
+    if (linkedIds.has(upload.id)) continue;
+    const day = upload.publishedAt.slice(0, 10);
+    const title = upload.title.toLowerCase();
+    const distance = (anchor: typeof releaseAnchors[number]) => Math.abs(Date.parse(day) - Date.parse(anchor.at));
+    const byName = releaseAnchors.filter(anchor => anchor.name.trim().length >= 3
+      && new RegExp(`(^|[^a-z0-9])${escapeRe(anchor.name.trim().toLowerCase())}($|[^a-z0-9])`).test(title));
+    const byDate = releaseAnchors.filter(anchor => day >= shift(anchor.at, -7) && day <= shift(anchor.at, 14));
+    const pool = byName.length ? byName : byDate;
+    if (!pool.length) continue;
+    const owner = pool.reduce((best, anchor) => distance(anchor) < distance(best) ? anchor : best);
+    claimed.set(owner.id, [...(claimed.get(owner.id) ?? []), upload]);
+  }
+
   for (const track of tracks) {
     const slot = 'release-' + track.id;
     const found = track.actions.filter(a => a.video && !a.scheduled && refs.has(a.video.id));
@@ -183,7 +207,22 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       else if (a.role === 'follow-up') groups.follow.unshift(upload);
       else groups.extra.push(upload);
     }
-    const hasFollow = found.some(a => a.role === 'follow-up');
+    let claimedFollow = false;
+    const claimedUploads = claimed.get(track.id) ?? [];
+    for (const upload of claimedUploads) {
+      assigned.add(upload.id);
+      const at = upload.publishedAt.slice(0, 10);
+      if (upload.shape === 'short') (at < actual ? groups.pre : at < followFrom ? groups.release : groups.follow).push(upload);
+      else if (at > actual && (explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title))) {
+        groups.follow.push(upload);
+        claimedFollow = true;
+      } else groups.extra.push(upload);
+    }
+    const claimedShorts = claimedUploads.filter(upload => upload.shape === 'short').length;
+    shortCount += claimedShorts;
+    for (const group of [groups.pre, groups.follow]) group.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+    const hasShorts = trackShorts.length + claimedShorts > 0;
+    const hasFollow = found.some(a => a.role === 'follow-up') || claimedFollow;
     const followFormat = followSource && followSource.format !== 'followup'
       ? getFormatMeta(followSource.format as Parameters<typeof getFormatMeta>[0]).label.toLowerCase() : null;
     const followTitle = followFormat
@@ -207,7 +246,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     }) : undefined;
     // One supporting Short is a useful starting point if no song-specific
     // Shorts are visible. A matched Short already gives the team material.
-    const short = !status.completed && !trackShorts.length && shortSource && launch ? suggest({
+    const short = !status.completed && !hasShorts && shortSource && launch ? suggest({
       id: shortSource.id, slotId: slot + '-short', title: 'Cut a Short from the release video',
       context: track.name, contextLabel, kind: 'release', from: actual, to: shift(actual, 6), source: shortSource, related: launch,
       reason: 'Pick one strong moment from the release video and check the related-video setting in Studio.',
@@ -216,7 +255,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
 
     count(releases, Boolean(launch), track.releaseDate <= today, hero);
     count(followUps, hasFollow, Boolean(launch) && followFrom <= today, follow, hasFollow || hasFollowWindow);
-    count(shortsMetric, Boolean(trackShorts.length), track.releaseDate <= today && Boolean(launch || trackShorts.length), short);
+    count(shortsMetric, hasShorts, track.releaseDate <= today && Boolean(launch || hasShorts), short);
 
     const phases: TimelinePhase[] = [];
     if (groups.pre.length || (upcoming && daysSince >= -7)) phases.push(phase('warm-up', groups.pre));
@@ -305,9 +344,9 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     const first = group[0].publishedAt.slice(0, 10);
     const last = group[group.length - 1].publishedAt.slice(0, 10);
     timeline.push({
-      id: 'channel-uploads-' + first, title: 'Other campaign-window uploads', date: first, end: last, kind: 'uploads', state: 'past',
+      id: 'channel-uploads-' + first, title: 'Other uploads', date: first, end: last, kind: 'uploads', state: 'past',
       phases: [phase('between', group)],
-      note: 'The release association is unverified.',
+      note: 'Not tied to a single by name or release week.',
     });
   }
   timeline.sort((a, b) => a.date.localeCompare(b.date) || Number(a.kind === 'now') - Number(b.kind === 'now'));

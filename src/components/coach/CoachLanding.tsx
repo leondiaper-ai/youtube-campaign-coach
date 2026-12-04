@@ -53,14 +53,15 @@ function MediaCard({ upload, inline = false }: { upload: UploadRef; inline?: boo
   );
 }
 
-function MediaStrip({ uploads, limit = 4 }: { uploads: UploadRef[]; limit?: number }) {
+function MediaStrip({ uploads, limit = 4, heroId }: { uploads: UploadRef[]; limit?: number; heroId?: string }) {
   const [expanded, setExpanded] = useState(false);
   if (!uploads.length) return null;
   return (
     <div>
       <ul className="flex flex-wrap gap-x-3 gap-y-4 list-none m-0 p-0 items-start">
         {(expanded ? uploads : uploads.slice(0, limit)).map(upload => (
-          <li key={upload.id} className={upload.shape === 'short' ? 'w-[82px] sm:w-[92px] min-w-0' : 'w-[165px] sm:w-[210px] min-w-0 max-w-full'}>
+          <li key={upload.id} className={upload.shape === 'short' ? 'w-[82px] sm:w-[92px] min-w-0' : upload.id === heroId ? 'w-[220px] sm:w-[280px] min-w-0 max-w-full' : 'w-[165px] sm:w-[210px] min-w-0 max-w-full'}>
+            {upload.id === heroId && <span className="mb-1 inline-block rounded bg-ink px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Main video</span>}
             <MediaCard upload={upload} />
           </li>
         ))}
@@ -188,7 +189,8 @@ const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
   music: ['lyric', 'visualiser'], lyric: ['visualiser', 'live'], visualiser: ['lyric', 'live'], live: ['lyric', 'visualiser'], none: ['lyric', 'visualiser'],
 };
 
-function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, biggest }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, biggest, isNext }: {
+  isNext?: boolean;
   biggest?: UploadRef;
   expected?: TimelineUploadGroup['totals'];
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
@@ -215,18 +217,22 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
     const tone = !tracked ? 'neutral' : got >= count ? 'done' : got > 0 ? 'part' : 'missing';
     return { format, count, got, tone };
   });
+  const isRelease = item.kind === 'single' || item.kind === 'album';
   const outNow = item.state === 'past' && (item.kind === 'single' || item.kind === 'album');
-  const label = outNow ? `${item.kind === 'album' ? 'Album' : 'Key single'} · Out now` : item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.state === 'current' ? 'In progress' : item.kind === 'uploads' ? 'Published uploads'
+  const label = outNow ? `${item.kind === 'album' ? 'Album' : 'Key single'} · Out now`
+    : isRelease && item.state === 'upcoming' ? `${isNext ? 'Next' : 'Upcoming'} ${item.kind === 'album' ? 'album' : 'key single'}`
+    : item.state === 'upcoming' ? 'Upcoming' : item.state === 'today' ? 'Today' : item.state === 'current' ? 'In progress' : item.kind === 'uploads' ? 'Published uploads'
     : item.phases.some(phase => phase.uploads.length) ? 'Published evidence' : 'Past date';
   return (
     <li className="relative mb-3 min-w-0">
       <span aria-hidden className={`absolute -left-[21px] top-5 rounded-full border-2 w-3 h-3 ${isNow ? 'bg-signal border-signal' : item.state === 'upcoming' ? 'bg-surface border-line-strong' : 'bg-positive border-positive'}`} />
-      <article id={item.id} tabIndex={-1} className={`rounded-card border p-3 sm:p-4 bg-surface ${isNow ? 'border-[#DA674A] bg-[#FFF7F2]' : 'border-line shadow-card'} ${targetStyle}`}>
+      <article id={item.id} tabIndex={-1} className={`rounded-card border p-3 sm:p-4 bg-surface ${isNow ? 'border-[#DA674A] bg-[#FFF7F2]' : isNext ? 'border-2 border-electric shadow-card' : isRelease ? 'border-line-strong shadow-card' : 'border-line shadow-card'} ${targetStyle}`}>
         <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <time dateTime={item.date} className="text-micro font-bold text-secondary">{fullDate(item.date)}{item.end && item.end !== item.date ? ` – ${fullDate(item.end)}` : ''}</time>
-          <h3 className="text-[19px] sm:text-[21px] leading-snug font-black text-ink m-0">{item.title}</h3>
+          <h3 className={`${isRelease ? 'text-[22px] sm:text-[26px]' : 'text-[19px] sm:text-[21px]'} leading-snug font-black text-ink m-0`}>{item.title}</h3>
           {warmNow ? <Badge fg="#FFFFFF" bg="#C2410C">Warm up the channel now</Badge>
             : isNow ? item.phases[0] && <Badge fg="#8F331C" bg={color.signalSoft}>{item.phases[0].label ?? PHASE_LABEL[item.phases[0].phase]}</Badge>
+            : isNext ? <Badge fg="#FFFFFF" bg={color.electric}>{label}</Badge>
             : <Badge {...stateColors[item.state === 'past' ? 'not-applicable' : item.state === 'today' ? 'due' : 'future']}>{label}</Badge>}
           {biggest && <Badge fg="#5B3A00" bg="#FCE7A8">★ Biggest release so far</Badge>}
         </header>
@@ -263,7 +269,8 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
                 <h4 className="m-0 font-bold text-meta text-ink">{phase.label ?? PHASE_LABEL[phase.phase]}</h4>
 
                 {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
-                <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 4} />
+                <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 4}
+                  heroId={phase.phase === 'release' && isRelease ? phase.uploads.find(upload => upload.shape === 'long')?.id : undefined} />
                 {phase.action && phase !== missedPhase && (
                   <div id={slotAnchor(phase.action.slotId)} tabIndex={-1}
                     className={`flex gap-2.5 rounded-control border-2 border-dashed p-3 ${phase.uploads.length ? 'mt-3' : ''} ${['due','unverified','overdue'].includes(phase.action.state) ? 'bg-[#FFFAF2] border-[#D8AA71]' : 'bg-white border-line-strong'} ${targetStyle}`}>
@@ -559,6 +566,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
           {model.timeline.map(item => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls}
             biggest={biggest?.id === item.id ? biggest.top : undefined}
+            isNext={item.id === model.nextMoment?.id}
             expected={item.state === 'past' && (item.kind === 'single' || item.kind === 'album') ? expectedAssets?.[item.id]?.totals : undefined}
             warmUp={warmUpRelease ? { name: warmUpRelease.name, date: warmUpRelease.date, id: warmUpRelease.id, quietDays: channelActivity?.lastUploadDaysAgo ?? null } : null} />)}
         </ol>
