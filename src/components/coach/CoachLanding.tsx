@@ -188,7 +188,8 @@ const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
   music: ['lyric', 'visualiser'], lyric: ['visualiser', 'live'], visualiser: ['lyric', 'live'], live: ['lyric', 'visualiser'], none: ['lyric', 'visualiser'],
 };
 
-function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, biggest }: {
+  biggest?: UploadRef;
   expected?: TimelineUploadGroup['totals'];
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
   uploads?: TimelineUploadGroup; today: string;
@@ -227,6 +228,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
           {warmNow ? <Badge fg="#FFFFFF" bg="#C2410C">Warm up the channel now</Badge>
             : isNow ? item.phases[0] && <Badge fg="#8F331C" bg={color.signalSoft}>{item.phases[0].label ?? PHASE_LABEL[item.phases[0].phase]}</Badge>
             : <Badge {...stateColors[item.state === 'past' ? 'not-applicable' : item.state === 'today' ? 'due' : 'future']}>{label}</Badge>}
+          {biggest && <Badge fg="#5B3A00" bg="#FCE7A8">★ Biggest release so far</Badge>}
         </header>
         {warmNow ? <div className="mt-2">
           <p className="m-0 text-[17px] sm:text-[19px] font-black leading-snug text-[#8F331C]">
@@ -237,6 +239,9 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
           </p>
         </div>
           : item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}
+        {biggest && <p className="m-0 mt-1.5 text-meta text-ink">
+          <strong>{biggest.title}</strong> is the campaign’s top video with {compact(biggest.views ?? 0)} views. Keep pointing fans back to it: pin it, add it to end screens and cut more Shorts from it.
+        </p>}
         {checklist.length > 0 && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-micro font-semibold">
           <span className="mr-1 text-secondary">Expected assets</span>
           {checklist.map(({ format, count, got, tone }) => {
@@ -317,6 +322,11 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const hasDueCoverage = model.metrics.some(metric => metric.due.target > 0);
   const hasPerformance = model.figures.some(figure => figure.label === 'Campaign views' && figure.value !== '—');
   const priorities = new Set(model.actions.map(action => action.slotId));
+  const releaseTops = model.timeline.filter(item => (item.kind === 'single' || item.kind === 'album') && item.state === 'past')
+    .map(item => ({ id: item.id, top: item.phases.flatMap(phase => phase.uploads).filter(upload => upload.shape === 'long')
+      .sort((a, b) => (b.views ?? 0) - (a.views ?? 0))[0] }))
+    .filter(entry => entry.top?.views);
+  const biggest = releaseTops.length >= 2 ? releaseTops.reduce((best, entry) => (entry.top!.views! > best.top!.views! ? entry : best)) : null;
   const planGaps: { tone: 'bad' | 'warn'; text: string; links: { label: string; href: string }[] }[] = [];
   for (const metric of model.metrics) {
     if (metric.due.target <= 0) continue;
@@ -548,6 +558,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         </div>
         <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
           {model.timeline.map(item => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls}
+            biggest={biggest?.id === item.id ? biggest.top : undefined}
             expected={item.state === 'past' && (item.kind === 'single' || item.kind === 'album') ? expectedAssets?.[item.id]?.totals : undefined}
             warmUp={warmUpRelease ? { name: warmUpRelease.name, date: warmUpRelease.date, id: warmUpRelease.id, quietDays: channelActivity?.lastUploadDaysAgo ?? null } : null} />)}
         </ol>
