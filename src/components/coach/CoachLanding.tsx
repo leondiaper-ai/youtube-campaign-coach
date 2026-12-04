@@ -117,7 +117,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
         const ahead = action.timingLabel === 'Sweet spot ahead';
         return <DoWhy className="mt-2"
           action={ahead ? <>Line up {named} for {action.window}.</> : <>Post {named} now.</>}
-          why={<>days 7–14 are the sweet spot, and every extra format is another way in. <a href="https://artists.youtube/resources/multi-format-release-strategy/" target="_blank" rel="noopener noreferrer" className={linkStyle}>YouTube ↗</a></>} />;
+          why={<>each new format is another way for fans to discover the song. Days 7–14 are the sweet spot. <a href="https://artists.youtube/resources/multi-format-release-strategy/" target="_blank" rel="noopener noreferrer" className={linkStyle}>YouTube ↗</a></>} />;
       })() : <p className="mt-1.5 mb-0 text-meta text-secondary">{action.reason}</p>)}
       {!timeline && action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
       {action.videoId && <a href={videoHref(action.videoId)} target="_blank" rel="noopener noreferrer" className={`block mt-2 text-micro ${linkStyle}`}>Open team-linked video ↗</a>}
@@ -227,7 +227,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
   const releaseUploads = item.phases.filter(phase => phase.phase === 'release').flatMap(phase => phase.uploads);
   const leadKind = releaseUploads.map(assetKind).find(Boolean) ?? null;
   const haveKinds = new Set(allUploads.map(assetKind).filter(Boolean));
-  const missedPhase = hasCompactSlots ? item.phases.find(phase => phase.action?.state === 'overdue' && phase.phase === 'follow-up') : undefined;
+  const missedPhase = hasCompactSlots ? item.phases.find(phase => phase.phase === 'follow-up' && ['overdue', 'due', 'unverified'].includes(phase.action?.state ?? '')) : undefined;
   const missingKinds = FOLLOW_UPS[leadKind ?? 'none'].filter(kind => !haveKinds.has(kind));
   const delivered = new Map<string, number>();
   for (const upload of allUploads) {
@@ -290,7 +290,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
                   ghosts={phase === missedPhase ? (missingKinds.length ? missingKinds : (['visualiser'] as AssetKind[])).map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)) : []}
                   heroId={phase.phase === 'release' && isRelease ? phase.uploads.find(upload => upload.shape === 'long')?.id : undefined} />
                 {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
-                  <p className="m-0 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. More formats, more ways in.` : 'no long-form follow-up yet.'}</p>
+                  <p className="m-0 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. Each new format is another way for fans to discover the song.` : 'one video so far. Each new format is another way for fans to discover the song.'}</p>
                   <ActionDetails action={phase.action} controls={controls} timeline compact priority={priorities.has(phase.action.slotId)} />
                 </div>}
                 {phase.action && phase !== missedPhase && (
