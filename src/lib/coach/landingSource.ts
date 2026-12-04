@@ -1,7 +1,7 @@
 import type { RecentUpload } from '../artists';
 import { getFormatMeta } from '../formatClassifier';
 import type { GeneratedPlan } from '../planEngine';
-import { normaliseName } from '../intelligence/deepDives';
+import { normaliseName } from '../intelligence/deepDives/index';
 import { coachUploadFormat } from './assetFormat';
 import { isAlbumRelease, isSingleRelease } from './roadmap';
 import type { CoachEvidence, Decisions, RoadmapAction, TrackRoadmap } from './roadmap';
