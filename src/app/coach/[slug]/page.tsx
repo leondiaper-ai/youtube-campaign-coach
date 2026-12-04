@@ -228,7 +228,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     }
 
     return (
-      <CoachLanding channelActivity={channelActivity} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
+      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
         channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />

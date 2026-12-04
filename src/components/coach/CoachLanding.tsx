@@ -214,9 +214,10 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today }
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, channelActivity, scheduleScope, scheduleTotals, followUpReference, readOnly = false, market }: {
+export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, channelActivity, channel, scheduleScope, scheduleTotals, followUpReference, readOnly = false, market }: {
   model: LandingModel; slug: string; timelineEditor?: ReactNode; timelineUploads?: Record<string, TimelineUploadGroup>;
   channelActivity?: WatcherActivity;
+  channel?: { handle?: string | null; id?: string | null };
   scheduleScope?: ReturnType<typeof buildUploadSchedule>['scope'];
   scheduleTotals?: ReturnType<typeof buildUploadSchedule>['totals'];
   followUpReference?: ReturnType<typeof buildUploadSchedule>['followUpReference'];
@@ -273,10 +274,26 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         <div className="min-w-0">
           <h1 className="text-[34px] sm:text-[42px] leading-none font-black tracking-tight text-ink m-0">{model.artist}</h1>
           <p className="text-body text-secondary font-semibold m-0 mt-2">{model.project}</p>
+          {(() => {
+            /* Same handle + link row as the Watcher artist page (ArtistOverview). */
+            const raw = channel?.handle?.trim();
+            const id = channel?.id && /^UC[A-Za-z0-9_-]{22}$/.test(channel.id) ? channel.id : null;
+            const handle = raw?.startsWith('@') && /^@[A-Za-z0-9._-]+$/.test(raw) ? raw : null;
+            const url = id ? `https://www.youtube.com/channel/${id}`
+              : handle ? `https://www.youtube.com/${handle}`
+              : raw && /^UC[A-Za-z0-9_-]{22}$/.test(raw) ? `https://www.youtube.com/channel/${raw}` : null;
+            if (!url) return null;
+            return <div className="flex flex-wrap items-center gap-3 mt-3 text-[13px]">
+              {handle && <span className="font-semibold text-ink/65">{handle}</span>}
+              <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 text-[#2458CC] hover:text-[#163c93]">
+                View YouTube channel <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </div>;
+          })()}
           {(model.deepDive || model.channelHome) && (
             <div className="mt-3 flex flex-wrap gap-2">
               {([
-                ['Artist deep dive', model.deepDive], ['Channel home plan', model.channelHome],
+                ['Artist deep dive', model.deepDive], ['Channel page mock-ups', model.channelHome],
               ] as const).map(([label, url]) => url && (
                 <a key={label} href={url} target="_blank" rel="noopener noreferrer"
                   className="inline-flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-meta font-bold text-ink no-underline hover:border-electric hover:text-electric">
