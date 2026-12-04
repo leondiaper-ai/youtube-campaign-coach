@@ -406,7 +406,8 @@ test('upload totals split planned video formats and retain open format decisions
   const schedule = buildUploadSchedule({ plan });
   assert.ok(schedule.days.find(day => day.date === '2027-01-15')?.items.some(item => item.assetFormat === 'visualiser'));
   assert.ok(schedule.totals.some(row => row.format === 'lyric'));
-  assert.ok(schedule.totals.some(row => row.format === 'unconfirmed'));
+  assert.ok(schedule.days.find(day => day.date === '2027-02-12')?.items.some(item => item.assetFormat === 'visualiser'));
+  assert.ok(!schedule.totals.some(row => ['unconfirmed', 'trailer', 'commentary'].includes(row.format)));
   assert.equal(schedule.totals.reduce((sum, row) => sum + row.count, 0), schedule.days.flatMap(day => day.items).length);
 });
 
@@ -454,4 +455,31 @@ test('album schedules without a deep dive still plan six weeks of follow-through
   }
   assert.ok(groups[post.id].weeks[5].flatMap(day => day.items)
     .some(item => item.dateISO === post.end && item.assetFormat === 'performance'));
+});
+
+test('forward suggestions omit past slots and verified early uploads for the matching single', () => {
+  const { generatePlan } = require('../../planEngine') as typeof import('../../planEngine');
+  const { buildUploadSchedule, forwardUploadSchedule } = require('../uploadSchedule') as typeof import('../uploadSchedule');
+  const plan = generatePlan([
+    '2027-01-15 - Single: Previous Song',
+    '2027-02-19 - Single: Next Song',
+    '2027-03-12 - Album release',
+  ].join('\n'), 'Example artist')!;
+  const tracks: import('../roadmap').TrackRoadmap[] = [{
+    id: 'next', name: 'Next Song', releaseDate: '2027-02-19',
+    actions: [
+      { id: 'early', role: 'short', format: 'short', label: 'Teaser', date: '2027-02-10', reason: '', basis: '',
+        video: { id: 'p1', date: '2027-02-10', title: 'Next Song teaser' } },
+      { id: 'hero', role: 'launch', format: 'omv', label: 'Music video', date: '2027-02-19', reason: '', basis: '', scheduled: true,
+        video: { id: 'p2', date: '2027-02-19', title: 'Next Song music video' } },
+    ],
+  }];
+  const forward = forwardUploadSchedule(buildUploadSchedule({ plan }), tracks, '2027-02-11');
+  const items = forward.days.flatMap(day => day.items);
+  assert.equal(forward.scope.singleCount, 1);
+  assert.ok(forward.days.every(day => day.date >= '2027-02-11'));
+  assert.ok(!items.some(item => item.single?.title === 'Previous Song' || item.purpose === 'teaser'));
+  assert.ok(items.some(item => item.single?.title === 'Next Song' && item.purpose === 'launch'));
+  assert.ok(items.some(item => item.single?.title === 'Next Song' && item.purpose === 'short'));
+  assert.ok(items.some(item => item.dateISO === '2027-04-23' && item.assetFormat === 'performance'));
 });

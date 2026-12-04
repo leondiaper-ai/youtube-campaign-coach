@@ -1,5 +1,5 @@
 import { generatePlanFromEvents, type ChannelContext, type ContentAction, type GeneratedPlan } from '../planEngine';
-import { followUpFormatsForChannel, isAlbumRelease, isSingleRelease, trackName } from './roadmap';
+import { followUpFormatsForChannel, isAlbumRelease, isSingleRelease, trackName, type TrackRoadmap } from './roadmap';
 import { ASSET_FORMATS, explicitVideoFormat, scheduledAssetFormat, type AssetFormat } from './uploadFormats';
 import type { TimelineItem } from './landingModel';
 import type { ChannelAudit } from '../channelAudit';
@@ -9,6 +9,7 @@ type DatedAction = Pick<ContentAction, 'title' | 'format'> & {
   dateISO: string;
   assetFormat: AssetFormat;
   single?: { date: string; title: string };
+  purpose?: 'launch' | 'follow-up' | 'teaser' | 'short';
 };
 export type UploadDay = { date: string; items: DatedAction[] };
 
@@ -98,12 +99,12 @@ function singleSupport(
     while (releaseDates.includes(followUpDate)) followUpDate = addDays(followUpDate, 1);
     const announce = /\balbum\s+announc/i.test(single.title) ? 'release and album announcement' : 'release announcement';
     const actions: DatedAction[] = [
-      { dateISO: addDays(date, -3), format: 'short', assetFormat: 'short', title: `${name} · teaser cut` },
-      { dateISO: date, format: 'video', assetFormat: launch, title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },
-      { dateISO: date, format: 'short', assetFormat: 'short', title: `${name} · release-day chorus cut` },
+      { dateISO: addDays(date, -3), format: 'short', assetFormat: 'short', purpose: 'teaser', title: `${name} · teaser cut` },
+      { dateISO: date, format: 'video', assetFormat: launch, purpose: 'launch', title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },
+      { dateISO: date, format: 'short', assetFormat: 'short', purpose: 'short', title: `${name} · release-day chorus cut` },
       { dateISO: date, format: 'community', assetFormat: 'community', title: `${name} · ${announce}` },
-      { dateISO: addDays(date, 3), format: 'short', assetFormat: 'short', title: `${name} · behind-the-scenes or performance cut` },
-      { dateISO: followUpDate, format: 'video', assetFormat: followUp, title: `${name} · ${ASSET_FORMATS[followUp].single.toLowerCase()} follow-up` },
+      { dateISO: addDays(date, 3), format: 'short', assetFormat: 'short', purpose: 'short', title: `${name} · behind-the-scenes or performance cut` },
+      { dateISO: followUpDate, format: 'video', assetFormat: followUp, purpose: 'follow-up', title: `${name} · ${ASSET_FORMATS[followUp].single.toLowerCase()} follow-up` },
     ];
     return actions.map(action => ({ ...action, single: { date, title: name } }));
   });
@@ -240,7 +241,23 @@ export function buildUploadSchedule({
     ...singleSupport(singles, releaseDates, preferredFormats),
     ...actions.flatMap(action => {
       if (!action.dateISO || (!action.custom && action.sourceKind === 'singleRelease' && action.format !== 'live')) return [];
-      return [{ dateISO: action.dateISO, title: action.title, format: action.format, assetFormat: scheduledAssetFormat(action) }];
+      const assetFormat = scheduledAssetFormat(action);
+      if (!action.custom && (action.format === 'video' || action.format === 'premiere')) {
+        const sourceDate = addDays(action.dateISO, -action.day);
+        const events = plan.events.filter(event => event.dateISO === sourceDate && event.kind === action.sourceKind);
+        if (album && action.sourceKind === 'albumRelease' && action.day === 0 && sourceDate === album.dateISO) {
+          const chosen = explicitVideoFormat(album.title) ?? preferredFormats[0] ?? 'visualiser';
+          return [{ dateISO: action.dateISO, title: `Album focus track · ${ASSET_FORMATS[chosen].single.toLowerCase()}`,
+            format: 'video' as const, assetFormat: chosen }];
+        }
+        // Optional video ideas from the old templates become campaign assets
+        // only when the dated milestone actually asks for that format.
+        const needsExplicitSlot = assetFormat === 'trailer' || assetFormat === 'commentary'
+          || assetFormat === 'announcement' || assetFormat === 'recap';
+        if (assetFormat === 'unconfirmed' || (needsExplicitSlot && !events.some(event =>
+          scheduledAssetFormat({ format: 'video', title: event.title }) === assetFormat))) return [];
+      }
+      return [{ dateISO: action.dateISO, title: action.title, format: action.format, assetFormat }];
     }),
   ];
   if (album && !albumSchedule) extendAlbumSchedule(dated, album.dateISO, postAlbumWeeks, preferredFormats);
@@ -261,5 +278,39 @@ export function buildUploadSchedule({
   return {
     days: grouped, totals, followUpReference,
     scope: { singleCount: singles.length, albumDate: album?.dateISO, postAlbum, shortsPerWeek: profile?.weeklyShorts ?? 2 },
+  };
+}
+
+
+export function forwardUploadSchedule(schedule: ReturnType<typeof buildUploadSchedule>, tracks: TrackRoadmap[], today: string) {
+  const days = schedule.days.flatMap(day => {
+    if (day.date < today) return [];
+    const items = day.items.filter(item => {
+      const single = item.single;
+      if (!single || !item.purpose) return true;
+      const track = tracks.find(track => track.name === single.title && track.releaseDate === single.date);
+      return !track?.actions.some(action => {
+        const video = action.video;
+        if (!video || action.scheduled || video.date > today) return false;
+        if (item.purpose === 'launch' || item.purpose === 'follow-up') return action.role === item.purpose;
+        if (item.purpose === 'teaser') return action.role === 'short' && video.date < single.date;
+        return action.role === 'short' && video.date === day.date;
+      });
+    });
+    return items.length ? [{ date: day.date, items }] : [];
+  });
+  const singles = new Set(days.flatMap(day => day.items.flatMap(item =>
+    item.single ? [JSON.stringify(item.single)] : [],
+  )));
+  const { albumDate, postAlbum } = schedule.scope;
+  return {
+    days,
+    totals: summarizeUploads(days),
+    scope: {
+      ...schedule.scope,
+      singleCount: singles.size,
+      albumDate: albumDate && albumDate >= today ? albumDate : undefined,
+      postAlbum: postAlbum && postAlbum.end >= today ? postAlbum : undefined,
+    },
   };
 }
