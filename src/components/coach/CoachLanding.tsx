@@ -78,6 +78,18 @@ type PlanPatch = { status?: 'planned' | 'suggested'; targetDate?: string };
 type PlanEdit = { patch: PlanPatch; saving: boolean; error?: boolean };
 type PlanControls = { readOnly: boolean; edits: Record<string, PlanEdit>; save: (action: LandingAction, patch: PlanPatch) => Promise<void> };
 
+function DoWhy({ action, why, className = '', tone = 'ink' }: { action: ReactNode; why?: ReactNode; className?: string; tone?: 'ink' | 'alert' }) {
+  return (
+    <div className={`border-l-[3px] pl-2.5 ${tone === 'alert' ? 'border-[#C2410C]' : 'border-electric'} ${className}`}>
+      <p className="m-0 text-meta font-semibold leading-snug text-ink">
+        <span className={`mr-1.5 font-mono text-[11px] font-bold uppercase tracking-wider ${tone === 'alert' ? 'text-[#C2410C]' : 'text-electric'}`}>Do this ·</span>
+        {action}
+      </p>
+      {why && <p className="m-0 mt-1 font-mono text-[12px] leading-snug text-secondary">Why: {why}</p>}
+    </div>
+  );
+}
+
 function ActionDetails({ action, controls, metricId, priority, timeline = false, title }: {
   action: LandingAction; controls: PlanControls; metricId?: string; priority?: boolean; timeline?: boolean; title?: string;
 }) {
@@ -95,9 +107,14 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
         {(!action.timingLabel || timeline) && <span className="text-micro font-medium text-secondary">{action.window}</span>}
       </div>
       <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{title ?? action.label}</Heading>
-      {!timeline && <p className="mt-1.5 mb-0 text-meta text-secondary">{action.reason}</p>}
-      {!timeline && action.timingLabel && <a href="https://artists.youtube/resources/multi-format-release-strategy/" target="_blank" rel="noopener noreferrer"
-        className={`mt-1 inline-block text-micro ${linkStyle}`}>YouTube’s multi-format release strategy ↗</a>}
+      {!timeline && (action.timingLabel ? (() => {
+        const format = action.label.replace(/^Follow up with (?:an?|the) /i, '').replace(/^Plan a follow-up video$/i, 'a second format');
+        const named = format === 'a second format' ? format : `the ${format}`;
+        const ahead = action.timingLabel === 'Sweet spot ahead';
+        return <DoWhy className="mt-2"
+          action={ahead ? <>Line up {named} for {action.window}.</> : <>Post {named} now.</>}
+          why={<>days 7–14 are the sweet spot, and every extra format is another way in. <a href="https://artists.youtube/resources/multi-format-release-strategy/" target="_blank" rel="noopener noreferrer" className={linkStyle}>YouTube ↗</a></>} />;
+      })() : <p className="mt-1.5 mb-0 text-meta text-secondary">{action.reason}</p>)}
       {!timeline && action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
       {action.videoId && <a href={videoHref(action.videoId)} target="_blank" rel="noopener noreferrer" className={`block mt-2 text-micro ${linkStyle}`}>Open team-linked video ↗</a>}
       {action.file && (
@@ -238,18 +255,12 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
             : <Badge {...stateColors[item.state === 'past' ? 'not-applicable' : item.state === 'today' ? 'due' : 'future']}>{label}</Badge>}
           {biggest && <Badge fg="#5B3A00" bg="#FCE7A8">★ Biggest release so far</Badge>}
         </header>
-        {warmNow ? <div className="mt-2">
-          <p className="m-0 text-[17px] sm:text-[19px] font-black leading-snug text-[#8F331C]">
-            It’s time to wake the channel up{warmNow.quietDays !== null ? ` — ${exact(warmNow.quietDays)} days without an upload` : ''}.
-          </p>
-          <p className="m-0 mt-1 text-meta font-medium text-ink">
-            Must do: 2 Shorts a week from today, building towards <a href={`#${warmNow.id}`} className={linkStyle}>{warmNow.name}</a> on {fullDate(warmNow.date)}. Fans need to be back before the single is announced.
-          </p>
-        </div>
+        {warmNow ? <DoWhy tone="alert" className="mt-2.5"
+          action={<>2 Shorts a week, starting now, until <a href={`#${warmNow.id}`} className={linkStyle}>{warmNow.name}</a> ({fullDate(warmNow.date)}).</>}
+          why={<>{warmNow.quietDays !== null ? `${exact(warmNow.quietDays)} days without an upload. ` : ''}Fans need to be back before the single lands.</>} />
           : item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}
-        {biggest && <p className="m-0 mt-1.5 text-meta text-ink">
-          <strong>{biggest.title}</strong> is the campaign’s top video with {compact(biggest.views ?? 0)} views. Keep pointing fans back to it: pin it, add it to end screens and cut more Shorts from it.
-        </p>}
+        {biggest && <DoWhy className="mt-2" action={<>Pin it, end-screen it, cut more Shorts from it.</>}
+          why={<>top video of the campaign, {compact(biggest.views ?? 0)} views.</>} />}
         {checklist.length > 0 && <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-micro font-semibold">
           <span className="mr-1 text-secondary">Expected assets</span>
           {checklist.map(({ format, count, got, tone }) => {
@@ -285,12 +296,11 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
               </section>
             ))}
             {missedPhase?.action && (
-              <section aria-label="Missing follow-up assets" className="flex-[1_1_0%] min-w-[220px] rounded-control border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-3 py-2.5">
-                <h4 className="m-0 font-bold text-meta text-[#8F331C]">Missing follow-up assets</h4>
-                <p className="m-0 mt-1 text-micro text-secondary">
-                  {leadKind ? <>Released with a {ASSET_NAME[leadKind]}.</> : <>No long-form follow-up yet.</>}
-                  {missingKinds.length > 0 && <> Add {missingKinds.map(kind => ASSET_NAME[kind]).join(' and ')} to keep it going.</>}
-                </p>
+              <section aria-label="Missing follow-up assets" className="flex-[1_1_0%] min-w-[220px] self-start rounded-control border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-3 py-2.5">
+                <h4 className="m-0 mb-1.5 font-bold text-meta text-[#8F331C]">Missing follow-up assets</h4>
+                <DoWhy tone="alert"
+                  action={missingKinds.length ? <>Add a {missingKinds.map(kind => ASSET_NAME[kind]).join(' + ')}.</> : <>Add a second format.</>}
+                  why={leadKind ? <>it only has a {ASSET_NAME[leadKind]}. More formats, more ways in.</> : <>no long-form follow-up yet.</>} />
                 <div id={slotAnchor(missedPhase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
                   <ActionDetails action={missedPhase.action} controls={controls} timeline priority={priorities.has(missedPhase.action.slotId)}
                     metricId={metricIds.get(missedPhase.action.slotId)}
@@ -504,9 +514,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
                 <Card className="h-full">
                   <Eyebrow className="mb-2">{action.contextLabel ?? 'Do this next'} · {action.context}</Eyebrow>
                   <ActionDetails action={action} controls={controls} metricId={metricIds.get(action.slotId)} />
-                  {index === 0 && warmUpRelease && <p className="m-0 mt-3 border-t border-line pt-3 text-meta text-ink">
-                    <strong className="text-[#9B2C14]">Must do first:</strong> the channel has gone quiet, so post 2 Shorts a week from now until {warmUpRelease.name} lands. They’re already in the plan and timeline.
-                  </p>}
+                  {index === 0 && warmUpRelease && <DoWhy tone="alert" className="mt-3"
+                    action={<>2 Shorts a week until {warmUpRelease.name}.</>}
+                    why={<>the channel has gone quiet. They’re already in the plan.</>} />}
                 </Card>
               </li>)}
             </ol> : <Card className="text-meta"><strong>Next up</strong><p className="m-0 mt-1 text-secondary">{model.nextMoment?.name ?? 'No action due'}</p></Card>}
