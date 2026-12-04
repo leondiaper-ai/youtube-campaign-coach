@@ -241,7 +241,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
             It’s time to wake the channel up{warmNow.quietDays !== null ? ` — ${exact(warmNow.quietDays)} days without an upload` : ''}.
           </p>
           <p className="m-0 mt-1 text-meta font-medium text-ink">
-            Start posting now so fans are back before <a href={`#${warmNow.id}`} className={linkStyle}>{warmNow.name}</a> on {fullDate(warmNow.date)}: a teaser Short this week, then a steady drip of Shorts until release.
+            Must do: 2 Shorts a week from today, building towards <a href={`#${warmNow.id}`} className={linkStyle}>{warmNow.name}</a> on {fullDate(warmNow.date)}. Fans need to be back before the single is announced.
           </p>
         </div>
           : item.note && <p className="text-meta font-medium text-secondary m-0 mt-1">{item.note}</p>}
@@ -503,7 +503,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
                   <Eyebrow className="mb-2">{action.contextLabel ?? 'Do this next'} · {action.context}</Eyebrow>
                   <ActionDetails action={action} controls={controls} metricId={metricIds.get(action.slotId)} />
                   {index === 0 && warmUpRelease && <p className="m-0 mt-3 border-t border-line pt-3 text-meta text-ink">
-                    <strong className="text-[#814D14]">Warm up first:</strong> the channel has been quiet, so post a teaser Short before {warmUpRelease.name}.
+                    <strong className="text-[#9B2C14]">Must do first:</strong> the channel has gone quiet, so post 2 Shorts a week from now until {warmUpRelease.name} lands. They’re already in the plan and timeline.
                   </p>}
                 </Card>
               </li>)}

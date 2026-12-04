@@ -197,6 +197,11 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
 
     const uploadSchedule = buildUploadSchedule({
       plan: saved.plan, channelCtx: saved.channelCtx, campaignStartDate: artistConfig?.campaignStartDate, dive: evidence.dive, audit: evidence.audit,
+      channelWarmUp: channelActivity?.status === 'INACTIVE' ? (() => {
+        const today = new Date(now).toISOString().slice(0, 10);
+        const started = saved.createdAt?.slice(0, 10);
+        return { from: started && started < today ? started : today, today };
+      })() : undefined,
     });
 
     const status = buildCoachStatus({

@@ -199,8 +199,10 @@ function extendAlbumSchedule(actions: DatedAction[], albumDate: string, weeks: n
 }
 
 export function buildUploadSchedule({
-  plan, channelCtx, campaignStartDate, dive, audit,
+  plan, channelCtx, campaignStartDate, dive, audit, channelWarmUp,
 }: {
+  /** Channel was inactive when the coach started: build back with Shorts up to the first single. */
+  channelWarmUp?: { from: string; today: string };
   plan: GeneratedPlan;
   channelCtx?: ChannelContext | null;
   campaignStartDate?: string;
@@ -261,6 +263,19 @@ export function buildUploadSchedule({
     }),
   ];
   if (album && !albumSchedule) extendAlbumSchedule(dated, album.dateISO, postAlbumWeeks, preferredFormats);
+  const firstSingle = [...singles].sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0];
+  if (channelWarmUp && firstSingle && firstSingle.dateISO > channelWarmUp.today) {
+    const stop = addDays(firstSingle.dateISO, -8);
+    const floor = addDays(firstSingle.dateISO, -70);
+    let day = channelWarmUp.from < floor ? floor : channelWarmUp.from;
+    let step = 3;
+    while (day <= stop) {
+      dated.push({ dateISO: day, title: `Wake-up Short — rebuild the audience before ${firstSingle.title}`,
+        format: 'short', assetFormat: 'short', purpose: 'short', single: { date: firstSingle.dateISO, title: firstSingle.title } });
+      day = addDays(day, step);
+      step = step === 3 ? 4 : 3;
+    }
+  }
   dated.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
   const days = new Map<string, DatedAction[]>();
   for (const action of dated) {
