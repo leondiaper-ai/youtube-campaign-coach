@@ -102,7 +102,7 @@ export default function DemoPage() {
           </div>
           <p className="m-0 border-l-[3px] border-[#2C25FF] pl-2.5 text-[13px] leading-snug text-[#4A4A55]">
             Built around YouTube’s{' '}
-            <a {...out} href="https://artists.youtube/resources/multi-format-release-strategy/" className="font-bold text-[#15151A] underline">multi-format release guidance ↗</a>, from warm-up through post-release.
+            multi-format release guidance, from warm-up through post-release.
           </p>
           <Link {...out} href="/coach/chvrches-chvrches-campaign" className={cta}>See CHVRCHES mid-campaign →</Link>
         </section>
