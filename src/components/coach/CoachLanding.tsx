@@ -344,7 +344,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           </div>
           {scheduleTotals && <div className="border-t border-white/20 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <h3 className="m-0 text-meta font-bold text-white">Suggested campaign assets</h3>
+              <h3 className="m-0 text-meta font-bold text-white">Upcoming campaign assets</h3>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-micro font-semibold">
                 {model.deepDive && <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
                   className="text-white/80 underline underline-offset-2 hover:text-white">Strategy · Artist deep dive ↗</a>}
@@ -354,7 +354,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
               {scheduleScope.singleCount > 0 && (
                 <span className="rounded bg-white/10 px-2 py-1">
-                  {scheduleScope.singleCount} key {scheduleScope.singleCount === 1 ? 'single' : 'singles'}
+                  {scheduleScope.singleCount} key {scheduleScope.singleCount === 1 ? 'single' : 'singles'} with assets ahead
                 </span>
               )}
               {scheduleScope.albumDate && (
