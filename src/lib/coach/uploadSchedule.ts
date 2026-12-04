@@ -85,7 +85,7 @@ export function buildUploadSchedule({
     }
   }
   return {
-    days: [...days].map(([date, items]) => ({ date, items })),
+    days: Array.from(days, ([date, items]) => ({ date, items })),
     recommendations: dive?.recommendedCampaignArchitecture ?? [],
     deckUrl: dive?.deckUrl,
   };
