@@ -672,10 +672,6 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             </span>
           </div>
           {scheduleTotals && <div className="px-4 pb-3 sm:px-5">
-            {scheduleScope && scheduleScope.singleCount > 0 && <p className="m-0 mt-1 text-meta text-white/80">
-              Key singles: <strong className="text-white">{scheduleScope.singleCount} release videos</strong> is the base.{' '}
-              <strong className="text-white">{scheduleScope.singleCount * 3}</strong> is top tier: a music video, lyric video and visualiser for each single.
-            </p>}
             {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
               <span className="text-white/60">Covers</span>
               {scheduleScope.singleCount > 0 && (
