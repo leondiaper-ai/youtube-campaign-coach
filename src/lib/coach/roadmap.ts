@@ -77,13 +77,15 @@ export function isSingleRelease(event: {kind: string; title: string}): boolean {
   return event.kind === 'singleRelease'
     || /^\s*(?:new\s+)?single\s*\d*\s*[:–—-]/i.test(event.title)
     || /\s[–—-]\s+(?:new\s+)?single\b/i.test(event.title)
-    || /\bsingle\s+release\b/i.test(event.title);
+    || /\bsingle\s+release\b/i.test(event.title)
+    || /\bsingle\b/i.test(event.title);
 }
 
 export function trackName(title: string): string {
   const clean = title.trim()
     .replace(/^(?:new\s+)?single\s*\d*\s*[:–—-]\s*/i, '')
-    .replace(/(?:\s+[–—-]\s+|\s+)single\s+release\b.*$/i, '');
+    .replace(/(?:\s+[–—-]\s+|\s+)single\s+release\b.*$/i, '')
+    .replace(/\s+(?:new\s+)?single\b(?:\s*$|\s*[,+/–—-].*$)/i, '');
   const quoted = clean.match(/^["“‘'](.+?)["”’'](?:\s+[–—-]|\s*\+|$)/);
   return (quoted ? quoted[1] : clean.split(/\s+[–—-]\s+|\s*[+/]\s*/)[0])
     .trim().replace(/^["'“‘]|["'”’]$/g, '');

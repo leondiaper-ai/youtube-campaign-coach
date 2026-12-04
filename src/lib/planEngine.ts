@@ -101,6 +101,8 @@ function classifyEvent(title: string): TimelineKind {
   // Explicit single releases take precedence over a combined announcement.
   if (/^\s*(?:new\s+)?single\s*\d*\s*[:–—-]|\bsingle\s+release\b|\s[–—-]\s+(?:new\s+)?single\b/.test(t)) return 'singleRelease';
   if (/\balbum\s+(?:release|launch|out|drop)\b/.test(t)) return 'albumRelease';
+  // "The Dirt single", "Jean Goodsprings single": any line that names a single.
+  if (/\bsingle\b/.test(t)) return 'singleRelease';
   if (/\bpodcast|interview\b/.test(t)) return 'podcast';
   if (/\bsnippet|sound\b/.test(t)) return 'snippet';
   if (/\btour\b/.test(t) && /\b(announce|tickets?|on\s*sale)\b/.test(t)) return 'tourAnnounce';

@@ -267,18 +267,27 @@ export function buildUploadSchedule({
     }),
   ];
   if (album && !albumSchedule) extendAlbumSchedule(dated, album.dateISO, postAlbumWeeks, preferredFormats);
-  // Every key single gets a visualiser: our standing ask, so a second format
-  // is always there to help fans discover the song.
+  // Every key single carries the full multi-format set: the release video
+  // plus a lyric video and a visualiser, so each song has three ways in.
   for (const single of singles) {
     const name = trackName(single.title);
     const mine = (action: DatedAction) => action.single ? action.single.title === name && action.single.date === single.dateISO
       : action.title.toLowerCase().includes(name.toLowerCase());
-    if (dated.some(action => mine(action) && action.assetFormat === 'visualiser')) continue;
     const next = releaseDates.find(release => release > single.dateISO);
-    let day = addDays(single.dateISO, 12);
-    if (next && next <= day && next > addDays(single.dateISO, 2)) day = addDays(next, -1);
-    dated.push({ dateISO: day, format: 'video', assetFormat: 'visualiser', purpose: 'follow-up',
-      title: `${name} · visualiser`, single: { date: single.dateISO, title: name } });
+    const isLaunch = (action: DatedAction) => mine(action) && (action.purpose === 'launch'
+      || (!action.purpose && action.format === 'video' && action.dateISO === single.dateISO));
+    const launch = dated.find(isLaunch)?.assetFormat;
+    if (!launch) {
+      dated.push({ dateISO: single.dateISO, format: 'video', assetFormat: 'musicVideo', purpose: 'launch', assumed: true,
+        title: `${name} · music video`, single: { date: single.dateISO, title: name } });
+    }
+    for (const [format, offset] of [['lyric', 7], ['visualiser', 12]] as const) {
+      if (launch === format || dated.some(action => mine(action) && action.assetFormat === format)) continue;
+      let day = addDays(single.dateISO, offset);
+      if (next && next <= day && next > addDays(single.dateISO, 2)) day = addDays(next, -1);
+      dated.push({ dateISO: day, format: 'video', assetFormat: format, purpose: 'follow-up',
+        title: `${name} · ${ASSET_FORMATS[format].single.toLowerCase()}`, single: { date: single.dateISO, title: name } });
+    }
   }
   const firstSingle = [...singles].sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0];
   if (channelWarmUp && firstSingle && firstSingle.dateISO > channelWarmUp.today) {
