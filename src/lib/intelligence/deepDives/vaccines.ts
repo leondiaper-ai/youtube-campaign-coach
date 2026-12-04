@@ -41,6 +41,18 @@ export const VACCINES_DEEP_DIVE: DeepDiveContext = {
     { point: 'Commission album week and six weeks of post-release activity together.', basis: 'Proposed album week: one focus-song visual, 3–4 distinct Shorts, 1–2 Community posts and a complete official album playlist after checking Topic/OAC delivery. Full-song follow-ups at +7–14 days, week 4 (lyric) and week 6 (second captured song or another responsive album track). Week 3 is light story/Community support, not another full-video commission. Two distinct Shorts and one Community conversation a week through the follow-up run. Pre-book edits and rights; review day 7/day 28. Timing and assets remain proposals, not confirmed new album activity.', needTags: ['release_sequencing', 'shorts_programme', 'hero_continuity'] },
     { point: 'Make every album track findable, then sustain the record.', basis: 'Audit existing Topic/audio delivery before adding anything. A new performance/film or song treatment after release addresses the observed 2024 gap.', needTags: ['album_campaign'] },
   ],
+  albumRollout: {
+    campaignName: 'Can’t Kill A Fire With Kindness',
+    singleFollowUpDays: 10,
+    albumFollowUps: [
+      { day: 10, title: 'Focus-track performance or alternate visual' },
+      { day: 28, title: 'Lyric video for a standout album track' },
+      { day: 42, title: 'Second captured song or responsive album track' },
+    ],
+    weeklyShorts: 2,
+    albumWeekShorts: 4,
+    postAlbumWeeks: 6,
+  },
   existingSuccesses: [
     { point: 'Sometimes, I Swear is the highest-view identified album asset outside the music video.', basis: 'R4VTfu95HHc: primary visualiser, 205,071 lifetime views as at 9 Nov 2026.', needTags: ['visualiser'] },
   ],

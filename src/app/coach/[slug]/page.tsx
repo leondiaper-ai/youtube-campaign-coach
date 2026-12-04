@@ -1,3 +1,5 @@
+import CoachUploadSchedule from '@/components/coach/CoachUploadSchedule';
+import { buildUploadSchedule } from '@/lib/coach/uploadSchedule';
 import { resolveArtistIdentity } from '@/lib/artistIdentity';
 import { palayeLabelUploads } from '@/lib/coach/palayeSources';
 import { YOUTUBE_UK_ROSTER } from '@/lib/youtubeUkRoster';
@@ -207,8 +209,12 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       projectName: saved.campaignName || saved.plan.campaignName || 'Campaign',
     });
 
+    const uploadSchedule = buildUploadSchedule({
+      plan: saved.plan, channelCtx: saved.channelCtx, campaignStartDate: artistConfig?.campaignStartDate, dive: evidence.dive,
+    });
+
     return (
-      <CoachLanding model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
+      <CoachLanding uploadSchedule={<CoachUploadSchedule schedule={uploadSchedule} today={new Date(now).toISOString().slice(0, 10)} />} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
         channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />

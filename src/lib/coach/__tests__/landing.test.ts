@@ -322,3 +322,48 @@ test('fan response keeps sample scope and the source of each quote', () => {
   assert.deepEqual(m.fan?.quotes.map(q => [q.text, q.source]), [['Love this song', 'Overthinker']]);
   assert.equal(model({uploads:RICH,events:RICH_EVENTS,fan:{...fan,computedAt:iso(-9)}}).model.fan,null);
 });
+
+test('planner dates drive the shared upload schedule for new and previously saved campaigns', () => {
+  const { generatePlan } = require('../../planEngine') as typeof import('../../planEngine');
+  const { buildUploadSchedule } = require('../uploadSchedule') as typeof import('../uploadSchedule');
+  const timeline = '2027-01-15 - Single: First song\n2027-01-17 - Album release';
+  const plan = generatePlan(timeline, 'Example artist')!;
+  const schedule = buildUploadSchedule({ plan });
+  const items = schedule.days.flatMap(day => day.items);
+  assert.ok(items.some(item => item.format === 'short' && item.dateISO === '2027-01-12'));
+  assert.ok(items.some(item => item.format === 'video' && item.dateISO === '2027-01-15'));
+  assert.ok(items.some(item => item.format === 'video' && item.dateISO === '2027-01-17'));
+
+  const legacy = { ...plan, weeks: plan.weeks.map(week => ({
+    ...week, actions: week.actions.map(({ dateISO, ...action }) => action),
+  })) };
+  assert.deepEqual(buildUploadSchedule({ plan: legacy }), schedule);
+  const edited = generatePlan(timeline.replace('01-17', '01-24'), 'Example artist')!;
+  assert.ok(buildUploadSchedule({ plan: edited }).days.some(day => day.date === '2027-01-24'));
+});
+
+test('a matching deep dive rollout follows saved milestones and its proposed asset counts', () => {
+  const { generatePlan } = require('../../planEngine') as typeof import('../../planEngine');
+  const { buildUploadSchedule } = require('../uploadSchedule') as typeof import('../uploadSchedule');
+  const { VACCINES_DEEP_DIVE } = require('../../intelligence/deepDives/vaccines') as typeof import('../../intelligence/deepDives/vaccines');
+  const timeline = [
+    '2027-01-15 - 10 Years Too Far single release, album announce + Video',
+    '2027-02-19 - single - The Dirt / Outstores announce',
+    '2027-04-02 - single - Jean Goodsprings + new D2C store variants',
+    '2027-04-30 - announce headline dates and pre-order for presale push',
+    '2027-05-04 - artist presale',
+    '2027-05-07 - album release + general tour on sale',
+  ].join('\n');
+  const plan = generatePlan(timeline, 'The Vaccines', null, null, 'Can’t Kill A Fire With Kindness')!;
+  const schedule = buildUploadSchedule({ plan, dive: VACCINES_DEEP_DIVE });
+  const items = schedule.days.flatMap(day => day.items);
+  assert.equal(items.filter(item => item.format === 'video').length, 10);
+  assert.equal(items.filter(item => item.format === 'short').length, 48);
+  assert.equal(items.filter(item => item.format === 'community').length, 23);
+  assert.ok(items.some(item => item.dateISO === '2027-06-18' && item.title.includes('Second captured song')));
+  const later = generatePlan(timeline.replace('05-07', '05-14'), 'The Vaccines', null, null, plan.campaignName)!;
+  assert.ok(buildUploadSchedule({ plan: later, dive: VACCINES_DEEP_DIVE }).days.some(day =>
+    day.date === '2027-06-25' && day.items.some(item => item.title.includes('Second captured song'))));
+  assert.ok(!buildUploadSchedule({ plan: { ...plan, campaignName: 'Another album' }, dive: VACCINES_DEEP_DIVE })
+    .days.some(day => day.date === '2027-06-18'));
+});
