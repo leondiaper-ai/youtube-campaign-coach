@@ -408,7 +408,7 @@ function ComingUp({ action, moment, controls, metricId, evidence }: {
   const date = moment?.date;
   return (
     <div id={action ? actionAnchor(action.slotId) : undefined} tabIndex={-1} className={`rounded-card border border-line bg-surface p-4 ${targetStyle}`}>
-      <Eyebrow className="mb-1.5">Coming up{date ? ` · ${shortDate(date)}` : ''}</Eyebrow>
+      <Eyebrow className="mb-1.5">{moment?.kind === 'album' ? 'Next album' : 'Next key single'}{date ? ` · ${shortDate(date)}` : ''}</Eyebrow>
       <a href={moment ? `#${moment.id}` : undefined} className="text-[20px] font-black text-ink no-underline hover:text-electric">{action?.context ?? moment?.name}</a>
       {action && <p className="m-0 mt-1 text-meta text-secondary">Next decision: <strong className="text-ink">{action.label}</strong></p>}
       {action && <ActionDetails action={action} controls={controls} metricId={metricId} compact />}
