@@ -80,18 +80,17 @@ type PlanControls = { readOnly: boolean; edits: Record<string, PlanEdit>; save: 
 
 function DoWhy({ action, why, className = '', tone = 'ink' }: { action: ReactNode; why?: ReactNode; className?: string; tone?: 'ink' | 'alert' }) {
   return (
-    <div className={`border-l-[3px] pl-2.5 ${tone === 'alert' ? 'border-[#C2410C]' : 'border-electric'} ${className}`}>
+    <div className={className}>
       <p className="m-0 text-meta font-semibold leading-snug text-ink">
-        <span className={`mr-1.5 font-mono text-[11px] font-bold uppercase tracking-wider ${tone === 'alert' ? 'text-[#C2410C]' : 'text-electric'}`}>Do this ·</span>
-        {action}
+        <span className={`mr-1 font-bold ${tone === 'alert' ? 'text-[#C2410C]' : 'text-electric'}`}>Do this:</span>{action}
       </p>
-      {why && <p className="m-0 mt-1 font-mono text-[12px] leading-snug text-secondary">Why: {why}</p>}
+      {why && <p className="m-0 mt-0.5 text-micro leading-snug text-secondary">Why: {why}</p>}
     </div>
   );
 }
 
-function ActionDetails({ action, controls, metricId, priority, timeline = false, title }: {
-  action: LandingAction; controls: PlanControls; metricId?: string; priority?: boolean; timeline?: boolean; title?: string;
+function ActionDetails({ action, controls, metricId, priority, timeline = false, title, compact = false }: {
+  action: LandingAction; controls: PlanControls; metricId?: string; priority?: boolean; timeline?: boolean; title?: string; compact?: boolean;
 }) {
   const override = controls.edits[action.id];
   const inPlan = override?.patch.status ? override.patch.status === 'planned' : action.inPlan;
@@ -102,11 +101,13 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
 
   return (
     <>
+      {!compact && <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
         <Badge {...stateColors[state]}>{state === action.unplannedState && action.timingLabel ? action.timingLabel : SLOT_LABEL[state]}</Badge>
         {(!action.timingLabel || timeline) && <span className="text-micro font-medium text-secondary">{action.window}</span>}
       </div>
       <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{title ?? action.label}</Heading>
+      </>}
       {!timeline && (action.timingLabel ? (() => {
         const format = action.label.replace(/^Follow up with (?:an?|the) /i, '').replace(/^Plan a follow-up video$/i, 'a second format');
         const named = format === 'a second format' ? format : `the ${format}`;
@@ -147,7 +148,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
         {timeline && inPlan && <span className="text-secondary">Target {fullDate(date)}</span>}
         {timeline && priority && <a href={`#${actionAnchor(action.slotId)}`} className={linkStyle}>Priority action ↑</a>}
         {!timeline && <a href={`#${slotAnchor(action.slotId)}`} className={linkStyle}>Timeline slot ↓</a>}
-        {metricId && <a href={`#health-${metricId}`} className={linkStyle}>Release checks ↑</a>}
+        {metricId && !compact && <a href={`#health-${metricId}`} className={linkStyle}>Release checks ↑</a>}
       </div>
       {override?.error && <p className="text-negative mt-2 mb-0 text-micro" role="alert">Couldn’t save the plan. Try again.</p>}
     </>
@@ -297,13 +298,14 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
             ))}
             {missedPhase?.action && (
               <section aria-label="Missing follow-up assets" className="flex-[1_1_0%] min-w-[220px] self-start rounded-control border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-3 py-2.5">
-                <h4 className="m-0 mb-1.5 font-bold text-meta text-[#8F331C]">Missing follow-up assets</h4>
-                <DoWhy tone="alert"
-                  action={missingKinds.length ? <>Add a {missingKinds.map(kind => ASSET_NAME[kind]).join(' + ')}.</> : <>Add a second format.</>}
-                  why={leadKind ? <>it only has a {ASSET_NAME[leadKind]}. More formats, more ways in.</> : <>no long-form follow-up yet.</>} />
+                <p className="m-0 text-micro font-bold text-[#9B2C14]">Missing follow-up</p>
+                <h4 className="m-0 mt-0.5 font-extrabold text-[17px] leading-snug text-ink">
+                  {missingKinds.length ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)).join(' + ') : 'A second format'}
+                </h4>
+                <p className="m-0 mt-0.5 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. More formats, more ways in.` : 'no long-form follow-up yet.'}</p>
                 <div id={slotAnchor(missedPhase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
                   <ActionDetails action={missedPhase.action} controls={controls} timeline priority={priorities.has(missedPhase.action.slotId)}
-                    metricId={metricIds.get(missedPhase.action.slotId)}
+                    metricId={metricIds.get(missedPhase.action.slotId)} compact
                     title={missingKinds.length ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)).join(' + ') : undefined} />
                 </div>
               </section>
