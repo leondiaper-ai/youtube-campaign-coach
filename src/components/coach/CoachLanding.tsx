@@ -282,26 +282,22 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             const url = id ? `https://www.youtube.com/channel/${id}`
               : handle ? `https://www.youtube.com/${handle}`
               : raw && /^UC[A-Za-z0-9_-]{22}$/.test(raw) ? `https://www.youtube.com/channel/${raw}` : null;
-            if (!url) return null;
-            return <div className="flex flex-wrap items-center gap-3 mt-3 text-[13px]">
-              {handle && <span className="font-semibold text-ink/65">{handle}</span>}
-              <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 text-[#2458CC] hover:text-[#163c93]">
+            const extras = ([['Deep dive', model.deepDive], ['Channel mock-ups', model.channelHome]] as const)
+              .filter((entry): entry is readonly [string, string] => !!entry[1]);
+            if (!url && !extras.length) return null;
+            return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 text-[13px]">
+              {url && handle && <span className="font-semibold text-ink/65">{handle}</span>}
+              {url && <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 text-[#2458CC] hover:text-[#163c93]">
                 View YouTube channel <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </div>;
-          })()}
-          {(model.deepDive || model.channelHome) && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {([
-                ['Artist deep dive', model.deepDive], ['Channel page mock-ups', model.channelHome],
-              ] as const).map(([label, url]) => url && (
-                <a key={label} href={url} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-2 rounded-control border border-line bg-surface px-3 text-meta font-bold text-ink no-underline hover:border-electric hover:text-electric">
+              </a>}
+              {extras.map(([label, href]) => <span key={label} className="inline-flex items-center gap-3">
+                <span aria-hidden="true" className="text-ink/25">·</span>
+                <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink/65 underline decoration-ink/25 underline-offset-4 hover:text-electric hover:decoration-electric">
                   {label} <span aria-hidden="true">↗</span><span className="sr-only"> (opens in a new tab)</span>
                 </a>
-              ))}
-            </div>
-          )}
+              </span>)}
+            </div>;
+          })()}
         </div>
         {model.nextMoment && <a href={`#${model.nextMoment.id}`} className="block rounded-control border border-line bg-surface px-3.5 py-2 no-underline hover:border-electric">
           <span className="block text-micro text-secondary">Next {model.nextMoment.kind ?? 'release'} · {fullDate(model.nextMoment.date)}</span>
@@ -309,42 +305,27 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         </a>}
       </header>
 
-      {channelActivity && (
-        <section aria-labelledby="channel-activity" className="mb-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-card border border-line bg-surface px-4 py-3 sm:px-5">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id="channel-activity" className="m-0 text-meta font-black">Channel activity</h2>
-              {channelActivity.status && (
-                <Badge {...stateColors[channelActivity.status === 'ACTIVE' ? 'published' : channelActivity.status === 'OCCASIONAL' ? 'future' : 'not-applicable']}>
-                  {channelActivity.status}
-                </Badge>
-              )}
-            </div>
-            <p className="m-0 mt-1 text-micro text-secondary">
-              Watcher{channelActivity.snapshotDate ? ` · ${fullDate(channelActivity.snapshotDate)}` : ''}
-            </p>
-          </div>
-          <dl className="m-0 flex flex-wrap items-center gap-x-6 gap-y-2">
-            {([
-              [channelActivity.lastUploadDaysAgo, 'Days since last upload'],
-              [channelActivity.uploads30d, 'Uploads · last 30 days'],
-              [channelActivity.shorts30d, 'Shorts · last 30 days'],
-            ] as const).filter(([value]) => value !== null).map(([value, label]) => (
-              <div key={label} className="flex flex-col-reverse gap-0.5">
-                <dt className="text-micro font-semibold text-secondary">{label}</dt>
-                <dd className="m-0 text-[29px] leading-none font-black tabular-nums">{exact(value!)}</dd>
-              </div>
-            ))}
-          </dl>
-          {warmUpRelease && (
-            <div className="mt-1 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-[#E4BC80] bg-[#FFF5E4] px-3 py-2 text-meta">
-              <strong className="text-[#814D14]">Needs warm-up</strong>
-              <span className="text-ink">Plan a teaser Short ahead of {warmUpRelease.name}.</span>
-              <a href={`#${warmUpRelease.id}`} className={`ml-auto whitespace-nowrap ${linkStyle}`}>View release plan ↘</a>
-            </div>
+      {channelActivity && (() => {
+        const parts: string[] = [];
+        if (channelActivity.lastUploadDaysAgo !== null) parts.push(`${exact(channelActivity.lastUploadDaysAgo)} ${channelActivity.lastUploadDaysAgo === 1 ? 'day' : 'days'} since last upload`);
+        if (channelActivity.uploads30d) parts.push(`${exact(channelActivity.uploads30d)} ${channelActivity.uploads30d === 1 ? 'upload' : 'uploads'} in 30 days`);
+        if (channelActivity.shorts30d) parts.push(`${exact(channelActivity.shorts30d)} ${channelActivity.shorts30d === 1 ? 'Short' : 'Shorts'}`);
+        return <section aria-labelledby="channel-activity" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-card border border-line bg-surface px-4 py-2.5 text-meta sm:px-5">
+          <h2 id="channel-activity" className="sr-only">Channel activity</h2>
+          {channelActivity.status && (
+            <Badge {...stateColors[channelActivity.status === 'ACTIVE' ? 'published' : channelActivity.status === 'OCCASIONAL' ? 'future' : 'not-applicable']}>
+              {channelActivity.status}
+            </Badge>
           )}
-        </section>
-      )}
+          {parts.length > 0 && <span className="font-semibold text-ink">{parts.join(' · ')}</span>}
+          {warmUpRelease && !model.actions.length && <span className="text-ink">
+            <span aria-hidden="true" className="text-ink/25 mr-3">·</span>
+            <strong className="text-[#814D14]">Needs warm-up:</strong> plan a teaser Short before{' '}
+            <a href={`#${warmUpRelease.id}`} className={linkStyle}>{warmUpRelease.name}</a>
+          </span>}
+          {channelActivity.snapshotDate && <span className="ml-auto text-micro text-secondary">Watcher · {fullDate(channelActivity.snapshotDate)}</span>}
+        </section>;
+      })()}
 
       {!model.completed && <section aria-labelledby="campaign-direction">
         <div className="overflow-hidden rounded-card bg-[#171717] text-white">
@@ -355,8 +336,6 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h3 className="m-0 text-meta font-bold text-white">Full campaign asset targets</h3>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-micro font-semibold">
-                {model.deepDive && <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
-                  className="text-white/80 underline underline-offset-2 hover:text-white">Strategy · Artist deep dive ↗</a>}
                 <a href="#upload-schedule" className="text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
               </div>
             </div>
@@ -398,12 +377,15 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
 
         <div className="mt-3 grid items-start gap-3 md:grid-cols-2">
           <div>
-            <h3 className="sr-only">Do next</h3>
+            <h3 className="sr-only">Do this next</h3>
             {model.actions.length ? <ol className="grid gap-2 list-none p-0 m-0">
-              {model.actions.map(action => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1} className={targetStyle}>
+              {model.actions.map((action, index) => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1} className={targetStyle}>
                 <Card className="h-full">
-                  <Eyebrow className="mb-2">{action.contextLabel ?? 'Do next'} · {action.context}</Eyebrow>
+                  <Eyebrow className="mb-2">{action.contextLabel ?? 'Do this next'} · {action.context}</Eyebrow>
                   <ActionDetails action={action} controls={controls} metricId={metricIds.get(action.slotId)} />
+                  {index === 0 && warmUpRelease && <p className="m-0 mt-3 border-t border-line pt-3 text-meta text-ink">
+                    <strong className="text-[#814D14]">Warm up first:</strong> the channel has been quiet, so post a teaser Short before {warmUpRelease.name}.
+                  </p>}
                 </Card>
               </li>)}
             </ol> : <Card className="text-meta"><strong>Next up</strong><p className="m-0 mt-1 text-secondary">{model.nextMoment?.name ?? 'No action due'}</p></Card>}
@@ -425,11 +407,10 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         </div>
       </section>}
 
-      <section className="mt-5 scroll-mt-20" aria-labelledby="campaign-health">
+      {(hasPerformance || hasDueCoverage) && <section className="mt-5 scroll-mt-20" aria-labelledby="campaign-health">
         <Card pad={false}>
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
             <h2 id="campaign-health" className="text-[20px] font-black m-0">{hasPerformance ? 'Campaign performance' : 'Release checks'}</h2>
-            <a href="#campaign-now" className={`text-micro ${linkStyle}`}>Timeline ↓</a>
           </div>
           {hasPerformance && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
             {model.figures.map(figure => <div key={figure.label} className="min-w-0 px-4 py-3 sm:px-5"><Kpi {...figure} periodClassName="text-secondary" /></div>)}
@@ -448,7 +429,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             )}
           </div>}
         </Card>
-      </section>
+      </section>}
 
       <section id="upload-schedule" className="mt-7 scroll-mt-20" aria-labelledby="timeline-heading">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
