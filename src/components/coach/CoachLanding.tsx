@@ -333,7 +333,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
             ))}
           </div>
         )}
-        {uploads && <CoachUploadSchedule group={uploads} today={today} defaultOpen={pilot && isNext} />}
+        {uploads && <CoachUploadSchedule group={uploads} today={today} defaultOpen={pilot && isNext} anchorDate={isRelease ? item.date : undefined} />}
       </article>
     </li>
   );
