@@ -445,13 +445,13 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
       {!model.completed && <section aria-labelledby="campaign-direction">
         <div className="overflow-hidden rounded-card bg-[#171717] text-white">
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3 sm:px-5">
-            <div>
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h2 id="campaign-direction" className="m-0 text-[21px] font-black">Full campaign asset targets</h2>
               {scheduleScope?.start && scheduleScope.end && scheduleScope.end > scheduleScope.start && (() => {
                 const weeks = Math.max(1, Math.round((Date.parse(scheduleScope.end!) - Date.parse(scheduleScope.start!)) / (7 * 86_400_000)));
-                return <p className="m-0 mt-1 text-meta text-white/75">
-                  What to upload across the whole campaign: <span className="font-bold text-white">{fullDate(scheduleScope.start!)} → {fullDate(scheduleScope.end!)}</span> ({weeks} weeks)
-                </p>;
+                return <span className="text-meta text-white/70">
+                  <span className="font-bold text-white">{fullDate(scheduleScope.start!)} → {fullDate(scheduleScope.end!)}</span> · {weeks} weeks
+                </span>;
               })()}
             </div>
             <a href="#upload-schedule" className="mt-1 text-micro font-semibold text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
