@@ -221,6 +221,11 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const regionalQuery = market && market !== 'uk' ? `?market=${encodeURIComponent(market)}` : '';
   const watcherHref = label ? `/labels/${label.slug}` : readOnly ? '/youtube-uk' : `/growth${regionalQuery}`;
   const campaignsHref = readOnly ? '/youtube-uk/coach' : `/coach${regionalQuery}`;
+  const activityAge = channelActivity?.snapshotDate
+    ? (Date.parse(model.today) - Date.parse(channelActivity.snapshotDate)) / 86_400_000
+    : null;
+  const warmUpRelease = channelActivity?.status === 'INACTIVE' && activityAge !== null
+    && activityAge >= 0 && activityAge <= 3 && !model.completed ? model.nextMoment : null;
   const hasPerformance = model.figures.some(figure => figure.label === 'Campaign views' && figure.value !== '—');
   const gaps = model.metrics.flatMap(metric => metric.review);
   const missed = gaps.filter(action => action.state === 'overdue').length;
@@ -308,6 +313,13 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               </div>
             ))}
           </dl>
+          {warmUpRelease && (
+            <div className="mt-1 flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-[#E4BC80] bg-[#FFF5E4] px-3 py-2 text-meta">
+              <strong className="text-[#814D14]">Needs warm-up</strong>
+              <span className="text-ink">Plan a teaser Short ahead of {warmUpRelease.name}.</span>
+              <a href={`#${warmUpRelease.id}`} className={`ml-auto whitespace-nowrap ${linkStyle}`}>View release plan ↘</a>
+            </div>
+          )}
         </section>
       )}
 
