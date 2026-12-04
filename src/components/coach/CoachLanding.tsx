@@ -139,9 +139,14 @@ function Coverage({ metric, priorities }: { metric: CoverageMetric; priorities: 
   const missed = metric.review.filter(action => action.state === 'overdue').length;
   const toCheck = metric.unverified;
   const dueNow = metric.review.filter(action => action.state === 'due').length;
+  const verdict = !due ? null : missed > 0 ? { text: 'Behind', ...stateColors.overdue }
+    : dueNow + toCheck > 0 ? { text: 'Check', ...stateColors.due } : { text: 'On track', ...stateColors.published };
   return (
-    <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border border-line bg-page p-3 sm:p-4 ${targetStyle}`}>
-      <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
+    <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border bg-page p-3 sm:p-4 ${missed > 0 ? 'border-[#E3A595]' : 'border-line'} ${targetStyle}`}>
+      <div className="flex items-start justify-between gap-2">
+        <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
+        {verdict && <Badge fg={verdict.fg} bg={verdict.bg}>{verdict.text}</Badge>}
+      </div>
       {due ? (
         <>
           <p className="text-[28px] leading-tight font-black tabular-nums m-0 mt-1">
@@ -249,6 +254,24 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const hasDueCoverage = model.metrics.some(metric => metric.due.target > 0);
   const hasPerformance = model.figures.some(figure => figure.label === 'Campaign views' && figure.value !== '—');
   const priorities = new Set(model.actions.map(action => action.slotId));
+  const planGaps: { tone: 'bad' | 'warn'; text: string; links: { label: string; href: string }[] }[] = [];
+  for (const metric of model.metrics) {
+    if (metric.due.target <= 0) continue;
+    const overdue = metric.review.filter(action => action.state === 'overdue');
+    const check = metric.review.filter(action => action.state === 'due' || action.state === 'unverified');
+    const linkFor = (action: typeof metric.review[number]) => ({ label: action.context,
+      href: `#${priorities.has(action.slotId) ? actionAnchor(action.slotId) : slotAnchor(action.slotId)}` });
+    if (overdue.length) planGaps.push({ tone: 'bad', text: `${overdue.length} ${metric.label.toLowerCase()} missed`, links: overdue.map(linkFor) });
+    if (check.length) planGaps.push({ tone: 'warn', text: `${check.length} ${metric.label.toLowerCase()} to confirm`, links: check.map(linkFor) });
+  }
+  const shortsFigure = model.figures.find(figure => figure.label.startsWith('Channel Shorts'));
+  const shortsPace = Number(shortsFigure?.period.match(/([\d.]+)\/week observed/)?.[1] ?? NaN);
+  const shortsAim = scheduleScope?.shortsPerWeek;
+  if (shortsAim && Number.isFinite(shortsPace) && shortsPace < shortsAim) {
+    planGaps.push({ tone: 'warn', text: `Shorts at ${shortsPace}/week, plan is ${shortsAim}/week`, links: [] });
+  }
+  const planVerdict = !hasDueCoverage ? null : planGaps.some(gap => gap.tone === 'bad') ? { text: 'Behind plan', ...stateColors.overdue }
+    : planGaps.length ? { text: 'Nearly on track', ...stateColors.due } : { text: 'On track with the plan', ...stateColors.published };
   const metricIds = new Map(model.metrics.flatMap(metric => metric.review.map(action => [action.slotId, metric.id] as const)));
   const activeSaves = useRef(new Set<string>());
   const [edits, setEdits] = useState<Record<string, PlanEdit>>({});
@@ -396,11 +419,11 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           </div>}
         </div>
 
-        <div className="mt-3 grid items-start gap-3 md:grid-cols-2">
-          <div>
+        <div className={`mt-3 grid items-stretch gap-3 md:grid-cols-2 ${model.actions.length + (followUpReference ? 1 : 0) >= 3 ? 'lg:grid-cols-3' : ''}`}>
+          <div className="contents">
             <h3 className="sr-only">Do this next</h3>
-            {model.actions.length ? <ol className="grid gap-2 list-none p-0 m-0">
-              {model.actions.map((action, index) => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1} className={targetStyle}>
+            {model.actions.length ? <ol className="contents list-none p-0 m-0">
+              {model.actions.map((action, index) => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1} className={`${index === 0 ? 'order-1' : 'order-3'} ${targetStyle}`}>
                 <Card className="h-full">
                   <Eyebrow className="mb-2">{action.contextLabel ?? 'Do this next'} · {action.context}</Eyebrow>
                   <ActionDetails action={action} controls={controls} metricId={metricIds.get(action.slotId)} />
@@ -411,7 +434,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               </li>)}
             </ol> : <Card className="text-meta"><strong>Next up</strong><p className="m-0 mt-1 text-secondary">{model.nextMoment?.name ?? 'No action due'}</p></Card>}
           </div>
-          {followUpReference && <Card className="self-start">
+          {followUpReference && <Card className="order-2 h-full">
             <Eyebrow className="mb-1.5">Artist’s next-best format</Eyebrow>
             <strong className="text-[23px] font-black">{followUpReference.format}</strong>
             <p className="m-0 mt-1 text-meta text-secondary">No music video? Lead with this. If there is one, use this as the follow-up.</p>
@@ -432,7 +455,15 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         <Card pad={false}>
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
             <h2 id="campaign-health" className="text-[20px] font-black m-0">{hasPerformance ? 'Campaign performance' : 'Release checks'}</h2>
+            {planVerdict && <Badge fg={planVerdict.fg} bg={planVerdict.bg}>{planVerdict.text}</Badge>}
           </div>
+          {planGaps.length > 0 && <ul className="m-0 list-none border-t border-line-faint px-4 py-3 sm:px-5 grid gap-1.5 text-meta">
+            {planGaps.map(gap => <li key={gap.text} className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span aria-hidden className={`inline-block h-2 w-2 shrink-0 translate-y-[-1px] rounded-full ${gap.tone === 'bad' ? 'bg-negative' : 'bg-[#C98A3D]'}`} />
+              <strong className="text-ink">{gap.text[0].toUpperCase() + gap.text.slice(1)}</strong>
+              {gap.links.map(link => <a key={link.href} href={link.href} className={`text-micro ${linkStyle}`}>{link.label} ↘</a>)}
+            </li>)}
+          </ul>}
           {hasPerformance && <div className="border-y border-line-faint grid grid-cols-2 sm:grid-cols-3">
             {model.figures.map(figure => <div key={figure.label} className="min-w-0 px-4 py-3 sm:px-5"><Kpi {...figure} periodClassName="text-secondary" /></div>)}
           </div>}
