@@ -263,6 +263,19 @@ export function buildUploadSchedule({
     }),
   ];
   if (album && !albumSchedule) extendAlbumSchedule(dated, album.dateISO, postAlbumWeeks, preferredFormats);
+  // Every key single gets a visualiser: our standing ask, so a second format
+  // is always there to help fans discover the song.
+  for (const single of singles) {
+    const name = trackName(single.title);
+    const mine = (action: DatedAction) => action.single ? action.single.title === name && action.single.date === single.dateISO
+      : action.title.toLowerCase().includes(name.toLowerCase());
+    if (dated.some(action => mine(action) && action.assetFormat === 'visualiser')) continue;
+    const next = releaseDates.find(release => release > single.dateISO);
+    let day = addDays(single.dateISO, 12);
+    if (next && next <= day && next > addDays(single.dateISO, 2)) day = addDays(next, -1);
+    dated.push({ dateISO: day, format: 'video', assetFormat: 'visualiser', purpose: 'follow-up',
+      title: `${name} · visualiser`, single: { date: single.dateISO, title: name } });
+  }
   const firstSingle = [...singles].sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0];
   if (channelWarmUp && firstSingle && firstSingle.dateISO > channelWarmUp.today) {
     const stop = addDays(firstSingle.dateISO, -8);

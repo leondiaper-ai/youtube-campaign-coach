@@ -243,6 +243,11 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
     return { format, count, got, tone };
   });
   const isRelease = item.kind === 'single' || item.kind === 'album';
+  // Missing placeholders follow the expected-assets row, so the two always agree.
+  const planGaps = checklist.filter(entry => entry.tone === 'missing' && ['lyric', 'visualiser', 'performance'].includes(entry.format))
+    .map(entry => ASSET_FORMATS[entry.format].single);
+  const ghostNames = planGaps.length ? planGaps
+    : missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1));
   const outNow = item.state === 'past' && (item.kind === 'single' || item.kind === 'album');
   const label = outNow ? `${item.kind === 'album' ? 'Album' : 'Key single'} · Out now`
     : isRelease && item.state === 'upcoming' ? `${isNext ? 'Next' : 'Upcoming'} ${item.kind === 'album' ? 'album' : 'key single'}`
@@ -289,7 +294,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
 
                 {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
                 <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 3}
-                  ghosts={phase === missedPhase ? (missingKinds.length ? missingKinds : (['visualiser'] as AssetKind[])).map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)) : []}
+                  ghosts={phase === missedPhase ? ghostNames : []}
                   heroId={phase.phase === 'release' && isRelease ? phase.uploads.find(upload => upload.shape === 'long')?.id : undefined} />
                 {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
                   <p className="m-0 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. Each new format is another way for fans to discover the song.` : 'one video so far. Each new format is another way for fans to discover the song.'}</p>
