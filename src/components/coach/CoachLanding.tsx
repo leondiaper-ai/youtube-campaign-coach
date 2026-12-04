@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Badge, Card, Eyebrow, Kpi } from '@/components/ui';
 import CoachUploadSchedule from './CoachUploadSchedule';
 import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
-import { ASSET_FORMATS } from '@/lib/coach/uploadFormats';
+import { ASSET_FORMATS, type AssetFormat } from '@/lib/coach/uploadFormats';
 import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
@@ -17,6 +17,7 @@ import {
 
 const linkStyle = 'font-semibold text-electric underline decoration-electric/30 underline-offset-2 hover:decoration-electric';
 const targetStyle = 'scroll-mt-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-electric target:ring-2 target:ring-electric target:ring-offset-2';
+const headlineAssetFormats = new Set<AssetFormat>(['musicVideo', 'lyric', 'visualiser', 'performance', 'short', 'community']);
 const videoHref = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 const stateColors: Record<SlotState, { fg: string; bg: string }> = {
@@ -231,6 +232,8 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     : null;
   const warmUpRelease = channelActivity?.status === 'INACTIVE' && activityAge !== null
     && activityAge >= 0 && activityAge <= 3 && !model.completed ? model.nextMoment : null;
+  const headlineAssets = scheduleTotals?.filter(asset => headlineAssetFormats.has(asset.format)) ?? [];
+  const supportingAssets = scheduleTotals?.filter(asset => !headlineAssetFormats.has(asset.format)) ?? [];
   const hasDueCoverage = model.metrics.some(metric => metric.due.target > 0);
   const hasPerformance = model.figures.some(figure => figure.label === 'Campaign views' && figure.value !== '—');
   const gaps = model.metrics.flatMap(metric => metric.review);
@@ -331,7 +334,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
 
       {!model.completed && <section aria-labelledby="campaign-direction">
         <div className="overflow-hidden rounded-card bg-[#171717] text-white">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-5">
             <h2 id="campaign-direction" className="m-0 text-[21px] font-black">Campaign direction</h2>
             <div className="flex flex-wrap items-center gap-1.5">
               {missed > 0 && <a href="#campaign-health" className="no-underline"><Badge {...stateColors.overdue}>{missed} missed</Badge></a>}
@@ -339,10 +342,14 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               {!missed && !toVerify && <Badge {...stateColors[model.health.includes('review') || model.health.includes('verify') ? 'unverified' : 'future']}>{model.health}</Badge>}
             </div>
           </div>
-          {scheduleTotals && <div className="border-t border-white/20 px-4 py-3.5 sm:px-5">
+          {scheduleTotals && <div className="border-t border-white/20 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <h3 className="m-0 text-meta font-bold text-white">Suggested campaign assets</h3>
-              <a href="#upload-schedule" className="text-micro font-semibold text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-micro font-semibold">
+                {model.deepDive && <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
+                  className="text-white/80 underline underline-offset-2 hover:text-white">Strategy · Artist deep dive ↗</a>}
+                <a href="#upload-schedule" className="text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
+              </div>
             </div>
             {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
               {scheduleScope.singleCount > 0 && (
@@ -359,8 +366,8 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
                 </a>
               )}
             </div>}
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 m-0 mt-3 sm:grid-cols-3 lg:grid-cols-4">
-              {scheduleTotals.map(({ format, count }) => (
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 m-0 mt-3 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
+              {(headlineAssets.length ? headlineAssets : supportingAssets).map(({ format, count }) => (
                 <div key={format}>
                   <dt className="text-meta font-semibold text-white/80">{ASSET_FORMATS[format].plural}</dt>
                   <dd className="m-0">
@@ -370,11 +377,13 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
                 </div>
               ))}
             </dl>
-            {model.deepDive && <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-white/15 pt-2.5 text-micro">
-              <span className="text-white/70">Strategy reference</span>
-              <a href={model.deepDive} target="_blank" rel="noopener noreferrer"
-                className="font-semibold text-white underline underline-offset-2">Artist deep dive ↗</a>
-            </div>}
+            {headlineAssets.length > 0 && supportingAssets.length > 0 && (
+              <ul aria-label="Other suggested assets" className="m-0 mt-3 flex list-none flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/15 p-0 pt-2 text-micro text-white/80">
+                {supportingAssets.map(({ format, count }) => (
+                  <li key={format}><strong className="text-white">{exact(count)}</strong> {ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'].toLowerCase()}</li>
+                ))}
+              </ul>
+            )}
           </div>}
         </div>
 
