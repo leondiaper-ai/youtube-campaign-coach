@@ -60,7 +60,7 @@ export default function DemoPage() {
 
             <div className="mt-5 rounded-[16px] bg-[#EEF0FF] p-4">
               <p className="m-0 text-[14px] font-extrabold text-[#2C25FF]">Try it live in three steps</p>
-              <ol className="m-0 mt-2 grid gap-1.5 pl-5 text-[14px] leading-snug text-[#15151A]">
+              <ol className="m-0 mt-2 grid list-decimal gap-1.5 pl-5 text-[14px] marker:font-bold marker:text-[#2C25FF] leading-snug text-[#15151A]">
                 <li>Copy The Vaccines’ real release dates below.</li>
                 <li>Open the Content Planner. Pick <b>The Vaccines</b> as the artist and name the campaign <b>Live demo</b>.</li>
                 <li>Paste the dates into Campaign timeline and press <b>Build Rollout</b>.</li>
