@@ -490,3 +490,26 @@ test('forward suggestions omit past slots and verified early uploads for the mat
   assert.ok(items.some(item => item.single?.title === 'Next Song' && item.purpose === 'short'));
   assert.ok(items.some(item => item.dateISO === '2027-04-23' && item.assetFormat === 'performance'));
 });
+
+test('numbered release keeps its link and displays the official video before a same-day visualiser', () => {
+  const { model: m, tracks } = model({
+    events: [event('Single 1 Rattle The Cage', -10)],
+    uploads: [
+      upload('visual', 'Artist - Rattle The Cage (Official Visualizer)', 10, 345_900, 233),
+      { ...upload('official', 'Artist - Rattle The Cage (Official Music Video)', 10, 4_300_000, 237),
+        publishedAt: new Date(Date.parse(iso(-10)) + 3_600_000).toISOString() },
+      upload('short', 'Rattle The Cage out now', 10, 50_500, 18),
+      upload('unrelated', 'Artist - Different Song (Official Visualizer)', 8, 1_000, 233),
+    ],
+  });
+  const track = tracks.find(track => track.name === 'Rattle The Cage')!;
+  assert.equal(track.id, 'single1rattlethecage:' + day(-10));
+  assert.equal(tracks.length, 1);
+  const release = m.timeline.find(item => item.id === 'release-' + track.id)!;
+  assert.deepEqual(release.phases.find(phase => phase.phase === 'release')?.uploads.map(asset => asset.id), ['official', 'short']);
+  assert.deepEqual(release.phases.find(phase => phase.phase === 'follow-up')?.uploads.map(asset => asset.id), ['visual']);
+  assert.equal(metric(m, 'release-videos').due.observed, 1);
+  assert.equal(metric(m, 'follow-up-videos').due.observed, 1);
+  assert.ok(!release.phases.some(phase => phase.action));
+  assert.ok(m.timeline.some(item => item.kind === 'uploads' && item.phases.some(phase => phase.uploads.some(asset => asset.id === 'unrelated'))));
+});

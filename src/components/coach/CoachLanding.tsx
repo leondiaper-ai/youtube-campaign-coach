@@ -247,13 +247,22 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
   const delivered = new Map<string, number>();
   for (const upload of allUploads) {
     const key = upload.shape === 'short' ? 'short' : explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title);
-    if (key) delivered.set(key, (delivered.get(key) ?? 0) + 1);
+    if (key && (item.kind !== 'single' || !FOLLOW_UP_FORMATS.includes(key))) delivered.set(key, (delivered.get(key) ?? 0) + 1);
   }
   // The release video fills the launch slot whatever its format; follow-ups are counted apart from it.
   const mainVideo = releaseUploads.find(upload => upload.shape === 'long');
-  const mainKey = mainVideo ? explicitVideoFormat(mainVideo.format) ?? explicitVideoFormat(mainVideo.title) : undefined;
   const releaseSlot = !!launchFormat && (expected ?? []).some(entry => entry.format === launchFormat);
-  if (releaseSlot && mainKey) delivered.set(mainKey, Math.max(0, (delivered.get(mainKey) ?? 0) - 1));
+  const followUpUploads = item.kind === 'single'
+    ? item.phases.filter(phase => phase.phase === 'follow-up').flatMap(phase => phase.uploads) : [];
+  for (const upload of followUpUploads) {
+    if (upload.shape !== 'long') continue;
+    const format = explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title);
+    if (format && FOLLOW_UP_FORMATS.includes(format)) delivered.set(format, (delivered.get(format) ?? 0) + 1);
+  }
+  if (item.kind !== 'single' && releaseSlot && mainVideo) {
+    const format = explicitVideoFormat(mainVideo.format) ?? explicitVideoFormat(mainVideo.title);
+    if (format) delivered.set(format, Math.max(0, (delivered.get(format) ?? 0) - 1));
+  }
   const releaseEntry: ChecklistEntry[] = releaseSlot ? [mainVideo
     ? { format: 'musicVideo', count: 1, got: 1, tone: 'done', label: `Release video · ${mainVideo.format}` }
     : { format: 'musicVideo', count: 1, got: 0, tone: 'missing', label: 'Release video' }] : [];

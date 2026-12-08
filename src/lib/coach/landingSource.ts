@@ -3,7 +3,6 @@ import { getFormatMeta } from '../formatClassifier';
 import type { GeneratedPlan } from '../planEngine';
 import { normaliseName } from '../intelligence/deepDives/index';
 import { coachUploadFormat } from './assetFormat';
-import { explicitVideoFormat } from './uploadFormats';
 import { isAlbumRelease, isSingleRelease } from './roadmap';
 import type { CoachEvidence, Decisions, RoadmapAction, TrackRoadmap } from './roadmap';
 import type { CoachStatus } from './status';
@@ -175,7 +174,9 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     const distance = (anchor: typeof releaseAnchors[number]) => Math.abs(Date.parse(day) - Date.parse(anchor.at));
     const byName = releaseAnchors.filter(anchor => anchor.name.trim().length >= 3
       && new RegExp(`(^|[^a-z0-9])${escapeRe(anchor.name.trim().toLowerCase())}($|[^a-z0-9])`).test(title));
-    const byDate = releaseAnchors.filter(anchor => day >= shift(anchor.at, -7) && day <= shift(anchor.at, 14));
+    if (byName.length > 1) continue;
+    const byDate = upload.shape === 'short' && !byName.length
+      ? releaseAnchors.filter(anchor => day >= shift(anchor.at, -7) && day <= shift(anchor.at, 14)) : [];
     const pool = byName.length ? byName : byDate;
     if (!pool.length) continue;
     const owner = pool.reduce((best, anchor) => distance(anchor) < distance(best) ? anchor : best);
@@ -213,22 +214,20 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       else if (a.role === 'follow-up') groups.follow.unshift(upload);
       else groups.extra.push(upload);
     }
-    let claimedFollow = false;
     const claimedUploads = claimed.get(track.id) ?? [];
     for (const upload of claimedUploads) {
       assigned.add(upload.id);
       const at = upload.publishedAt.slice(0, 10);
       if (upload.shape === 'short') (at < actual ? groups.pre : at < followFrom ? groups.release : groups.follow).push(upload);
-      else if (at > actual && (explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title))) {
-        groups.follow.push(upload);
-        claimedFollow = true;
-      } else groups.extra.push(upload);
+      else groups.extra.push(upload);
     }
     const claimedShorts = claimedUploads.filter(upload => upload.shape === 'short').length;
     shortCount += claimedShorts;
-    for (const group of [groups.pre, groups.follow]) group.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+    groups.pre.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
+    groups.follow.sort((a, b) => Number(a.shape === 'short') - Number(b.shape === 'short')
+      || a.publishedAt.localeCompare(b.publishedAt));
     const hasShorts = trackShorts.length + claimedShorts > 0;
-    const hasFollow = found.some(a => a.role === 'follow-up') || claimedFollow;
+    const hasFollow = found.some(a => a.role === 'follow-up');
     const followFormat = followSource && followSource.format !== 'followup'
       ? getFormatMeta(followSource.format as Parameters<typeof getFormatMeta>[0]).label.toLowerCase() : null;
     const followTitle = followFormat
