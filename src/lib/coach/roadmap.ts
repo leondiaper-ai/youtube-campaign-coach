@@ -167,6 +167,7 @@ export function uploadTrack(title: string, artist: string): string {
   let out = songKey(title, artist);
   // Remove repeated trailing format tags: "(Lyric Video) (Official)", "[Official Video]", "Official Video".
   for (let i = 0; i < 4; i++) out = out.replace(BRACKET_TAG, "").replace(BARE_TAG, "").trim();
+  out = out.replace(/\s+(?:feat\.?|ft\.?|featuring)\s.*$/i, "");
   return key(out);
 }
 const tags: Partial<Record<UploadFormat, string[]>> = {

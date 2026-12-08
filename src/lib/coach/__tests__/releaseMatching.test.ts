@@ -90,6 +90,7 @@ test('upload titles normalise stacked and bare format tags, and punctuated artis
   assert.equal(uploadTrack('Antony Szmierek - Flight Simulator (feat. Imogen and the Knife) [Official Video]', 'Antony Szmierek'), 'flightsimulator');
   assert.equal(uploadTrack('Antony Szmierek - The Same Heron Again (Official Lyric Video]', 'Antony Szmierek'), 'thesameheronagain');
   assert.equal(uploadTrack('Man/Woman/Chainsaw - Get Up and Dance (Visualiser)', 'Man Woman Chainsaw'), 'getupanddance');
+  assert.equal(uploadTrack('Ezra Collective - Well Organised feat. Lila Iké (Official Lyric Video)', 'Ezra Collective'), 'wellorganised');
 
   const format = (title: string) => coachUploadFormat(upload('x', title, at('2026-06-01')));
   assert.equal(format('The Snuts - Defibrillator (Lyric Video) (Official)'), 'lyric');
@@ -184,6 +185,16 @@ test('teasers, interviews and Shorts never become the main asset', () => {
     upload('omv', 'Artist - Song Name (Official Video)', at(shift(release, 2))),
   ]);
   assert.equal(card(model, 'Song Name').releaseVideoId, 'omv');
+});
+
+test('a second saved line for the same song stays visible as a milestone', () => {
+  const { model } = build('Venus Grrrls', [
+    event('2026-08-18', 'EX: Mother Knows Single Release', 'singleRelease'),
+    event('2026-08-21', 'EX: Mother Knows Music Video Release', 'singleRelease'),
+  ], [upload('vis', 'Venus Grrrls - Mother Knows (Visualiser)', at('2026-08-18', 9))]);
+  assert.equal(card(model, 'Mother Knows').releaseVideoId, 'vis');
+  const line = model.timeline.find(item => item.title === 'EX: Mother Knows Music Video Release');
+  assert.equal(line?.kind, 'milestone');
 });
 
 test('a placeholder single does not claim uploads that only say "single"', () => {

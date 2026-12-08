@@ -3,7 +3,7 @@ import { getFormatMeta } from '../formatClassifier';
 import type { GeneratedPlan } from '../planEngine';
 import { normaliseName } from '../intelligence/deepDives/index';
 import { coachUploadFormat, isReleaseVideo } from './assetFormat';
-import { focusTrackName, isAlbumRelease, isPlaceholderName, isSingleRelease, key as trackKey, trackMention, uploadTrack } from './roadmap';
+import { focusTrackName, isAlbumRelease, isPlaceholderName, isSingleRelease, key as trackKey, trackMention, trackNames, uploadTrack } from './roadmap';
 import type { CoachEvidence, Decisions, RoadmapAction, TrackRoadmap } from './roadmap';
 import type { CoachStatus } from './status';
 import {
@@ -258,7 +258,9 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   shortsMetric.observedNote = `${shortCount} song-associated Short${shortCount === 1 ? '' : 's'} observed`;
 
   for (const event of plan.events) {
-    if (isSingleRelease(event)) continue;
+    // A saved line for a song that already has its card (e.g. "Music Video Release") stays visible as a milestone.
+    if (isSingleRelease(event) && trackNames(event.title).some(name =>
+      tracks.some(track => track.name === name && track.releaseDate === event.dateISO))) continue;
     const album = isAlbumRelease(event);
     const linked = event.videoId ? refs.get(event.videoId) : undefined;
     const key = event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
