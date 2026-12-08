@@ -220,7 +220,7 @@ test('album focus tracks match their release video without taking a single’s u
   assert.equal(albumCard.releaseVideoId, 'focus-lyric');
   assert.deepEqual(stage(albumCard, 'release'), ['focus-lyric']);
   assert.equal(card(model, 'Make Me Love You').releaseVideoId, 'single-omv');
-  assert.ok(model.timeline.some(item => item.kind === 'uploads' && stage(item, 'between').includes('focus-audio')));
+  assert.ok(albumCard.phases.some(phase => phase.channelUploads?.some(upload => upload.id === 'focus-audio')));
 });
 
 test('only an album without a named focus track or team link is marked as having no video to match', () => {

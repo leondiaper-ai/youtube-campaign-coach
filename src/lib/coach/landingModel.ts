@@ -54,6 +54,7 @@ export type TimelinePhase = {
   guidance: string;
   label?: string;
   uploads: UploadRef[];
+  channelUploads?: UploadRef[];
   action?: LandingAction;
   note?: { label: string; state: SlotState };
 };
