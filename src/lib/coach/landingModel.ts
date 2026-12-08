@@ -65,6 +65,8 @@ export type TimelineItem = {
   end?: string;
   releaseAnchor?: string;
   releaseVideoId?: string;
+  /** Album line names no focus track and has no team link: there is no specific upload to match. */
+  unnamedFocus?: boolean;
   state: 'past' | 'today' | 'upcoming' | 'current';
   kind: 'single' | 'album' | 'post-album' | 'milestone' | 'uploads' | 'now';
   phases: TimelinePhase[];

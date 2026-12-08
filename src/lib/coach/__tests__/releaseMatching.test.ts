@@ -223,6 +223,15 @@ test('album focus tracks match their release video without taking a single’s u
   assert.ok(model.timeline.some(item => item.kind === 'uploads' && stage(item, 'between').includes('focus-audio')));
 });
 
+test('only an album without a named focus track or team link is marked as having no video to match', () => {
+  const singles = [event('2026-09-10', "'My Whole World' — Single + Music Video")];
+  const albumOf = (line: ParsedEvent) => build('Artist', [...singles, line], [])
+    .model.timeline.find(item => item.kind === 'album')!;
+  assert.equal(albumOf(event('2026-11-06', "'O My Beloved' — Album Release", 'albumRelease')).unnamedFocus, true);
+  assert.equal(albumOf(event('2026-11-06', 'Album Release + focus track "Rose"', 'albumRelease')).unnamedFocus, undefined);
+  assert.equal(albumOf(event('2026-11-06', 'ALBUM RELEASE', 'albumRelease', 'team-video')).unnamedFocus, undefined);
+});
+
 test('a team link stays authoritative for its song and the album keeps a linked video', () => {
   const release = '2026-07-03';
   const { model } = build('Artist', [

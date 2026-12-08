@@ -269,7 +269,9 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
   }
   const releaseEntry: ChecklistEntry[] = releaseSlot ? [mainVideo
     ? { format: 'musicVideo', count: 1, got: 1, tone: 'done', label: `Release video · ${mainVideo.format}` }
-    : { format: 'musicVideo', count: 1, got: 0, tone: 'missing', label: trackingComplete ? 'Release video' : 'Release video · not found in tracked uploads' }] : [];
+    : item.kind === 'album' && item.unnamedFocus
+      ? { format: 'musicVideo', count: 1, got: 0, tone: 'neutral', label: 'No focus-track video specified' }
+      : { format: 'musicVideo', count: 1, got: 0, tone: 'missing', label: trackingComplete ? 'Release video' : 'Release video · not found in tracked uploads' }] : [];
   const checklist: ChecklistEntry[] = [...releaseEntry, ...(expected ?? [])
     .filter(({ format }) => format !== 'unconfirmed')
     .map(entry => plannedLaunch && entry.format === launchFormat ? { ...entry, count: entry.count - 1 } : entry)
@@ -358,8 +360,8 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
             const mark = tone === 'done' ? '✓' : tone === 'missing' ? '✕' : tone === 'part' ? '◐' : '';
             return <span key={`${format}:${custom ?? ''}`} className="contents">{heading}<span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${style}`}>
               {mark && <span aria-hidden>{mark}</span>}
-              {tone === 'neutral' ? `${count} ${name}` : custom ?? `${name} ${got}/${count}`}
-              <span className="sr-only">{tone === 'done' ? ' delivered' : tone === 'missing' ? ' missing' : tone === 'part' ? ' partly delivered' : ' not tracked'}</span>
+              {custom ?? (tone === 'neutral' ? `${count} ${name}` : `${name} ${got}/${count}`)}
+              <span className="sr-only">{tone === 'done' ? ' delivered' : tone === 'missing' ? ' missing' : tone === 'part' ? ' partly delivered' : custom ? '' : ' not tracked'}</span>
             </span></span>;
           })}
         </div>}

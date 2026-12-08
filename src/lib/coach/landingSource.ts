@@ -308,6 +308,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
       id, title: event.title, date: event.dateISO, kind: album ? 'album' : 'milestone',
       state: age < 0 ? 'upcoming' : age === 0 ? 'today' : 'past',
       phases, releaseAnchor, releaseVideoId: album ? lead?.id : undefined,
+      unnamedFocus: album && !focus && !event.videoId ? true : undefined,
       note: event.videoId && !linked ? 'Team-linked video · publication unverified'
         : focus && lead && !hasLinked ? `Focus track “${focus}” · ${lead.format} published ${fullDate(lead.publishedAt)}.` : undefined,
     });
