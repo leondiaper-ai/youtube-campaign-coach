@@ -252,7 +252,9 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
   }
   // The release video fills the launch slot whatever its format; follow-ups are counted apart from it.
   const mainVideo = item.kind === 'single' ? releaseUploads.find(upload => upload.id === item.releaseVideoId)
-    : releaseUploads.find(upload => upload.shape === 'long');
+    // A team-linked album video can sit in a later stage; it is still the album's main video.
+    : (item.releaseVideoId ? allUploads.find(upload => upload.id === item.releaseVideoId) : undefined)
+      ?? releaseUploads.find(upload => upload.shape === 'long');
   // A verified main video is the release slot even when the saved plan never named one.
   const plannedLaunch = !!launchFormat && (expected ?? []).some(entry => entry.format === launchFormat);
   const releaseSlot = plannedLaunch || (!!mainVideo && (item.kind === 'single' || item.kind === 'album'));
