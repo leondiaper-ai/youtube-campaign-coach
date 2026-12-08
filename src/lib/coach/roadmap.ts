@@ -52,7 +52,7 @@ export type CoachEvidence = {
   uploads: RecentUpload[];
 };
 const DAY = 86400000;
-const key = (s: string) =>
+export const key = (s: string) =>
   s
     .toLowerCase()
     .normalize("NFKD")
@@ -81,6 +81,7 @@ export function isSingleRelease(event: {kind: string; title: string}): boolean {
     || /\bsingle\b/i.test(event.title);
 }
 
+/** Legacy name parse. Track ids, card anchors and saved decisions are keyed on it. */
 function timelineTrackName(title: string): string {
   const clean = title.trim()
     .replace(/^(?:new\s+)?single\s*\d*\s*[:–—-]\s*/i, '')
@@ -90,20 +91,83 @@ function timelineTrackName(title: string): string {
   return (quoted ? quoted[1] : clean.split(/\s+[–—-]\s+|\s*[+/]\s*/)[0])
     .trim().replace(/^["'“‘]|["'”’]$/g, '');
 }
-export function trackName(title: string): string {
-  return timelineTrackName(title.replace(/^\s*(?:new\s+)?single\s+\d+\s+(?=[^:–—-])/i, ''));
+
+// Planning words around a song name in a saved timeline line.
+const NOTE_WORDS = new Set(('single singles release released new music video videos official lyric lyrics visualiser visualizer '
+  + 'album lp ep announce announcement announcements pre order preorder presave pre-save save tour tbc tbd focus track fan choice '
+  + 'instant grat ig out now and plus double a side aa vinyl cd cassette launch ex').split(' '));
+const isNote = (text: string) => {
+  const words = text.toLowerCase().replace(/[’']/g, '').match(/[a-z0-9#"]+/g) ?? [];
+  return words.every(word => NOTE_WORDS.has(word) || /^#?\d+"?$/.test(word));
+};
+const TRAILING_NOTE = /(?:\s+(?:new|single|release|music|official|video|lyric|visuali[sz]er|announce(?:ment)?|tbc))+\s*$/i;
+const cleanName = (name: string) => name
+  .replace(/\s*[([]\s*(?:feat\.?|ft\.?|featuring)\s[^)\]]*[)\]]/gi, '')
+  .replace(/(?:^|\s+)(?:feat\.?|ft\.?|featuring)\s.*$/i, '')
+  .replace(/^["'“‘]+|["'”’]+$/g, '')
+  .replace(/[\s,.:;([–—-]+$/, '')
+  .trim();
+
+function quotedNames(title: string): string[] {
+  const spans: string[] = [];
+  const pattern = /(?:^|[\s([])(?:"([^"]+)"|“([^”]+)”|['‘](.+?)['’](?=$|[\s)\],.:;!?+/–—-]))/g;
+  for (const match of Array.from(title.matchAll(pattern))) spans.push((match[1] ?? match[2] ?? match[3]).trim());
+  return spans;
 }
+
+/**
+ * Every song a saved timeline line releases. Timeline lines are planning notes,
+ * not YouTube titles: drop year prefixes, single numbers and release notes.
+ * A double single returns both songs, in the order the team wrote them.
+ */
+export function trackNames(title: string): string[] {
+  const line = title.trim().replace(/^[,\s]*\d{4}\s*[–—-]\s*/, '');
+  const quoted = quotedNames(line);
+  const named = quoted.filter(span => !isNote(span));
+  if (named.length > 1 && (/\bdouble\b|\baa\b/i.test(line) || /['’"”]\s*(?:and|&|\+)\s*['‘"“]/i.test(line))) return named.map(cleanName);
+  if (named.length) return [cleanName(named[0])];
+
+  const parts = line
+    .replace(/\s*\((?:[^()]*\bsingle\b[^()]*|\s*\+[^()]*|[^()]*\btbc\b[^()]*)\)/gi, '')
+    .replace(/^\[[^\]]*\]\s*/, '')
+    .split(/\s+[–—-]\s+|\s*:\s+|\s+\+\s+|\s+&\s+(?=(?:lp|ep|album|tour)\b)|\s+\/\s+/i);
+  for (const part of parts) {
+    const name = cleanName(part
+      .replace(/^(?:new\s+)?single\s*#?\d*\s*(?:release\s*)?/i, '')
+      .split(/,\s+/).filter((piece, index) => index === 0 || !isNote(piece)).join(', ')
+      .replace(TRAILING_NOTE, ''));
+    if (name && !isNote(name)) return [name];
+  }
+  // No song name yet ("Single 2, TBC"): keep the team's wording as the card title.
+  const placeholder = (quoted[0] ?? timelineTrackName(title)).replace(/^["'“‘]+|["'”’]+$/g, '').trim();
+  return [placeholder || title.trim()];
+}
+
+export function trackName(title: string): string {
+  return trackNames(title)[0];
+}
+
+/** "Single 2", "Single release (title TBC)": a slot without a song name to match. */
+export const isPlaceholderName = (name: string) => isNote(name)
+  || /^single\b[\s#\d,]*(?:release\b)?[\s,]*(?:\(?\s*(?:title\s+)?tbc\s*\)?)?\s*(?:(?:feat\.?|ft\.?)\s.*)?$/i.test(name.trim());
+
+/** The focus track an album line names, e.g. 'Album Release + focus track "If I Don't Go"'. */
+export function focusTrackName(title: string): string | undefined {
+  const rest = title.match(/\bfocus\s+track\b\s*[-–—:]?\s*(.*)$/i)?.[1].trim()
+    .replace(/^\((.*)\)$/, '$1').replace(/\s+album\s+version$/i, '');
+  if (!rest || isNote(rest)) return undefined;
+  const name = trackName(rest);
+  return name && !isNote(name) ? name : undefined;
+}
+
+const BRACKET_TAG = /\s*[[(]\s*(?:official\s+)?(?:hd\s+)?(?:(?:music\s+)?video|lyrics?(?:\s+video)?|visuali[sz]er|audio|live\b[^)\]]*|acoustic[^)\]]*|stripped[^)\]]*|behind the scenes|bts|official|(?:feat\.?|ft\.?|featuring)\s[^)\]]*)\s*[)\]]\s*$/i;
+const BARE_TAG = /\s+(?:[-–—|]\s*)?(?:official\s+(?:music\s+|lyric\s+)?video|official\s+(?:audio|visuali[sz]er)|(?:official\s+)?lyric\s+video|music\s+video|acoustic\s+version|visuali[sz]er)\s*$/i;
 
 export function uploadTrack(title: string, artist: string): string {
   let out = songKey(title, artist);
-  // Remove repeated trailing format tags (some distributor titles contain two).
-  for (let i = 0; i < 4; i++)
-    out = out
-      .replace(
-        /\s*[[(](?:official\s+)?(?:music\s+)?(?:video|lyric(?:s|\s+video)?|visuali[sz]er|audio|live[^)\]]*|acoustic[^)\]]*|behind the scenes|bts)[)\]]\s*$/i,
-        "",
-      )
-      .trim();
+  // Remove repeated trailing format tags: "(Lyric Video) (Official)", "[Official Video]", "Official Video".
+  for (let i = 0; i < 4; i++) out = out.replace(BRACKET_TAG, "").replace(BARE_TAG, "").trim();
+  out = out.replace(/\s+(?:feat\.?|ft\.?|featuring)\s.*$/i, "");
   return key(out);
 }
 const tags: Partial<Record<UploadFormat, string[]>> = {
@@ -155,7 +219,7 @@ export function buildRoadmap(
   // artist–song upload is backed by a same-track launch promotion nearby.
   // Do not turn every catalogue video or performance into a new single.
   const firstPlanDate=plan.events.map(e=>e.dateISO).filter(Boolean).sort()[0];
-  const recorded=new Set(plan.events.filter(isSingleRelease).map(e=>key(trackName(e.title))));
+  const recorded=new Set(plan.events.filter(isSingleRelease).flatMap(e=>trackNames(e.title).map(key)));
   const observed: GeneratedPlan['events']=[];
   for (const u of inventory) {
     const f=coachUploadFormat(u);
@@ -174,23 +238,35 @@ export function buildRoadmap(
     observed.push({dateISO:u.publishedAt.slice(0,10),title:name+' — single release',kind:'singleRelease',scale:'major'});
   }
   const identities = new Set<string>();
+  // A double single is one timeline line with two songs: each gets its own
+  // matching, coverage and actions. The first keeps the legacy id and anchor.
   const releases = [...plan.events,...observed]
     .filter(isSingleRelease)
     .slice().sort((a,b) => a.dateISO.localeCompare(b.dateISO))
-    .filter(event => { const id = key(trackName(event.title)); if (!id || identities.has(id)) return false; identities.add(id); return true; });
+    .flatMap(event => trackNames(event.title).map((name, index) => ({
+      event, name, id: (index === 0 ? key(timelineTrackName(event.title)) : key(name)) + ":" + event.dateISO,
+    })))
+    .filter(release => { const id = key(release.name); if (!id || identities.has(id)) return false; identities.add(id); return true; });
+  type Release = typeof releases[number];
+  // A team link belongs to the song its video names, else to the line's first song.
+  const ownsLink = (release: Release, title?: string) => {
+    const siblings = releases.filter(other => other.event === release.event);
+    return (siblings.find(other => title && trackMention(title, other.name)) ?? siblings[0]) === release;
+  };
   const explicit = new Map<string, number>();
-  for (const event of releases) if (event.videoId) explicit.set(event.videoId, (explicit.get(event.videoId) ?? 0) + 1);
+  for (const event of Array.from(new Set(releases.map(release => release.event)))) if (event.videoId) explicit.set(event.videoId, (explicit.get(event.videoId) ?? 0) + 1);
   const matched = new Map<string, RecentUpload[]>();
   const formats = new Map(inventory.map(u => [u.id, coachUploadFormat(u)]));
   for (const u of inventory) {
     const f = formats.get(u.id);
     const titleKey = uploadTrack(u.title, plan.artist);
-    const matches = releases.filter(event => {
-      if (explicit.has(u.id)) return explicit.get(u.id) === 1 && event.videoId === u.id;
-      const name = trackName(event.title);
+    const matches = releases.filter(release => {
+      const event = release.event;
+      if (explicit.has(u.id)) return explicit.get(u.id) === 1 && event.videoId === u.id && ownsLink(release, u.title);
+      const name = release.name;
       const identity = key(name);
       const age = (Date.parse(u.publishedAt.slice(0, 10)) - Date.parse(event.dateISO)) / DAY;
-      if (identity.length < 3 || age < -21 || age > 120) return false;
+      if (identity.length < 3 || isPlaceholderName(name) || age < -21 || age > 120) return false;
       if (titleKey === identity) return true;
       if (age > 28) return false;
       const title = u.title.replace(/['‘’“”]/g, '"');
@@ -202,17 +278,15 @@ export function buildRoadmap(
         || trackMention(u.description ?? '', name) && /\b(?:single|song|out now|out everywhere|pre[- ]?save)\b/i.test(u.description ?? '');
     });
     if (matches.length === 1) {
-      const release = matches[0];
-      const id = release.dateISO + ':' + release.title;
+      const id = matches[0].id;
       matched.set(id, [...(matched.get(id) ?? []), u]);
     }
   }
 
-  return releases.map((event) => {
-      const name = trackName(event.title);
-      const family = matched.get(event.dateISO + ':' + event.title) ?? [];
+  return releases.map((release) => {
+      const { event, name, id: trackId } = release;
+      const family = matched.get(trackId) ?? [];
       const classified = family.map(u => ({ u, f: formats.get(u.id)! }));
-      const trackId = key(timelineTrackName(event.title)) + ":" + event.dateISO;
       const actions: RoadmapAction[] = [];
       const push = (
         format: string,
@@ -262,7 +336,8 @@ export function buildRoadmap(
           u.id === event.videoId ? 'Linked to this release by the team.' : 'Exact song title matched within the release window.',
           u, false, u.id === launch?.u.id ? 'launch' : follow ? 'follow-up' : 'editorial');
       }
-      const linked = event.videoId && !family.some(u => u.id === event.videoId);
+      const linked = event.videoId && ownsLink(release) && !family.some(u => u.id === event.videoId)
+        && !releases.some(other => other !== release && other.event === event && matched.get(other.id)?.some(u => u.id === event.videoId));
       if (linked)
         push(
           "linked",

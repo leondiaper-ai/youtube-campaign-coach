@@ -162,7 +162,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
 }
 
 function Coverage({ metric, priorities, override }: { metric: CoverageMetric; priorities: Set<string>;
-  override?: { observed: number; target: number; note: string; links: { label: string; href: string }[] } }) {
+  override?: { observed: number; target: number; note: string; unit?: string; links: { label: string; href: string }[] } }) {
   if (override) {
     const tone = override.observed >= override.target ? { text: 'On track', ...stateColors.published } : { text: 'Behind', ...stateColors.overdue };
     return (
@@ -172,7 +172,7 @@ function Coverage({ metric, priorities, override }: { metric: CoverageMetric; pr
           <Badge fg={tone.fg} bg={tone.bg}>{tone.text}</Badge>
         </div>
         <p className="text-[28px] leading-tight font-black tabular-nums m-0 mt-1">
-          {override.observed}<span className="font-semibold text-meta text-secondary ml-2">of {override.target} published</span>
+          {override.observed}<span className="font-semibold text-meta text-secondary ml-2">of {override.target} {override.unit ?? 'published'}</span>
         </p>
         <p className="text-micro text-secondary m-0 mt-1 font-semibold">{override.note}</p>
         {override.links.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2 text-micro">
@@ -242,7 +242,7 @@ const FOLLOW_UP_FORMATS: AssetFormat[] = ['musicVideo', 'lyric', 'visualiser', '
 
 /** One source of truth for a release's expected vs delivered assets. The
  *  expected-assets row, the Missing placeholders and Release checks all read it. */
-function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['totals'] | undefined, launchFormat?: AssetFormat) {
+function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['totals'] | undefined, launchFormat?: AssetFormat, trackingComplete = true) {
   const allUploads = item.phases.flatMap(phase => phase.uploads);
   const releaseUploads = item.phases.filter(phase => phase.phase === 'release').flatMap(phase => phase.uploads);
   const delivered = new Map<string, number>();
@@ -252,8 +252,12 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
   }
   // The release video fills the launch slot whatever its format; follow-ups are counted apart from it.
   const mainVideo = item.kind === 'single' ? releaseUploads.find(upload => upload.id === item.releaseVideoId)
-    : releaseUploads.find(upload => upload.shape === 'long');
-  const releaseSlot = !!launchFormat && (expected ?? []).some(entry => entry.format === launchFormat);
+    // A team-linked album video can sit in a later stage; it is still the album's main video.
+    : (item.releaseVideoId ? allUploads.find(upload => upload.id === item.releaseVideoId) : undefined)
+      ?? releaseUploads.find(upload => upload.shape === 'long');
+  // A verified main video is the release slot even when the saved plan never named one.
+  const plannedLaunch = !!launchFormat && (expected ?? []).some(entry => entry.format === launchFormat);
+  const releaseSlot = plannedLaunch || (!!mainVideo && (item.kind === 'single' || item.kind === 'album'));
   const followUpUploads = item.kind === 'single'
     ? item.phases.filter(phase => phase.phase !== 'warm-up').flatMap(phase => phase.uploads).filter(upload => upload.id !== mainVideo?.id) : [];
   for (const upload of followUpUploads) {
@@ -267,10 +271,12 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
   }
   const releaseEntry: ChecklistEntry[] = releaseSlot ? [mainVideo
     ? { format: 'musicVideo', count: 1, got: 1, tone: 'done', label: `Release video · ${mainVideo.format}` }
-    : { format: 'musicVideo', count: 1, got: 0, tone: 'missing', label: 'Release video' }] : [];
+    : item.kind === 'album' && item.unnamedFocus
+      ? { format: 'musicVideo', count: 1, got: 0, tone: 'neutral', label: 'No focus-track video specified' }
+      : { format: 'musicVideo', count: 1, got: 0, tone: 'missing', label: trackingComplete ? 'Release video' : 'Release video · not found in tracked uploads' }] : [];
   const checklist: ChecklistEntry[] = [...releaseEntry, ...(expected ?? [])
     .filter(({ format }) => format !== 'unconfirmed')
-    .map(entry => releaseSlot && entry.format === launchFormat ? { ...entry, count: entry.count - 1 } : entry)
+    .map(entry => plannedLaunch && entry.format === launchFormat ? { ...entry, count: entry.count - 1 } : entry)
     .filter(entry => entry.count > 0)
     .map(({ format, count }) => {
       const tracked = format !== 'community';
@@ -286,8 +292,9 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
   };
 }
 
-function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, expectedGroup, biggest, isNext, pilot = false, launchFormat }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, expectedGroup, biggest, isNext, pilot = false, launchFormat, trackingComplete = true }: {
   isNext?: boolean;
+  trackingComplete?: boolean;
   pilot?: boolean;
   launchFormat?: AssetFormat;
   biggest?: UploadRef;
@@ -308,7 +315,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
   const haveKinds = new Set(allUploads.map(assetKind).filter(Boolean));
   const missedPhase = hasCompactSlots ? item.phases.find(phase => phase.phase === 'follow-up' && ['overdue', 'due', 'unverified'].includes(phase.action?.state ?? '')) : undefined;
   const missingKinds = FOLLOW_UPS[leadKind ?? 'none'].filter(kind => !haveKinds.has(kind));
-  const { checklist } = assetChecklist(item, expected, launchFormat);
+  const { checklist } = assetChecklist(item, expected, launchFormat, trackingComplete);
   const isRelease = item.kind === 'single' || item.kind === 'album';
   // Missing placeholders follow the expected-assets row, so the two always agree.
   const dueAssets = expectedGroup?.weeks.flatMap(week => week.flatMap(day => day.date < today ? day.items : [])) ?? [];
@@ -355,8 +362,8 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
             const mark = tone === 'done' ? '✓' : tone === 'missing' ? '✕' : tone === 'part' ? '◐' : '';
             return <span key={`${format}:${custom ?? ''}`} className="contents">{heading}<span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 ${style}`}>
               {mark && <span aria-hidden>{mark}</span>}
-              {tone === 'neutral' ? `${count} ${name}` : custom ?? `${name} ${got}/${count}`}
-              <span className="sr-only">{tone === 'done' ? ' delivered' : tone === 'missing' ? ' missing' : tone === 'part' ? ' partly delivered' : ' not tracked'}</span>
+              {custom ?? (tone === 'neutral' ? `${count} ${name}` : `${name} ${got}/${count}`)}
+              <span className="sr-only">{tone === 'done' ? ' delivered' : tone === 'missing' ? ' missing' : tone === 'part' ? ' partly delivered' : custom ? '' : ' not tracked'}</span>
             </span></span>;
           })}
         </div>}
@@ -552,7 +559,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   // Follow-up checks use the same per-release checklist as the timeline.
   const followRows = model.timeline.filter(item => item.kind === 'single' && item.state === 'past').map(item => {
     const group = expectedAssets?.[item.id];
-    const { followUps } = assetChecklist(item, group?.totals, group?.launchFormat);
+    const { followUps } = assetChecklist(item, group?.totals, group?.launchFormat, model.trackingComplete);
     const due = (group?.weeks.flat() ?? []).flatMap(day => day.items.map(entry => ({ ...entry, date: day.date })))
       .filter(entry => entry.purpose === 'follow-up' && entry.date <= model.today).length;
     const target = Math.min(followUps.expected, due || followUps.expected);
@@ -561,15 +568,21 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const followTarget = followRows.reduce((sum, row) => sum + row.target, 0);
   const followGot = followRows.reduce((sum, row) => sum + row.got, 0);
   const followLater = followRows.reduce((sum, row) => sum + row.later, 0);
+  // Observed coverage is any long-form follow-up for a past single, planned format or not.
+  const followSeen = model.timeline.filter(item => item.kind === 'single' && item.state === 'past')
+    .flatMap(item => item.phases.filter(phase => phase.phase === 'follow-up').flatMap(phase => phase.uploads))
+    .filter(upload => upload.shape === 'long').length;
+  const notFound = model.trackingComplete ? 'not posted yet' : 'not found in tracked uploads';
   const followLinks = followRows.filter(row => row.got < row.target).map(row => ({ label: row.item.title, href: `#${row.item.id}` }));
   const followOverride = followTarget ? {
-    observed: followGot, target: followTarget, links: followLinks,
-    note: `${followTarget - followGot} not posted yet${followLater ? ` · ${followLater} more coming up` : ''}`,
+    observed: followGot, target: followTarget, links: followLinks, unit: 'planned formats published',
+    note: [followTarget > followGot ? `${followTarget - followGot} ${notFound}` : '', followLater ? `${followLater} more coming up` : '',
+      `${followSeen} follow-up ${followSeen === 1 ? 'upload' : 'uploads'} observed`].filter(Boolean).join(' · '),
   } : undefined;
   const planGaps: { tone: 'bad' | 'warn'; text: string; links: { label: string; href: string }[] }[] = [];
   if (followOverride && followGot < followTarget) {
     const n = followTarget - followGot;
-    planGaps.push({ tone: 'bad', text: `${n} follow-up ${n === 1 ? 'asset' : 'assets'} not posted`, links: followLinks });
+    planGaps.push({ tone: model.trackingComplete ? 'bad' : 'warn', text: `${n} planned follow-up ${n === 1 ? 'format' : 'formats'} ${notFound}`, links: followLinks });
   }
   for (const metric of model.metrics) {
     if (metric.due.target <= 0) continue;
@@ -617,6 +630,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     biggest={biggest?.id === item.id ? biggest.top : undefined}
     isNext={item.id === model.nextMoment?.id}
     pilot={pilot} expectedGroup={item.state === 'past' ? expectedAssets?.[item.id] : undefined} launchFormat={expectedAssets?.[item.id]?.launchFormat}
+    trackingComplete={model.trackingComplete}
     expected={item.state === 'past' && (item.kind === 'single' || item.kind === 'album') ? expectedAssets?.[item.id]?.totals : undefined}
     warmUp={warmUpRelease ? { name: warmUpRelease.name, date: warmUpRelease.date, id: warmUpRelease.id, quietDays: channelActivity?.lastUploadDaysAgo ?? null } : null} />;
 
