@@ -2,8 +2,8 @@ import type { RecentUpload } from '../artists';
 import { getFormatMeta } from '../formatClassifier';
 import type { GeneratedPlan } from '../planEngine';
 import { normaliseName } from '../intelligence/deepDives/index';
-import { coachUploadFormat } from './assetFormat';
-import { isAlbumRelease, isSingleRelease, trackMention } from './roadmap';
+import { coachUploadFormat, isReleaseVideo } from './assetFormat';
+import { focusTrackName, isAlbumRelease, isPlaceholderName, isSingleRelease, key as trackKey, trackMention, uploadTrack } from './roadmap';
 import type { CoachEvidence, Decisions, RoadmapAction, TrackRoadmap } from './roadmap';
 import type { CoachStatus } from './status';
 import {
@@ -74,6 +74,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   // Keep channel context available before a campaign has published anything.
   const historical = start && start > today ? published.slice(0, 6).map(refFor) : [];
   const refs = new Map(campaignUploads.map(u => [u.id, u]));
+  const sources = new Map(published.map(u => [u.id, u]));
   const assigned = new Set<string>();
   const milestoneIds = new Set<string>();
   const timeline: TimelineItem[] = [];
@@ -167,7 +168,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   for (const upload of campaignUploads) {
     if (linkedIds.has(upload.id)) continue;
     const day = upload.publishedAt.slice(0, 10);
-    const matches = tracks.filter(track => track.name.trim().length >= 3
+    const matches = tracks.filter(track => track.name.trim().length >= 3 && !isPlaceholderName(track.name)
       && day >= shift(track.releaseDate, -21) && day <= shift(track.releaseDate, 120)
       && trackMention(upload.title, track.name));
     if (matches.length !== 1) continue;
@@ -268,18 +269,45 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     const hasLinked = linked && !assigned.has(linked.id);
     if (hasLinked) assigned.add(linked.id);
     const releaseKind = age >= 7 ? 'follow-up' : 'release';
+    // The named focus track's official, lyric or visualiser uploads, unless the team linked one.
+    const focus = album ? focusTrackName(event.title) : undefined;
+    const focusUploads = focus ? campaignUploads.filter(upload => {
+      const source = sources.get(upload.id);
+      const day = upload.publishedAt.slice(0, 10);
+      return source && !assigned.has(upload.id) && upload.shape === 'long'
+        && ['omv', 'lyric', 'visualiser'].includes(coachUploadFormat(source)) && isReleaseVideo(source)
+        && day >= shift(event.dateISO, -21) && day <= shift(event.dateISO, 28)
+        && (uploadTrack(upload.title, plan.artist) === trackKey(focus) || trackMention(upload.title, focus));
+    }).sort((a, b) => a.publishedAt.slice(0, 10).localeCompare(b.publishedAt.slice(0, 10))
+      || Number(/music video/i.test(b.format)) - Number(/music video/i.test(a.format))
+      || a.publishedAt.localeCompare(b.publishedAt)) : [];
+    focusUploads.forEach(upload => assigned.add(upload.id));
+    const lead = hasLinked ? linked : focusUploads[0];
     const albumAction = album && !status.completed && age >= -14 && age <= 14 ? suggest({
       id: `album:${event.dateISO}:${age < 0 ? 'prepare' : 'connect'}`, slotId: id + '-plan',
       title: age < 0 ? 'Prepare the album-week playlist' : 'Connect the album rollout',
       context: event.title, kind: releaseKind, from: shift(event.dateISO, -7), to: shift(event.dateISO, 14), verifyFrom: shift(event.dateISO, 15),
-      related: linked, rank: 91,
+      related: lead, rank: 91,
       reason: 'Put the campaign videos in one playlist and confirm the featured video and related-video links with the team.',
     }) : undefined;
+    let phases: TimelinePhase[] = hasLinked || albumAction ? [phase(album ? releaseKind : 'between', hasLinked ? [linked] : [], albumAction)] : [];
+    let releaseAnchor: string | undefined;
+    if (album && lead && focusUploads.length) {
+      releaseAnchor = lead.publishedAt.slice(0, 10);
+      const groups = { 'warm-up': [] as UploadRef[], release: [] as UploadRef[], 'follow-up': [] as UploadRef[] };
+      for (const upload of [lead, ...focusUploads.filter(upload => upload.id !== lead.id)]) {
+        groups[upload.id === lead.id ? 'release' : releasePhase(upload.publishedAt.slice(0, 10), releaseAnchor)].push(upload);
+      }
+      phases = (['warm-up', 'release', 'follow-up'] as const)
+        .filter(stage => groups[stage].length || stage === 'release' || albumAction && stage === releaseKind)
+        .map(stage => phase(stage, groups[stage], stage === releaseKind ? albumAction : undefined));
+    }
     timeline.push({
       id, title: event.title, date: event.dateISO, kind: album ? 'album' : 'milestone',
       state: age < 0 ? 'upcoming' : age === 0 ? 'today' : 'past',
-      phases: hasLinked || albumAction ? [phase(album ? releaseKind : 'between', hasLinked ? [linked] : [], albumAction)] : [],
-      note: event.videoId && !linked ? 'Team-linked video · publication unverified' : undefined,
+      phases, releaseAnchor, releaseVideoId: album ? lead?.id : undefined,
+      note: event.videoId && !linked ? 'Team-linked video · publication unverified'
+        : focus && lead && !hasLinked ? `Focus track “${focus}” · ${lead.format} published ${fullDate(lead.publishedAt)}.` : undefined,
     });
   }
 
@@ -359,6 +387,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     fan: status.audience,
     coverage: !status.fresh ? 'Channel reading is unavailable or older than three days. Published cards show the last available evidence.'
       : !complete ? 'Partial channel coverage. Other artist or label uploads may exist.' : `Artist uploads reviewed through ${fullDate(catalogueThrough!)}. Check other channels and team files before commissioning.`,
+    trackingComplete: Boolean(status.fresh && complete),
     channelHome: evidence.dive?.channelHomeUrl,
     deepDive: evidence.dive?.deckUrl ?? PUBLISHED_ARTIST_DECKS[normaliseName(artistName)],
   };

@@ -130,6 +130,13 @@ export function classifyUploadFormat(upload: RecentUpload): UploadFormat {
   const haystack = `${upload.title} ${upload.description ?? ''}`.toLowerCase();
   const titleOnly = upload.title.toLowerCase();
 
+  // A named format outranks a generic "(Official)" tag:
+  // "Song (Lyric Video) (Official)" is a lyric video, not a music video.
+  if (!/\b(official\s+(music\s+)?video|music\s+video)\b/.test(titleOnly)) {
+    if (/\blyrics?\s+(video|visuali[sz]er)\b|[([]\s*lyrics?\s*[)\]]/.test(titleOnly)) return 'lyric';
+    if (/\bvisuali[sz]er\b/.test(titleOnly)) return 'visualiser';
+  }
+
   // ── Early OMV guard (title-only) ──────────────────────────────────
   // Check TITLE for high-confidence OMV markers BEFORE description-based
   // checks. This prevents premiered OMVs from being classified as "live"

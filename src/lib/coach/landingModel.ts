@@ -101,6 +101,8 @@ export type LandingModel = {
   launch: { upload: UploadRef; comparison: LaunchComparison } | null;
   fan: CoachStatus['audience'];
   coverage: string;
+  /** A fresh, complete catalogue reading: absence of an upload is evidence it was not posted. */
+  trackingComplete: boolean;
   deepDive?: string;
   channelHome?: string;
 };

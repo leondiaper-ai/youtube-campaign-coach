@@ -1,5 +1,5 @@
 import { generatePlanFromEvents, type ChannelContext, type ContentAction, type GeneratedPlan } from '../planEngine';
-import { followUpFormatsForChannel, isAlbumRelease, isSingleRelease, trackName, type TrackRoadmap } from './roadmap';
+import { followUpFormatsForChannel, isAlbumRelease, isSingleRelease, trackName, trackNames, type TrackRoadmap } from './roadmap';
 import { ASSET_FORMATS, explicitVideoFormat, scheduledAssetFormat, type AssetFormat } from './uploadFormats';
 import type { TimelineItem } from './landingModel';
 import type { ChannelAudit } from '../channelAudit';
@@ -93,8 +93,7 @@ function singleSupport(
 ): DatedAction[] {
   // Follow-up videos are added once, for every single, after the schedule is built.
   void releaseDates; void preferredFormats;
-  return singles.flatMap(single => {
-    const name = trackName(single.title);
+  return singles.flatMap(single => trackNames(single.title).flatMap((name, index) => {
     const date = single.dateISO;
     const named = explicitVideoFormat(single.title);
     const launch = shipped[name.toLowerCase()] ?? named ?? 'musicVideo';
@@ -103,11 +102,12 @@ function singleSupport(
       { dateISO: addDays(date, -3), format: 'short', assetFormat: 'short', purpose: 'teaser', title: `${name} · teaser cut` },
       { dateISO: date, format: 'video', assetFormat: launch, purpose: 'launch', assumed: !named && !shipped[name.toLowerCase()], title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },
       { dateISO: date, format: 'short', assetFormat: 'short', purpose: 'short', title: `${name} · release-day chorus cut` },
-      { dateISO: date, format: 'community', assetFormat: 'community', title: `${name} · ${announce}` },
+      // One announcement covers every song on the line.
+      ...(index === 0 ? [{ dateISO: date, format: 'community' as const, assetFormat: 'community' as const, title: `${name} · ${announce}` }] : []),
       { dateISO: addDays(date, 3), format: 'short', assetFormat: 'short', purpose: 'short', title: `${name} · behind-the-scenes or performance cut` },
     ];
     return actions.map(action => ({ ...action, single: { date, title: name } }));
-  });
+  }));
 }
 
 function buildAlbumSchedule(plan: GeneratedPlan, rollout: NonNullable<DeepDiveContext['albumRollout']>, preferredFormats: AssetFormat[], shipped: Record<string, AssetFormat> = {}): DatedAction[] | null {
@@ -122,7 +122,8 @@ function buildAlbumSchedule(plan: GeneratedPlan, rollout: NonNullable<DeepDiveCo
   const add = (dateISO: string, format: DatedAction['format'], title: string, assetFormat = scheduledAssetFormat({ format, title })) =>
     actions.push({ dateISO, format, title, assetFormat });
   const albumFormat = preferredFormats[0] ?? 'visualiser';
-  add(album.dateISO, 'video', `Album focus track · ${ASSET_FORMATS[albumFormat].single.toLowerCase()}`, albumFormat);
+  actions.push({ dateISO: album.dateISO, format: 'video', purpose: 'launch', assetFormat: albumFormat,
+    title: `Album focus track · ${ASSET_FORMATS[albumFormat].single.toLowerCase()}` });
   for (const followUp of rollout.albumFollowUps) {
     add(addDays(album.dateISO, followUp.day), 'video', followUp.title);
   }
@@ -256,7 +257,7 @@ export function buildUploadSchedule({
         if (album && action.sourceKind === 'albumRelease' && action.day === 0 && sourceDate === album.dateISO) {
           const chosen = explicitVideoFormat(album.title) ?? preferredFormats[0] ?? 'visualiser';
           return [{ dateISO: action.dateISO, title: `Album focus track · ${ASSET_FORMATS[chosen].single.toLowerCase()}`,
-            format: 'video' as const, assetFormat: chosen }];
+            format: 'video' as const, assetFormat: chosen, purpose: 'launch' as const }];
         }
         // Optional video ideas from the old templates become campaign assets
         // only when the dated milestone actually asks for that format.
@@ -271,8 +272,7 @@ export function buildUploadSchedule({
   if (album && !albumSchedule) extendAlbumSchedule(dated, album.dateISO, postAlbumWeeks, preferredFormats);
   // Every key single carries the full multi-format set: the release video
   // plus a lyric video and a visualiser, so each song has three ways in.
-  for (const single of singles) {
-    const name = trackName(single.title);
+  for (const [single, name] of singles.flatMap(single => trackNames(single.title).map(name => [single, name] as const))) {
     const mine = (action: DatedAction) => action.single ? action.single.title === name && action.single.date === single.dateISO
       : action.title.toLowerCase().includes(name.toLowerCase());
     const next = releaseDates.find(release => release > single.dateISO);

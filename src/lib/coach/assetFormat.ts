@@ -17,7 +17,11 @@ export function coachUploadFormat(u: RecentUpload): UploadFormat {
   return 'longform';
 }
 
+// Generic long-form titles that describe the making of a song rather than release it.
+const SUPPORTING_CLIP = /\b(?:behind\s+the\s+(?:scenes|song)|making\s+of|from\s+the\s+studio|in\s+the\s+studio|interview|q\s*&\s*a|reaction)\b|#behindthesong|#shorts?\b/i;
+
 export function isReleaseVideo(u: RecentUpload, format = coachUploadFormat(u)): boolean {
   return ['omv', 'lyric', 'visualiser', 'live', 'acoustic', 'longform'].includes(format)
+    && !(format === 'longform' && SUPPORTING_CLIP.test(u.title))
     && qualifiesAsAnchor({ title: u.title, publishedAt: u.publishedAt, durationSec: u.durationSec });
 }

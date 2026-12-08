@@ -70,8 +70,10 @@ export function songKey(title: string, artistName: string): string {
   const t = (title ?? '').trim();
   const a = (artistName ?? '').trim();
   let out = t;
-  if (a) {
-    const esc = a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const words = a.split(/[^A-Za-z0-9À-ÿ]+/).filter(Boolean);
+  if (words.length) {
+    // "Man Woman Chainsaw" names the channel that titles itself "Man/Woman/Chainsaw".
+    const esc = words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^A-Za-z0-9À-ÿ]*');
     const m = new RegExp(`^${esc}\\s*[-–—:]\\s*(.+)$`, 'i').exec(t);
     if (m) out = m[1].trim();
   }

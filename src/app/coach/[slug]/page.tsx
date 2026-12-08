@@ -20,7 +20,7 @@ import CampaignWarRoom from '@/components/CampaignWarRoom';
 import CoachLanding from '@/components/coach/CoachLanding';
 import CoachTimelineEditor from '@/components/coach/CoachTimelineEditor';
 import { loadCoachEvidence, readDecisions } from '@/lib/coach/evidence';
-import { buildRoadmap, trackName } from '@/lib/coach/roadmap';
+import { buildRoadmap } from '@/lib/coach/roadmap';
 import { explicitVideoFormat } from '@/lib/coach/uploadFormats';
 import { buildCoachStatus } from '@/lib/coach/status';
 import { buildLandingModel } from '@/lib/coach/landingSource';
@@ -202,7 +202,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     const shippedReleases = Object.fromEntries(tracks.flatMap(track => {
       const video = track.actions.find(action => action.role === 'launch' && action.video && !action.scheduled)?.video;
       const format = video ? explicitVideoFormat(video.title) : undefined;
-      return format ? [[trackName(track.name).toLowerCase(), format] as const] : [];
+      return format ? [[track.name.toLowerCase(), format] as const] : [];
     }));
     const uploadSchedule = buildUploadSchedule({
       shippedReleases,
