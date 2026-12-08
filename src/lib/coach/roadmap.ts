@@ -81,7 +81,7 @@ export function isSingleRelease(event: {kind: string; title: string}): boolean {
     || /\bsingle\b/i.test(event.title);
 }
 
-export function trackName(title: string): string {
+function timelineTrackName(title: string): string {
   const clean = title.trim()
     .replace(/^(?:new\s+)?single\s*\d*\s*[:–—-]\s*/i, '')
     .replace(/(?:\s+[–—-]\s+|\s+)single\s+release\b.*$/i, '')
@@ -90,6 +90,10 @@ export function trackName(title: string): string {
   return (quoted ? quoted[1] : clean.split(/\s+[–—-]\s+|\s*[+/]\s*/)[0])
     .trim().replace(/^["'“‘]|["'”’]$/g, '');
 }
+export function trackName(title: string): string {
+  return timelineTrackName(title.replace(/^\s*(?:new\s+)?single\s+\d+\s+(?=[^:–—-])/i, ''));
+}
+
 export function uploadTrack(title: string, artist: string): string {
   let out = songKey(title, artist);
   // Remove repeated trailing format tags (some distributor titles contain two).
@@ -205,11 +209,10 @@ export function buildRoadmap(
   }
 
   return releases.map((event) => {
-      const name = trackName(event.title),
-        identity = key(name);
+      const name = trackName(event.title);
       const family = matched.get(event.dateISO + ':' + event.title) ?? [];
       const classified = family.map(u => ({ u, f: formats.get(u.id)! }));
-      const trackId = identity + ":" + event.dateISO;
+      const trackId = key(timelineTrackName(event.title)) + ":" + event.dateISO;
       const actions: RoadmapAction[] = [];
       const push = (
         format: string,
@@ -247,10 +250,13 @@ export function buildRoadmap(
         Math.abs(Date.parse(u.publishedAt.slice(0, 10)) - Date.parse(event.dateISO)) <= 21 * DAY);
       const core = nearRelease.filter(({ f }) => ['omv', 'lyric', 'visualiser', 'longform'].includes(f));
       const launch = eligible.find(({ u }) => u.id === event.videoId)
-        ?? [...(core.length ? core : nearRelease)].sort((a, b) => a.u.publishedAt.localeCompare(b.u.publishedAt))[0];
+        ?? [...(core.length ? core : nearRelease)].sort((a, b) =>
+          a.u.publishedAt.slice(0, 10).localeCompare(b.u.publishedAt.slice(0, 10))
+          || Number(b.f === 'omv') - Number(a.f === 'omv')
+          || a.u.publishedAt.localeCompare(b.u.publishedAt))[0];
       const companionFormats = new Set(['omv', 'lyric', 'visualiser', 'live', 'acoustic', 'bts']);
       for (const { u, f } of destinations) {
-        const follow = launch && u.id !== launch.u.id && u.publishedAt >= launch.u.publishedAt && f !== launch.f
+        const follow = launch && u.id !== launch.u.id && u.publishedAt.slice(0, 10) >= launch.u.publishedAt.slice(0, 10) && f !== launch.f
           && companionFormats.has(f) && (f === 'bts' || isReleaseVideo(u, f));
         push(f + ':' + u.id, getFormatMeta(f).label, u.publishedAt.slice(0, 10), u.title,
           u.id === event.videoId ? 'Linked to this release by the team.' : 'Exact song title matched within the release window.',
