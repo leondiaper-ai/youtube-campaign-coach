@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { fullDate, shortDate } from '@/lib/coach/landingModel';
+import { fullDate, PHASE_LABEL, releasePhase, shortDate } from '@/lib/coach/landingModel';
 import type { TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
 import { ASSET_FORMATS, type AssetFormat } from '@/lib/coach/uploadFormats';
 
@@ -23,11 +23,11 @@ export default function CoachUploadSchedule({ group, defaultOpen = false, anchor
   const [allDates, setAllDates] = useState(false);
   const days = weeks.flat();
   const items: Item[] = days.flatMap(day => day.items.map(item => ({ ...item, date: day.date })));
-  const phaseOf = (date: string) => !anchorDate ? 0
-    : date < anchorDate ? 1 : Date.parse(date) - Date.parse(anchorDate) < 7 * DAY ? 2 : 3;
-  const names = anchorDate ? ['', 'Warm-up', 'Release week', 'Follow-up'] : ['Planned uploads'];
-  const phases = [0, 1, 2, 3].map(phase => ({ phase, items: items.filter(item => phaseOf(item.date) === phase) }))
-    .filter(entry => entry.items.length);
+  const phases = anchorDate
+    ? (['warm-up', 'release', 'follow-up'] as const).map(phase => ({
+      name: PHASE_LABEL[phase], items: items.filter(item => releasePhase(item.date, anchorDate) === phase),
+    }))
+    : [{ name: 'Planned uploads', items }];
 
   const recurring = (list: Item[], format: AssetFormat) => {
     const hits = list.filter(item => item.assetFormat === format);
@@ -55,9 +55,10 @@ export default function CoachUploadSchedule({ group, defaultOpen = false, anchor
         </span>
       </summary>
       <div className="mt-2 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
-        {phases.map(({ phase, items: list }) => (
-          <section key={phase} aria-label={names[phase]} className="min-w-0">
-            <h5 className="m-0 mb-1.5 text-micro font-bold uppercase tracking-wide text-secondary">{names[phase]}</h5>
+        {phases.map(({ name, items: list }) => (
+          <section key={name} aria-label={`Planned · ${name}`} className="min-w-0">
+            <h5 className="m-0 mb-1.5 text-micro font-bold uppercase tracking-wide text-secondary">{name}</h5>
+            {!list.length && <p className="m-0 text-micro text-secondary">No assets planned</p>}
             <ul className="m-0 grid list-none gap-1.5 p-0">
               {list.filter(item => item.assetFormat !== 'short' && item.assetFormat !== 'community').map(item => (
                 <li key={`${item.date}:${item.title}`} className="flex flex-wrap items-baseline gap-x-2">
