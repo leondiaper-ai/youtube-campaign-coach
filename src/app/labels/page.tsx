@@ -29,7 +29,7 @@ export default async function LabelsPage({ searchParams }: { searchParams: Promi
         {labels.length > 0 && <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {labels.map(label => (
             <a key={label.slug} href={`/labels/${label.slug}`} className="flex items-center gap-5 rounded-lg border border-line bg-surface p-6 text-ink no-underline hover:border-ink/40 transition-colors">
-              <img src={label.logo} alt="" width={60} height={60} className="h-14 w-14 object-contain shrink-0" />
+              {label.logo && <img src={label.logo} alt="" width={60} height={60} className="h-14 w-14 object-contain shrink-0" />}
               <div className="min-w-0">
                 <h2 className="font-bold text-xl">{label.name}</h2>
                 <p className="text-sm text-muted mt-1">Open YouTube workspace →</p>

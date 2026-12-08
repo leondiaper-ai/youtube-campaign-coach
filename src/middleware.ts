@@ -6,6 +6,7 @@ const LABEL_PASSWORDS: Record<string, string | undefined> = {
   partisan: process.env.LABEL_PASSWORD_PARTISAN,
   futureclassic: process.env.LABEL_PASSWORD_FUTURECLASSIC,
   community: process.env.LABEL_PASSWORD_COMMUNITY,
+  'universal-music-philippines': process.env.LABEL_PASSWORD_UNIVERSAL_MUSIC_PHILIPPINES,
 };
 
 async function sameSecret(a: string, b: string): Promise<boolean> {

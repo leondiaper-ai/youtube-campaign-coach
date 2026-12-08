@@ -67,7 +67,9 @@ export function AppHeader({
     { href: `/campaigns?market=${label.workspaceId}`, label: 'Active Campaigns', match: '/campaigns' },
     { href: `/coach?market=${label.workspaceId}`, label: 'Coach', match: '/coach' },
     { href: `/labels/${label.slug}/behaviour`, label: 'Channel Behaviour', match: `/labels/${label.slug}/behaviour` },
-    { href: `/labels/${label.slug}/deep-dives`, label: 'Deep Dives', match: `/labels/${label.slug}/deep-dives` },
+    ...(label.showDeepDives === false ? [] : [
+      { href: `/labels/${label.slug}/deep-dives`, label: 'Deep Dives', match: `/labels/${label.slug}/deep-dives` },
+    ]),
   ] : marketItems;
 
   return (
@@ -83,7 +85,7 @@ export function AppHeader({
                 wants to end up — and every destination that matters is
                 already one click away in the nav directly below it. */}
             {label ? <span className="flex items-center gap-3 shrink-0">
-              <img src={label.logo} width={36} height={36} alt="" className="h-9 w-9 object-contain" />
+              {label.logo && <img src={label.logo} width={36} height={36} alt="" className="h-9 w-9 object-contain" />}
               <span className="text-[14px] font-black tracking-[0.03em]">{label.name}</span>
               <span className="text-[10px] font-bold tracking-[0.12em] text-muted">YOUTUBE</span>
             </span> : <span className="shrink-0">

@@ -20,7 +20,7 @@ export default async function LabelBehaviourPage({ params }: { params: { label: 
   return <div className="min-h-screen bg-paper text-ink">
     <header className="flex items-center gap-4 px-5 py-3 border-b border-line">
       <Link href={home} className="flex items-center gap-3 no-underline">
-        <img src={label.logo} width={32} height={32} alt="" />
+        {label.logo && <img src={label.logo} width={32} height={32} alt="" />}
         <span className="text-[13px] font-black">{label.name}</span>
       </Link>
       <div className="ml-auto"><ChannelAuditButton slug={artist.slug} name={artist.name} /></div>

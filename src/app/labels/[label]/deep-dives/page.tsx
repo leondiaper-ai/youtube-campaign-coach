@@ -15,7 +15,7 @@ export default async function LabelDeepDivesPage({
 }) {
   const { label: slug } = params;
   const label = getLabelWorkspace(slug);
-  if (!label) notFound();
+  if (!label || label.showDeepDives === false) notFound();
 
   const artists = await getArtistsForMarket(label.workspaceId);
   const snaps = await readAllLiveSnaps(artists.flatMap(a => a.channelHandle ? [a.channelHandle] : []));

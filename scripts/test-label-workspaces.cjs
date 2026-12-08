@@ -62,6 +62,14 @@ assert.equal(labelPlanSlug(label,'idles-album'), 'idles-album--label-partisan');
 assert.equal(labelPlanSlug(label,'idles-album--label-partisan'), 'idles-album--label-partisan');
 assert.equal(labelPlanSlug(null,'idles-album'), 'idles-album');
 
+const philippines = getLabelWorkspace('universal-music-philippines');
+assert.deepEqual(philippines.roster, []);
+assert(!isLabelArtist(philippines, { name: 'IDLES', markets: ['label-partisan'] }));
+assert(isLabelArtist(philippines, joinLabelRoster(philippines, { name: 'New artist' })));
+const philippinesHeader = renderToStaticMarkup(React.createElement(AppHeader, { workspace: philippines.name, nav }));
+assert(philippinesHeader.includes('Universal Music Philippines'));
+assert(!philippinesHeader.includes('/deep-dives'));
+
 const { watcherRosterMode, splitWatcherRoster } = load('src/lib/watcherRoster.ts');
 const rows = [{slug:'owned',isVirgin:true}, {slug:'workspace-observed',isVirgin:false}];
 for (const market of MARKET_IDS) {
@@ -75,8 +83,8 @@ assert.equal(rows[1].isVirgin, false, 'ownership stays on the source row');
 
 async function checkDirectory() {
   const LabelsPage = load('src/app/labels/page.tsx').default;
-  const expected = { uk: 'partisan', au: 'futureclassic', us: 'community' };
-  const allLabels = ['partisan', 'futureclassic', 'community'];
+  const expected = { uk: 'partisan', au: 'futureclassic', us: 'community', asia: 'universal-music-philippines' };
+  const allLabels = [...Object.values(expected)];
   for (const market of MARKET_IDS) {
     pathname = '/growth';
     const suffix = market === 'uk' ? '' : '?market=' + market;

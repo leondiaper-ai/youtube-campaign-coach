@@ -4,8 +4,9 @@ import type { GeographicMarketId } from './market';
  * They deliberately do not appear in MARKET_IDS or regional workspace lists.
  */
 export type LabelWorkspace = {
-  slug: string; workspaceId: string; name: string; logo: string;
-  website: string; rosterSource: string; rosterCheckedAt: string; roster: string[];
+  slug: string; workspaceId: string; name: string; logo?: string;
+  showDeepDives?: boolean;
+  website?: string; rosterSource?: string; rosterCheckedAt?: string; roster: string[];
   /** Directory placement. Access and artist membership have their own rules. */
   directoryMarkets: GeographicMarketId[];
 };
@@ -30,6 +31,14 @@ export const LABELS: Record<string, LabelWorkspace> = {
        mixing label, management and publishing. Channels join through `markets`,
        which is what "Add artist" writes, so this workspace fills up without the
        list below changing and nobody later reads it as a check that found none. */
+    roster: [],
+  },
+  'universal-music-philippines': {
+    slug: 'universal-music-philippines',
+    workspaceId: 'label-universal-music-philippines',
+    name: 'Universal Music Philippines',
+    directoryMarkets: ['asia'],
+    showDeepDives: false,
     roster: [],
   },
   community: {
