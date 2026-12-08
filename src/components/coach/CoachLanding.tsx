@@ -11,7 +11,7 @@ import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
 import {
-  actionAnchor, compact, exact, fullDate, PHASE_LABEL, shortDate, SLOT_LABEL, slotAnchor,
+  actionAnchor, compact, exact, fullDate, PHASE_LABEL, releasePhase, shortDate, SLOT_LABEL, slotAnchor,
   type CoverageMetric, type LandingAction, type LandingModel, type SlotState, type TimelineItem, type UploadRef,
 } from '@/lib/coach/landingModel';
 
@@ -52,7 +52,7 @@ function MediaCard({ upload, inline = false }: { upload: UploadRef; inline?: boo
   );
 }
 
-function MediaStrip({ uploads, limit = 4, heroId, ghosts = [] }: { uploads: UploadRef[]; limit?: number; heroId?: string; ghosts?: string[] }) {
+function MediaStrip({ uploads, limit = 4, heroId, showDate = false, ghosts = [] }: { uploads: UploadRef[]; limit?: number; heroId?: string; showDate?: boolean; ghosts?: string[] }) {
   const [expanded, setExpanded] = useState(false);
   if (!uploads.length && !ghosts.length) return null;
   return (
@@ -62,11 +62,12 @@ function MediaStrip({ uploads, limit = 4, heroId, ghosts = [] }: { uploads: Uplo
           <li key={upload.id} className={upload.shape === 'short' ? 'w-[76px] min-w-0' : upload.id === heroId ? 'w-[200px] sm:w-[230px] min-w-0 max-w-full' : 'w-[160px] sm:w-[180px] min-w-0 max-w-full'}>
             {upload.id === heroId && <span className="mb-1 inline-block rounded bg-ink px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Main video</span>}
             <MediaCard upload={upload} />
+            {showDate && <time className="mt-0.5 block text-[11px] text-secondary" dateTime={upload.publishedAt}>{shortDate(upload.publishedAt)}</time>}
           </li>
         ))}
         {ghosts.map(name => <li key={name} className="w-[160px] sm:w-[180px] min-w-0 max-w-full">
           <span className="grid aspect-video w-full place-items-center rounded border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-2 text-center text-micro font-bold text-[#9B2C14]">+ {name}</span>
-          <span className="block mt-1 text-[11px] font-semibold text-[#9B2C14]">Missing</span>
+          <span className="block mt-1 text-[11px] font-semibold text-[#9B2C14]">Not found in tracked uploads</span>
         </li>)}
       </ul>
       {uploads.length > limit && <button type="button" aria-expanded={expanded}
@@ -250,10 +251,11 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
     if (key && (item.kind !== 'single' || !FOLLOW_UP_FORMATS.includes(key))) delivered.set(key, (delivered.get(key) ?? 0) + 1);
   }
   // The release video fills the launch slot whatever its format; follow-ups are counted apart from it.
-  const mainVideo = releaseUploads.find(upload => upload.shape === 'long');
+  const mainVideo = item.kind === 'single' ? releaseUploads.find(upload => upload.id === item.releaseVideoId)
+    : releaseUploads.find(upload => upload.shape === 'long');
   const releaseSlot = !!launchFormat && (expected ?? []).some(entry => entry.format === launchFormat);
   const followUpUploads = item.kind === 'single'
-    ? item.phases.filter(phase => phase.phase === 'follow-up').flatMap(phase => phase.uploads) : [];
+    ? item.phases.filter(phase => phase.phase !== 'warm-up').flatMap(phase => phase.uploads).filter(upload => upload.id !== mainVideo?.id) : [];
   for (const upload of followUpUploads) {
     if (upload.shape !== 'long') continue;
     const format = explicitVideoFormat(upload.format) ?? explicitVideoFormat(upload.title);
@@ -284,12 +286,13 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
   };
 }
 
-function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, biggest, isNext, pilot = false, launchFormat }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, expectedGroup, biggest, isNext, pilot = false, launchFormat }: {
   isNext?: boolean;
   pilot?: boolean;
   launchFormat?: AssetFormat;
   biggest?: UploadRef;
   expected?: TimelineUploadGroup['totals'];
+  expectedGroup?: TimelineUploadGroup;
   item: TimelineItem; priorities: Set<string>; metricIds: Map<string, string>; controls: PlanControls;
   uploads?: TimelineUploadGroup; today: string;
   warmUp?: { name: string; date: string; id: string; quietDays: number | null } | null;
@@ -299,17 +302,22 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
   const hasCompactSlots = item.phases.length > 0 && item.kind === 'single';
   const allUploads = item.phases.flatMap(phase => phase.uploads);
   const releaseUploads = item.phases.filter(phase => phase.phase === 'release').flatMap(phase => phase.uploads);
-  const leadKind = releaseUploads.map(assetKind).find(Boolean) ?? null;
+  const lead = item.kind === 'single' ? releaseUploads.find(upload => upload.id === item.releaseVideoId)
+    : releaseUploads.find(upload => upload.shape === 'long');
+  const leadKind = lead ? assetKind(lead) : null;
   const haveKinds = new Set(allUploads.map(assetKind).filter(Boolean));
   const missedPhase = hasCompactSlots ? item.phases.find(phase => phase.phase === 'follow-up' && ['overdue', 'due', 'unverified'].includes(phase.action?.state ?? '')) : undefined;
   const missingKinds = FOLLOW_UPS[leadKind ?? 'none'].filter(kind => !haveKinds.has(kind));
   const { checklist } = assetChecklist(item, expected, launchFormat);
   const isRelease = item.kind === 'single' || item.kind === 'album';
   // Missing placeholders follow the expected-assets row, so the two always agree.
-  const planGaps = checklist.filter(entry => entry.tone === 'missing' && !entry.label && FOLLOW_UP_FORMATS.includes(entry.format))
+  const dueAssets = expectedGroup?.weeks.flatMap(week => week.flatMap(day => day.date < today ? day.items : [])) ?? [];
+  const planGaps = checklist.filter(entry => !entry.label && FOLLOW_UP_FORMATS.includes(entry.format)
+    && dueAssets.filter(asset => asset.assetFormat === entry.format).length > entry.got + Number(entry.format === launchFormat))
     .map(entry => ASSET_FORMATS[entry.format].single);
-  const ghostNames = planGaps.length ? planGaps
-    : missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1));
+  const ghostNames = expected ? planGaps
+    : missedPhase ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)) : [];
+  const anchor = item.releaseAnchor;
   const outNow = item.state === 'past' && (item.kind === 'single' || item.kind === 'album');
   const label = outNow ? `${item.kind === 'album' ? 'Album' : 'Key single'} · Out now`
     : isRelease && item.state === 'upcoming' ? `${isNext ? 'Next' : 'Upcoming'} ${item.kind === 'album' ? 'album' : 'key single'}`
@@ -339,7 +347,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
           {(pilot ? [...checklist].sort((a, b) => entryGroup(a) - entryGroup(b)) : checklist).map(({ format, count, got, tone }, index, list) => {
             const group = entryGroup(list[index]);
             const heading = pilot && (index === 0 || entryGroup(list[index - 1]) !== group)
-              ? <span key={`h-${group}`} className={`text-micro font-bold text-secondary ${index ? 'ml-2' : ''}`}>{['Release', 'Follow-ups', 'Shorts & posts'][group]}</span> : null;
+              ? <span key={`h-${group}`} className={`text-micro font-bold text-secondary ${index ? 'ml-2' : ''}`}>{['Release', 'Supporting formats', 'Shorts & posts'][group]}</span> : null;
             const name = ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'];
             const custom = list[index].label;
             const style = tone === 'done' ? 'bg-[#E6F2EA] text-[#1F6B3A]' : tone === 'part' ? 'bg-[#FBF0DF] text-[#814D14]'
@@ -354,14 +362,27 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
         </div>}
         {!isNow && !!item.phases.length && (
           <div className="mt-3 flex flex-wrap gap-2">
-            {item.phases.map((phase, index) => (
+            {item.phases.map((phase, index) => {
+              const expectedShorts = anchor ? dueAssets.filter(asset =>
+                asset.assetFormat === 'short' && releasePhase(asset.dateISO, item.date) === phase.phase).length : 0;
+              const actualShorts = phase.uploads.filter(upload => upload.shape === 'short').length;
+              const ghosts = phase.phase === 'follow-up' ? ghostNames : [];
+              const dateLabel = anchor ? phase.phase === 'warm-up' ? `Before ${shortDate(anchor)}`
+                : phase.phase === 'release' ? shortDate(anchor) : `After ${shortDate(anchor)}` : undefined;
+              return (
               <section key={phase.phase + index} aria-label={phase.label ?? PHASE_LABEL[phase.phase]} className={`min-w-0 rounded-control bg-page/70 border border-line px-2.5 py-2 ${hasCompactSlots ? 'flex-[1_1_0%] min-w-[220px]' : 'w-full'}`}>
                 <h4 className="m-0 font-bold text-meta text-ink">{phase.label ?? PHASE_LABEL[phase.phase]}</h4>
 
+                {dateLabel && <p className="mb-2 mt-0 text-micro text-secondary">{dateLabel}</p>}
+                {expectedShorts > 0 && <p className="mb-2 mt-0 text-micro text-secondary">
+                  {actualShorts} of {expectedShorts} planned Shorts found in this stage
+                </p>}
+                {anchor && !phase.uploads.length && !ghosts.length && !phase.action &&
+                  <p className="m-0 text-micro text-secondary">{item.state === 'upcoming' ? 'Upcoming' : 'No uploads found'}</p>}
                 {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
                 <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 3}
-                  ghosts={phase === missedPhase ? ghostNames : []}
-                  heroId={phase.phase === 'release' && isRelease ? phase.uploads.find(upload => upload.shape === 'long')?.id : undefined} />
+                  ghosts={ghosts} showDate={!!anchor}
+                  heroId={phase.phase === 'release' && isRelease ? lead?.id : undefined} />
                 {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
                   <p className="m-0 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. Each new format is another way for fans to discover the song.` : 'one video so far. Each new format is another way for fans to discover the song.'}</p>
                   <ActionDetails action={phase.action} controls={controls} timeline compact priority={priorities.has(phase.action.slotId)} />
@@ -376,7 +397,8 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
                   </div>
                 )}
               </section>
-            ))}
+              );
+            })}
           </div>
         )}
         {uploads && <CoachUploadSchedule group={uploads} today={today} defaultOpen={pilot && isNext} anchorDate={isRelease ? item.date : undefined} />}
@@ -594,7 +616,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const renderEntry = (item: TimelineItem) => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls}
     biggest={biggest?.id === item.id ? biggest.top : undefined}
     isNext={item.id === model.nextMoment?.id}
-    pilot={pilot} launchFormat={expectedAssets?.[item.id]?.launchFormat}
+    pilot={pilot} expectedGroup={item.state === 'past' ? expectedAssets?.[item.id] : undefined} launchFormat={expectedAssets?.[item.id]?.launchFormat}
     expected={item.state === 'past' && (item.kind === 'single' || item.kind === 'album') ? expectedAssets?.[item.id]?.totals : undefined}
     warmUp={warmUpRelease ? { name: warmUpRelease.name, date: warmUpRelease.date, id: warmUpRelease.id, quietDays: channelActivity?.lastUploadDaysAgo ?? null } : null} />;
 

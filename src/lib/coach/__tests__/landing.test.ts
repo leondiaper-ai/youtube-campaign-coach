@@ -201,12 +201,12 @@ test('a crowded week can make a separate follow-up window not applicable', () =>
   assert.ok(m.timeline.find(i => i.title === 'Overthinker')?.phases.some(p => p.note?.state === 'not-applicable'));
 });
 
-test('only a real or timely warm-up appears and cadence reflects saved targets', () => {
+test('warm-up stage is always visible while current phase and cadence reflect saved dates and targets', () => {
   const before = model({ events: [event('Coming Soon', 15)], uploads: [] }).model;
   const warm = model({ events: [event('Coming Soon', 5)], uploads: [] }).model;
   assert.equal(before.phase, 'between');
   assert.equal(before.timeline.find(i => i.kind === 'now')?.phases[0].label, 'Pre-release planning');
-  assert.ok(!before.timeline.some(i => i.phases.some(p => p.phase === 'warm-up')));
+  assert.deepEqual(before.timeline.find(i => i.title === 'Coming Soon')?.phases.find(p => p.phase === 'warm-up')?.uploads, []);
   assert.equal(warm.phase, 'warm-up');
   assert.ok(warm.timeline.find(i => i.title === 'Coming Soon')?.phases.some(p => p.phase === 'warm-up'));
   const active = model({ uploads: RICH, events: RICH_EVENTS, decisions: {
@@ -491,7 +491,7 @@ test('forward suggestions omit past slots and verified early uploads for the mat
   assert.ok(items.some(item => item.dateISO === '2027-04-23' && item.assetFormat === 'performance'));
 });
 
-test('numbered release keeps its link and displays the official video before a same-day visualiser', () => {
+test('numbered release keeps its link and displays the official video before a same-day visualiser in Release', () => {
   const { model: m, tracks } = model({
     events: [event('Single 1 Rattle The Cage', -10)],
     uploads: [
@@ -506,10 +506,32 @@ test('numbered release keeps its link and displays the official video before a s
   assert.equal(track.id, 'single1rattlethecage:' + day(-10));
   assert.equal(tracks.length, 1);
   const release = m.timeline.find(item => item.id === 'release-' + track.id)!;
-  assert.deepEqual(release.phases.find(phase => phase.phase === 'release')?.uploads.map(asset => asset.id), ['official', 'short']);
-  assert.deepEqual(release.phases.find(phase => phase.phase === 'follow-up')?.uploads.map(asset => asset.id), ['visual']);
+  assert.deepEqual(release.phases.find(phase => phase.phase === 'release')?.uploads.map(asset => asset.id), ['official', 'visual', 'short']);
+  assert.deepEqual(release.phases.find(phase => phase.phase === 'follow-up')?.uploads.map(asset => asset.id), []);
   assert.equal(metric(m, 'release-videos').due.observed, 1);
-  assert.equal(metric(m, 'follow-up-videos').due.observed, 1);
-  assert.ok(!release.phases.some(phase => phase.action));
+  assert.equal(metric(m, 'follow-up-videos').due.observed, 0);
+  assert.ok(!release.phases.find(phase => phase.phase === 'release')?.action);
   assert.ok(m.timeline.some(item => item.kind === 'uploads' && item.phases.some(phase => phase.uploads.some(asset => asset.id === 'unrelated'))));
+});
+
+test('three stages use the actual main asset date and exclude Shorts matched by timing alone', () => {
+  const { model: m } = model({
+    events: [event('Single: Next Song', -9)],
+    uploads: [
+      upload('before', 'Next Song teaser', 11, 20, 30),
+      upload('main', 'Artist - Next Song (Official Visualizer)', 10, 1000),
+      upload('day', 'Next Song out now', 10, 50, 25),
+      upload('later-short', 'Next Song chorus', 9, 70, 30),
+      upload('later-video', 'Artist - Next Song (Official Music Video)', 6, 1500),
+      upload('unrelated-short', 'A different song', 8, 500, 26),
+    ],
+  });
+  const release = m.timeline.find(item => item.title === 'Next Song')!;
+  assert.equal(release.releaseAnchor, day(-10));
+  assert.equal(release.releaseVideoId, 'main');
+  assert.deepEqual(release.phases.map(phase => [phase.phase, phase.uploads.map(upload => upload.id)]), [
+    ['warm-up', ['before']], ['release', ['main', 'day']], ['follow-up', ['later-short', 'later-video']],
+  ]);
+  assert.ok(m.timeline.some(item => item.kind === 'uploads' && item.phases.some(phase =>
+    phase.uploads.some(upload => upload.id === 'unrelated-short'))));
 });

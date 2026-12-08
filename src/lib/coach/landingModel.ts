@@ -10,6 +10,10 @@ export type UploadRef = {
 };
 
 export type Phase = 'warm-up' | 'release' | 'follow-up' | 'between';
+
+export function releasePhase(date: string, anchor: string): Exclude<Phase, 'between'> {
+  return date < anchor ? 'warm-up' : date === anchor ? 'release' : 'follow-up';
+}
 export const PHASE_LABEL: Record<Phase, string> = {
   'warm-up': 'Warm-up',
   release: 'Release',
@@ -59,6 +63,8 @@ export type TimelineItem = {
   title: string;
   date: string;
   end?: string;
+  releaseAnchor?: string;
+  releaseVideoId?: string;
   state: 'past' | 'today' | 'upcoming' | 'current';
   kind: 'single' | 'album' | 'post-album' | 'milestone' | 'uploads' | 'now';
   phases: TimelinePhase[];
