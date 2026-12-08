@@ -324,7 +324,7 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
     .map(entry => ASSET_FORMATS[entry.format].single);
   const ghostNames = expected ? planGaps
     : missedPhase ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)) : [];
-  const anchor = item.releaseAnchor;
+  const anchor = item.releaseAnchor ?? (isRelease ? item.date : undefined);
   const outNow = item.state === 'past' && (item.kind === 'single' || item.kind === 'album');
   const label = outNow ? `${item.kind === 'album' ? 'Album' : 'Key single'} · Out now`
     : isRelease && item.state === 'upcoming' ? `${isNext ? 'Next' : 'Upcoming'} ${item.kind === 'album' ? 'album' : 'key single'}`
@@ -384,12 +384,16 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
                 {expectedShorts > 0 && <p className="mb-2 mt-0 text-micro text-secondary">
                   {actualShorts} of {expectedShorts} planned Shorts found in this stage
                 </p>}
-                {anchor && !phase.uploads.length && !ghosts.length && !phase.action &&
+                {anchor && !phase.uploads.length && !phase.channelUploads?.length && !ghosts.length && !phase.action &&
                   <p className="m-0 text-micro text-secondary">{item.state === 'upcoming' ? 'Upcoming' : 'No uploads found'}</p>}
                 {phase.note && <p className="text-micro text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
                 <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 3}
                   ghosts={ghosts} showDate={!!anchor}
                   heroId={phase.phase === 'release' && isRelease ? lead?.id : undefined} />
+                {!!phase.channelUploads?.length && <div className="mt-2">
+                  <p className="mb-1 mt-0 text-micro font-semibold text-secondary">Channel uploads · by date</p>
+                  <MediaStrip uploads={phase.channelUploads} limit={3} showDate />
+                </div>}
                 {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
                   <p className="m-0 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. Each new format is another way for fans to discover the song.` : 'one video so far. Each new format is another way for fans to discover the song.'}</p>
                   <ActionDetails action={phase.action} controls={controls} timeline compact priority={priorities.has(phase.action.slotId)} />

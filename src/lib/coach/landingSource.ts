@@ -294,7 +294,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     }) : undefined;
     let phases: TimelinePhase[] = hasLinked || albumAction ? [phase(album ? releaseKind : 'between', hasLinked ? [linked] : [], albumAction)] : [];
     let releaseAnchor: string | undefined;
-    if (album && lead && focusUploads.length) {
+    if (album && lead) {
       releaseAnchor = lead.publishedAt.slice(0, 10);
       const groups = { 'warm-up': [] as UploadRef[], release: [] as UploadRef[], 'follow-up': [] as UploadRef[] };
       for (const upload of [lead, ...focusUploads.filter(upload => upload.id !== lead.id)]) {
@@ -341,7 +341,28 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
   timeline.push({ id: 'campaign-now', title: 'You are here', date: today, kind: 'now', state: 'current',
     phases: nowPhase ? [nowPhase] : [], note: nowNote });
 
-  // Leave ambiguous uploads in the period where they happened.
+  // Place unmatched uploads by date for display only. Track coverage uses matched uploads.
+  const anchors = timeline.filter(item => item.kind === 'single' || item.kind === 'album')
+    .map(item => ({ item, date: item.releaseAnchor ?? item.date }))
+    .sort((a, b) => a.date.localeCompare(b.date) || Number(Boolean(b.item.releaseVideoId)) - Number(Boolean(a.item.releaseVideoId)));
+  for (const upload of [...campaignUploads].sort((a, b) => a.publishedAt.localeCompare(b.publishedAt))) {
+    if (assigned.has(upload.id) || !anchors.length) continue;
+    const day = upload.publishedAt.slice(0, 10);
+    const distance = (date: string) => Math.abs(Date.parse(day) - Date.parse(date));
+    const nearest = anchors.reduce((best, candidate) =>
+      distance(candidate.date) < distance(best.date) ? candidate : best);
+    const { item, date } = nearest;
+    const stage = releasePhase(day, date);
+    const stages = ['warm-up', 'release', 'follow-up'] as const;
+    if (item.phases.length < stages.length) {
+      item.phases = stages.map(name => item.phases.find(part => part.phase === name) ?? phase(name));
+    }
+    const section = item.phases.find(part => part.phase === stage)!;
+    (section.channelUploads ??= []).push(upload);
+    assigned.add(upload.id);
+  }
+
+  // A campaign can have uploads before any release is added to the timeline.
   const boundaries = [...timeline].sort((a, b) => a.date.localeCompare(b.date));
   const unmatched = new Map<string, UploadRef[]>();
   for (const upload of campaignUploads) {
@@ -357,7 +378,7 @@ export function buildLandingModel({ plan, status, tracks, evidence, decisions, a
     timeline.push({
       id: 'channel-uploads-' + first, title: 'Other uploads', date: first, end: last, kind: 'uploads', state: 'past',
       phases: [phase('between', group)],
-      note: 'Not tied to a single by name or release week.',
+      note: 'Add a release date to see these uploads in the rollout.',
     });
   }
   timeline.sort((a, b) => a.date.localeCompare(b.date) || Number(a.kind === 'now') - Number(b.kind === 'now'));

@@ -161,7 +161,7 @@ test('ambiguous titles stay in the upload timeline and are not attributed to the
   const ambiguous = upload('ambiguous', 'Our new songs “Blue Fire” and “Gold” are out now', 4, 500, 40);
   const { model: m, tracks } = model({ uploads: [ambiguous], events: [event('Blue Fire', -5), event('Gold', -4)] });
   assert.ok(tracks.every(t => !t.actions.some(a => a.video?.id === 'ambiguous')));
-  assert.equal(m.timeline.find(i => i.kind === 'uploads')?.phases[0].uploads[0].id, 'ambiguous');
+  assert.equal(m.timeline.find(i => i.title === 'Gold')?.phases.find(p => p.phase === 'release')?.channelUploads?.[0].id, 'ambiguous');
 });
 
 test('legacy format-specific decisions retain the same plan and target date', () => {
@@ -511,10 +511,10 @@ test('numbered release keeps its link and displays the official video before a s
   assert.equal(metric(m, 'release-videos').due.observed, 1);
   assert.equal(metric(m, 'follow-up-videos').due.observed, 0);
   assert.ok(!release.phases.find(phase => phase.phase === 'release')?.action);
-  assert.ok(m.timeline.some(item => item.kind === 'uploads' && item.phases.some(phase => phase.uploads.some(asset => asset.id === 'unrelated'))));
+  assert.deepEqual(release.phases.find(phase => phase.phase === 'follow-up')?.channelUploads?.map(asset => asset.id), ['unrelated']);
 });
 
-test('three stages use the actual main asset date and exclude Shorts matched by timing alone', () => {
+test('three stages use the actual main asset date and show date-only Shorts without counting them as track coverage', () => {
   const { model: m } = model({
     events: [event('Single: Next Song', -9)],
     uploads: [
@@ -523,6 +523,8 @@ test('three stages use the actual main asset date and exclude Shorts matched by 
       upload('day', 'Next Song out now', 10, 50, 25),
       upload('later-short', 'Next Song chorus', 9, 70, 30),
       upload('later-video', 'Artist - Next Song (Official Music Video)', 6, 1500),
+      upload('unrelated-before', 'Another song', 11, 500, 26),
+      upload('unrelated-day', 'Different song', 10, 500, 26),
       upload('unrelated-short', 'A different song', 8, 500, 26),
     ],
   });
@@ -532,6 +534,8 @@ test('three stages use the actual main asset date and exclude Shorts matched by 
   assert.deepEqual(release.phases.map(phase => [phase.phase, phase.uploads.map(upload => upload.id)]), [
     ['warm-up', ['before']], ['release', ['main', 'day']], ['follow-up', ['later-short', 'later-video']],
   ]);
-  assert.ok(m.timeline.some(item => item.kind === 'uploads' && item.phases.some(phase =>
-    phase.uploads.some(upload => upload.id === 'unrelated-short'))));
+  assert.deepEqual(release.phases.map(phase => phase.channelUploads?.map(upload => upload.id)), [
+    ['unrelated-before'], ['unrelated-day'], ['unrelated-short'],
+  ]);
+  assert.equal(m.timeline.some(item => item.kind === 'uploads'), false);
 });
