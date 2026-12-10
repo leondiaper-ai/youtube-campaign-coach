@@ -425,9 +425,6 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
   linear-gradient(180deg,rgba(8,7,13,.72) 0%,transparent 30%,
     transparent 64%,rgba(8,7,13,.72) 100%)}
 
-/* Same reason: the one sentence that says what happens next was set in the
-   caption grey, which survives on a flat panel and disappears on a photo. */
-.covergrid .readline .rl{color:#C6C1D4}
 .covergrid .nx-t{color:#ADA7BC}
 
 /* A landscape card is wider than the portrait one it replaced, so the left
@@ -451,7 +448,6 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
 .ha:not(.wide) .ha-m{font-size:.5rem;letter-spacing:.08em;margin-top:.3rem}
 .ha:not(.wide) .ha-cap{padding:.6rem .65rem}
 .covergrid .livestats{margin-top:0;padding-top:0;border-top:0}
-.covergrid .readline{margin-top:1.6rem}
 @media(max-width:900px){.covergrid{grid-template-columns:1fr;gap:1.8rem}}
 
 /* ── NEXT ───────────────────────────────────────────────────────────
@@ -488,14 +484,7 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
 .ls .w{font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--smoke);
   margin-top:.2rem;opacity:.8}
 
-/* Fan Response sits below the strategy read and is deliberately quieter
-   than it: a hairline rather than the signal border, smaller type. The
-   read is our analysis and carries weight; this is audience colour. */
-/* FAN VOICE — an editorial annotation, not a module.
-   No heading, no card, no border box. The quotation marks and the italic
-   are the only signals it needs; a reader knows a pull-quote on sight.
-   It is allowed to be small because it is atmosphere, and it must never
-   compete with the strategic read or push WHAT'S NEXT down the page. */
+/* Keep the fan quote compact so the campaign figures stay in view. */
 .fanvoice{margin:0 0 1.2rem;padding:0;max-width:34ch}
 .fanvoice .fv-q{margin:0;padding:0;border:0;font-style:italic;
   font-size:clamp(.88rem,1.25vw,1.02rem);line-height:1.35;color:var(--bone,#F5F3EF);opacity:.92}
@@ -503,14 +492,6 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
   color:var(--smoke);opacity:.8;display:flex;align-items:center;gap:.4rem}
 .fanvoice .fv-l{color:var(--signal)}
 .fanvoice .fv-d{opacity:.45}
-
-.readline{margin-top:1.4rem;padding-left:1rem;border-left:2px solid var(--signal)}
-/* The before, sitting immediately above the after. */
-.readline .rk{font-size:.62rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--signal);margin-bottom:.5rem}
-.readline .rh{font-family:'Space Grotesk',sans-serif;font-weight:700;
-  font-size:clamp(1.1rem,2.2vw,1.75rem);line-height:1.12;letter-spacing:-.01em}
-.readline .rl{font-size:.82rem;color:var(--smoke);margin-top:.5rem;max-width:52ch;line-height:1.6}
 
 .cov{margin-top:1.4rem;font-size:.56rem;color:var(--smoke);line-height:1.5;opacity:.75}
 
@@ -1524,22 +1505,11 @@ function buildLiveCover(d){
       </div>
 
       <div>
-        ${/* Fan Voice sits ABOVE the information stack, not inside it.
-             The required reading order — campaign state, strategic read,
-             what's next — has to stay unbroken, so a piece of atmosphere
-             is not allowed to interrupt it. Here it reads as a margin
-             note against the numbers rather than a claim among them. */''}
         ${buildFanResponse(d.fanResponse)}
 
         ${stats.length ? `<div class="livestats stagger">
           ${stats.map(([n,c,w])=>`<div class="ls"><div class="n">${n}</div>
             <div class="c">${c}</div><div class="w">${esc(w)}</div></div>`).join('')}
-        </div>` : ''}
-
-        ${d.read ? `<div class="readline reveal">
-          ${d.read.kicker ? `<div class="rk">${esc(d.read.kicker)}</div>` : ''}
-          <div class="rh">${esc(d.read.headline)}</div>
-          <div class="rl">${esc(d.read.line)}</div>
         </div>` : ''}
 
         ${buildNext(tl)}
