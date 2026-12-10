@@ -284,13 +284,6 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
    file — this is the same deck, opening in a different state, not a
    second design system bolted on.
    ═══════════════════════════════════════════════════════════════════ */
-.tabs{display:flex;gap:.35rem;margin-right:.6rem}
-.tab{font:inherit;font-size:.64rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
-  padding:.42rem .8rem;border-radius:6px;border:1px solid transparent;background:transparent;
-  color:var(--smoke);cursor:pointer}
-.tab.on{color:var(--signal);border-color:var(--signal)}
-.tab:hover{color:var(--paper)}
-
 /* The one piece of motion in the deck. A campaign that is live should
    look live, and a single slow pulse says it without a banner. */
 .livedot{width:7px;height:7px;border-radius:50%;background:var(--signal);display:inline-block;
@@ -311,10 +304,6 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
   line-height:.92;margin-top:.15rem;text-transform:uppercase}
 .ident-k{font-size:.62rem;font-weight:700;letter-spacing:.24em;text-transform:uppercase;
   color:var(--smoke);margin-top:.7rem}
-.ident-line{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-.01em;
-  font-size:clamp(.95rem,1.9vw,1.35rem);color:var(--bone)}
-.ident-line b{color:var(--paper);text-transform:uppercase;letter-spacing:-.02em}
-
 .livestate{font-size:.62rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--signal)}
 .livesince{font-size:.6rem;color:var(--smoke);letter-spacing:.06em;text-transform:uppercase}
 
@@ -525,256 +514,6 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
 
 .cov{margin-top:1.4rem;font-size:.56rem;color:var(--smoke);line-height:1.5;opacity:.75}
 
-/* ── IDEAS ──────────────────────────────────────────────────────────
-   Two slides that behave like the rest of the deck: image first, then a
-   figure, a headline and two short lines. The composition is deliberately
-   unequal — a feature and three supports — because four identical cards
-   is what a product does, not what a deck does.
-
-   The figure is the point. It is what turns "give every hero a second
-   destination" into "0 of 4 heroes had one last time", and it is why
-   these read as strategy rather than suggestion. */
-.ideagrid{display:grid;gap:.9rem;margin-top:.9rem}
-.ideacol{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.9rem}
-
-/* The picture is the card's background, not a block above the caption.
-   It was the other way round, with the caption absolutely positioned over
-   a fixed-ratio image — which is fine until the caption grows. Adding the
-   Deep Dive line would have pushed the evidence straight out of the top of
-   the frame with overflow:hidden quietly eating it. Now the ratio sets the
-   card's ambition and the content sets its floor. */
-.idea{position:relative;border-radius:12px;overflow:hidden;color:inherit;
-  border:1px solid var(--hair);transition:transform .2s,border-color .2s;
-  display:flex;flex-direction:column;justify-content:flex-end}
-.idea:hover{transform:translateY(-3px);border-color:var(--signal)}
-.idea-img{position:absolute;inset:0;background:var(--coal)}
-.idea-img img{width:100%;height:100%;object-fit:cover;display:block}
-/* ── THE BLACK BARS ──────────────────────────────────────────────────
-   Measured, not guessed. The trailer was shot 4:3 and YouTube pillarboxes
-   it into a 1280x720 storyboard still: sampling the columns of all four
-   frames gives 160px of pure black on each side, every time, so the real
-   picture is the middle 960px — exactly 75%.
-
-   Scaling the image to 4/3 of the frame and pulling it left by half the
-   overflow puts those bars outside the card. object-fit:cover then does
-   the vertical crop as before, which is why this is a widening rather
-   than a zoom: nothing of the picture is lost sideways.
-
-   This is a per-asset measurement, so it lives with the frame that was
-   measured rather than being applied to every image on the page. */
-.debar img{width:133.34%;height:100%;max-width:none;margin-left:-16.67%}
-.idea-img::after{content:'';position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(8,7,13,.1) 18%,rgba(8,7,13,.88) 62%,rgba(8,7,13,.97) 100%)}
-/* A support card's caption fills more of its frame than the feature's does,
-   so the evidence line lands where the feature's gradient is still light.
-   On a bright frame the magenta washed out — which is the one line on the
-   card that has to be legible. Its own ramp, starting sooner. */
-.idea.sub .idea-img::after{
-  background:linear-gradient(180deg,rgba(8,7,13,.18) 8%,rgba(8,7,13,.9) 44%,rgba(8,7,13,.98) 100%)}
-/* No usable thumbnail: the card keeps its shape and the type carries it,
-   rather than showing YouTube's grey placeholder. */
-.idea.noimg .idea-img{background:linear-gradient(150deg,rgba(255,45,120,.22),var(--coal) 70%)}
-.idea.noimg .idea-img img{display:none}
-
-/* ── THE CARD ────────────────────────────────────────────────────────
-   Three things and a number: the move, what we would do, one fact.
-
-   It used to carry a headline, a WHY paragraph, a DO paragraph and an
-   evidence line — all of them true, all of them competing. Four of those
-   side by side took longer to read than the strategy took to say out loud,
-   which is the wrong way round for a page whose job is to make four
-   recommendations obvious at a glance.
-
-   Everything removed is still in the data and renders nowhere. */
-.idea-cap{position:relative;padding:1rem 1.15rem 1.1rem;z-index:2}
-.idea-no{font-family:'Space Grotesk','Oswald',sans-serif;font-weight:700;
-  font-size:.72rem;letter-spacing:.16em;color:var(--signal);opacity:.9;margin-bottom:.28rem}
-/* The instruction, and by a distance the largest thing on the slide. */
-.idea-move{font-family:'Space Grotesk','Oswald',sans-serif;font-weight:700;
-  letter-spacing:-.02em;line-height:1.02;text-transform:uppercase}
-/* Only where the move has a real date. A badge on every card makes none
-   of them urgent. */
-.idea-when{display:inline-block;margin-top:.5rem;font-size:.55rem;font-weight:700;
-  letter-spacing:.16em;text-transform:uppercase;color:var(--signal);
-  border:1px solid var(--signal);border-radius:20px;padding:.2rem .6rem}
-.idea-apply{font-size:.82rem;line-height:1.45;color:#CFC9D8;margin-top:.6rem;max-width:46ch}
-/* The evidence, deliberately quiet. It is there to be believed, not read. */
-.idea-proof{font-size:.57rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
-  color:var(--smoke);margin-top:.7rem}
-
-.idea.feature{aspect-ratio:16/5.9}
-.idea.feature .idea-move{font-size:clamp(1.75rem,3.7vw,3rem)}
-.idea.feature .idea-apply{font-size:.95rem;max-width:52ch}
-.idea.sub{aspect-ratio:16/9.8}
-.idea.sub .idea-move{font-size:clamp(1.05rem,1.8vw,1.38rem)}
-
-/* ── YOUTUBE OPPORTUNITIES ───────────────────────────────────────────
-   The three things we would like to explore with YouTube, under the four
-   things we are recommending for the campaign.
-
-   They get real weight — a named row with a line each, not pill buttons —
-   because when this page is open in front of YouTube these are the asks.
-   But they stay under the playbook and carry no picture, because the
-   hierarchy has to hold: the playbook is what we are recommending, these
-   are conversations nobody has agreed to yet. */
-.opps{margin-top:1.2rem;padding-top:.95rem;border-top:1px solid var(--hair)}
-.opps-h{font-size:.62rem;font-weight:700;letter-spacing:.24em;text-transform:uppercase;
-  color:var(--cyan)}
-.opps-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5rem;margin-top:.7rem}
-.opp{border-left:2px solid rgba(56,224,214,.45);padding-left:.85rem}
-.opp-n{font-size:.57rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--smoke)}
-.opp-m{font-family:'Space Grotesk','Oswald',sans-serif;font-weight:700;letter-spacing:-.01em;
-  font-size:clamp(1rem,1.7vw,1.3rem);color:var(--paper);text-transform:uppercase;
-  line-height:1.05;margin-top:.22rem}
-.opp-l{font-size:.74rem;line-height:1.45;color:#ADA7BC;margin-top:.35rem}
-@media(max-width:900px){ .opps-row{grid-template-columns:1fr;gap:.9rem} }
-
-/* References. Picture, artist, mechanic, one line of what it means here. */
-.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(214px,1fr));gap:1.1rem;margin-top:1.2rem}
-.ref{display:block;text-decoration:none;color:inherit}
-.ref-img{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--coal);
-  border:1px solid var(--hair)}
-.ref-img img{width:100%;height:100%;object-fit:cover;display:block}
-.ref.noimg .ref-img{background:linear-gradient(150deg,rgba(56,224,214,.2),var(--coal) 70%)}
-.ref.noimg .ref-img img{display:none}
-.ref-a{font-size:.58rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
-  color:var(--cyan);margin-top:.65rem}
-.ref-i{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1rem;
-  line-height:1.15;margin-top:.25rem}
-.ref-app{font-size:.72rem;line-height:1.4;color:#ADA7BC;margin-top:.4rem}
-.ref-app span{display:block;font-size:.5rem;font-weight:700;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--smoke);margin-bottom:.15rem}
-
-.refq{font-family:'Space Grotesk',sans-serif;font-weight:700;color:var(--cyan);
-  font-size:clamp(1.05rem,2.1vw,1.55rem);line-height:1.25;max-width:24ch;margin:1.1rem 0 1.1rem}
-
-/* ── THE BOARD ───────────────────────────────────────────────────────
-   Three references against one question, and the composition carries the
-   argument rather than a set of labels: the lead fills the left because it
-   answers the question most directly, and the two supports run down the
-   right in the order the campaign will meet them — anticipation, then the
-   event, then what the event leaves behind.
-
-   Deliberately NOT the playbook's composition, even though it is the same
-   language. Two slides with an identical feature-plus-two grid read as one
-   template used twice. */
-.rfgrid{display:grid;grid-template-columns:1.12fr 1fr;gap:1rem;margin-top:1rem;align-items:stretch}
-.rfcol{display:grid;grid-template-rows:1fr 1fr;gap:1rem;min-height:0}
-
-.rf{position:relative;display:block;border-radius:12px;overflow:hidden;text-decoration:none;
-  color:inherit;border:1px solid rgba(237,231,218,.16);background:#0A0A0C;
-  transition:transform .2s,border-color .2s}
-.rf:hover{transform:translateY(-3px);border-color:rgba(237,231,218,.55)}
-.rf-img{position:relative;background:var(--coal);overflow:hidden}
-.rf-img img{width:100%;height:100%;object-fit:cover;display:block;
-  filter:grayscale(.3) contrast(1.06) brightness(.94)}
-.rf.noimg .rf-img{background:linear-gradient(150deg,rgba(237,231,218,.14),#0B0B0D 70%)}
-.rf.noimg .rf-img img{display:none}
-
-.rf-a{font-size:.58rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;
-  color:var(--era-key);opacity:.85}
-.rf-m{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-.015em;
-  line-height:1.06;margin-top:.2rem}
-/* What they did. This was a tracked-out arrow diagram, which looked
-   considered and said almost nothing — three cards rendered that way all
-   reduced to "make the release bigger". It is a sentence now, because the
-   sentence is where the mechanic actually lives. */
-.rf-s{font-size:.72rem;line-height:1.5;color:#B9B3A6;margin-top:.45rem}
-.rf-s span{display:block;font-size:.5rem;font-weight:700;letter-spacing:.18em;
-  text-transform:uppercase;color:#8E8877;margin-bottom:.2rem}
-/* Evidence, where it is not already inside the sentence above. Often
-   absent — a dated timestamp in the line beats a label under it. */
-.rf-p{font-size:.63rem;letter-spacing:.02em;color:#B9B3A6;margin-top:.5rem;
-  padding-left:.6rem;border-left:1px solid rgba(237,231,218,.3)}
-/* The sequence an application implies, when it has one. */
-.rf-c{font-size:.55rem;letter-spacing:.13em;text-transform:uppercase;color:#8E8877;
-  margin-top:.45rem;line-height:1.7}
-/* A horizon marks a reference that is not about the moment the question is
-   about, so a January idea cannot be mistaken for an eight-day one. */
-.rf-a i{display:block;font-style:normal;font-size:.5rem;letter-spacing:.22em;
-  color:#8E8877;margin-bottom:.3rem}
-.rf-x{font-size:.74rem;line-height:1.45;color:#CFC9BB;margin-top:.6rem;
-  padding-top:.55rem;border-top:1px solid rgba(237,231,218,.14)}
-.rf-x span{display:inline-block;font-size:.5rem;font-weight:700;letter-spacing:.18em;
-  text-transform:uppercase;color:var(--era-key);margin-right:.45rem;vertical-align:1px}
-
-/* Lead: picture over copy, and the only one big enough to be looked at. */
-.rf.lead{display:flex;flex-direction:column}
-.rf.lead .rf-img{flex:1 1 auto;min-height:0}
-.rf.lead .rf-b{padding:.95rem 1.1rem 1.05rem}
-.rf.lead .rf-m{font-size:clamp(1.15rem,2.1vw,1.6rem)}
-.rf.lead .rf-x{font-size:.8rem}
-
-/* Supports: picture beside copy, so two fit the column without shrinking
-   the type to the point where nobody reads them. */
-.rf.sup{display:grid;grid-template-columns:37% 1fr;min-height:0}
-.rf.sup .rf-b{padding:.85rem .95rem}
-.rf.sup .rf-m{font-size:clamp(.95rem,1.45vw,1.1rem)}
-@media(max-width:900px){
-  .rfgrid{grid-template-columns:1fr}
-  .rf.sup{grid-template-columns:1fr}
-  .rf.sup .rf-img{aspect-ratio:16/9}
-}
-
-
-/* The one external thing on this page. Named by a person, checked by hand,
-   and kept to a single line so it reads as "here is what we mean" rather
-   than as research we have run. */
-.opp-x{display:inline-block;margin-top:.4rem;font-size:.68rem;letter-spacing:.01em;
-  color:var(--era-key);text-decoration:none;border-bottom:1px solid rgba(237,231,218,.3);
-  padding-bottom:1px}
-.opp-x:hover{border-bottom-color:var(--era-key)}
-.opp-x i{font-style:normal;color:#8E8877}
-
-/* ── THE ALBUM ERA ───────────────────────────────────────────────────
-   The two campaign uploads are black, silver and grain, with a white
-   heraldic rose. The Ideas slides now take their pictures only from those
-   two assets, so a magenta-and-cyan chrome sat on top of that world
-   looked like the last campaign's UI wrapped around the new one's images.
-
-   This is a palette shift, not a redesign: the same composition, the same
-   type, the same hierarchy — bone white where the accent was, and the
-   pictures allowed to stay as cold as they were shot. The identity strip
-   keeps its magenta, because that belongs to the product and not to the
-   era. */
-.era{--era-key:#EDE7DA;--era-2:#8E8877;background:#050507;padding:4.4rem 0 2.6rem}
-.era .idea-move{color:var(--era-key)}
-.era .idea-apply{color:#B9B3A6}
-.era .idea{border-color:rgba(237,231,218,.16)}
-.era .idea:hover{border-color:rgba(237,231,218,.55)}
-.era .idea-img img{filter:grayscale(.28) contrast(1.06) brightness(.96)}
-.era .idea.noimg .idea-img{background:linear-gradient(150deg,rgba(237,231,218,.14),#0B0B0D 70%)}
-.era .opps-h{color:var(--era-key);opacity:.75}
-.era .opp{border-left-color:rgba(237,231,218,.35)}
-.era .opp-l{color:#ADA79A}
-.era .refq{color:var(--era-key)}
-.era .ref-a{color:var(--era-key)}
-.era .ref-app{color:#ADA79A}
-.era h2.display span{color:var(--era-key)!important}
-.era .label{color:var(--era-key)!important;opacity:.7}
-/* The identity strip keeps its magenta — it carries its colour inline and
-   belongs to the product rather than to this album, which is the whole
-   reason it is the one fixed thing on every campaign page. */
-
-/* A vertical asset behind a landscape slide is not a background, it is a
-   wall: cover-cropping the Short's 1080x1920 frame filled the viewport with
-   one four-foot rose and the headline disappeared into it. Held at its own
-   aspect, pushed off the text column and dropped to a fifth of its weight,
-   the same frame becomes what it should have been — the album's mark, in
-   the room, behind the words. */
-.era .bleed.emblem img{object-fit:contain;object-position:76% 50%;opacity:.2}
-
-/* Grain. The assets are grainy; a perfectly clean surface under them reads
-   as a different object. Two hairline gradients, no image request. */
-.era .inner{position:relative;z-index:3}
-.era::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.5;
-  background:
-    repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px),
-    radial-gradient(120% 80% at 50% 0%,transparent 40%,rgba(0,0,0,.55) 100%)}
-
-@media(max-width:900px){ .ideacol{grid-template-columns:1fr} }
-
 /* The cover opens tighter than the other slides because it carries more
    objects. It keeps the deck's full-viewport height though: once the
    creative row shrank to a single band the slide collapsed to its content
@@ -825,10 +564,6 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
 <div class="chrome">
   <div class="chrome-l">CHVRCHES × YouTube — the next album</div>
   <div class="chrome-r">
-    <div class="tabs" style="display:none">
-      <button class="tab on" data-tab="campaign" onclick="switchTab('campaign')">Campaign</button>
-      <button class="tab" data-tab="ideas" onclick="switchTab('ideas')">Ideas</button>
-    </div>
     <button class="btn" onclick="goChannel()">Channel deep dive</button>
     <button class="btn" onclick="openSheet('appendix')">Analysis</button>
   </div>
@@ -836,7 +571,6 @@ body{background:var(--ink);color:var(--paper);font-family:'Inter',system-ui,sans
 <div class="pcount" id="pcount"></div>
 
 <div class="deck" id="deck"></div>
-<div class="deck" id="ideas" style="display:none"></div>
 <div class="sheet" id="sheet-appendix"><div class="sheet-in" id="appendixBody"></div></div>
 
 <script>
@@ -1537,7 +1271,6 @@ document.getElementById('appendixBody').innerHTML = `
    ═══════════════════════════════════════════════════════════════════ */
 
 const COVER_API = 'https://youtube-campaign-coach.vercel.app/api/campaign-cover';
-let LIVE = null;
 
 const nf = n => n == null ? '—' : n.toLocaleString('en-GB');
 /* Big numbers want a shape, not nine digits: +3.05M reads instantly. */
@@ -1626,9 +1359,7 @@ function buildNext(tl){
       ? ` · <em>${esc(m.provenance.toLowerCase())}</em>` : '';
 
     if(m.kind === 'WINDOW'){
-      /* Date and window name on one line, the formats it is asking for on
-         the next. A reader should not have to open Ideas to see what could
-         go in the fortnight. */
+      /* Keep the date and window above the suggested formats. */
       rows.push(['rec', `${m.dateLabel} · ${(m.stage || 'Follow-up window').toUpperCase()}`,
         esc(m.title) + soft]);
     } else if(m.kind === 'ANCHOR'){
@@ -1664,19 +1395,9 @@ function buildNext(tl){
    degraded state.
 
    This stays put as the campaign moves. Everything below it changes. */
-function campaignIdentity(d, small){
+function campaignIdentity(d){
   const c = d && d.campaign;
   const artist = (d && d.artist && d.artist.name) || 'CHVRCHES';
-
-  /* On the Ideas slides the identity is a signature, not a title page —
-     those slides have to carry four ideas with their evidence, and three
-     stacked lines of masthead was eating the room the content needed.
-     Same words, one line. */
-  if (small) {
-    return `<div class="ident-line reveal">${esc(artist)}
-      <span style="color:var(--signal)">× YouTube</span>${
-        c && c.name ? ` &nbsp;·&nbsp; <b>${esc(c.name)}</b>` : ''}</div>`;
-  }
 
   return `<div class="ident reveal">
     <div class="ident-a" style="font-size:clamp(1.25rem,3.1vw,2.3rem)">${esc(artist)}
@@ -1863,327 +1584,11 @@ function buildBaselineMarker(d){
 </section>`;
 }
 
-/* ── IDEAS ────────────────────────────────────────────────────────────
-   Two slides. The playbook, and what we are looking at.
-
-   The rollout knows eight items with their state, evidence, provenance and
-   research signals. These slides show four ideas and a reference wall.
-   That is the selection rule working, not information thrown away: an item
-   earns a picture when a person wrote it a pitch, and a pitch only gets
-   written for something you would want to talk about in a room.
-
-   Each idea carries one figure from the Deep Dive, one line of why, one
-   line of what we would do. The figure is what makes it a strategy rather
-   than a suggestion — "give every hero a second destination" is an
-   opinion; "0 of 4 heroes had one last time" is an argument.
-
-   Nothing about verification, provenance, recommendation ids or model
-   confidence appears here. All of it decides what appears.             */
-
-const ytThumb = id => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
-
-/* YouTube publishes three auto-generated stills per video alongside the
-   thumbnail — maxres1/2/3.jpg, real frames from roughly 25/50/75% through.
-   Checked against both new CHVRCHES assets: four distinct 1280x720 images
-   per video, different bytes, all public. It is how one campaign asset
-   supplies a visual world instead of the same picture four times. */
-const ytFrame = (id, n) =>
-  n ? `https://i.ytimg.com/vi/${id}/maxres${n}.jpg` : ytThumb(id);
-
-/* A missing thumbnail comes back as a 120x90 grey placeholder with a 200,
-   not a 404, so onerror never fires. Anything that small is the
-   placeholder: try the smaller size, then give up and let type carry it. */
-const ytFallback = id =>
-  `this.onerror=null;this.src='https://i.ytimg.com/vi/${id}/hqdefault.jpg'`;
-function thumbGuard(img, id){
-  if (img.naturalWidth > 121) return;
-  if (img.dataset.tried) { const c = img.closest('.idea, .ref'); if (c) c.classList.add('noimg'); return; }
-  img.dataset.tried = '1';
-  img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-}
-
-/* ── THE CAMPAIGN'S OWN PICTURES ──────────────────────────────────────
-   Every image on these two slides now comes from the assets THIS campaign
-   has published. Nothing from the last album, and nothing invented.
-
-   Why it changed: the cards were illustrated with Screen Violence videos —
-   real, on-channel, correctly credited, and three years out of date. A
-   page describing the next album that looks like the last one is arguing
-   against itself.
-
-   What is actually available, checked rather than assumed. YouTube
-   publishes maxres1/2/3.jpg beside maxresdefault.jpg — three storyboard
-   stills per upload, all public, all distinct (verified by byte size and
-   by eye on both assets). So two uploads give eight frames.
-
-   The catch is shape. A LANDSCAPE upload's stills are true 16:9 frames. A
-   PORTRAIT upload's stills are the same 1280x720 file with the vertical
-   strip pillarboxed into the middle and a blurred smear either side, so
-   they are unusable at card size. For those, oardefault/oar2.jpg sometimes
-   carries the original aspect — on the 10 Sep Short it is a real
-   1080x1920 — and where it does not, the asset simply contributes no
-   frames rather than a bad one.
-
-   THE LIMITATION, STATED: this is all there is. Eight landscape-safe
-   frames plus one true-vertical. There is no route to more imagery from
-   the public objects, and none of it is retouched, restaged or generated. */
-/* Assets whose storyboard stills carry pillarbox, and how much of the
-   frame is real picture. Measured by sampling the columns of every
-   published still, not inferred from the asset's aspect — see the .debar
-   rule in the CSS for what the number does. An asset missing from here is
-   rendered untouched, which is the safe direction to be wrong in. */
-const BARS = { KCm7pn_lza8: 0.75 };
-
-function campaignFrames(d){
-  const heroes = (d.assets && d.assets.heroes) || [];
-  const land = heroes.filter(h => h.aspect !== 'portrait');
-  const port = heroes.filter(h => h.aspect === 'portrait');
-  const out = [];
-  /* 1,3,2 then the thumbnail: the storyboard stills are moments from the
-     film and the thumbnail is the packshot, so the film leads. */
-  for (const h of land) for (const n of [1,3,2,0])
-    out.push({ src: ytFrame(h.videoId, n), id: h.videoId, debar: BARS[h.videoId] === 0.75 });
-  for (const h of port)
-    out.push({ src: `https://i.ytimg.com/vi/${h.videoId}/oar2.jpg`, id: h.videoId, debar: false, tall: true });
-  return out;
-}
-
-/* Deal from the pool, wrapping if the campaign has fewer frames than the
-   page has slots. Wrapping repeats a picture; it never borrows one. */
-function frameAt(pool, i, fallbackId){
-  return pool.length ? pool[i % pool.length] : { src: ytThumb(fallbackId), id: fallbackId, debar: false, tall: false };
-}
-
-/* ── THE SOURCE LINK ──────────────────────────────────────────────────
-   Each card opens the Channel Deep Dive slide that argued for it. Slides
-   are found by their `data-t`, not their index, so reordering the deck
-   cannot silently point a card at the wrong argument — a missing slide
-   leaves the reader where they are rather than scrolling somewhere
-   arbitrary. */
-function goDeep(slide){
-  const el = Array.prototype.slice.call(document.querySelectorAll('#deck .slide'))
-    .filter(function(x){ return x.getAttribute('data-t') === slide; })[0];
-  if (!el) return;
-  switchTab('campaign');
-  setTimeout(function(){ el.scrollIntoView({behavior:'smooth', block:'start'}); }, 30);
-}
-
-/* ── THE CHANNEL DEEP DIVE BUTTON ─────────────────────────────────────
-   The research is already in the deck — the scale, the era, the last
-   album, the story — sitting behind the live campaign that now opens it.
-   Before this there was no way to reach it except scrolling past the
-   campaign, which is fine the first time and tedious every time after.
-
-   It aims at the divider the live layer already inserts, by its data-t.
-   If the API failed there is no divider, so it falls back to the first
-   slide after the cover, which is where the captured deck begins anyway.
-   A button that does nothing is worse than a button that does the
-   approximately right thing. */
 function goChannel(){
-  const marker = Array.prototype.slice.call(document.querySelectorAll('#deck .slide'))
-    .filter(function(x){ return x.getAttribute('data-t') === 'Channel Deep Dive'; })[0];
-  if (marker) return goDeep('Channel Deep Dive');
-
-  switchTab('campaign');
-  const slides = document.querySelectorAll('#deck .slide');
-  const target = slides[1] || slides[0];
-  if (target) setTimeout(function(){
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, 30);
-}
-
-/* The feature is whichever idea the campaign is walking into. It follows
-   the spine rather than a flag, so it moves on its own. */
-function pickFeature(ideas, items){
-  const nextTitle = (items.find(i => i.spineStatus === 'NEXT') || {}).title;
-  return ideas.find(i => i.title === nextTitle) || ideas[0];
-}
-
-function ideaFigure(it, cls, f, n){
-  const p = it.pitch;
-  return `<div class="idea ${cls}">
-    <div class="idea-img${f.debar ? ' debar' : ''}">
-      <img src="${f.src}" alt="" loading="lazy"
-           onload="thumbGuard(this,'${p.imageId}')" onerror="${ytFallback(p.imageId)}">
-    </div>
-    <div class="idea-cap">
-      <div class="idea-no">${n}</div>
-      <div class="idea-move">${esc(p.move || p.headline)}</div>
-      ${p.when ? `<div class="idea-when">${esc(p.when)}</div>` : ''}
-      <div class="idea-apply">${esc(p.apply || p.doThis)}</div>
-      <div class="idea-proof">${esc(p.proof || p.evidence)}</div>
-    </div>
-  </div>`;
-}
-
-/* One reference. The mechanic is the headline, the proof is one line, and
-   the application is the only sentence — because the point of a reference
-   board is that somebody in the room says "oh, like that", not that they
-   read a case study standing up. */
-function refCard(r, cls){
-  return `<a class="rf ${cls}" href="${r.url}" target="_blank" rel="noopener">
-    <div class="rf-img">
-      <img src="${ytThumb(r.imageId)}" alt="" loading="lazy"
-           onload="thumbGuard(this,'${r.imageId}')" onerror="${ytFallback(r.imageId)}">
-    </div>
-    <div class="rf-b">
-      <div class="rf-a">${r.horizon ? `<i>${esc(r.horizon)}</i>` : ''}${esc(r.artist)}</div>
-      <div class="rf-m">${esc(r.mechanic)}</div>
-      <div class="rf-s"><span>What they did</span>${esc(r.did)}</div>
-      ${r.proof ? `<div class="rf-p">${esc(r.proof)}</div>` : ''}
-      <div class="rf-x"><span>CHVRCHES &rarr;</span>${esc(r.application)}</div>
-      ${r.chain ? `<div class="rf-c">${esc(r.chain)}</div>` : ''}
-    </div>
-  </a>`;
-}
-
-/* ── INSPIRATION, OFF ────────────────────────────────────────────────
-   Held back across every living deck, not just this one. Three verified
-   references and a question that derives itself from campaign state are
-   real work, and the slide they sit on is not yet good enough to put in
-   front of a label — a half-convincing reference board is worse than no
-   reference board.
-
-   OFF, not deleted. The references, the objects they cite, the caveats,
-   the verification rules and the question all stay exactly where they are.
-   What is switched off is the presentation, because that is the part that
-   is not ready. */
-const SHOW_INSPIRATION = false;
-
-function buildIdeas(d){
-  const ro = (d && d.rollout) || null;
-  const items = (ro && ro.items) || [];
-  const heroes = (d.assets && d.assets.heroes) || [];
-
-  const ideas = items.filter(i => i.pitch && i.status !== 'COMPLETE').slice(0, 4);
-  /* Platform conversations. Named and described, and sitting under the
-     playbook rather than beside it — these are things to explore with
-     YouTube, not things this campaign has decided to do. */
-  const opps = items.filter(i => i.opportunity);
-  const feature = ideas.length ? pickFeature(ideas, items) : null;
-  const rest = ideas.filter(i => i !== feature);
-
-  /* One pool, dealt in order, so no two objects on the page share a frame
-     until the pool runs out. Feature first, then the supports, then the
-     two backgrounds. */
-  const pool = campaignFrames(d);
-  const fallbackId = heroes.length ? heroes[0].videoId : A.heroImages.station;
-  let slot = 0;
-  const nextFrame = () => frameAt(pool, slot++, fallbackId);
-  const featureSrc = feature ? nextFrame() : null;
-  const restSrc = rest.map(() => nextFrame());
-  const worldA = nextFrame();
-  const worldB = nextFrame();
-
-  const seen = {};
-  const refs = [];
-  for (const it of items) {
-    for (const x of (it.grokResearch && it.grokResearch.examples) || []) {
-      if (seen[x.id]) continue;
-      seen[x.id] = 1;
-      refs.push(x);
-    }
-  }
-  const q = ro && ro.currentQuestion;
-
-  /* ── The board, for the question that is actually open ──────────────
-     References belong to a rollout item, not to the artist, so what shows
-     here is whatever answers the CURRENT question. The moment somebody
-     records that first hero is live, the question becomes the next item's
-     and this board empties until that question has been researched — which
-     is the honest behaviour, and the reason the empty state below is kept
-     rather than deleted. */
-  const owner = q ? items.find(i => i.title === q.becauseOf) : null;
-  const board = (owner && owner.references) || [];
-  /* The count under the empty state belongs to THIS question. Summing the
-     whole rollout put twenty candidates under a headline about one of them,
-     which flatters the library by counting work aimed at other questions. */
-  const waiting = (owner && owner.grokResearch && owner.grokResearch.awaitingVerification) || 0;
-  const lead = board.find(r => r.weight === 'lead') || board[0] || null;
-  const support = board.filter(r => r !== lead).slice(0, 2);
-
-  return `<section class="slide era" data-t="Our playbook">
-  <div class="bleed strong${worldA.debar ? ' debar' : ''}${worldA.tall ? ' emblem' : ''}"><img src="${worldA.src}" alt=""
-    onerror="this.onerror=null;this.src='${ytThumb(fallbackId)}'"></div>
-  <div class="inner">
-    ${campaignIdentity(d, true)}
-    <div class="label" style="margin-top:1.1rem">Our playbook</div>
-    <h2 class="display" style="max-width:22ch;margin:.1rem 0 0;
-      font-size:clamp(1.25rem,2.4vw,1.75rem);line-height:1.02">${
-        ideas.length} move${ideas.length === 1 ? '' : 's'} for this campaign</h2>
-
-    ${feature ? `<div class="ideagrid stagger">
-      ${ideaFigure(feature,'feature',featureSrc,'01')}
-      <div class="ideacol">${rest.map((i,n)=>ideaFigure(i,'sub',restSrc[n],String(n+2).padStart(2,'0'))).join('')}</div>
-    </div>` : ''}
-
-    ${opps.length ? `<div class="opps stagger">
-      <div class="opps-h">With YouTube</div>
-      <div class="opps-row">${opps.map(o=>`<div class="opp">
-        <div class="opp-n">${esc(o.opportunity.name)}</div>
-        ${o.opportunity.move ? `<div class="opp-m">${esc(o.opportunity.move)}</div>` : ''}
-        <div class="opp-l">${esc(o.opportunity.line)}</div>
-        ${o.opportunity.example ? `<a class="opp-x" href="${o.opportunity.example.url}"
-          target="_blank" rel="noopener">${esc(o.opportunity.example.label)}
-          <i>&middot; ${esc(o.opportunity.example.observed)}</i> &nearr;</a>` : ''}
-      </div>`).join('')}</div>
-    </div>` : ''}
-  </div>
-</section>
-
-${SHOW_INSPIRATION ? `
-<section class="slide era" data-t="Inspiration">
-  <div class="bleed strong${worldB.debar ? ' debar' : ''}${worldB.tall ? ' emblem' : ''}"><img src="${worldB.src}" alt=""
-    onerror="this.onerror=null;this.src='${ytThumb(fallbackId)}'"></div>
-  <div class="inner">
-    <div class="label" style="color:var(--cyan)">Inspiration</div>
-    ${lead ? `
-      <h2 class="display" style="max-width:19ch;margin:.1rem 0 0;
-        font-size:clamp(1.4rem,3vw,2.3rem);line-height:1.04">${esc(q.question)}</h2>
-      <div class="rfgrid stagger">
-        ${refCard(lead, 'lead')}
-        <div class="rfcol">${support.map(r => refCard(r, 'sup')).join('')}</div>
-      </div>`
-    : refs.length ? `
-      <h2 class="display" style="max-width:20ch;margin:.1rem 0 0;
-        font-size:clamp(1.5rem,3.3vw,2.5rem);line-height:1.02">${
-          q ? esc(q.question) : 'Things we\'d like to steal.'}</h2>
-      <div class="refs stagger">
-        ${refs.slice(0,4).map(x=>`<a class="ref"${
-          x.source ? ` href="${x.source}" target="_blank" rel="noopener"` : ''}>
-          <div class="ref-img">${x.relevantRef ? `<img src="${ytThumb(x.relevantRef)}" alt=""
-             loading="lazy" onload="thumbGuard(this,'${x.relevantRef}')"
-             onerror="${ytFallback(x.relevantRef)}">` : ''}</div>
-          <div class="ref-a">${esc(x.artist)}</div>
-          <div class="ref-i">${esc(x.observedBehaviour)}</div>
-          <div class="ref-app"><span>CHVRCHES</span>${esc(x.whyItMattersHere)}</div>
-        </a>`).join('')}
-      </div>`
-    : `
-      <h2 class="display" style="max-width:16ch;margin:.1rem 0 0;
-        font-size:clamp(1.5rem,3.3vw,2.5rem);line-height:1.02">Nothing
-        <span style="color:var(--cyan)">verified yet.</span></h2>
-      ${q ? `<div class="refq">${esc(q.question)}</div>` : ''}
-      <p class="sub" style="max-width:44ch">${waiting} candidate${waiting === 1 ? '' : 's'} in the library.
-        None reaches this page until somebody has checked it against the channel.</p>`}
-
-  </div>
-</section>` : ''}
-`;
-}
-
-/* ── Tabs ─────────────────────────────────────────────────────────── */
-function switchTab(name){
   const deck = document.getElementById('deck');
-  const ideas = document.getElementById('ideas');
-  const isIdeas = name === 'ideas';
-  deck.style.display  = isIdeas ? 'none' : '';
-  ideas.style.display = isIdeas ? '' : 'none';
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.tab === name));
-  SLIDE_CACHE = null;
-  window.scrollTo(0,0);
-  observeAll();
-  updateProgress();
+  const target = deck.querySelector('[data-t="Channel Deep Dive"]')
+    || deck.querySelectorAll('.slide')[1] || deck.querySelector('.slide');
+  target?.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 /* ── Fetch and mount ──────────────────────────────────────────────── */
@@ -2194,7 +1599,6 @@ async function loadLiveCampaign(){
   clearTimeout(t);
   if(!r.ok) throw new Error('status '+r.status);
   const d = await r.json();
-  LIVE = d;
 
   /* BASELINE, NO_DEEP_DIVE and UNAVAILABLE all leave the deck exactly as
      it was. Only real post-baseline activity changes the opening. */
@@ -2206,11 +1610,6 @@ async function loadLiveCampaign(){
   const html = buildLiveCover(d) + buildBaselineMarker(d);
   if (slot) slot.outerHTML = html;
   else document.getElementById('deck').insertAdjacentHTML('afterbegin', html);
-
-  const ideas = document.getElementById('ideas');
-  if(ideas) ideas.innerHTML = buildIdeas(d);
-
-  document.querySelector('.tabs').style.display = 'flex';
 
   /* The deck grew at the top, so re-measure and return the reader to it. */
   SLIDE_CACHE = null;

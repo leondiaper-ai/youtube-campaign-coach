@@ -620,9 +620,11 @@ export async function GET(req: NextRequest) {
         && (!startAt || new Date(e.eventDate + 'T00:00:00Z').getTime() >= startAt.getTime()))
       .sort((a, b) => (b.eventDate ?? '').localeCompare(a.eventDate ?? ''));
 
-    // Feature the newest two actual long-form destinations. Subsequent Shorts
-    // stay in the activity strip and cannot replace a release or follow-up.
-    const heroes = selectCoverHeroes(postBaseline);
+    // The CHVRCHES deck leads with the latest official music video.
+    const musicVideos = who.slug === 'chvrches'
+      ? postBaseline.filter(a => a.kind === 'omv' && isCoverLongForm(a))
+      : [];
+    const heroes = selectCoverHeroes(musicVideos.length ? musicVideos : postBaseline);
     const heroIds = new Set(heroes.map(a=>a.videoId));
     heroes.forEach(a => { a.role = 'hero'; });
 
