@@ -37,6 +37,7 @@ import { deepDiveFor, resolveArtist } from '@/lib/intelligence/needs';
 import { readLiveSnapByHandle } from '@/lib/kvCache';
 import { refreshCampaignCoverSnapshot } from '@/lib/intelligence/campaignCoverRefresh';
 import { isCoverLongForm, selectCoverHeroes } from '@/lib/intelligence/campaignCoverSelection';
+import type { FanResponse } from '@/lib/intelligence/fanResponse';
 import { readHistory, deltaOver } from '@/lib/snapshots';
 import {
   resolveCampaignStart, campaignMetrics, followUpAnchorFor, toCampaignUploads,
@@ -922,29 +923,35 @@ export async function GET(req: NextRequest) {
        system: the campaign asset list assembled above is exactly the input
        it needs.
 
-       Scoped hard for quota: live campaigns only, newest four assets, and
+       Scoped hard for quota: live campaigns only, up to four assets, and
        a 12-hour cache. That is ~4 units per live campaign per half-day
        against the ~1,110 the roster sync already spends.
 
        Never allowed to throw. A fan-response failure must not take down a
        campaign page whose real job is the campaign. */
-    let fanResponse: unknown = null;
+    let fanResponse: FanResponse | null = null;
     if (state === 'CAMPAIGN_LIVE' || state === 'NEW_ACTIVITY') {
       try {
         const { readFanResponse, writeFanResponse } = await import('@/lib/kvCache');
-        const { RULES_VERSION } = await import('@/lib/intelligence/fanResponse');
-        const cached = await readFanResponse<{ computedAt?: string; rulesVersion?: number }>(who.slug);
+        const { RULES_VERSION, assetsToScan, fetchCommentsForAssets, buildFanResponse } =
+          await import('@/lib/intelligence/fanResponse');
+        // Include the official video on this cover even when newer clips have been posted.
+        const featuredVideoId = who.slug === 'chvrches' && heroes[0]?.kind === 'omv'
+          ? heroes[0].videoId : null;
+        // Watcher caches a scan of recent uploads under the artist slug.
+        const responseKey = featuredVideoId ? `${who.slug}:cover` : who.slug;
+        const cached = await readFanResponse<FanResponse>(responseKey);
         const ageMs = cached?.computedAt ? Date.now() - new Date(cached.computedAt).getTime() : Infinity;
         /* A cached read computed under older rules is stale regardless of
            its age — serving it would silently show a classification the
            current code would not produce. */
         const currentRules = cached?.rulesVersion === RULES_VERSION;
+        const includesFeaturedVideo = !featuredVideoId || cached?.evidence?.assetsSampled
+          ?.some(asset => asset.videoId === featuredVideoId);
 
-        if (cached && currentRules && ageMs < 12 * 60 * 60 * 1000) {
+        if (cached && currentRules && includesFeaturedVideo && ageMs < 12 * 60 * 60 * 1000) {
           fanResponse = cached;
         } else {
-          const { assetsToScan, fetchCommentsForAssets, buildFanResponse } =
-            await import('@/lib/intelligence/fanResponse');
           const campaignAssets = [...heroes, ...supporting]
             /* formatLabel rides along so the quote can say where it came
                from ("trailer", "official video") using the SAME label the
@@ -953,7 +960,10 @@ export async function GET(req: NextRequest) {
                how a page ends up describing an asset that does not exist. */
             .map(a => ({ videoId: a.videoId, title: a.title, publishedAt: a.publishedAt,
                          formatLabel: a.formatLabel, comments: null as number | null }));
-          const scan = assetsToScan(campaignAssets, 4);
+          const featured = campaignAssets.find(asset => asset.videoId === featuredVideoId);
+          const scan = featured
+            ? [featured, ...assetsToScan(campaignAssets.filter(asset => asset.videoId !== featured.videoId), 3)]
+            : assetsToScan(campaignAssets, 4);
           if (scan.length) {
             /* Public comment totals for the scanned assets, so the page can
                print an exact, checkable number rather than our sample size. */
@@ -963,7 +973,7 @@ export async function GET(req: NextRequest) {
             }
             const { comments } = await fetchCommentsForAssets(scan.map(a => a.videoId));
             const fr = buildFanResponse(comments, scan);
-            await writeFanResponse(who.slug, fr);
+            await writeFanResponse(responseKey, fr);
             fanResponse = fr;
           }
         }
