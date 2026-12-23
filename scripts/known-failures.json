@@ -1,11 +1,6 @@
 [
   {
     "file": "scripts/test-coach-landing.cjs",
-    "test": "only the verified Vaccines schedule is repaired, and the cross-year route stays upcoming",
-    "why": "Real bug since 4 Dec 2026. Dates typed without a year can be split across two years."
-  },
-  {
-    "file": "scripts/test-coach-landing.cjs",
     "test": "a partial or stale reading never calls an asset overdue",
     "why": "Since 4 Dec 2026, old or partial data says 'No follow-up posted yet' instead of saying none was found."
   },
