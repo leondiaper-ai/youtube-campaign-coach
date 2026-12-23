@@ -16,9 +16,7 @@ export const metadata = {
 export default async function CampaignBriefingPage({
   searchParams,
 }: {
-  searchParams?:
-    | Record<string, string | string[] | undefined>
-    | Promise<Record<string, string | string[] | undefined>>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const market = await getMarketFromRequest(searchParams);
   return <PartnerBriefing showPulseNav market={market.id} />;

@@ -239,7 +239,7 @@ export default function WeeklyPulse() {
   const sortedNames = Array.from(nameToUrl.keys()).sort((a, b) => b.length - a.length);
 
   /** Scan a plain string for known artist names → return React nodes with YT links */
-  function linkifyArtists(text: string): (string | JSX.Element)[] {
+  function linkifyArtists(text: string): (string | React.JSX.Element)[] {
     if (sortedNames.length === 0) return [text];
     // Filter out very short names (≤3 chars) to avoid false matches inside words
     const safeNames = sortedNames.filter(n => n.length > 3);
@@ -247,7 +247,7 @@ export default function WeeklyPulse() {
     const escaped = safeNames.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     // Use word-boundary-like anchors: match only when surrounded by non-letter chars
     const re = new RegExp(`((?:^|(?<=[^a-zA-Z]))(?:${escaped.join('|')})(?=[^a-zA-Z]|$))`, 'g');
-    const result: (string | JSX.Element)[] = [];
+    const result: (string | React.JSX.Element)[] = [];
     let lastIndex = 0;
     let match: RegExpExecArray | null;
     while ((match = re.exec(text)) !== null) {

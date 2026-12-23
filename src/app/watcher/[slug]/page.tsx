@@ -32,10 +32,8 @@ export const revalidate = 600;
 export default async function WatcherPage({
   params, searchParams,
 }: {
-  params: Promise<{ slug: string }> | { slug: string };
-  searchParams?:
-    | Record<string, string | string[] | undefined>
-    | Promise<Record<string, string | string[] | undefined>>;
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { slug } = await params;
   const sp = (await searchParams) ?? {};

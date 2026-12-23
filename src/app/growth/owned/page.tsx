@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Owned Channels', robots: { index: false, follow: false } };
 
 export default async function OwnedChannelsPage({ searchParams }: {
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (!ownedChannelsEnabled()) notFound();
   const market = await getMarketFromRequest(searchParams);

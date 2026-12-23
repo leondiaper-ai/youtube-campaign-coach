@@ -2,6 +2,6 @@ import ArtistCoach from '@/components/ArtistCoach';
 
 export const dynamic = 'force-dynamic';
 
-export default function Page({ params }: { params: { slug: string } }) {
-  return <ArtistCoach slug={params.slug} />;
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  return <ArtistCoach slug={(await params).slug} />;
 }

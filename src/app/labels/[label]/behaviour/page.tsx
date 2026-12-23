@@ -6,9 +6,10 @@ export const dynamic = 'force-dynamic';
 
 /** Open the full Channel Behaviour experience with the label's entire
  * roster in its artist sidebar, rather than a separate directory page. */
-export default async function LabelBehaviourIndex({ params }: { params: { label: string } }) {
-  const label = getLabelWorkspace(params.label);
-  if (!label || label.slug !== params.label) notFound();
+export default async function LabelBehaviourIndex({ params }: { params: Promise<{ label: string }> }) {
+  const { label: labelSlug } = await params;
+  const label = getLabelWorkspace(labelSlug);
+  if (!label || label.slug !== labelSlug) notFound();
   const artists = (await getArtistsForMarket(label.workspaceId))
     .sort((a, b) => a.name.localeCompare(b.name));
   if (!artists.length) {

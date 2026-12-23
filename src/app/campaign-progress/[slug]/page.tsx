@@ -85,9 +85,9 @@ function Section({ label, children }: { label: string; children: React.ReactNode
 }
 
 export default async function CampaignProgressPage(
-  { params }: { params: { slug: string } },
+  { params }: { params: Promise<{ slug: string }> },
 ) {
-  const report = await getCampaignProgress(params.slug);
+  const report = await getCampaignProgress((await params).slug);
 
   if (!report.deepDive) {
     return (
