@@ -147,10 +147,47 @@ function assignScale(kind: TimelineKind): ParsedEvent['scale'] {
   }
 }
 
+const DAY_MS = 86_400_000;
+const utcDay = (year: number, date: { month: number; day: number }) => Date.UTC(year, date.month, date.day, 12);
+
+/** Give yearless dates a year by reading the timeline as one schedule, top to bottom.
+ *
+ * Each line follows the one above it. A date more than four months earlier than the
+ * previous line is the next year (Dec then Jan); a smaller step back is just a list
+ * typed out of order. If nothing above has a year, the schedule starts in the first
+ * year that does not leave all of it more than 45 days in the past, so singles already
+ * out stay in the past while a finished-looking list is read as next year's plan. */
+function resolveYears(dates: { year?: number; month: number; day: number }[], reference: Date): number[] {
+  const slack = 120 * DAY_MS;
+  const follow = (from: number, start?: number): number[] => {
+    const years: number[] = [];
+    for (let i = from; i < dates.length; i++) {
+      const previous = i > from ? utcDay(years[i - from - 1], dates[i - 1]) : null;
+      let year = dates[i].year ?? (previous === null ? start! : new Date(previous).getUTCFullYear());
+      if (dates[i].year == null && previous !== null && utcDay(year, dates[i]) < previous - slack) year++;
+      years.push(year);
+    }
+    return years;
+  };
+  if (!dates.length || dates[0].year != null) return follow(0);
+
+  const firstStated = dates.findIndex(date => date.year != null);
+  const leading = firstStated < 0 ? dates.length : firstStated;
+  const latest = (years: number[]) => Math.max(...years.slice(0, leading).map((year, i) => utcDay(year, dates[i])));
+  let start = reference.getUTCFullYear() - 1;
+  if (firstStated < 0) {
+    while (latest(follow(0, start)) < reference.getTime() - 45 * DAY_MS) start++;
+  } else {
+    // Undated lines above a stated year lead up to it.
+    start = dates[firstStated].year!;
+    while (latest(follow(0, start)) > utcDay(dates[firstStated].year!, dates[firstStated]) + slack) start--;
+  }
+  return follow(0, start);
+}
+
 export function parseTimeline(text: string, reference = new Date()): ParsedEvent[] {
-  const fallbackYear = reference.getUTCFullYear();
   const lines = text.split(/\r?\n/);
-  const events: ParsedEvent[] = [];
+  const dated: { year?: number; month: number; day: number; title: string }[] = [];
 
   for (const raw of lines) {
     let line = raw.trim().replace(/^[-•*•]\s*/, '');
@@ -201,16 +238,9 @@ export function parseTimeline(text: string, reference = new Date()): ParsedEvent
 
     const trailingYear = line.slice(consumed).match(/^\s+(20\d{2})\b/);
     if (year == null && trailingYear) year = Number(trailingYear[1]);
-    // A yearless date is the next occurrence unless it falls within six months
-    // before the plan was written (recent singles stay in the past).
-    if (year == null) {
-      const thisYear = Date.UTC(fallbackYear, month, day, 12);
-      year = thisYear < reference.getTime() - 180 * 86_400_000 ? fallbackYear + 1
-        : thisYear > reference.getTime() + 185 * 86_400_000 ? fallbackYear - 1 : fallbackYear;
-    }
-    const dt = new Date(Date.UTC(year, month, day, 12, 0, 0));
-    if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month || dt.getUTCDate() !== day) continue;
-    const dateISO = dt.toISOString().split('T')[0];
+    // Drop impossible dates. 29 Feb passes when no year is given.
+    const real = new Date(Date.UTC(year ?? 2028, month, day, 12));
+    if (real.getUTCMonth() !== month || real.getUTCDate() !== day) continue;
 
     let rest = line.slice(consumed)
       .replace(/^\s*(?:20\d{2})?\s*/, '')       // Strip year at start of remainder
@@ -219,12 +249,19 @@ export function parseTimeline(text: string, reference = new Date()): ParsedEvent
       .trim();
     if (!rest || rest.length < 3) continue;
 
-    const kind = classifyEvent(rest);
-    const featuredArtist = detectFeaturedArtist(rest);
-    const scale = assignScale(kind);
-
-    events.push({ dateISO, title: rest, kind, featuredArtist, scale });
+    dated.push({ year, month, day, title: rest });
   }
+
+  const years = resolveYears(dated, reference);
+  const events = dated.flatMap((entry, i): ParsedEvent[] => {
+    const date = new Date(utcDay(years[i], entry));
+    if (date.getUTCMonth() !== entry.month) return []; // 29 Feb outside a leap year
+    const kind = classifyEvent(entry.title);
+    return [{
+      dateISO: date.toISOString().slice(0, 10),
+      title: entry.title, kind, featuredArtist: detectFeaturedArtist(entry.title), scale: assignScale(kind),
+    }];
+  });
 
   return events.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
 }
