@@ -9,11 +9,12 @@ import { readAllLiveSnaps } from '@/lib/kvCache';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Channel Behaviour — Label Watcher', robots: { index: false, follow: false } };
 
-export default async function LabelBehaviourPage({ params }: { params: { label: string; slug: string } }) {
-  const label = getLabelWorkspace(params.label);
-  if (!label || label.slug !== params.label) notFound();
+export default async function LabelBehaviourPage({ params }: { params: Promise<{ label: string; slug: string }> }) {
+  const { label: labelSlug, slug } = await params;
+  const label = getLabelWorkspace(labelSlug);
+  if (!label || label.slug !== labelSlug) notFound();
   const artists = (await getArtistsForMarket(label.workspaceId)).sort((a, b) => a.name.localeCompare(b.name));
-  const artist = artists.find(a => a.slug === params.slug);
+  const artist = artists.find(a => a.slug === slug);
   if (!artist) notFound();
   const snapshots = await readAllLiveSnaps(artists.flatMap(a => a.channelHandle ? [a.channelHandle] : []));
   const home = '/labels/' + label.slug;

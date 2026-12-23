@@ -11,8 +11,8 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Owned Channel Analysis — Watcher', robots: { index: false, follow: false } };
 
 export default async function OwnedChannelPage({ params, searchParams }: {
-  params: { slug: string } | Promise<{ slug: string }>;
-  searchParams?: Record<string, string | string[] | undefined>;
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (!ownedChannelsEnabled()) notFound();
   const { slug } = await params;

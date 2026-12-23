@@ -9,7 +9,7 @@ export function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { market: string } | Promise<{ market: string }>;
+  params: Promise<{ market: string }>;
 }) {
   const m = getMarket((await params).market);
   return { title: m ? `Channel Spotlight — ${m.orgName}` : 'Channel Spotlight' };
@@ -18,7 +18,7 @@ export async function generateMetadata({
 export default async function MarketSpotlightPage({
   params,
 }: {
-  params: { market: string } | Promise<{ market: string }>;
+  params: Promise<{ market: string }>;
 }) {
   const m = getMarket((await params).market);
   if (!m) notFound();

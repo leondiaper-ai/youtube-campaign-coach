@@ -11,9 +11,9 @@ export const revalidate = 600;
 export default async function LabelDeepDivesPage({
   params,
 }: {
-  params: { label: string };
+  params: Promise<{ label: string }>;
 }) {
-  const { label: slug } = params;
+  const { label: slug } = await params;
   const label = getLabelWorkspace(slug);
   if (!label || label.showDeepDives === false) notFound();
 

@@ -11,8 +11,9 @@ import { readAuditCatalogue, scanAuditCatalogue, mergeAuditUploads } from '@/lib
 import { reviewedReleaseSource } from '@/lib/channelAuditSources';
 import type { TerritoriesResult } from '@/lib/chartmetric/territories';
 export const dynamic = 'force-dynamic';
-async function readAudit(_req: NextRequest, { params }: { params: { slug: string } }, formatOverrides: Record<string, import('@/lib/formatClassifier').UploadFormat> = {}) {
-  const artist = mergeArtistLists(ARTISTS, await listCustomArtists()).find(a=>a.slug===params.slug);
+async function readAudit(_req: NextRequest, ctx: { params: Promise<{ slug: string }> }, formatOverrides: Record<string, import('@/lib/formatClassifier').UploadFormat> = {}) {
+  const { slug } = await ctx.params;
+  const artist = mergeArtistLists(ARTISTS, await listCustomArtists()).find(a=>a.slug===slug);
   if (!artist) return NextResponse.json({error:'Artist not found'}, {status:404});
   const snap = artist.channelHandle ? await readLiveSnapByHandle(artist.channelHandle) : null;
   if (!snap || snap.error) return NextResponse.json({error:'No usable cached channel reading yet. Refresh channel data before auditing.'},{status:404});
@@ -37,9 +38,9 @@ async function readAudit(_req: NextRequest, { params }: { params: { slug: string
   return NextResponse.json(audit,{headers:{'Cache-Control':'private, no-store'}});
 }
 
-export async function GET(req: NextRequest, ctx: { params: { slug: string } }) { return readAudit(req,ctx); }
+export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) { return readAudit(req,ctx); }
 export const maxDuration = 60;
-export async function POST(req: NextRequest, ctx: { params: { slug: string } }) {
+export async function POST(req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   if (req.headers.get('origin') !== req.nextUrl.origin) return NextResponse.json({error:'Same-origin request required'}, {status:403});
   if (req.headers.get('content-type')?.includes('application/json')) {
     const body = await req.json().catch(()=>null);
@@ -49,7 +50,8 @@ export async function POST(req: NextRequest, ctx: { params: { slug: string } }) 
       return readAudit(req,ctx,source);
     }
   }
-  const artist = mergeArtistLists(ARTISTS, await listCustomArtists()).find(a=>a.slug===ctx.params.slug);
+  const { slug } = await ctx.params;
+  const artist = mergeArtistLists(ARTISTS, await listCustomArtists()).find(a=>a.slug===slug);
   if (!artist) return NextResponse.json({error:'Artist not found'},{status:404});
   const snap = artist.channelHandle ? await readLiveSnapByHandle(artist.channelHandle) : null;
   if (!snap?.channelId) return NextResponse.json({error:'Channel data is not available yet'},{status:404});

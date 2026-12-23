@@ -542,9 +542,7 @@ async function loadCard(
 export default async function CampaignsPage({
   searchParams,
 }: {
-  searchParams?:
-    | Record<string, string | string[] | undefined>
-    | Promise<Record<string, string | string[] | undefined>>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
   /* Scoped to the market. The Coach nav links here with ?market=au, and a
      link that carries the market but lands on UK data is worse than no link

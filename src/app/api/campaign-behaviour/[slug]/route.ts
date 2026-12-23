@@ -916,9 +916,9 @@ function formatNumber(n: number): string {
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { slug: string } },
+  { params }: { params: Promise<{ slug: string }> },
 ) {
-  const { slug } = params;
+  const { slug } = await params;
   const uploadIdParam = req.nextUrl.searchParams.get('upload');
   const daysParam = req.nextUrl.searchParams.get('days');
   // Default to max available — show all historical data

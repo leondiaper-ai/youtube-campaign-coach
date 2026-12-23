@@ -24,7 +24,7 @@ export function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: {
-  params: { market: string } | Promise<{ market: string }>;
+  params: Promise<{ market: string }>;
 }) {
   const m = getMarket((await params).market);
   return {
@@ -38,7 +38,7 @@ export async function generateMetadata({
 export default async function MarketCampaignBriefingPage({
   params,
 }: {
-  params: { market: string } | Promise<{ market: string }>;
+  params: Promise<{ market: string }>;
 }) {
   const m = getMarket((await params).market);
   if (!m) notFound();

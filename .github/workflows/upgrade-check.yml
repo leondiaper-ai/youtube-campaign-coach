@@ -1,0 +1,27 @@
+# Temporary, for the security/next-15 branch only. Removed before merging.
+name: Upgrade check
+on:
+  push:
+    branches: [security/next-15]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install --no-audit --no-fund
+      - name: Save the lock file
+        run: |
+          git config user.name "Claude"
+          git config user.email "noreply@anthropic.com"
+          git add package-lock.json
+          git diff --cached --quiet || (git commit -m "Update the lock file for Next.js 15" && git push)
+      - name: Known vulnerabilities
+        run: npm audit --omit=dev || true
+      - run: npm test
+      - run: npx tsc --noEmit
+      - run: npx next build
