@@ -90,10 +90,9 @@ process.env.VERCEL_ENV = 'preview'; assert.equal(ownedChannelsEnabled(), true);
 delete process.env.VERCEL_ENV; process.env.NODE_ENV = 'development'; assert.equal(ownedChannelsEnabled(), true);
 console.log('Owned Channels checks passed: roster, cohorts, observation spans, video gains, missing counters, publishing coverage and production gate.');
 
-// UK-only navigation remains unchanged when access is public.
+// Owned Channels has been hidden from the UK navigation since 24 Nov 2026. No other market shows it.
 const { AppHeader } = load('src/components/ui/AppHeader.tsx');
 const nav = [{ href: '/growth', label: 'Channel Health' }];
 const renderNav = workspace => renderToStaticMarkup(React.createElement(AppHeader, { workspace, nav }));
-assert(renderNav('Virgin Music UK').includes('Owned Channels'));
-for (const workspace of ['Virgin Music Australia', 'Virgin Music Nordics', 'Virgin Music US']) assert(!renderNav(workspace).includes('Owned Channels'));
-console.log('Public access and UK-only navigation checks passed.');
+for (const workspace of ['Virgin Music UK', 'Virgin Music Australia', 'Virgin Music Nordics', 'Virgin Music US']) assert(!renderNav(workspace).includes('Owned Channels'));
+console.log('Public access and market navigation checks passed.');

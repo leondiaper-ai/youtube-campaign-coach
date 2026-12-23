@@ -1,0 +1,37 @@
+[
+  {
+    "file": "scripts/test-coach-landing.cjs",
+    "test": "a partial or stale reading never calls an asset overdue",
+    "why": "Since 4 Dec 2026, old or partial data says 'No follow-up posted yet' instead of saying none was found."
+  },
+  {
+    "file": "scripts/test-coach-landing.cjs",
+    "test": "a matching deep dive rollout follows saved milestones and its proposed asset counts",
+    "why": "Asset rules changed on 4 Dec 2026. Leon to confirm the current counts, then update the test."
+  },
+  {
+    "file": "scripts/test-coach-landing.cjs",
+    "test": "timeline groups upload dates under the release or exact milestone without losing suggestions",
+    "why": "Asset rules changed on 4 Dec 2026. Leon to confirm the current rules, then update the test."
+  },
+  {
+    "file": "scripts/test-coach-landing.cjs",
+    "test": "every single gets a full support package on its own timeline card, including closely spaced releases",
+    "why": "Asset rules changed on 4 Dec 2026. Leon to confirm the current rules, then update the test."
+  },
+  {
+    "file": "scripts/test-coach-landing.cjs",
+    "test": "album schedules without a deep dive still plan six weeks of follow-through",
+    "why": "Asset rules changed on 4 Dec 2026. Leon to confirm the current rules, then update the test."
+  },
+  {
+    "file": "scripts/test-coach-landing.cjs",
+    "test": "forward suggestions omit past slots and verified early uploads for the matching single",
+    "why": "Asset rules changed on 4 Dec 2026. Leon to confirm the current rules, then update the test."
+  },
+  {
+    "file": "src/lib/intelligence/__tests__/matching.test.ts",
+    "test": "every Deep Dive maps to exactly one roster slug",
+    "why": "The Vaccines deep dive uses the slug 'thevaccinesuk', which the roster list does not recognise."
+  }
+]

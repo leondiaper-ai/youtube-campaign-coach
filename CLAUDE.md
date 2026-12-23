@@ -1,0 +1,49 @@
+# YouTube Campaign Coach
+
+Tools that help artist and label teams plan, run and review a campaign on YouTube.
+Live at https://youtube-campaign-coach.vercel.app
+
+Read `docs/PRODUCT.md` before changing what a tool says or recommends.
+Read `docs/DESIGN.md` before changing how anything looks.
+
+## Where things are
+
+| Tool | Page | Code |
+|---|---|---|
+| Watcher | `/growth`, `/watcher/[slug]` | `src/components/ChannelHealthBoard.tsx`, `src/lib/channelScore.ts` |
+| Coach | `/coach/[slug]` | `src/components/coach/`, `src/lib/coach/` |
+| Content Planner | `/coach` | `src/app/coach/page.tsx`, `src/lib/planEngine.ts` |
+| Label workspaces | `/labels/[label]` | `src/lib/labels.ts`, `src/middleware.ts` |
+| Deep dives | `/ezra`, `/idles` and others | `public/<name>/index.html`, linked in `next.config.js` |
+
+Next.js 14 on Vercel. Saved data lives in Upstash Redis. There is no other database.
+
+## How to work
+
+1. Start from the latest `origin/main`, on a new branch. The local `main` is often far behind.
+2. Make the smallest change that does the job.
+3. Run `npm test`, then use the `verify` skill.
+4. Merge to `main`. That deploys the site.
+5. Check the live page, then report in a few plain sentences: what changed, the link, anything unproven.
+
+One session per deliverable. When the job changes, say so and suggest a new session.
+
+## Ship without asking
+
+Copy, layout and logic changes, once `npm test` and `verify` pass.
+
+## Ask Leon first
+
+- Deleting or rewriting saved campaign data.
+- Changing passwords, access, environment variables, schedules or anything that costs money.
+- Changing a deck that has already been shared. `/amyl` must stay exactly as it is.
+- Sending anything to anyone outside the team.
+- Making Market Watch or anything under `/labs` public.
+
+## Always
+
+- This repository is public. Never commit keys, private figures, unreleased plans or personal contact details.
+- Leon does not log in to Vercel. Never design a step that needs him to.
+- Use Watcher for YouTube figures. Do not type numbers in by hand.
+- Never add to `scripts/known-failures.json` to get a change out. Fix the cause.
+- If a rule changed on purpose, update its test in the same commit.

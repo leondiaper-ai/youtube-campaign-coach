@@ -1,0 +1,36 @@
+# Design principles
+
+There are two looks. Do not mix them.
+
+## 1. The app: Watcher, Coach, Planner
+
+Quiet and quick to read. The data is the interest.
+
+- **Colours and type** come from `tailwind.config.ts`. Use its names, never new hex values or pixel sizes. For charts and inline styles, use `src/lib/design/tokens.ts`.
+- **Orange (`signal`)** is rationed: the active menu item and one main action per screen.
+- **Green means up and red means down.** Never use them as decoration.
+- **Long-form is blue and Shorts are amber**, on every page.
+- **Text people need to read** is 11px or larger, and no lighter than `muted`.
+- **Depth** comes from thin lines and surface changes. Only cards have a soft shadow.
+
+## 2. Deep dives
+
+Editorial, visual and individual to the artist. `/ezra` is the standard to match.
+
+- Take the palette from the artist's own artwork and videos. Never reuse another artist's look.
+- One idea per slide. The headline states the finding, not the topic.
+- Use the artist's real images throughout.
+- The working goes behind the Analysis button. See `public/shared/README.md`.
+- End on what to do next, not on method.
+
+## For both
+
+- Every colour, line and effect needs a job. If it has none, remove it.
+- Fewer words. Cut anything the picture already says.
+- Do not repeat a number or a point on the same page.
+- It must work on a phone at 390px wide, with nothing cut off and no sideways scrolling of the page.
+
+## Before calling it finished
+
+Put it beside `/ezra` for a deep dive, or the live Coach page for the app.
+Would a label manager understand it in ten seconds? If not, simplify it.
