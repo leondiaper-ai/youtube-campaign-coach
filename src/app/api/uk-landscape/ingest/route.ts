@@ -21,6 +21,7 @@
  * dryRun validates and reports without writing — run it first.
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { refuseUnlessOperator } from '@/lib/operatorAuth';
 import { normalizeDailyRows, foldToPeriod, writePeriod } from '@/lib/uk-landscape/store';
 import type { IngestResult } from '@/lib/uk-landscape/store';
 
@@ -28,11 +29,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
-  const expected = process.env.REVIEW_TOKEN;
-  if (expected) {
-    const bearer = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
-    if (bearer !== expected) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
-  }
+  const refused = refuseUnlessOperator(req);
+  if (refused) return refused;
 
   const body = await req.json().catch(() => null);
   const raw: Record<string, unknown>[] = Array.isArray(body?.rows) ? body.rows : [];

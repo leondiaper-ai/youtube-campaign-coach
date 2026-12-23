@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { refuseUnlessOperator } from '@/lib/operatorAuth';
 import { writeChannelMapping, writeLiveSnap, readLiveSnap } from '@/lib/kvCache';
 import { fetchChannelSnapLite } from '@/lib/youtube';
 import { safeMergeSnap } from '@/lib/youtube/normalizeChannelData';
@@ -20,6 +21,8 @@ export const dynamic = 'force-dynamic';
  *   refresh?  — if true (default), fetch fresh data from YouTube for the channel
  */
 export async function POST(req: NextRequest) {
+  const refused = refuseUnlessOperator(req);
+  if (refused) return refused;
   try {
     const body = await req.json();
     const { handle, channelId, planSlug, refresh = true } = body as {

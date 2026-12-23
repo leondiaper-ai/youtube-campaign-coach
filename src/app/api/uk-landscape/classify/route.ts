@@ -3,20 +3,18 @@
  *
  * Moves one artist between INCLUDE / CHECK / EXCLUDE. This exists so
  * that when James confirms a relationship the answer is a write, not a
- * deploy. Gated on REVIEW_TOKEN when that is configured; open otherwise,
- * because an unset gate that nobody can open is worse than none.
+ * deploy. Needs the operator secret: see src/lib/operatorAuth.ts.
  */
 import { NextRequest, NextResponse } from 'next/server';
+import { refuseUnlessOperator } from '@/lib/operatorAuth';
 import { setClassification } from '@/lib/uk-landscape/store';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
-  const expected = process.env.REVIEW_TOKEN;
-  if (expected) {
-    const bearer = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
-    if (bearer !== expected) return NextResponse.json({ error: 'Unauthorised' }, { status: 401 });
-  }
+  const refused = refuseUnlessOperator(req);
+  if (refused) return refused;
+
   const body = await req.json().catch(() => null);
   const slug = String(body?.slug ?? '').trim();
   const value = String(body?.value ?? '').trim().toUpperCase();

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { refuseUnlessOperator } from '@/lib/operatorAuth';
 import { ARTISTS, mergeArtistLists, isManaged, type Artist } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
 import { readHistory, type ChannelSnapshot } from '@/lib/snapshots';
@@ -269,6 +270,8 @@ export async function GET(req: NextRequest) {
 
 // ── POST: execute repair ──────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
+  const refused = refuseUnlessOperator(req);
+  if (refused) return refused;
   const body = await req.json().catch(() => ({}));
   const focusOnly = body.focus === true;
   const confirmRepair = body.confirm === true;
