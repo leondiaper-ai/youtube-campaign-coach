@@ -19,7 +19,7 @@ assert.equal(resolve([ruel, chvrches], '!!!'), undefined);
 assert.equal(resolve([ruel, chvrches], 'Unknown'), undefined);
 assert.equal(resolve([chvrches, { name: 'CHVRCHES', slug: 'different-channel' }], 'CHVRCHES'), undefined);
 // All four former copies must use the shared, tested normalizer.
-for (const file of ['src/app/coach/[slug]/page.tsx', 'src/app/watcher/[slug]/page.tsx', 'src/app/youtube-uk/page.tsx', 'src/app/api/youtube-uk/roster-export/route.ts']) {
+for (const file of ['src/app/coach/[slug]/page.tsx', 'src/app/watcher/[slug]/page.tsx', 'src/components/YouTubeUKSharedView.tsx', 'src/app/api/youtube-uk/roster-export/route.ts']) {
   assert.ok(fs.readFileSync(file, 'utf8').includes("@/lib/artistIdentity"), file);
 }
 console.log('Artist identity regressions passed (cross-artist, accents, blank, unknown, ambiguity, shared consumers).');
