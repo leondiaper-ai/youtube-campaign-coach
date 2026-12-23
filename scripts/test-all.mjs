@@ -27,7 +27,8 @@ const env = { PATH: process.env.PATH, HOME: process.env.HOME, TZ: 'UTC' };
 
 const failures = [];
 for (const file of files) {
-  const run = spawnSync(process.execPath, ['-r', './scripts/test-hook.cjs', file],
+  // Ask for TAP output by name: the default format differs between Node versions.
+  const run = spawnSync(process.execPath, ['--test-reporter=tap', '-r', './scripts/test-hook.cjs', file],
     { env, encoding: 'utf8', timeout: 120_000 });
   if (run.status === 0) continue;
   const output = `${run.stdout}\n${run.stderr}`;
