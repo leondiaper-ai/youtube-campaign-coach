@@ -6021,7 +6021,7 @@ function TileShapeAfterparty() {
   );
 }
 
-const TILE_SHAPES: Record<TileKind, () => JSX.Element> = {
+const TILE_SHAPES: Record<TileKind, () => React.JSX.Element> = {
   video: TileShapeVideo,
   shorts: TileShapeShorts,
   collab: TileShapeCollab,
