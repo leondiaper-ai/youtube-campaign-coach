@@ -420,9 +420,9 @@
     return slide('sticker book', 'var(--cream)', 'var(--ink)', `
       <h2>${got === n ? 'full set. show-off.' : got ? `${got} stickers earned already.` : 'a whole sheet to collect.'}</h2>
       <div class="stage"><div class="sheet"><div class="stk">${d.stickers.map((s, i) => `<button type="button" class="${s.got ? 'got' : 'todo'}" style="--c:${cols[i]};--r:${[-4, 3, 2, -3, -2, 4, 3, -3][i]}deg" aria-label="${s.name}, ${s.got ? 'earned' : 'up for grabs'}">${s.name}</button>`).join('')}</div>
-      <div class="tip" aria-live="polite">${got === n ? 'tap one to see what it’s for.' : 'dotted ones are up for grabs. tap to see how.'}</div></div></div>`, el => {
+      <div class="tip" aria-live="polite">${got === n ? 'straight from youtube’s artist guide. tap one to see what it’s for.' : 'straight from youtube’s artist guide. dotted ones are up for grabs, tap to see how.'}</div></div></div>`, el => {
       $$('.stk button', el).forEach((b, i) => {
-        b.onclick = () => { $$('.stk button', el).forEach(x => x.classList.toggle('sel', x === b)); $('.tip', el).textContent = d.stickers[i].line; d.stickers[i].got ? sfx.good() : sfx.pop(); };
+        b.onclick = () => { $$('.stk button', el).forEach(x => x.classList.toggle('sel', x === b)); $('.tip', el).innerHTML = `<span>${esc(d.stickers[i].line)} <a href="${esc(d.stickers[i].guide)}" target="_blank" rel="noopener">how to ↗</a></span>`; d.stickers[i].got ? sfx.good() : sfx.pop(); };
       });
     });
   }
@@ -431,33 +431,35 @@
   function slot(d) {
     const songs = d.hits.map(v => clip(v.song.toLowerCase(), 34)), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
     const S = () => pick(songs);
+    const P = 'post-release-strategy', G = 'growing-your-fanbase', C = 'channel-optimization', R = 'release-day-strategy', H = 'shorts-for-artists';
+    // Every idea here is something YouTube's artist guide recommends. The last item is the page it comes from.
     const ideas = [
-      ['a short', S, 'start at the chorus', 'nobody has ever complained about a chorus turning up early.'],
-      ['a live take', S, 'one room, one mic', 'gives a song people already love a brand new reason to press play.'],
-      ['a lyric video', S, 'your own handwriting', 'people sing louder when they know the words.'],
-      ['a playlist', () => 'start here', 'five songs, best one first', 'new people don’t know where to begin. be a good host.'],
-      ['a pinned comment', S, 'link your newest song', 'your biggest video has a queue outside. put up a sign.'],
-      ['an end screen', S, 'point it at the new one', 'someone just watched to the end. offer them seconds.'],
-      ['a short', S, 'a fan’s comment on screen', 'they’ll tell everyone they know. so would we.'],
-      ['the voice memo', S, 'the first terrible demo', 'people love seeing the magic before it was magic.'],
-      ['a reaction', () => clip(old.song.toLowerCase(), 34), 'you, watching it now', `it’s from ${old.at.slice(0, 4)}. the haircuts alone.`],
-      ['a post', S, 'which lyric do you mishear?', 'costs you nothing. the replies will be gold.'],
-      ['a premiere', () => 'your next video', 'you, in the live chat', 'turn upload day into a small party.'],
-      ['a short', S, 'the 10-second story behind it', 'one good story beats ten “out now”s.'],
-      ['a stripped-back one', S, 'kitchen, kettle, guitar', 'low effort is a genre. a very good one.'],
+      ['a short', S, 'words on screen', 'plenty of people watch with the sound off. rude, but true.', H],
+      ['a short', S, 'link the full video', 'use “related video” so the short points at the real thing.', H],
+      ['a live take', S, 'one room, one mic', 'a song people already love gets a brand new reason to press play.', P],
+      ['a lyric video', S, 'your own handwriting', 'people sing louder when they know the words.', P],
+      ['the demo', S, 'first terrible version', 'people love seeing the magic before it was magic.', P],
+      ['a remix short', S, 'sped up. or very slow', 'someone’s doing it anyway. do your own.', P],
+      ['reply with a short', S, 'to the funniest comment', 'they’ll tell everyone they know. so would we.', G],
+      ['a birthday post', () => clip(old.song.toLowerCase(), 34), `out since ${old.at.slice(0, 4)}`, 'anniversaries are a great excuse to bring an old one back out.', G],
+      ['a playlist', () => 'fan shorts', 'top of your channel', 'your fans are making videos with your songs. put them on the wall.', P],
+      ['a poll', S, 'best line in the song?', 'community posts keep things warm between releases. the replies will be gold.', R],
+      ['a premiere', () => 'your next video', 'you, in the live chat', 'turn upload day into a small party.', R],
+      ['a new first line', S, 'tickets, merch, new song', 'your old hits still get visitors. update their descriptions.', C],
+      ['a thank you', () => 'top fans only', 'exclusive video', 'youtube lets you share a video with just your top fans. they’ll be unbearable about it.', G],
     ];
-    if (d.quiet > 60) ideas.push(['a hello', () => 'no song needed', '“remember us?”', 'ten seconds, phone camera. the hardest upload is the first one back.']);
+    if (d.quiet > 60) ideas.push(['a hello', () => 'no song needed', '“remember us?”', 'ten seconds, phone camera. the hardest upload is the first one back.', H]);
     return slide('the idea machine', 'var(--orange)', 'var(--ink)', `
       <h2>stuck? pull the lever.</h2>
       <div class="stage"><div class="fruit"><div class="reels" aria-live="polite"><div>your next</div><div>great</div><div>idea</div></div><button class="pull" type="button">pull</button></div></div>
-      <p class="say why">made with your songs. unlimited goes.</p>`, el => {
+      <p class="say why">your songs, ideas from <a href="https://artists.youtube/resources/" target="_blank" rel="noopener">youtube’s artist guide</a>. unlimited goes.</p>`, el => {
       const rs = $$('.reels div', el), btn = $('.pull', el), why = $('.why', el); let bag = [], rolling = false;
       btn.onclick = () => {
         if (rolling) return; rolling = true;
         if (!bag.length) bag = mix(ideas);
-        const [a, b, c, w] = bag.pop(), final = [a, b(), c]; why.textContent = '…'; hiss(.2, 600, .3, 0, 'bandpass');
+        const [a, b, c, w, page] = bag.pop(), final = [a, b(), c]; why.textContent = '…'; hiss(.2, 600, .3, 0, 'bandpass');
         const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[0], S(), x[2]][i]; if (!i) sfx.tick(); }, 70); });
-        rs.forEach((r, i) => setTimeout(() => { clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .2, 'square', .16); if (i === 2) { why.textContent = w; rolling = false; sfx.good(); } }, calm ? 0 : 600 + i * 450));
+        rs.forEach((r, i) => setTimeout(() => { clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .2, 'square', .16); if (i === 2) { why.innerHTML = `${esc(w)} <a href="https://artists.youtube/resources/${page}/" target="_blank" rel="noopener">youtube’s guide ↗</a>`; rolling = false; sfx.good(); } }, calm ? 0 : 600 + i * 450));
       };
     });
   }

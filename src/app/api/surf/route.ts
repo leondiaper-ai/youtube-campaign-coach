@@ -86,7 +86,7 @@ async function readChannel(who: { handle?: string; id?: string }) {
     optional(yt('playlists', { part: 'id', channelId: c.id, maxResults: '50' }), { items: [] }),
   ]);
   const shorts = new Set([...shortIds, ...popularShortIds]);
-  const wanted = [...new Set([...recentIds, ...popularIds, ...popularShortIds.slice(0, 10)])];
+  const wanted = Array.from(new Set([...recentIds, ...popularIds, ...popularShortIds.slice(0, 10)]));
   const batches: string[][] = [];
   for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));
   const details = await Promise.all(batches.map(ids =>
@@ -112,8 +112,8 @@ async function readChannel(who: { handle?: string; id?: string }) {
   const recent = pick(recentIds);
   const popular = pick([...popularIds, ...popularShortIds]);
 
-  const ranked = [...videos.values()].filter(v => v.comments).sort((a, b) => b.views - a.views);
-  const listen = [...new Set([...ranked.slice(0, 5), ...recent.filter(v => (v.comments ?? 0) > 20).slice(0, 2)])];
+  const ranked = Array.from(videos.values()).filter(v => v.comments).sort((a, b) => b.views - a.views);
+  const listen = Array.from(new Set([...ranked.slice(0, 5), ...recent.filter(v => (v.comments ?? 0) > 20).slice(0, 2)]));
   const threads = await Promise.all(listen.map(v => optional(
     yt('commentThreads', { part: 'snippet', videoId: v.id, order: 'relevance', maxResults: '100', textFormat: 'plainText' }), { items: [] })));
   const raw: RawComment[] = threads.flatMap((t, i) => (t.items ?? []).map((x: any) => {

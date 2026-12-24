@@ -23,7 +23,7 @@ export type SurfVideo = {
 export type SurfComment = { text: string; likes: number; videoId: string; song: string };
 export type RawComment = { text: string; likes: number; videoId: string; byOwner: boolean };
 export type Trophy = { key: string; name: string; line: string; video: SurfVideo };
-export type Sticker = { key: string; name: string; got: boolean; line: string };
+export type Sticker = { key: string; name: string; got: boolean; line: string; guide: string };
 
 export type SurfChannel = {
   id: string;
@@ -176,37 +176,45 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
   return out;
 }
 
+/**
+ * Best practice from YouTube's own artist guide at artists.youtube/resources, read December 2026.
+ * Each sticker is something the guide recommends and the public API can actually show.
+ */
+const GUIDE = 'https://artists.youtube/resources/';
+
 function stickers(ch: SurfChannel, recent: SurfVideo[], now: number): Sticker[] {
   const within = (days: number) => recent.filter(v => now - Date.parse(v.at) <= days * DAY);
   const last90 = within(90);
   const last10 = recent.filter(v => v.kind !== 'short').slice(0, 10);
   const linked = last10.filter(v => v.hasLinks).length;
-  const s = (key: string, name: string, got: boolean, yes: string, no: string): Sticker => ({ key, name, got, line: got ? yes : no });
+  const shortWeeks = new Set(within(28).filter(v => v.kind === 'short').map(v => Math.floor((now - Date.parse(v.at)) / (7 * DAY)))).size;
+  const s = (key: string, name: string, page: string, got: boolean, yes: string, no: string): Sticker =>
+    ({ key, name, got, line: got ? yes : no, guide: `${GUIDE}${page}/` });
   return [
-    s('fresh', 'fresh', within(30).length > 0,
-      'something new in the last 30 days. the lights are on and people can tell.',
-      'pop something small up this month. a clip from the studio counts. so does a chorus on your sofa.'),
-    s('shorts', 'shorty', last90.some(v => v.kind === 'short'),
-      'you’ve posted shorts lately. easiest front door on youtube.',
-      'cut the best 20 seconds of your biggest song into a short. use the related video link to send people to the full thing.'),
-    s('mix', 'mixtape', new Set(last90.map(v => v.kind)).size > 1,
-      'more than one format in the last 90 days. something for everyone.',
-      'pair your next upload with a different format. a video plus two shorts is a lovely little family.'),
-    s('trailer', 'doorbell', ch.hasTrailer,
-      'there’s a trailer waiting for new visitors. very polite.',
-      'set a trailer for new visitors. your biggest video is a perfectly good hello.'),
-    s('playlists', 'dj', ch.playlists >= 3,
-      `${ch.playlists >= 50 ? '50+' : ch.playlists} playlists. you’re doing the queueing for people.`,
-      'make a “start here” playlist. five songs, best one first. let it do the hosting.'),
-    s('links', 'signpost', last10.length > 0 && linked >= last10.length / 2,
-      'most of your recent videos have links in the description. good signposting.',
-      'add tour, music and merch links to your video descriptions. your biggest videos first.'),
-    s('about', 'hello', ch.hasAbout,
-      'your channel description is filled in. people know who they’re dealing with.',
-      'write a proper channel description. who you are, what’s new, where to go next.'),
-    s('banner', 'billboard', ch.hasBanner,
-      'banner’s up. free billboard, well used.',
-      'put your new record or tour on the channel banner. it’s a free billboard.'),
+    s('fresh', 'fresh', 'post-release-strategy', within(30).some(v => v.kind !== 'short'),
+      'a proper video in the last 30 days. youtube says every few weeks. look at you.',
+      'youtube suggests a longer video every few weeks. live take, lyric video, demo, vlog. it all counts.'),
+    s('shorts', 'shorty', 'shorts-for-artists', shortWeeks >= 3,
+      'shorts most weeks this month. that’s the rhythm youtube suggests.',
+      'try one short a week to start. use your official song from the audio picker, and link the full video as the related video.'),
+    s('mix', 'mixtape', 'release-day-strategy', new Set(last90.map(v => v.kind)).size > 1,
+      'more than one format in the last 90 days. exactly how youtube plans a release.',
+      'give each song a few outfits. a video, a couple of shorts, a live one. spread them out, don’t drop them all at once.'),
+    s('trailer', 'doorbell', 'channel-optimization', ch.hasTrailer,
+      'there’s a video greeting new visitors at the top of your channel. very polite.',
+      'pick a spotlight video for new visitors, and a different one for subscribers. your biggest tune is a perfectly good hello.'),
+    s('playlists', 'dj', 'channel-optimization', ch.playlists >= 3,
+      `${ch.playlists >= 50 ? '50 or more' : ch.playlists} playlists. you’re doing the queueing for people.`,
+      'make playlists by era, by album, by mood. then put the best ones at the top of your channel.'),
+    s('links', 'signpost', 'channel-optimization', last10.length > 0 && linked >= last10.length / 2,
+      'most of your recent videos have links in the description. now give your old hits the same treatment.',
+      'put tickets, music and merch links in the first line of your descriptions. refresh the old hits too.'),
+    s('about', 'hello', 'channel-optimization', ch.hasAbout,
+      'your bio’s filled in. keep the first line current, it’s the bit everyone sees.',
+      'write a bio that sounds like you, not an encyclopedia. first line: whatever’s happening right now.'),
+    s('banner', 'billboard', 'channel-optimization', ch.hasBanner,
+      'banner’s up. swap it for every record, tour and t-shirt. it’s a free billboard.',
+      'pop your new record or tour on the banner. it’s a free billboard.'),
   ];
 }
 
@@ -227,7 +235,7 @@ function archetype(d: { hits: SurfVideo[]; share: number | null; quiet: number |
 export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVideo[], comments: SurfComment[], now: number) {
   const byId = new Map<string, SurfVideo>();
   for (const v of [...popular, ...recent]) byId.set(v.id, v);
-  const all = [...byId.values()].filter(v => Date.parse(v.at) <= now);
+  const all = Array.from(byId.values()).filter(v => Date.parse(v.at) <= now);
   const ordered = recent.filter(v => Date.parse(v.at) <= now).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const ranked = [...all].sort((a, b) => b.views - a.views);
   const long = ranked.filter(v => v.kind !== 'short');
