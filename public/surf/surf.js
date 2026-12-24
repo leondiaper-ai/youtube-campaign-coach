@@ -38,11 +38,12 @@
   // The real thing, in YouTube's own player. One at a time, and never with anything on top of it.
   let playing = null;
   const stopVideo = () => { if (playing) { const p = playing; playing = null; p.box.innerHTML = p.was; p.box.classList.remove('playing'); p.after?.(); } };
-  const playVideo = (box, id, after) => {
+  const playVideo = (box, v, after) => {
     stopVideo(); stopDrums();
+    if (v.embed === false) { open(watch(v.id), '_blank', 'noopener'); return; }
     playing = { box, was: box.innerHTML, after };
     box.classList.add('playing');
-    box.innerHTML = `<iframe title="youtube video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0${loud ? '' : '&mute=1'}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+    box.innerHTML = `<iframe title="youtube video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0${loud ? '' : '&mute=1'}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
   };
 
   /* ---------- sound, all made on the spot ---------- */
@@ -338,7 +339,7 @@
         const v = top[i], tv = $('.tv', el);
         stopVideo();
         tv.innerHTML = press(v);
-        tv.onclick = () => { if (!tv.classList.contains('playing')) playVideo(tv, v.id); };
+        tv.onclick = () => { if (!tv.classList.contains('playing')) playVideo(tv, v); };
         $('.bill p', el).innerHTML = `${esc(clip(v.song.toLowerCase(), 48))}<small>${full(v.views)} views. ${v.at.slice(0, 4)}. <a href="${watch(v.id)}" target="_blank" rel="noopener">youtube ↗</a></small>`;
         $$('.row button', el).forEach(x => x.classList.toggle('sel', +x.dataset.i === i));
       };
@@ -426,8 +427,8 @@
       for (let i = 0; i < 2600; i++) { const k = rand(50) - 25; c.fillStyle = `rgba(${R + k},${G + k},${B + k},.5)`; c.beginPath(); c.arc(rand(480), rand(cv.height), Math.random() * (q > 60 ? 4 : 2.4), 0, 7); c.fill(); }
       c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = 74;
       let last, moves = 0;
-      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing) playVideo(tv, v.id); }, 650); };
-      tv.onclick = () => { finish(); if (!tv.classList.contains('playing')) playVideo(tv, v.id); };
+      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing && v.embed !== false) playVideo(tv, v); }, 650); };
+      tv.onclick = () => { finish(); if (!tv.classList.contains('playing')) playVideo(tv, v); };
       const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 480, (e.clientY - b.top) / b.height * cv.height]; };
       cv.onpointerdown = e => { last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch { /* fine without it */ } };
       cv.onpointermove = e => {

@@ -17,6 +17,8 @@ export type SurfVideo = {
   comments: number | null;
   dur: number;
   kind: SurfKind;
+  /** False when the owner only allows it to play on YouTube itself. */
+  embed: boolean;
   hasLinks: boolean;
 };
 

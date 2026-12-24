@@ -5,7 +5,7 @@ import { buildSurf, commentScore, parseChannelInput, parseIsoDuration, pickComme
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
 const vid = (id: string, over: Partial<SurfVideo> = {}): SurfVideo => ({
-  id, title: id, song: id, at: daysAgo(10), views: 1000, likes: 50, comments: 5, dur: 200, kind: 'video', hasLinks: true, ...over,
+  id, title: id, song: id, at: daysAgo(10), views: 1000, likes: 50, comments: 5, dur: 200, kind: 'video', embed: true, hasLinks: true, ...over,
 });
 const channel: SurfChannel = {
   id: 'UC' + 'x'.repeat(22), name: 'Test Band', handle: '@testband', avatar: '', since: daysAgo(3000), subs: 1000,

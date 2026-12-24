@@ -90,7 +90,7 @@ async function readChannel(who: { handle?: string; id?: string }) {
   const batches: string[][] = [];
   for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));
   const details = await Promise.all(batches.map(ids =>
-    yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails', id: ids.join(',') })));
+    yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails,status', id: ids.join(',') })));
 
   const name = artistName(c.snippet.title as string);
   const videos = new Map<string, SurfVideo>();
@@ -105,7 +105,7 @@ async function readChannel(who: { handle?: string; id?: string }) {
     videos.set(v.id, {
       id: v.id, title, song: songName(title, name), at: v.snippet.publishedAt,
       views: Number(v.statistics.viewCount), likes: count(v.statistics.likeCount), comments: count(v.statistics.commentCount),
-      dur, kind, hasLinks: /https?:\/\//.test(v.snippet.description ?? ''),
+      dur, kind, embed: v.status?.embeddable !== false, hasLinks: /https?:\/\//.test(v.snippet.description ?? ''),
     });
   }
   const pick = (ids: string[]) => ids.map(id => videos.get(id)).filter((v): v is SurfVideo => !!v);
@@ -162,7 +162,7 @@ export async function GET(req: NextRequest) {
   const who = parseChannelInput(req.nextUrl.searchParams.get('c') ?? '');
   if (!who) return say(400, 'handle');
 
-  const keep = `surf:v3:${(who.id ?? who.handle!.toLowerCase())}`;
+  const keep = `surf:v4:${(who.id ?? who.handle!.toLowerCase())}`;
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
