@@ -107,7 +107,7 @@ const NOT_HERE = new RegExp(
     'russia\\w*', 'war', 'nazi\\w*', 'hitler', 'terror\\w*', 'religio\\w*', 'allah', 'satan\\w*', 'jew\\w*', 'muslim\\w*', 'racis\\w*',
     'subscribe', 'my channel', 'check out my', 'follow me', 'whatsapp', 'telegram', 'crypto', 'bitcoin', 'first', 'who.?s (here|listening|watching)',
     'like if', 'feck\\w*', 'damn\\w*', 'badass', '(get|got|was|were|so|being) high', 'weed', 'drunk', 'dislikes?', 'hot girl', 'female', 'unpopular opinion',
-    '(better|harder|bigger) than', 'kids? these days', 'real music', 'embarrass\\w*', 'sad',
+    '(better|harder|bigger) than', 'kids? these days', 'real music', 'embarrass\\w*', 'ashamed', 'sad', 'alcohol', 'acid', 'wtf', 'stfu', 'hell', 'hot body', 'sexy',
      'anyone (here|else|in|listening)',
   ].join('|') + ')\\b', 'i');
 

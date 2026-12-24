@@ -73,7 +73,7 @@
 
   /* ---------- intro ---------- */
   const form = $('#form'), at = $('#at'), status = $('#status');
-  const LUCKY = ['@gorillaz', '@arcticmonkeys', '@LittleSimz', '@charlixcx', '@fontainesdc', '@TheVaccines', '@ezracollective', '@wetleg'];
+  const LUCKY = ['@gorillaz', '@arcticmonkeys', '@LittleSimz', '@officialcharlixcx', '@fontainesdc', '@thevaccinesuk', '@ezracollective', '@wetlegband'];
   const WAIT = ['warming up the telly', 'counting your views. there are a few', 'reading the comments so you don’t have to', 'finding your biggest fan', 'asking the algorithm nicely', 'dusting the shelves'];
   const OOPS = {
     handle: 'that doesn’t look like an @. try one like @gorillaz',
@@ -482,7 +482,7 @@
       const text = (t, X, Y, max, big, small = 30) => { let n = big; do { x.font = font(n); n -= 2; } while (n > small && x.measureText(t).width > max); x.fillText(t, X, Y); return n; };
       const paint = img => {
         if ('fontStretch' in x) x.fontStretch = 'condensed';
-        if ('letterSpacing' in x) x.letterSpacing = '-3px';
+        if ('letterSpacing' in x) x.letterSpacing = '-1px';
         x.fillStyle = '#111'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, 1080, 1350, 70) : x.rect(0, 0, 1080, 1350); x.fill();
         x.fillStyle = '#ff3b2f'; x.beginPath(); x.roundRect ? x.roundRect(40, 40, 1000, 760, 44) : x.rect(40, 40, 1000, 760); x.fill();
         x.fillStyle = '#111'; text(c.name.toLowerCase(), 84, 130, 900, 74);
