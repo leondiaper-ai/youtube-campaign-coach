@@ -288,7 +288,6 @@
     slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love && (d.love.rows.length > 1 || (d.love.rows.length && d.love.video)) && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
-    $('#mine').hidden = !demo;
     $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0;
     $$('.s').forEach((el, i) => { slides[i].el = el; slides[i].play = slides[i].setup?.(el) || (() => {}); });
     seen.disconnect(); $$('.s').forEach(el => seen.observe(el));
@@ -302,6 +301,18 @@
     c.removeAttribute('aria-label');
     if (slides[cur]) $('#chan').innerHTML = !awake && cur === 0 ? 'tap for sound' : esc(slides[cur].name);
   };
+  // Swiping is the whole trick on a phone. Anyone who sits on the first screen sees the next one pop up and say so.
+  const touch = matchMedia('(pointer:coarse)').matches;
+  let peekT;
+  const peek = ms => {
+    clearTimeout(peekT); feed.classList.remove('peek');
+    if (touch && cur === 0) peekT = setTimeout(() => { if (feed.hidden || cur) return; feed.classList.add('peek'); peekT = setTimeout(() => peek(4500), 2400); }, ms);
+  };
+  feed.addEventListener('pointerdown', () => peek(6000));
+  // The label is on the bar, so people swipe the bar too.
+  let from = null;
+  bar.addEventListener('touchstart', e => { from = e.touches[0].clientY; }, { passive: true });
+  bar.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - from; if (Math.abs(dy) < 18) return; e.preventDefault(); go(cur + (dy < 0 ? 1 : -1)); });
   function enter(i) {
     if (i === cur || !slides[i]) return;
     stopVideo();
@@ -313,9 +324,11 @@
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
     $('#chan').textContent = ''; label();
     const end = i === slides.length - 1;
-    $('#next span').textContent = end ? 'again' : 'next';
+    $('#next span').textContent = end ? 'start again' : touch ? 'swipe up' : 'next';
     $('#next').setAttribute('aria-label', end ? 'back to the start' : 'next');
-    $('#next').classList.toggle('last', end);
+    $('#next path').setAttribute('d', end ? 'M5 9a8 8 0 1 1-1 6M4 3v7h7' : touch ? 'M5 12l7-7 7 7M5 20l7-7 7 7' : 'M12 4v15M5 12l7 7 7-7');
+    $('#next').classList.toggle('up', touch && !end && i < 3);
+    peek(3200);
     s.play(fresh);
   }
   const go = i => feed.scrollTo({ top: Math.max(0, Math.min(slides.length - 1, i)) * feed.clientHeight, behavior: calm ? 'auto' : 'smooth' });
@@ -328,7 +341,6 @@
     if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
     if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
   });
-  $('#mine').onclick = () => { home(); at.value = ''; at.focus(); };
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (feed.hidden) return; slides.forEach(s => s.fit?.()); feed.scrollTop = cur * feed.clientHeight; }, 120); });
 
   /** Largest shared or per-line size at which every line fits its box. */
