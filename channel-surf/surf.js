@@ -39,7 +39,7 @@
   let playing = null;
   const stopVideo = () => { if (playing) { const p = playing; playing = null; p.box.innerHTML = p.was; p.box.classList.remove('playing'); p.after?.(); } };
   const playVideo = (box, v, after) => {
-    stopVideo(); stopDrums();
+    stopVideo();
     if (v.embed === false) { open(watch(v.id), '_blank', 'noopener'); return; }
     playing = { box, was: box.innerHTML, after };
     box.classList.add('playing');
@@ -52,14 +52,14 @@
   const root = document.documentElement;
   const tv = (() => {
     const el = $('#tv'), t = { on: false, unlocked: false, now: null, nudge: false };
-    let p, list = [], bad = 0, held = false, nudged = 0, timer, api;
+    let p, list = [], bad = 0, nudged = 0, timer, api;
     const getApi = () => api ||= new Promise((ok, no) => {
       window.onYouTubeIframeAPIReady = ok;
       const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s);
       setTimeout(no, 5000);
     });
     const state = () => p?.getPlayerState?.() ?? -1;
-    const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && !held && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
+    const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
     const events = {
       onStateChange: e => {
         if (e.data === 1) share(true);
@@ -67,7 +67,7 @@
         if (e.data === 1) { t.unlocked = true; t.nudge = false; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
         if (e.data === 0) t.next();
         // Paused, but not by us (a call, a tab change, a stray tap): say how to get it going again.
-        if (e.data === 2 && !held && t.on && !pending) {
+        if (e.data === 2 && t.on && !pending) {
           // A pause straight after a tap on our own page is a sound effect cutting in, not the viewer. Carry on, once.
           if (performance.now() - tapped < 1200 && nudged !== tapped) { nudged = tapped; setTimeout(() => p.playVideo(), 250); }
           check();
@@ -80,7 +80,7 @@
     t.load = async d => {
       const seen = new Set();
       list = d.hits.filter(v => v.embed !== false && !seen.has(v.song) && seen.add(v.song));
-      t.on = false; bad = 0; held = false;
+      t.on = false; bad = 0;
       if (!list.length || innerHeight < 600) return false;
       t.now = list[0];
       try {
@@ -99,13 +99,11 @@
     const spot = r => { ['left', 'top', 'width', 'height'].forEach(k => { el.style[k] = r ? r[k] + 'px' : ''; }); };
     t.inGlass = () => { el.hidden = false; el.className = ''; spot($('.glass').getBoundingClientRect()); };
     t.dock = () => { share(state() === 1); el.hidden = false; root.classList.add('tunes'); el.className = 'dock'; spot(null); };
-    t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); held = false; p?.pauseVideo?.(); };
+    t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
-    t.play = v => { t.now = v; held = false; p.loadVideoById(v.id); check(); label(); };
+    t.play = v => { t.now = v; p.loadVideoById(v.id); check(); label(); };
     t.next = () => { step(); t.play(t.now); };
-    t.hold = () => { if (t.on && !held) { held = true; clearTimeout(timer); p.pauseVideo(); share(false); } };
-    t.resume = () => { if (t.on && held) { held = false; share(true); p.playVideo(); check(); } };
     t.playing = () => t.on && state() === 1;
     t.mute = m => { if (p) m ? p.mute() : p.unMute(); };
     let was = false;
@@ -154,7 +152,7 @@
   // iPhones only allow sound from the end of a tap, so listen for that as well as the start.
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, wake, true));
   const ready = () => loud && ac && ac.state === 'running' && !playing;
-  const under = () => (tv.on && !root.classList.contains('beat') ? .4 : 1);
+  const under = () => (tv.on ? .4 : 1);
   const tone = (f, len = .15, type = 'square', vol = .2, at = 0, slide = 0) => {
     if (!ready()) return;
     const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
@@ -180,10 +178,6 @@
     nope: () => { tone(330, .16, 'triangle', .3); tone(262, .26, 'triangle', .3, .14); },
     zap: () => hiss(.13, 1400, .16),
     pop: () => tone(260, .09, 'sine', .4, 0, 760),
-    // Phone speakers cannot play a deep kick, so it gets a knock on top.
-    kick: (v = 1) => { tone(150, .24, 'sine', .9 * v, 0, 42); tone(420, .09, 'triangle', .55 * v, 0, 110); hiss(.012, 2500, .3 * v); },
-    clap: (v = 1) => { hiss(.03, 1300, .4 * v, 0, 'bandpass'); hiss(.17, 1500, .5 * v, .025, 'bandpass'); },
-    hat: (v = 1) => hiss(.06, 7500, .32 * v),
   };
 
   /* ---------- telly static ---------- */
@@ -202,13 +196,13 @@
   /* ---------- intro ---------- */
   const form = $('#form'), at = $('#at'), status = $('#status');
   const LUCKY = ['@gorillaz', '@arcticmonkeys', '@LittleSimz', '@officialcharlixcx', '@fontainesdc', '@thevaccinesuk', '@ezracollective', '@wetlegband'];
-  const WAIT = ['warming up the telly', 'counting your views. there are a few', 'reading the comments so you don’t have to', 'finding your biggest fan', 'asking the algorithm nicely', 'dusting the shelves'];
+  const WAIT = ['warming up the telly', 'counting the views', 'reading the comments', 'finding the best bits', 'untangling the cables', 'nearly there'];
   const OOPS = {
-    handle: 'can’t read that one. try the artist’s name?',
-    missing: 'couldn’t find that one. got their @?',
-    empty: 'found you! but no public videos yet. a blank canvas. lovely.',
-    slow: 'steady on. give it an hour, then surf some more.',
-    full: 'so many people surfing today. back tomorrow!',
+    handle: 'can’t read that one. try the artist’s name.',
+    missing: 'can’t find them. check the spelling?',
+    empty: 'found them! but there are no videos yet.',
+    slow: 'that’s a lot of searching! try again in an hour.',
+    full: 'so many people here today! back tomorrow.',
     off: 'the telly’s unplugged right now. try again later.',
     broke: 'lost the signal for a second. try again?',
   };
@@ -216,7 +210,7 @@
   const busy = on => {
     form.classList.toggle('busy', on); $('#tune').disabled = on; at.readOnly = on;
     clearInterval(snowing); clearInterval(chatter);
-    $('#tonight').textContent = on ? 'one sec…' : 'type an artist, or drop an @.';
+    $('#tonight').textContent = on ? 'one sec…' : 'type any singer or band.';
     if (!on) return;
     snow($('#snow'), 246);
     if (!calm) snowing = setInterval(() => snow($('#snow'), 246), 70);
@@ -227,17 +221,17 @@
   // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
   const standby = d => {
     pending = d; form.classList.toggle('standby', !!d); form.classList.toggle('video', !!d && tv.on);
-    $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'your telly’s warm.' : 'type an artist, or drop an @.';
+    $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'ready when you are.' : 'type any singer or band.';
     $('#tonight').style.setProperty('--n', $('#tonight').textContent.length || 1);
-    $('#tune span').textContent = d ? 'switch on' : 'tune in';
+    $('#tune span').textContent = d ? 'switch on' : 'go';
     $('#lucky').textContent = d ? 'or pick your own artist' : 'no idea? surprise me';
-    $('#intro h1').textContent = d ? 'channel surf' : 'who’s on?';
+    $('#intro h1').textContent = d ? 'channel surf' : 'pick an artist';
     status.style.setProperty('--n', d ? Math.max(7, ...clip(d.channel.name, 30).split(/\s+/).map(w => w.length)) : 7);
     status.innerHTML = d ? `<span><small>tonight</small>${esc(clip(d.channel.name.toLowerCase(), 30))}</span>` : '';
     if (d && tv.on) tv.inGlass();
   };
   const launch = () => { const d = pending; standby(null); show(d); zap(); };
-  const home = () => { stopDrums(); stopVideo(); tv.away(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'who’s on?'; };
+  const home = () => { stopVideo(); tv.away(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'pick an artist'; };
   const tune = async (who, isDemo = false, arriving = false) => {
     who = who.trim();
     if (!who) { status.textContent = 'pop a name in first'; at.focus(); return; }
@@ -252,10 +246,10 @@
     const music = !!d && await tv.load(d);
     busy(false);
     // A random artist is only the welcome. If it will not load, go straight to the question.
-    if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'who’s on?'; return; }
+    if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'pick an artist'; return; }
     if (!d) {
       sfx.nope();
-      $('#intro h1').textContent = 'who’s on?';
+      $('#intro h1').textContent = 'pick an artist';
       status.textContent = maybe.length ? (why === 'which' ? 'ooh, which one?' : 'not quite. one of these?') : OOPS[why] || OOPS.broke;
       $('#maybe').innerHTML = maybe.map(m => `<button class="pill" type="button" data-at="${esc(m.handle)}">${esc(m.name.toLowerCase())} <small>${short(m.subs)}</small></button>`).join('');
       $$('#maybe button').forEach(b => { b.onclick = () => { at.value = b.dataset.at; tune(b.dataset.at); }; });
@@ -287,13 +281,13 @@
   });
 
   /* ---------- the feed ---------- */
-  let D, slides = [], cur = -1, stopDrums = () => {};
+  let D, slides = [], cur = -1;
   const feed = $('#feed'), bar = $('#bar');
   const slide = (name, bg, fg, html, setup) => ({ name, bg, fg, html, setup });
 
   function show(d) {
-    D = d; stopDrums(); stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love && (d.love.rows.length > 1 || (d.love.rows.length && d.love.video)) && clapometer, d.shorts && washing, drums, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
+    D = d; stopVideo(); cur = -1;
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love && (d.love.rows.length > 1 || (d.love.rows.length && d.love.video)) && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
     $('#mine').hidden = !demo;
@@ -308,11 +302,11 @@
     const c = $('#chan'); c.classList.toggle('song', tv.on); c.disabled = !tv.on;
     if (tv.on) { c.textContent = tv.nudge ? 'tap the telly for music' : `♪ ${tv.now.song.toLowerCase()}`; c.setAttribute('aria-label', tv.nudge ? 'tap the telly for music' : `playing ${tv.now.song}. next song`); return; }
     c.removeAttribute('aria-label');
-    if (slides[cur]) $('#chan').innerHTML = !awake && cur === 0 ? 'tap for sound' : `ch ${cur + 1}<span>. ${esc(slides[cur].name)}</span>`;
+    if (slides[cur]) $('#chan').innerHTML = !awake && cur === 0 ? 'tap for sound' : esc(slides[cur].name);
   };
   function enter(i) {
     if (i === cur || !slides[i]) return;
-    stopDrums(); stopVideo();
+    stopVideo();
     if (cur >= 0) { sfx.zap(); zap(); }
     cur = i;
     const s = slides[i], fresh = s.el.classList.contains('wait');
@@ -321,8 +315,8 @@
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
     $('#chan').textContent = ''; label();
     const end = i === slides.length - 1;
-    $('#next span').textContent = end ? 'again' : 'next channel';
-    $('#next').setAttribute('aria-label', end ? 'back to the first channel' : 'next channel');
+    $('#next span').textContent = end ? 'again' : 'next';
+    $('#next').setAttribute('aria-label', end ? 'back to the start' : 'next');
     $('#next').classList.toggle('last', end);
     s.play(fresh);
   }
@@ -350,6 +344,10 @@
     lines.forEach((l, i) => { l.style.fontSize = sizes[i] + 'px'; });
   }
 
+  /* Who this is for: fans, not music people. Every heading says plainly what you are looking at, in a second.
+     The artist is always "they". Jokes go in the small line, never in the way. */
+  const named = d => clip(d.channel.name.toLowerCase(), 24);
+
   /** Counts a tap towards what fans want from this artist. Nothing on screen waits for it. */
   const bank = (ask, wish) => { fetch('/api/wish', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: D.channel.id, ask, wish }) }).catch(() => {}); };
 
@@ -359,9 +357,9 @@
     while (words.length > 4) { let k = 0; for (let i = 1; i < words.length - 1; i++) if ((words[i] + words[i + 1]).length < (words[k] + words[k + 1]).length) k = i; words.splice(k, 2, words[k] + ' ' + words[k + 1]); }
     const letters = w => (window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(w)].map(x => x.segment) : [...w]).map(l => `<b>${l === ' ' ? '&nbsp;' : esc(l)}</b>`).join('');
     const s = slide('tonight', 'var(--red)', 'var(--ink)', `
-      <p class="say">${demo ? 'tonight, you are' : 'tonight on youtube'}</p>
+      <p class="say">tonight’s artist</p>
       <div class="stage"><div class="name" role="img" aria-label="${esc(c.name)}">${words.map(w => `<div>${letters(w)}</div>`).join('')}</div></div>
-      <div class="who">${c.avatar ? `<div class="disc"><img alt="" src="${esc(c.avatar)}"></div>` : ''}<p class="say">${c.subs !== null ? `${short(c.subs)} subscribers.<br>` : ''}on air since ${c.since.slice(0, 4)}.<br>tap your name. it’s an instrument.</p></div>`, el => {
+      <div class="who">${c.avatar ? `<div class="disc"><img alt="" src="${esc(c.avatar)}"></div>` : ''}<p class="say">${c.subs !== null ? `${short(c.subs)} subscribers.<br>` : ''}on youtube since ${c.since.slice(0, 4)}.<br>tap the letters. they make noises.</p></div>`, el => {
       const box = $('.name', el), hop = (b, n, hush) => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); if (!hush) tone(scale[n % scale.length], .3, 'triangle', .35); };
       s.fit = () => fit(box, $$('.name>div', el), true, .86);
       s.fit();
@@ -384,16 +382,16 @@
       [31557600, x => `at one second per view, that’s ${round(x)} years of non-stop watching.`],
       [20000, x => `that’s the o2 arena, packed out ${round(x)} times.`],
       [9e6, x => `that’s all of london pressing play ${round(x)} times.`],
-      [500, x => `that’s a sold-out 500-cap venue, ${round(x)} nights running.`],
+      [500, x => `that’s a sold-out show for 500 people, ${round(x)} nights in a row.`],
       [87, x => `that’s ${round(x)} completely full double-decker buses.`],
     ].filter(([n]) => v / n >= 1.5 && v / n <= 20000).map(([n, f]) => f(v / n));
-    if (!facts.length) facts.push('and every one of them chose you.');
+    if (!facts.length) facts.push('and every single one counts.');
     let k = 0;
-    const s = slide('the big number', 'var(--lime)', 'var(--ink)', `
-      <h2>views. all time.</h2>
+    const s = slide('total views', 'var(--lime)', 'var(--ink)', `
+      <h2>total views. ever.</h2>
       <div class="stage"><div class="big" role="img" aria-label="${full(v)} views"></div></div>
       <p class="say fact" aria-live="polite"></p>
-      <div><button class="pill" type="button">put it another way</button></div>`, el => {
+      <div><button class="pill" type="button">show me another</button></div>`, el => {
       const box = $('.big', el), str = full(v);
       // Break the number at its commas in whichever way fills the space best.
       const parts = str.split(/(?<=,)/);
@@ -424,18 +422,18 @@
 
   /* 3. which one's bigger */
   function duel(d) {
-    const s = slide('play your cards', 'var(--lilac)', 'var(--ink)', `
-      <h2>which one’s bigger?</h2>
+    const s = slide('guess the views', 'var(--lilac)', 'var(--ink)', `
+      <h2>which has more views?</h2>
       <div class="stage"><div class="duel"></div></div>
-      <p class="say" aria-live="polite">tap the video with more views.</p>`, el => {
+      <p class="say" aria-live="polite">tap the one you think.</p>`, el => {
       const box = $('.duel', el), say = $('.say', el);
       const pairs = [], h = d.hits;
       for (let a = 0; a < h.length; a++) for (let b = a + 1; b < h.length; b++) if (h[a].views > h[b].views * 1.05 && h[a].song !== h[b].song) pairs.push([h[a], h[b]]);
       let deck = mix(pairs), n = 0, right = 0;
       const deal = () => {
         if (n === 3 || !deck.length) {
-          say.innerHTML = `${['nobody knows their own numbers. that’s what we’re here for.', 'one right. you were being modest.', 'two right. that’s a proper fan.', 'three from three. do you work here?'][right] || ''} <button class="pill" type="button">go again</button>`;
-          $('button', say).onclick = () => { n = 0; right = 0; if (deck.length < 3) deck = mix(pairs); say.textContent = 'tap the video with more views.'; deal(); };
+          say.innerHTML = `${['none right! tricky, these.', 'one right. not bad.', 'two right. proper fan.', 'three out of three. superfan!'][right] || ''} <button class="pill" type="button">go again</button>`;
+          $('button', say).onclick = () => { n = 0; right = 0; if (deck.length < 3) deck = mix(pairs); say.textContent = 'tap the one you think.'; deal(); };
           return;
         }
         const two = mix(deck.pop());
@@ -448,13 +446,13 @@
             if (box.classList.contains('done')) return;
             box.classList.add('done'); n++;
             const ok = two[i].views > other.views; if (ok) right++;
-            say.textContent = ok ? pick(['correct. you’ve been watching.', 'yes! ears of gold.', 'right you are.']) : pick(['ooh, close. they’re all winners.', 'nope! but great taste.', 'the other one. sneaky.']);
+            say.textContent = ok ? pick(['yes! you got it.', 'correct!', 'spot on.']) : pick(['ooh, close. it’s the other one.', 'nope, the other one!']);
             ok ? sfx.good() : sfx.nope();
             setTimeout(deal, 2000);
           };
         });
       };
-      if (pairs.length) deal(); else { box.innerHTML = ''; say.textContent = 'they’re all neck and neck. very fair of you.'; }
+      if (pairs.length) deal(); else { box.innerHTML = ''; say.textContent = 'too close to call. they’re all loved.'; }
     });
     return s;
   }
@@ -462,12 +460,12 @@
   /* 4. skyline: bar heights are to scale */
   function skyline(d) {
     const top = d.hits.slice(0, 5), order = [3, 1, 0, 2, 4].filter(i => top[i]), p = d.share === null ? 0 : Math.round(d.share * 100);
-    const head = p >= 15 ? `one song is ${p}% of all your views. what a unit.` : 'look at that skyline.';
-    return slide('top of the pops', 'var(--gold)', 'var(--ink)', `
+    const head = p >= 15 ? `one song gets ${p}% of all their views!` : `their ${top.length} biggest videos.`;
+    return slide('biggest videos', 'var(--gold)', 'var(--ink)', `
       <h2>${head}</h2>
       <div class="stage"><div class="city"><div class="bill"><div class="tv"></div><p></p></div><div class="row">${order.map((i, n) =>
         `<button type="button" data-i="${i}" style="--n:${n}" aria-label="${esc(top[i].song)}, ${full(top[i].views)} views">${short(top[i].views)}<i style="--h:${(top[i].views / top[0].views * 86).toFixed(1)}%"></i></button>`).join('')}</div></div></div>
-      <p class="say">your five biggest, to scale. ${tv.on ? 'tap a building to play it.' : 'tap a building, press play.'}</p>`, el => {
+      <p class="say">${p >= 15 ? `these are their ${top.length} biggest videos. ` : ''}taller means more views. ${tv.on ? 'tap one to play it.' : 'tap one, then press play.'}</p>`, el => {
       const set = i => {
         const v = top[i], box = $('.tv', el);
         stopVideo();
@@ -484,11 +482,11 @@
 
   /* ad break: only when we picked the artist */
   function yours(d) {
-    return slide('ad break', '#7fd0ff', 'var(--ink)', `
-      <h2>wait. you’re not ${esc(clip(d.channel.name.toLowerCase(), 24))}?</h2>
-      <div class="stage"><form class="swap"><label class="say" for="swap">type a name or an @ and we’ll change the channel.</label>
-      <input id="swap" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="artist" maxlength="200"><button class="pill" type="submit">do mine</button></form></div>
-      <p class="say">or keep surfing. more ${esc(clip(d.channel.name.toLowerCase(), 24))} after this.</p>`, el => {
+    return slide('your turn', '#7fd0ff', 'var(--ink)', `
+      <h2>who’s your favourite?</h2>
+      <div class="stage"><form class="swap"><label class="say" for="swap">type any singer or band.</label>
+      <input id="swap" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="artist name" maxlength="200"><button class="pill" type="submit">go</button></form></div>
+      <p class="say">or keep going for more ${esc(named(d))}.</p>`, el => {
       $('form', el).onsubmit = e => { e.preventDefault(); const v = $('input', el).value.trim(); if (!v) return $('input', el).focus(); home(); at.value = v; tune(v); };
       $('input', el).oninput = () => tone(pick(scale), .06, 'square', .07);
     });
@@ -496,9 +494,9 @@
 
   /* 5. the surfies: a small awards show. The trophy is our own telly, in gold. */
   function awards(d) {
-    const all = d.trophies, asked = `you’re up for ${all.length === 2 ? 'both' : 'all of them'}. pick an envelope.`;
-    return slide('the surfies', 'var(--forest)', 'var(--cream)', `
-      <h2>welcome to the surfies.</h2>
+    const all = d.trophies, asked = 'tap an award to see which video won.';
+    return slide('the awards', 'var(--forest)', 'var(--cream)', `
+      <h2>the ${esc(named(d))} video awards.</h2>
       <div class="stage gala shut"><div class="env">${all.map(t => `<button type="button" aria-label="open: ${esc(t.name)}"><span class="flap"></span><span class="lab">${esc(t.name)}</span>
         <span class="won"><i>${still(t.video.id)}</i><p><b>${esc(t.video.song.toLowerCase())}</b><small>${esc(t.name)}</small></p></span></button>`).join('')}</div>
         <div class="podium" hidden></div><canvas class="conf" aria-hidden="true"></canvas><i class="curt l" aria-hidden="true"></i><i class="curt r" aria-hidden="true"></i></div>
@@ -511,15 +509,15 @@
       const back = () => {
         if (busy) return;
         const sweep = won.size === all.length;
-        scene(() => { pod.hidden = true; env.hidden = false; h.textContent = sweep ? 'a clean sweep. take a bow.' : 'and the next award…'; }, 120, () => {
-          say.textContent = sweep ? `${all.length} surfies. you’re going to need a bigger shelf.` : `${all.length - won.size} to go. pick an envelope.`;
+        scene(() => { pod.hidden = true; env.hidden = false; h.textContent = sweep ? 'that’s all of them!' : `the ${named(d)} video awards.`; }, 120, () => {
+          say.textContent = sweep ? `${all.length} awards. they’ll need a bigger shelf.` : `${all.length - won.size} to go. tap another.`;
           if (sweep) { sfx.applause(2.6); confetti($('.conf', el), 160); }
         });
       };
       const present = i => {
         if (busy) return;
         const t = all[i], v = t.video, on = tv.on && v.embed !== false;
-        h.textContent = 'and the award goes to…'; say.textContent = '…';
+        h.textContent = 'and the winner is…'; say.textContent = '…';
         for (let k = 0; k < 22; k++) sfx.clapSoft(k * .045);
         scene(() => {
           won.add(i);
@@ -530,7 +528,7 @@
         }, 620, () => {
           sfx.good(); sfx.applause(1.8); confetti($('.conf', el), 90);
           if (on) tv.play(v); // walk-on music
-          say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'take a bow' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+          say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'finish' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
           $('button', say).onclick = back;
         });
       };
@@ -556,29 +554,21 @@
 
   /* the clapometer: which format gets the most likes per view, once the music videos are out of the running */
   function clapometer(d) {
-    const NAMES = {
-      live: ['live', 'they love you live.', 'live ones'], lyric: ['lyric videos', 'they love a singalong.', 'lyric videos'],
-      visualiser: ['visualisers', 'they love a visualiser.', 'visualisers'], acoustic: ['acoustic', 'they love you unplugged.', 'acoustic ones'],
-      bts: ['behind the scenes', 'they love a nose around.', 'peeks behind the curtain'], documentary: ['documentaries', 'they love a good story.', 'documentaries'],
-      interview: ['interviews', 'they love hearing you talk.', 'interviews'], audio: ['just the audio', 'they love just the song.', 'audio ones'], tour: ['tour films', 'they love you on tour.', 'tour films'],
-    };
+    const NAMES = { live: 'live videos', lyric: 'lyric videos', visualiser: 'visualisers', acoustic: 'acoustic videos', bts: 'behind the scenes', documentary: 'documentaries', interview: 'interviews', audio: 'audio only', tour: 'tour videos' };
     const rows = d.love.rows.filter(r => NAMES[r.key]), mv = d.love.video, top = Math.max(rows[0].per1000, mv || 0), turn = n => -84 + 168 * .94 * n / top, num = n => (n >= 10 ? Math.round(n) : +n.toFixed(1));
-    const close = rows[1] && rows[1].per1000 > rows[0].per1000 * .93;
-    return slide('the clapometer', '#7fd0ff', 'var(--ink)', `
-      <h2>music videos aside, what do fans love?</h2>
-      <div class="stage"><div class="clap"><svg viewBox="-10 -16 320 186" role="img" aria-label="${rows.map(r => `${NAMES[r.key][0]}: ${num(r.per1000)} likes for every 1,000 views`).join('. ')}">
+    return slide('what fans love', '#7fd0ff', 'var(--ink)', `
+      <h2>apart from music videos, what do fans love?</h2>
+      <div class="stage"><div class="clap"><svg viewBox="-10 -16 320 186" role="img" aria-label="${rows.map(r => `${NAMES[r.key]}: ${num(r.per1000)} likes for every 1,000 views`).join('. ')}">
         ${['#f6efe0', '#c9f53a', '#ffb81f', '#ff7b1c', '#ff3b2f'].map((c, i) => { const a = Math.PI * (1 - i / 5), b = Math.PI * (1 - (i + 1) / 5), p = (r, t) => `${(150 + r * Math.cos(t)).toFixed(1)} ${(152 - r * Math.sin(t)).toFixed(1)}`; return `<path fill="${c}" stroke="#111" stroke-width="5" stroke-linejoin="round" d="M${p(140, a)}A140 140 0 0 1 ${p(140, b)}L${p(78, b)}A78 78 0 0 0 ${p(78, a)}Z"/>`; }).join('')}
-        ${mv ? `<g transform="rotate(${turn(mv).toFixed(1)} 150 152)"><path d="M139 -14h22l-11 20z" fill="#111"/></g>` : ''}
         <g class="needle"><path d="M143 152L150 26L157 152Z" fill="#111"/></g><circle cx="150" cy="152" r="15" fill="#111"/></svg>
-      <div class="acts4">${rows.map((r, i) => `<button type="button" data-i="${i}"><span>${NAMES[r.key][0]}</span><b>${num(r.per1000)}</b></button>`).join('')}</div></div></div>
-      <p class="say" aria-live="polite">hands ready…</p>`, el => {
+      <div class="acts4">${rows.map((r, i) => `<button type="button" data-i="${i}"><span>${NAMES[r.key]}</span><b>${num(r.per1000)}</b></button>`).join('')}</div></div></div>
+      <p class="say" aria-live="polite">let’s find out…</p>`, el => {
       const needle = $('.needle', el), btns = $$('.acts4 button', el), say = $('.say', el);
       const swing = i => { needle.style.transform = `rotate(${turn(rows[i].per1000)}deg)`; btns.forEach((b, k) => b.classList.toggle('sel', k === i)); };
       const show = i => {
         const r = rows[i]; swing(i);
-        const vs = mv ? (r.per1000 > mv ? ` that beats the music videos, on ${num(mv)}.` : ` the little arrow is music videos.`) : '';
-        say.textContent = i ? `${NAMES[r.key][0]}: ${num(r.per1000)} likes for every 1,000 views. very respectable.` : `${num(r.per1000)} likes for every 1,000 views${close ? ', by a whisker' : ''}.${vs} more ${NAMES[r.key][2]}, please.`;
-        if (!i) $('h2', el).textContent = NAMES[r.key][1];
+        say.textContent = `${num(r.per1000)} likes for every 1,000 views.${mv ? ` music videos get ${num(mv)}.` : ''}${i ? '' : ' tap the others to compare.'}`;
+        $('h2', el).textContent = i ? `${NAMES[r.key]}? they like those too.` : `fans love ${r.key === 'audio' ? 'just the song' : NAMES[r.key]}.`;
         sfx.applause(.5 + 1.4 * r.per1000 / top);
       };
       btns.forEach((b, i) => { b.onclick = () => { clearTimeout(el.roll); show(i); bank('format', rows[i].key); if (tv.on && rows[i].best.embed !== false) tv.play(rows[i].best); }; });
@@ -594,18 +584,17 @@
 
   /* washing day: their most-viewed shorts, pegged out as actual shorts */
   function washing(d) {
-    const top = d.shorts.top, n = d.shorts.month, peak = top[0]?.views || 1;
-    const more = n ? `${plural(n, 'fresh pair')} this month. keep the washing coming.` : 'line’s been quiet this month. peg another one up?';
+    const top = d.shorts.top, peak = top[0]?.views || 1;
     const pair = (v, i) => `<button type="button" data-i="${i}" style="--k:${(.72 + .28 * Math.sqrt(v.views / peak)).toFixed(2)};--d:${-i * .7}s" aria-label="play the short ${esc(v.song)}, ${full(v.views)} views"><i>${still(v.id)}</i><b>${short(v.views)}</b></button>`;
     const bare = '<span class="bare"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 3H86L97 91L61 97L50 48L39 97L3 91ZM13 15H87"/></svg></span>';
-    return slide('washing day', 'var(--gold)', 'var(--ink)', `
-      <h2>${top.length ? 'nice shorts.' : 'not a pair of shorts in sight.'}</h2>
+    return slide('top shorts', 'var(--gold)', 'var(--ink)', `
+      <h2>${top.length > 1 ? `their top ${top.length} shorts.` : top.length ? 'their top short.' : 'no shorts yet.'}</h2>
       <div class="stage"><div class="wash${top.length > 3 || !top.length ? '' : ' one'}"><div>${top.length ? top.slice(0, 3).map(pair).join('') : bare.repeat(3)}</div>${top.length > 3 ? `<div>${top.slice(3).map((v, i) => pair(v, i + 3)).join('')}</div>` : ''}</div></div>
-      <p class="say" aria-live="polite">${top.length ? `your most-watched, on the line. tap a pair to play it. ${more}` : 'fifteen seconds of anything will do. peg one up and see who stops to look.'}</p>`, el => {
+      <p class="say" aria-live="polite">${top.length ? 'the short videos, not the trousers. tap one to watch it.' : 'the short videos, not the trousers. we couldn’t find any. one day!'}</p>`, el => {
       $$('.wash button', el).forEach((b, i) => {
         b.onclick = () => {
           const v = top[i]; sfx.pop(); $$('.wash button', el).forEach(x => x.classList.toggle('sel', x === b));
-          $('.say', el).innerHTML = `“${esc(clip(v.song.toLowerCase(), 44))}”. ${full(v.views)} views. ${tv.on && v.embed !== false ? esc(more) : `<a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+          $('.say', el).innerHTML = `“${esc(clip(v.song.toLowerCase(), 44))}”. ${full(v.views)} views. ${tv.on && v.embed !== false ? '' : `<a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
           if (tv.on && v.embed !== false) tv.play(v);
         };
       });
@@ -613,44 +602,16 @@
     });
   }
 
-  /* 6. the last 16 weeks of uploads, as a drum loop */
-  function drums(d) {
-    const rows = [['video', 'videos', 'var(--red)', 'kick'], ['short', 'shorts', 'var(--lime)', 'clap'], ['live', 'live bits', 'var(--lilac)', 'hat']];
-    const total = rows.reduce((a, [k]) => a + d.weeks[k].reduce((x, y) => x + y, 0), 0);
-    // Nothing in 16 weeks: that part of the machine has frozen over. A tap warms it up.
-    const COLD = { video: ['brrr. put a video on.', 'a video'], short: ['shorts? in this weather?', 'a short'], live: ['snowed in. play us one live?', 'a live one'] };
-    const cold = rows.filter(([k]) => !d.weeks[k].some(Boolean)).map(r => r[0]);
-    const nudge = !total ? 'one upload and the heating’s back on.' : cold.length ? `we’d love ${cold.map(k => COLD[k][1]).join(' or ')}. it’s cold out here.` : total < 40 ? 'more of this, please. tap the gaps to fill it out.' : 'absolute rave. get this person a glass of water.';
-    return slide('the drum machine', 'var(--ink)', 'var(--cream)', `
-      <h2>${total ? 'your uploads are a beat.' : 'is it cold in here?'}</h2>
-      <div class="stage"><div class="drum"><div class="keys">${rows.map(r => `<b style="color:${r[2]}">${r[1]}</b>`).join('')}</div>
-      <div class="pads">${Array.from({ length: 16 }, (_, w) => rows.map(([k, label, c]) => { const n = d.weeks[k][w], ago = 15 - w; return `<button type="button" data-w="${w}" data-k="${k}" style="--c:${c}" class="${n ? 'hit' : ''}" aria-label="${ago ? plural(ago, 'week') + ' ago' : 'this week'}, ${label}: ${n}">${n > 1 ? n : ''}</button>`; }).join('')).join('')}${cold.map(k => `<div class="ice" data-k="${k}" style="--at:${rows.findIndex(r => r[0] === k) + 1};--to:${rows.findIndex(r => r[0] === k) + 2}"><span>${COLD[k][0]}</span></div>`).join('')}</div>
-      <div class="drumfoot"><button class="pill play" type="button">play it</button><p class="say">${nudge}<small>16 weeks, newest last.</small></p></div></div></div>`, el => {
-      const btn = $('.play', el), pads = $$('.pads button', el); let timer, step = 0;
-      const stop = () => { clearInterval(timer); timer = 0; btn.textContent = 'play it'; pads.forEach(p => p.classList.remove('now')); root.classList.remove('beat'); tv.resume(); };
-      const beat = () => {
-        pads.forEach(p => {
-          const on = +p.dataset.w === step; p.classList.toggle('now', on);
-          if (on && (p.classList.contains('hit') || p.classList.contains('mine'))) sfx[rows.find(r => r[0] === p.dataset.k)[3]](Math.min(1, .65 + .12 * (+p.textContent || 1)));
-        });
-        step = (step + 1) % 16;
-      };
-      btn.onclick = () => { if (timer) return stop(); step = 0; btn.textContent = 'stop'; tv.hold(); root.classList.add('beat'); beat(); timer = setInterval(beat, 210); stopDrums = stop; };
-      pads.forEach(p => { p.onclick = () => { if (!p.classList.contains('hit')) p.classList.toggle('mine'); const ice = $(`.ice[data-k=${p.dataset.k}]:not(.melt)`, el); if (ice) { ice.classList.add('melt'); bank('warm', p.dataset.k); } sfx[rows.find(r => r[0] === p.dataset.k)[3]](); }; });
-      return fresh => { if (fresh && !calm) setTimeout(() => { if (slides[cur]?.el === el && !timer) btn.onclick(); }, 700); };
-    });
-  }
-
   /* 7. last upload, under however much dust it has earned */
   function dust(d) {
-    const q = d.quiet, v = d.last, fans = d.channel.subs, crowd = fans ? `${short(fans)} people` : 'your people';
+    const q = d.quiet, v = d.last, fans = d.channel.subs, crowd = fans ? `${short(fans)} people` : 'the fans';
     const t = q <= 14
-      ? { h: q === 0 ? 'uploaded today. still steaming.' : `${plural(q, 'day')} old. still steaming.`, ask: 'wipe the steam off.', done: 'fresh out the oven. keep the kitchen open.', a: .8, tint: [255, 255, 255] }
-      : q <= 60 ? { h: `last upload: ${full(q)} days ago.`, ask: 'light dusting. give it a wipe.', done: `good as new. ${crowd} would love another.`, a: .84, tint: [214, 205, 190] }
-      : q <= 365 ? { h: `${full(q)} days since the last upload.`, ask: 'somebody grab a cloth. get wiping.', done: `there it is! ${crowd} are still here. go and say hello.`, a: .95, tint: [172, 160, 142] }
-      : { h: `${full(q)} days. we found this under the sofa.`, ask: 'careful, it’s an antique. get wiping.', done: `museum quality. ${crowd} are one upload away from a reunion.`, a: .98, tint: [146, 134, 116] };
+      ? { h: q === 0 ? 'new video today!' : `new video, ${plural(q, 'day')} ago!`, ask: 'it’s still hot. wipe the steam to see it.', done: 'fresh out the oven.', a: .8, tint: [255, 255, 255] }
+      : q <= 60 ? { h: `their last video was ${full(q)} days ago.`, ask: 'a bit dusty. wipe it clean to see it.', done: 'good as new.', a: .84, tint: [214, 205, 190] }
+      : q <= 365 ? { h: `no new video for ${full(q)} days.`, ask: 'brrr. it’s gone cold in here. wipe the dust off the last one.', done: `still great. ${crowd} would love another.`, a: .95, tint: [172, 160, 142] }
+      : { h: `no new video for ${full(q)} days!`, ask: 'it’s freezing in here. wipe the dust off the last one.', done: `still great. ${crowd} are ready for the next one.`, a: .98, tint: [146, 134, 116] };
     const spider = q > 60 ? '<svg class="spider" viewBox="0 0 46 130" aria-hidden="true"><path d="M23 0v88" stroke="#111" stroke-width="2"/><path d="M23 100L4 86M23 104L2 104M23 108L6 124M23 100L42 86M23 104L44 104M23 108L40 124" stroke="#111" stroke-width="3" fill="none"/><circle cx="23" cy="103" r="12" fill="#111"/><circle cx="19" cy="101" r="3" fill="#fff"/><circle cx="27" cy="101" r="3" fill="#fff"/></svg>' : '';
-    const s = slide('last seen', 'var(--pink)', 'var(--ink)', `
+    const s = slide('latest video', 'var(--pink)', 'var(--ink)', `
       <h2>${t.h}</h2>
       <div class="stage"><div class="wipe"><div class="frame">${spider}<div class="tv">${press(v)}</div><canvas width="480" height="430" aria-hidden="true"></canvas></div></div></div>
       <p class="say" aria-live="polite">${t.ask}</p>`, el => {
@@ -680,10 +641,10 @@
   /* 8. comments */
   function talk(d) {
     const cols = ['#ff9fce', '#c9f53a', '#ffb81f', '#f6efe0', '#b9a0ff'];
-    return slide('the comments', 'var(--blue)', '#fff', `
-      <h2>you’ve got the best fans.</h2>
+    return slide('fan comments', 'var(--blue)', '#fff', `
+      <h2>what the fans say.</h2>
       <div class="stage"><button class="talk" type="button" aria-live="polite"></button></div>
-      <p class="say">${d.comments.length > 1 ? 'real comments. tap for the next one.' : 'a real comment, from a real legend.'}</p>`, el => {
+      <p class="say">${d.comments.length > 1 ? 'real youtube comments. tap for another.' : 'a real youtube comment.'}</p>`, el => {
       const box = $('.talk', el); let k = 0;
       const next = () => {
         const c = d.comments[k % d.comments.length], n = c.text.length, size = n < 45 ? 13 : n < 80 ? 10.5 : n < 120 ? 8.6 : 7.4;
@@ -702,26 +663,26 @@
     const cut = s => clip(s.toLowerCase(), 22), old = [...d.hits].sort((a, b) => (a.at < b.at ? -1 : 1)).find(v => v.id !== d.hits[0].id) || d.hits[0];
     // [saved as, on the button, in the comment]
     const WISHES = [
-      ['live', 'more live', 'more live please'],
-      ['like', `more like “${cut(d.hits[0].song)}”`, `more like “${d.hits[0].song}” please`],
-      ['back', `bring back “${cut(old.song)}”`, `bring back “${old.song}”`],
-      ['new', 'new music. now.', 'new music please'],
-      ['tour', 'come to my town', 'come and play my town'],
+      ['live', 'more live videos', 'more live videos please'],
+      ['like', `more songs like “${cut(d.hits[0].song)}”`, `more songs like “${d.hits[0].song}” please`],
+      ['back', `play “${cut(old.song)}” again`, `play “${old.song}” again`],
+      ['new', 'new music!', 'new music please'],
+      ['tour', 'a gig near me', 'come and play near me'],
       ['bts', 'behind the scenes', 'more behind the scenes'],
       ['shorts', 'more shorts', 'more shorts'],
       ['wait', 'can’t wait for what’s next', 'can’t wait for what’s next'],
     ];
     // The latest video that takes comments is where a message is most likely to be seen.
     const post = [d.last, ...d.hits].find(v => v && v.comments !== null) || d.hits[0], picked = new Set();
-    return slide('the request line', 'var(--red)', 'var(--ink)', `
-      <h2>fans! the request line is open.</h2>
+    return slide('fan requests', 'var(--red)', 'var(--ink)', `
+      <h2>what do you want more of?</h2>
       <div class="stage"><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false"><span>${esc(t)}</span><b></b></button>`).join('')}</div></div>
-      <div class="tell"><button class="pill" type="button">tell them on youtube ↗</button><p class="say" aria-live="polite">tap what you want more of.</p></div>`, el => {
+      <div class="tell"><button class="pill" type="button">tell them on youtube ↗</button><p class="say" aria-live="polite">tap as many as you like.</p></div>`, el => {
       const btns = $$('.asks button', el), say = $('.say', el);
       const paint = w => {
         const max = Math.max(1, ...Object.values(w)), sum = Object.values(w).reduce((a, b) => a + b, 0);
         btns.forEach(b => { const n = w[b.dataset.k] || 0; b.style.setProperty('--w', n / max * 100 + '%'); $('b', b).textContent = n ? short(n) : ''; });
-        if (sum) say.textContent = `${plural(sum, 'request')} so far. artists, this is your to-do list.`;
+        if (sum) say.textContent = `${plural(sum, 'request')} from fans so far.`;
       };
       const call = async opts => { const r = await fetch('/api/wish' + (opts ? '' : '?id=' + encodeURIComponent(d.channel.id)), opts); if (!r.ok) throw new Error(); return (await r.json()).wishes; };
       btns.forEach((b, i) => {
@@ -730,12 +691,12 @@
           if (picked.has(b.dataset.k)) return;
           picked.add(b.dataset.k); b.setAttribute('aria-pressed', 'true');
           try { paint(await call({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: d.channel.id, wish: b.dataset.k }) })); }
-          catch { picked.delete(b.dataset.k); b.setAttribute('aria-pressed', 'false'); say.textContent = 'line’s busy. try that one again?'; }
+          catch { picked.delete(b.dataset.k); b.setAttribute('aria-pressed', 'false'); say.textContent = 'that didn’t go through. tap it again?'; }
         };
       });
       $('.pill', el).onclick = async () => {
         const want = WISHES.filter(w => picked.has(w[0])).map(w => w[2]);
-        if (!want.length) { say.textContent = 'pick a request first, then we’ll write it for you.'; sfx.nope(); return; }
+        if (!want.length) { say.textContent = 'tap one first, then we’ll write it for you.'; sfx.nope(); return; }
         const text = `${want.join('. ')}. ❤️`;
         // Opened before copying finishes, because browsers only allow a new tab straight after a tap.
         const copied = navigator.clipboard?.writeText(text);
@@ -750,35 +711,31 @@
   function slot(d) {
     const songs = d.hits.map(v => clip(v.song.toLowerCase(), 34)), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
     const S = () => pick(songs);
-    const P = 'post-release-strategy', G = 'growing-your-fanbase', C = 'channel-optimization', R = 'release-day-strategy', H = 'shorts-for-artists';
-    // Every idea here is something YouTube's artist guide recommends. The last item is the page it comes from.
+    // Each is something YouTube's artist guide recommends, put the way a fan would ask for it. The first item is how a vote is saved.
     const ideas = [
-      ['a short', S, 'words on screen', 'plenty of people watch with the sound off. rude, but true.', H],
-      ['a short', S, 'link the full video', 'use “related video” so the short points at the real thing.', H],
-      ['a live take', S, 'one room, one mic', 'a song people already love gets a brand new reason to press play.', P],
-      ['a lyric video', S, 'your own handwriting', 'people sing louder when they know the words.', P],
-      ['the demo', S, 'first terrible version', 'people love seeing the magic before it was magic.', P],
-      ['a remix short', S, 'sped up. or very slow', 'someone’s doing it anyway. do your own.', P],
-      ['reply with a short', S, 'to the funniest comment', 'they’ll tell everyone they know. so would we.', G],
-      ['a birthday post', () => clip(old.song.toLowerCase(), 34), `out since ${old.at.slice(0, 4)}`, 'anniversaries are a great excuse to bring an old one back out.', G],
-      ['a playlist', () => 'fan shorts', 'top of your channel', 'your fans are making videos with your songs. put them on the wall.', P],
-      ['a poll', S, 'best line in the song?', 'community posts keep things warm between releases. the replies will be gold.', R],
-      ['a premiere', () => 'your next video', 'you, in the live chat', 'turn upload day into a small party.', R],
-      ['a new first line', S, 'tickets, merch, new song', 'your old hits still get visitors. update their descriptions.', C],
-      ['a thank you', () => 'top fans only', 'exclusive video', 'youtube lets you share a video with just your top fans. they’ll be unbearable about it.', G],
+      ['words', 'a short', S, 'with the words on screen', 'singing along on the bus. sorted.'],
+      ['live', 'a live version', S, 'one room, one mic', 'goosebumps, basically.'],
+      ['lyric', 'a lyric video', S, 'in their own handwriting', 'no more singing the wrong words.'],
+      ['demo', 'the first demo', S, 'rough bits and all', 'before it was famous.'],
+      ['remix', 'a silly remix', S, 'sped up. or very slow', 'someone has to.'],
+      ['reply', 'a video reply', () => 'to a fan’s comment', 'funniest one wins', 'it could be yours.'],
+      ['birthday', 'a birthday video', () => clip(old.song.toLowerCase(), 34), `on youtube since ${old.at.slice(0, 4)}`, 'there should be cake.'],
+      ['fans', 'a fan video', S, 'made from your clips', 'wave to your mum.'],
+      ['party', 'a watch party', () => 'for the next video', 'with them in the chat', 'everyone shouting at once.'],
+      ['making', 'how they made it', S, 'start to finish', 'who came up with that bit?'],
     ];
-    if (d.quiet > 60) ideas.push(['a hello', () => 'no song needed', '“remember us?”', 'ten seconds, phone camera. the hardest upload is the first one back.', H]);
-    return slide('the idea machine', 'var(--orange)', 'var(--ink)', `
-      <h2>stuck? pull the lever.</h2>
-      <div class="stage"><div class="fruit"><div class="reels" aria-live="polite"><div>your next</div><div>great</div><div>idea</div></div><button class="pull" type="button">pull</button></div></div>
-      <p class="say why">your songs, ideas from <a href="https://artists.youtube/resources/" target="_blank" rel="noopener">youtube’s artist guide</a>. unlimited goes.</p>`, el => {
+    if (d.quiet > 60) ideas.push(['hello', 'a quick hello', () => 'no song needed', '“remember us?”', 'ten seconds would do.']);
+    return slide('video ideas', 'var(--orange)', 'var(--ink)', `
+      <h2>what should they make next?</h2>
+      <div class="stage"><div class="fruit"><div class="reels" aria-live="polite"><div>a video</div><div>of a song</div><div>with a twist</div></div><button class="pull" type="button">pull</button></div></div>
+      <p class="say why" aria-live="polite">pull for a video idea.</p>`, el => {
       const rs = $$('.reels div', el), btn = $('.pull', el), why = $('.why', el); let bag = [], rolling = false;
       btn.onclick = () => {
         if (rolling) return; rolling = true;
         if (!bag.length) bag = mix(ideas);
-        const [a, b, c, w, page] = bag.pop(), final = [a, b(), c]; why.textContent = '…'; hiss(.2, 600, .3, 0, 'bandpass');
-        const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[0], S(), x[2]][i]; if (!i) sfx.tick(); }, 70); });
-        rs.forEach((r, i) => setTimeout(() => { clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .2, 'square', .16); if (i === 2) { why.innerHTML = `${esc(w)} <a href="https://artists.youtube/resources/${page}/" target="_blank" rel="noopener">youtube’s guide ↗</a>`; rolling = false; sfx.good(); } }, calm ? 0 : 600 + i * 450));
+        const [key, a, b, c, w] = bag.pop(), final = [a, b(), c]; why.textContent = '…'; hiss(.2, 600, .3, 0, 'bandpass');
+        const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[1], S(), x[3]][i]; if (!i) sfx.tick(); }, 70); });
+        rs.forEach((r, i) => setTimeout(() => { clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .2, 'square', .16); if (i === 2) { why.innerHTML = `<span>${esc(w)}</span><button class="pill" type="button">i’d watch that</button>`; $('button', why).onclick = () => { bank('idea', key); sfx.good(); why.textContent = 'us too. pull again?'; }; rolling = false; sfx.good(); } }, calm ? 0 : 600 + i * 450));
       };
     });
   }
@@ -786,9 +743,9 @@
   /* 11. the card */
   function card(d) {
     const c = d.channel, link = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.handle || c.id)}`;
-    const s = slide('that’s you', 'var(--lilac)', 'var(--ink)', `
+    const s = slide('share it', 'var(--lilac)', 'var(--ink)', `
       <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name} is ${d.type.name}: ${d.type.line}`)}"></canvas>
-      <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">${demo ? 'now do mine' : 'surf another'}</button></div>
+      <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">pick another artist</button></div>
       <small>public numbers from youtube, ${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper</small></div></div>`, el => {
       const cv = $('canvas', el), x = cv.getContext('2d');
       const font = n => `800 ${n}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`;
@@ -806,7 +763,7 @@
         x.fillStyle = '#f6efe0'; text(d.type.line, 64, 884, 950, 60);
         const stats = [[short(c.views), 'views'], c.subs !== null ? [short(c.subs), 'subscribers'] : [full(c.uploads), 'uploads'], [short(d.hits[0].views), 'biggest video']];
         stats.forEach(([n, l], i) => { const X = 64 + i * 330; x.fillStyle = ['#c9f53a', '#ff9fce', '#ffb81f'][i]; text(n, X, 1080, 300, 142); x.fillStyle = '#f6efe0'; text(l, X, 1140, 300, 44); });
-        x.fillStyle = '#f6efe0'; text(`top tune: ${d.hits[0].song.toLowerCase()}`, 64, 1244, 950, 50, 34); x.globalAlpha = .6; text('channel surf', 64, 1300, 600, 36); x.globalAlpha = 1;
+        x.fillStyle = '#f6efe0'; text(`biggest song: ${d.hits[0].song.toLowerCase()}`, 64, 1244, 950, 50, 34); x.globalAlpha = .6; text('channel surf', 64, 1300, 600, 36); x.globalAlpha = 1;
       };
       paint();
       if (c.avatar) { const im = new Image(); im.onload = () => paint(im); im.src = c.avatar; }

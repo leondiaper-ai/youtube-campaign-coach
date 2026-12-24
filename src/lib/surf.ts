@@ -58,7 +58,7 @@ export const isWish = (x: unknown): x is Wish => typeof x === 'string' && (WISHE
 /** Everything a fan can tap that is worth remembering. The key is the question, the list is the answers allowed. */
 export const TAPS = {
   wish: WISHES,
-  warm: ['video', 'short', 'live'],
+  idea: ['words', 'live', 'lyric', 'demo', 'remix', 'reply', 'birthday', 'fans', 'party', 'making', 'hello'],
   format: ['live', 'lyric', 'visualiser', 'acoustic', 'bts', 'documentary', 'interview', 'audio', 'tour'],
 } as const;
 export function isTap(ask: unknown, pick: unknown): boolean {
@@ -229,18 +229,18 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
   const rate = (n: number | null, v: SurfVideo) => (n ?? 0) / v.views;
   const age = (v: SurfVideo) => (now - Date.parse(v.at)) / DAY;
 
-  give('big', 'the big one', () => 'most views on the whole channel', hits);
+  give('big', 'most watched', () => 'more views than any other video', hits);
   give('loved', 'most loved', v => `${Math.round(rate(v.likes, v) * 1000)} likes for every 1,000 views`,
     real.filter(v => v.likes).sort((a, b) => rate(b.likes, b) - rate(a.likes, a)));
-  give('chat', 'biggest chatterbox', v => {
+  give('chat', 'most talked about', v => {
     const per = rate(v.comments, v) * 1000;
     return `${per >= 10 ? Math.round(per) : per.toFixed(1)} comments for every 1,000 views`;
   }, real.filter(v => v.comments).sort((a, b) => rate(b.comments, b) - rate(a.comments, a)));
-  give('short', 'pocket rocket', () => 'the most-viewed short we found',
+  give('short', 'top short', () => 'their most watched short video',
     all.filter(v => v.kind === 'short').sort((a, b) => b.views - a.views));
-  give('new', 'the new kid', () => 'biggest upload of the last 12 months',
+  give('new', 'best new video', () => 'most views from the last 12 months',
     all.filter(v => age(v) <= 365).sort((a, b) => b.views - a.views));
-  give('old', 'the old faithful', v => `uploaded in ${v.at.slice(0, 4)}, still one of the biggest`,
+  give('old', 'best oldie', v => `from ${v.at.slice(0, 4)}, and still one of their biggest`,
     hits.filter(v => age(v) > 4 * 365).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)));
   return out;
 }
@@ -322,13 +322,13 @@ function archetype(d: { hits: SurfVideo[]; share: number | null; quiet: number |
   const total = sum(d.weeks.video) + sum(d.weeks.short) + sum(d.weeks.live);
   const top = d.hits[0];
   const old = d.hits.slice(0, 5).filter(v => d.now - Date.parse(v.at) > 8 * 365 * DAY).length;
-  if (d.quiet !== null && d.quiet > 180) return { name: 'the sleeping giant', line: 'one upload away from a very loud morning' };
-  if (top && d.topShort > top.views) return { name: 'the pocket rocket', line: 'small videos. ridiculous distance' };
-  if (total >= 48) return { name: 'the machine', line: 'does this person sleep? we hope so' };
-  if (d.share !== null && d.share >= 0.35) return { name: 'the anthem owner', line: 'one song the whole pub knows' };
-  if (old >= 3) return { name: 'the evergreen', line: 'the classics are still clocking in for work' };
-  if (d.hits.length >= 5 && d.hits[4].views > d.hits[0].views * 0.4) return { name: 'the deep bench', line: 'hits all the way down' };
-  return { name: 'the slow burner', line: 'quietly building something great' };
+  if (d.quiet !== null && d.quiet > 180) return { name: 'due a comeback', line: 'and the fans are ready' };
+  if (top && d.topShort > top.views) return { name: 'a shorts superstar', line: 'small videos, massive numbers' };
+  if (total >= 48) return { name: 'always posting', line: 'do they ever sleep? we hope so' };
+  if (d.share !== null && d.share >= 0.35) return { name: 'home of a giant hit', line: 'you know the one' };
+  if (old >= 3) return { name: 'a classic', line: 'the old songs are still the big songs' };
+  if (d.hits.length >= 5 && d.hits[4].views > d.hits[0].views * 0.4) return { name: 'all hits', line: 'good luck picking a favourite' };
+  return { name: 'a fan favourite', line: 'and it’s easy to see why' };
 }
 
 export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVideo[], comments: SurfComment[], now: number) {

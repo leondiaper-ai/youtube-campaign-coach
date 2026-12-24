@@ -6,10 +6,10 @@ import { WISHES, isTap } from '@/lib/surf';
  * The request line on Channel Surf: fans tap what they want more of, and anyone who opens that
  * channel, the artist included, sees the running totals.
  *
- * Two other taps are counted quietly: a format picked on the clapometer, and a frozen column being thawed.
+ * Two other taps are counted quietly: a kind of video picked on "what fans love", and an idea they would watch.
  *
  * Kept apart from campaign data, under `fans:` in the store:
- *   fans:channel:{id}  how often each thing was tapped, such as `wish:live` or `warm:video`
+ *   fans:channel:{id}  how often each thing was tapped, such as `wish:live` or `idea:demo`
  *   fans:names         which channel is which
  *   fans:days          taps per day
  * GET ?all=1 returns the lot, busiest channel first.

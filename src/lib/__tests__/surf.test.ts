@@ -62,8 +62,8 @@ test('the request line only takes wishes from the list, and the site offers exac
 
 test('only banks taps from the known lists', () => {
   assert.equal(isTap('wish', 'live'), true);
-  assert.equal(isTap('warm', 'video'), true);
-  for (const [ask, pick] of [['warm', 'tour'], ['nope', 'live'], ['__proto__', 'live'], ['constructor', 'name'], ['format', '<b>'], [null, 'live']]) assert.equal(isTap(ask, pick), false);
+  assert.equal(isTap('idea', 'demo'), true);
+  for (const [ask, pick] of [['idea', 'tour'], ['nope', 'live'], ['__proto__', 'live'], ['constructor', 'name'], ['format', '<b>'], [null, 'live']]) assert.equal(isTap(ask, pick), false);
 });
 
 test('reads durations', () => {
@@ -133,5 +133,5 @@ test('ranks formats by likes per view, without music videos, Shorts or one-hit f
 test('copes with a channel that has been away for years', () => {
   const r = buildSurf(channel, [vid('old', { at: daysAgo(900) })], [], [], NOW);
   assert.equal(r.quiet, 900);
-  assert.equal(r.type.name, 'the sleeping giant');
+  assert.equal(r.type.name, 'due a comeback');
 });

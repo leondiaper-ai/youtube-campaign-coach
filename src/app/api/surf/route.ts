@@ -218,7 +218,7 @@ export async function GET(req: NextRequest) {
   let who = name ? null : parseChannelInput(typed);
   if (!who && !name) return say(400, 'handle');
 
-  const keepKey = (w: { handle?: string; id?: string }) => `surf:v6:${w.id ?? w.handle!.toLowerCase()}`;
+  const keepKey = (w: { handle?: string; id?: string }) => `surf:v7:${w.id ?? w.handle!.toLowerCase()}`;
   const send = (body: unknown) => NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=600' } });
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.

@@ -24,7 +24,7 @@
 </head>
 <body>
 <main id="intro" class="intro">
-  <h1>who’s on?</h1>
+  <h1>pick an artist</h1>
   <p id="tonight">one sec…</p>
   <form id="form" class="telly" autocomplete="off">
     <svg class="ears" viewBox="0 0 200 70" aria-hidden="true"><path class="ear l" d="M100 70L42 6"/><path class="ear r" d="M100 70L158 6"/></svg>
@@ -35,7 +35,7 @@
         <input id="at" name="c" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="artist name" maxlength="200">
         <p id="status" role="status" aria-live="polite"></p>
       </div>
-      <button id="tune" type="submit"><i aria-hidden="true"></i><span>tune in</span></button>
+      <button id="tune" type="submit"><i aria-hidden="true"></i><span>go</span></button>
     </div>
     <div class="feet" aria-hidden="true"><b></b><b></b></div>
   </form>
@@ -43,12 +43,12 @@
   <p class="tiny"><button id="lucky" type="button">no idea? surprise me</button></p>
   <p class="by">there’s sound. made by leon diaper</p>
 </main>
-<main id="feed" class="feed" hidden tabindex="-1" aria-label="your channel, one screen at a time"></main>
+<main id="feed" class="feed" hidden tabindex="-1" aria-label="the channel, one screen at a time"></main>
 <nav id="bar" class="bar" hidden aria-label="remote control">
   <button id="sound" type="button" aria-pressed="true" aria-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5.5 6 0 12"/></svg></button>
   <button id="chan" type="button"></button>
-  <button id="mine" type="button">your turn</button>
-  <button id="next" type="button"><span>next channel</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
+  <button id="mine" type="button">search</button>
+  <button id="next" type="button"><span>next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
 </nav>
 <aside id="tv" aria-label="the telly" hidden><svg class="aerial" viewBox="0 0 80 20" aria-hidden="true"><path d="M40 20L22 3M40 20L58 3"/></svg><i class="case" aria-hidden="true"></i><div id="tvp"></div><span class="chin" aria-hidden="true"><b></b><b></b><u></u></span></aside>
 <canvas id="zap" width="72" height="128" aria-hidden="true"></canvas>
