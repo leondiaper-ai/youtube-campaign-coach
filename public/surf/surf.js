@@ -160,7 +160,10 @@
     bar.style.setProperty('--bg', s.bg); bar.style.setProperty('--fg', s.fg);
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
     $('#chan').textContent = ''; $('#chan').innerHTML = `ch ${i + 1}<span>. ${esc(s.name)}</span>`;
-    $('#next span').textContent = i === slides.length - 1 ? 'again' : 'next channel';
+    const end = i === slides.length - 1;
+    $('#next span').textContent = end ? 'again' : 'next channel';
+    $('#next').setAttribute('aria-label', end ? 'back to the first channel' : 'next channel');
+    $('#next').classList.toggle('last', end);
     s.play(fresh);
   }
   const go = i => feed.scrollTo({ top: Math.max(0, Math.min(slides.length - 1, i)) * feed.clientHeight, behavior: calm ? 'auto' : 'smooth' });
@@ -347,7 +350,7 @@
     return slide('the drum machine', 'var(--ink)', 'var(--cream)', `
       <h2>your uploads are a beat.</h2>
       <div class="stage"><div class="drum"><div class="keys">${rows.map(r => `<b style="color:${r[2]}">${r[1]}</b>`).join('')}</div>
-      <div class="pads">${Array.from({ length: 16 }, (_, w) => rows.map(([k, label, c]) => { const n = d.weeks[k][w], ago = 15 - w; return `<button type="button" data-w="${w}" data-k="${k}" style="--c:${c}" class="${n ? 'hit' : ''}" aria-label="${ago ? ago + ' weeks ago' : 'this week'}, ${label}: ${n}">${n > 1 ? n : ''}</button>`; }).join('')).join('')}</div>
+      <div class="pads">${Array.from({ length: 16 }, (_, w) => rows.map(([k, label, c]) => { const n = d.weeks[k][w], ago = 15 - w; return `<button type="button" data-w="${w}" data-k="${k}" style="--c:${c}" class="${n ? 'hit' : ''}" aria-label="${ago ? plural(ago, 'week') + ' ago' : 'this week'}, ${label}: ${n}">${n > 1 ? n : ''}</button>`; }).join('')).join('')}</div>
       <div class="drumfoot"><button class="pill play" type="button">play it</button><p class="say">16 weeks. newest last.</p></div></div></div>
       <p class="say">${line}</p>`, el => {
       const btn = $('.play', el), pads = $$('.pads button', el); let timer, step = 0;
