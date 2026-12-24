@@ -63,7 +63,7 @@ export const isWish = (x: unknown): x is Wish => typeof x === 'string' && (WISHE
 export const TAPS = {
   wish: WISHES,
   idea: ['words', 'live', 'lyric', 'demo', 'remix', 'reply', 'birthday', 'fans', 'party', 'making', 'hello'],
-  format: ['live', 'lyric', 'visualiser', 'acoustic', 'bts', 'documentary', 'interview', 'audio', 'tour', 'vlog', 'dance', 'cover', 'reaction', 'series'],
+  format: ['omv', 'live', 'lyric', 'visualiser', 'acoustic', 'bts', 'documentary', 'interview', 'audio', 'tour', 'vlog', 'dance', 'cover', 'reaction', 'series'],
 } as const;
 export function isTap(ask: unknown, pick: unknown): boolean {
   return typeof ask === 'string' && typeof pick === 'string' && Object.prototype.hasOwnProperty.call(TAPS, ask)
@@ -143,9 +143,9 @@ export function songName(title: string, artist: string): string {
     .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/[([{]([^)\]}]*)[)\]}]/g, (all, inner) => (tag.test(inner) ? ' ' : all))
     .replace(/^\s*\[[^\]]+\]\s*(?=\S)/, '')
-    // Hashtags at the end are labels. In the middle of a sentence they are words, so only the # goes.
-    .replace(/(\s*#\S+)+\s*$/, ' ')
-    .replace(/#/g, '')
+    // Hashtags at the end are labels. In the middle of a sentence they are words, so only the # goes. "#19" is a song.
+    .replace(/(\s*#(?!\d+(?!\S))\S+)+\s*$/, ' ')
+    .replace(/#(?!\d+(?!\S))/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   // "Artist 'Song' Special Video" is how much of K-pop titles its videos.
@@ -312,7 +312,9 @@ function formatLove(all: SurfVideo[], artist: string) {
       count: vs.length, per1000: r.length % 2 ? r[m] : (r[m - 1] + r[m]) / 2, best: [...vs].sort((a, b) => b.views - a.views)[0],
     };
   }).sort((a, b) => b.per1000 - a.per1000);
-  return { rows: rows.filter(r => r.key !== 'omv').slice(0, 4), video: rows.find(r => r.key === 'omv')?.per1000 ?? null };
+  // Music videos sit out so the others get a look in. With only one other type there is no contest, so they step back in.
+  const others = rows.filter(r => r.key !== 'omv');
+  return { rows: others.length > 1 ? others.slice(0, 4) : others.length ? rows : [], video: rows.find(r => r.key === 'omv')?.per1000 ?? null };
 }
 
 /**

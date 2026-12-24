@@ -46,6 +46,8 @@ test('goes straight to a clear match, and asks when it is not sure', () => {
 test('finds the song inside a video title', () => {
   assert.equal(songName('Test Band - Big Song (Official Video)', 'Test Band'), 'Big Song');
   assert.equal(songName('Big Song [Lyric Video]', 'Test Band'), 'Big Song');
+  assert.equal(songName('Aphex Twin - #19 (Official Audio)', 'Aphex Twin'), '#19');
+  assert.equal(songName('Test Band - Big Song #shorts #newmusic', 'Test Band'), 'Big Song');
   assert.equal(songName('Test Band - Big Song (feat. Someone)', 'TestBandVEVO'), 'Big Song (feat. Someone)');
   assert.equal(songName('Arctic Monkeys - R U Mine? (Official Video)', 'Official Arctic Monkeys'), 'R U Mine?');
   assert.equal(songName('Test Band - Big Song (Good Remix - Extended Mix)', 'Test Band'), 'Big Song (Good Remix)');
@@ -147,6 +149,14 @@ test('knows who has stopped, and who came back', () => {
   assert.equal(isPast({ died: [], ended: [2009], started: [1991, 2024] }, 2026), false);
   assert.equal(isPast({ died: [], ended: [], started: [2010] }, 2026), false);
   assert.equal(buildSurf({ ...channel, past: true }, [], [vid('a'), vid('b'), vid('c')], [], NOW).type.name, 'a legend');
+});
+
+test('one other type of video goes up against the music videos, never alone', () => {
+  const set = (tag: string, likes: number) => [1, 2, 3].map(i => vid(`${tag}${i}`, { title: `Test Band - Song ${i} (${tag})`, likes }));
+  const love = (...vs: SurfVideo[][]) => buildSurf(channel, [], vs.flat(), [], NOW).love.rows.map(r => r.key);
+  assert.deepEqual(love(set('Visualiser', 74), set('Official Video', 69)), ['visualiser', 'omv']);
+  assert.deepEqual(love(set('Visualiser', 74), set('Official Video', 90), set('Official Lyric Video', 60)), ['visualiser', 'lyric']);
+  assert.deepEqual(love(set('Official Video', 69)), []);
 });
 
 test('names a regular series the way the artist does', () => {
