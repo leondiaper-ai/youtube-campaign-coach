@@ -143,7 +143,8 @@ async function readChannel(who: { handle?: string; id?: string }) {
 }
 
 /** Wikidata lists official YouTube channels for most known artists, and is free to use. Only ever a hint: YouTube has the last word. */
-async function wikidataChannels(name: string): Promise<string[]> {
+async function wikidataChannels(name: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
   const ask = async (params: Record<string, string>) => {
     const r = await fetch(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: 'json', ...params })}`, {
       headers: { 'User-Agent': 'ChannelSurf/1.0 (https://channel-surf.vercel.app)' }, signal: AbortSignal.timeout(5000),
@@ -153,12 +154,17 @@ async function wikidataChannels(name: string): Promise<string[]> {
   try {
     // Punctuation can be read as a search instruction, so only words go through.
     const words = name.replace(/[":~*?\\/!|()[\]{}<>+&-]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!words) return [];
-    const hits = await ask({ action: 'query', list: 'search', srlimit: '4', srprop: '', srsearch: `${words} haswbstatement:P2397` });
-    const claims = await Promise.all((hits?.query?.search ?? []).map((x: any) => ask({ action: 'wbgetclaims', entity: x.title, property: 'P2397' }).catch(() => null)));
-    const ids = claims.flatMap(c => (c?.claims?.P2397 ?? []).map((x: any) => x.mainsnak?.datavalue?.value));
-    return Array.from(new Set(ids.filter((x: unknown): x is string => typeof x === 'string' && /^UC[\w-]{22}$/.test(x)))).slice(0, 12);
-  } catch { return []; }
+    if (!words) return out;
+    const hits = await ask({ action: 'query', list: 'search', srlimit: '4', srprop: 'titlesnippet', srsearch: `${words} haswbstatement:P2397` });
+    await Promise.all((hits?.query?.search ?? []).map(async (x: any) => {
+      const c = await ask({ action: 'wbgetclaims', entity: x.title, property: 'P2397' }).catch(() => null);
+      for (const claim of c?.claims?.P2397 ?? []) {
+        const id = claim.mainsnak?.datavalue?.value;
+        if (/^UC[\w-]{22}$/.test(id) && out.size < 20) out.set(id, String(x.titlesnippet ?? '').replace(/<[^>]+>/g, ''));
+      }
+    }));
+  } catch { /* no hint this time */ }
+  return out;
 }
 
 /** 6 to 12 units, against 100 for YouTube's own search. */
@@ -169,11 +175,11 @@ async function findByName(name: string) {
     music: (c.topicDetails?.topicCategories ?? []).some((t: string) => /music/i.test(t)),
   }));
   const guess = (handles: string[]) => Promise.all(handles.map(x => optional(yt('channels', { part, forHandle: '@' + x }), { items: [] })));
-  const [known, first] = await Promise.all([
-    wikidataChannels(name).then(ids => (ids.length ? optional(yt('channels', { part, id: ids.join(',') }), { items: [] }) : { items: [] })),
+  const [[aka, known], first] = await Promise.all([
+    wikidataChannels(name).then(async m => [m, m.size ? await optional(yt('channels', { part, id: Array.from(m.keys()).join(',') }), { items: [] }) : { items: [] }] as const),
     guess([h, `the${h}`, `${h}official`, `official${h}`, `${h}music`]),
   ]);
-  const found = tidy([known, ...first].flatMap(f => f.items ?? []));
+  const found = tidy([known, ...first].flatMap(f => f.items ?? [])).map(f => ({ ...f, aka: aka.get(f.id) }));
   const best = chooseChannel(name, found);
   if (best.go || best.maybe.length) return best;
   // Smaller artists are often under one of these.

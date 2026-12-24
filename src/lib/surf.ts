@@ -91,14 +91,14 @@ export function parseArtistName(raw: string): string | null {
 /** The same name however it is typed: no accents, spaces, punctuation, "and" or leading "the". */
 export const nameKey = (s: string) => squash(artistName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\sand\s/gi, ' ')).replace(/^the(?=.)/, '');
 
-export type Found = { id: string; name: string; handle: string; subs: number; uploads: number; music: boolean };
+export type Found = { id: string; name: string; handle: string; subs: number; uploads: number; music: boolean; /** The artist's name on Wikidata, when it lists this channel. */ aka?: string };
 
 /** Goes straight to a channel only when one is clearly the artist. Otherwise offers a few to choose from. */
 export function chooseChannel(typed: string, found: Found[]): { go: Found | null; maybe: Found[] } {
   const want = nameKey(typed);
-  const all = Array.from(new Map(found.filter(f => f.uploads > 0).map(f => [f.id, f] as const)).values())
+  const all = Array.from(new Map(found.filter(f => f.uploads > 0 && !/- topic$/i.test(f.name)).map(f => [f.id, f] as const)).values())
     .sort((a, b) => Number(b.music) - Number(a.music) || b.subs - a.subs);
-  const named = all.filter(f => nameKey(f.name) === want);
+  const named = all.filter(f => nameKey(f.name) === want || (!!f.aka && nameKey(f.aka) === want));
   // A Vevo channel is the same artist's second home, so it is not a rival.
   const own = named.filter(f => !/vevo$/i.test(f.name));
   const same = own.length ? own : named;

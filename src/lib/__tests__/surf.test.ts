@@ -35,6 +35,7 @@ test('goes straight to a clear match, and asks when it is not sure', () => {
   assert.equal(chooseChannel('thevaccinesuk', [ch('thevaccinesuk', 'The Vaccines', 141_000)]).go?.id, 'thevaccinesuk');
   assert.equal(chooseChannel('the vaccines', [ch('a', 'The Vaccines', 141_000), ch('v', 'TheVaccinesVEVO', 88_400)]).go?.id, 'a');
   assert.equal(chooseChannel('florence and the machine', [ch('a', 'Florence + The Machine', 3e6)]).go?.id, 'a');
+  assert.equal(chooseChannel('florence and the machine', [ch('a', 'florencemachine', 3e6, { aka: 'Florence + the Machine' }), ch('t', 'Florence + The Machine - Topic', 2e6)]).go?.id, 'a');
   const two = chooseChannel('Bush', [ch('a', 'Bush', 500_000), ch('b', 'BUSH', 300_000), ch('c', 'Kate Bush', 900_000), ch('d', 'Something Else', 5e6)]);
   assert.equal(two.go, null);
   assert.deepEqual(two.maybe.map(m => m.id), ['a', 'b', 'c']);
