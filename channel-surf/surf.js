@@ -89,12 +89,33 @@
     const step = () => { const i = list.findIndex(v => v.id === t.now?.id); return t.now = [...list.slice(i + 1), ...list.slice(0, i + 1)].find(free) || null; };
     const load = (v, at = 0) => { p.loadVideoById(v.id, at); check(); label(); };
     let told = null;
-    const untell = () => { if (told && told.s.innerHTML === told.now) told.s.innerHTML = told.was; told = null; };
-    // It is the label's choice and nobody's fault, so make it a compliment. The link always says where to go.
-    const GAGS = [s => `${s} is too famous for our little telly.`, s => `our telly’s not posh enough for ${s}.`, s => `${s} has its own dressing room.`, s => `${s} doesn’t do little tellies.`, s => `${s} is too big for this screen.`, s => `${s} sent its apologies.`];
+    const untell = t.untell = () => { told?.remove(); told = null; };
+    // It is the label's choice and nobody's fault, so make it a compliment, with a cartoon to match. The button always says where to go.
+    const box = (x, y, k, face, more = '') => `<g transform="translate(${x} ${y}) scale(${k})" stroke="#111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M50 8L32-14M50 8L68-14" fill="none" stroke="#ff3b2f" stroke-width="6"/><rect y="8" width="100" height="80" rx="17" fill="#ff3b2f"/><rect x="12" y="20" width="76" height="48" rx="8" fill="#f6efe0"/><g fill="#111" stroke="none"><circle cx="24" cy="78" r="4"/><circle cx="38" cy="78" r="4"/></g>${face}${more}</g>`;
+    const eyes = '<g fill="#111" stroke="none"><circle cx="38" cy="38" r="5"/><circle cx="62" cy="38" r="5"/></g>';
+    const flash = (x, y, k, d) => `<path class="gtwk" style="--d:${d}s" transform="translate(${x} ${y}) scale(${k})" d="M0-16L4-4L16 0L4 4L0 16L-4 4L-16 0L-4-4Z" fill="#fff" stroke="#111" stroke-width="2.5"/>`;
+    const GAGS = [
+      // sunglasses, a red carpet and the press
+      [s => `${s} is too famous for our little telly.`, 'var(--lilac)', () => `<path d="M112 200L136 142H184L208 200Z" fill="#ff3b2f" stroke="#111" stroke-width="5"/>${box(105, 40, 1.1, '', '<path d="M22 33H78M26 33q0 17 11 17t11-17M52 33q0 17 11 17t11-17" fill="#111"/><path d="M42 59q8 5 16 0" fill="none"/>')}<g stroke="#111" stroke-width="5"><path d="M44 120q26 40 50 4M226 124q24 36 50-4" fill="none" stroke="#ff3b2f" stroke-width="9"/><rect x="36" y="106" width="13" height="80" rx="5" fill="#ffb81f"/><rect x="271" y="106" width="13" height="80" rx="5" fill="#ffb81f"/></g>${flash(50, 46, 1.2, 0)}${flash(268, 40, 1.4, .5)}${flash(84, 82, .7, .9)}${flash(244, 88, .8, 1.3)}`],
+      // our telly, dressed for the occasion
+      [s => `our telly’s not posh enough for ${s}.`, 'var(--pink)', () => box(102, 62, 1.16, eyes, '<g class="gtip"><path d="M28 6V-34H72V6Z" fill="#111"/><path d="M28-6H72" stroke="#ffb81f" stroke-width="7"/><path d="M16 7H84" stroke-width="9"/></g><circle cx="62" cy="38" r="12" fill="none" stroke="#ffb81f" stroke-width="4"/><path d="M73 44q10 14 4 30" fill="none" stroke="#ffb81f" stroke-width="3"/><path d="M50 53q-8-8-18 1q9 7 18 2q9 5 18-2q-10-9-18-1Z" fill="#111" stroke="none"/><path d="M50 92L30 82V102ZM50 92L70 82V102Z" fill="#2546ff"/>')],
+      // the star's own door
+      [s => `${s} has its own dressing room.`, 'var(--orange)', t => `<path d="M0 186H320" stroke="#111" stroke-width="5"/><g stroke="#111" stroke-width="5" stroke-linejoin="round"><rect x="92" y="10" width="136" height="176" rx="6" fill="#f6efe0"/><rect x="104" y="22" width="112" height="164" fill="#ff3b2f"/><path class="gtwk" style="--d:0s" d="M160 32l9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3Z" fill="#ffb81f"/><rect x="112" y="102" width="96" height="30" rx="5" fill="#f6efe0"/><circle cx="202" cy="150" r="6" fill="#ffb81f"/></g><text x="160" y="122" text-anchor="middle" font-size="15" textLength="${t.length > 9 ? 84 : ''}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text><path d="M108 186H212" stroke="#fff3b0" stroke-width="6"/><g fill="#0c4b3b" stroke="#111" stroke-width="4"><path d="M268 150q-30-20-22-50q20 12 22 50q2-44 26-54q4 34-26 54Z"/><path d="M252 150h32l-5 36h-22Z" fill="#2546ff"/></g>`],
+      // it does not fit
+      [s => `${s} is too big for this screen.`, '#7fd0ff', t => `${box(82, 34, 1.56, '')}<text x="160" y="118" text-anchor="middle" font-size="${Math.min(96, Math.round(760 / Math.max(5, t.length)))}" stroke="#fff" stroke-width="10" paint-order="stroke" stroke-linejoin="round">${esc(t)}</text>`],
+      // a very polite letter
+      [s => `${s} sent its apologies.`, 'var(--lime)', t => `<g stroke="#111" stroke-width="5" stroke-linejoin="round"><path d="M70 92L160 26L250 92V188H70Z" fill="#e2d6bb"/><g class="gpop"><rect x="88" y="16" width="144" height="130" rx="5" fill="#fff"/><g stroke="none" text-anchor="middle"><text x="160" y="58" font-size="30">so sorry!</text><text x="160" y="82" font-size="${Math.min(16, 230 / (t.length + 8)).toFixed(1)}">love, ${esc(t)} x</text></g></g><path d="M70 92L160 146L250 92V188H70Z" fill="#f6efe0"/><path d="M70 188L138 133M250 188L182 133" fill="none"/><path d="M160 162c-22-16-14-30-4-28q4 1 4 6q0-5 4-6c10-2 18 12-4 28Z" fill="#ff3b2f"/></g>`],
+    ];
     let gags = [];
-    const gag = v => { if (!gags.length) gags = mix(GAGS); return esc(gags.pop()(`“${clip(v.song.toLowerCase(), 20)}”`)); };
-    const only = (v, tell) => setTimeout(() => { if (tell) return tell(); const s = $$('.say', slides[cur]?.el || root).pop(); if (!s) return; untell(); const was = s.innerHTML; s.innerHTML = `${gag(v)} you can still <a class="in" href="${watch(v.id)}" target="_blank" rel="noopener">watch it on youtube ↗</a>`; told = { s, was, now: s.innerHTML }; }, 60);
+    const only = (v, tell) => setTimeout(() => {
+      if (tell) return tell();
+      const on = slides[cur]?.el; if (!on) return;
+      untell(); if (!gags.length) gags = mix(GAGS);
+      const [line, bg, art] = gags.pop(), name = v.song.toLowerCase().replace(/\s*[([].*$/, '').replace(/[.!]+$/, '') || v.song.toLowerCase();
+      told = document.createElement('div'); told.className = 'gag'; told.style.background = bg; told.setAttribute('role', 'status');
+      told.innerHTML = `<svg viewBox="0 0 320 200" aria-hidden="true">${art(clip(name, 18))}</svg><p>${esc(line(`“${clip(name, 24)}”`))}</p><a class="pill" href="${watch(v.id)}" target="_blank" rel="noopener">you can still watch it on youtube ↗</a><button type="button">back to the show</button>`;
+      $('button', told).onclick = untell; on.append(told); sfx.pop();
+    }, 60);
     // Some labels, Vevo above all, only let their videos play on YouTube itself. There is no way to ask first, so each one is
     // cued before anyone sees it, and the telly opens on the first that will play.
     const settled = () => new Promise(ok => { const wait = setTimeout(() => settle(true), 900); settle = fine => { clearTimeout(wait); settle = null; ok(fine); }; });
@@ -126,7 +147,7 @@
     t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
-    // tell: how this screen breaks the news that a video will not play, if not in its bottom line.
+    // tell: how this screen breaks the news that a video will not play, if not with a cartoon.
     t.play = (v, tell) => {
       if (!free(v)) { only(v, tell); return; }
       untell();
@@ -349,7 +370,7 @@
   bar.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - from; if (Math.abs(dy) < 18) return; e.preventDefault(); go(cur + (dy < 0 ? 1 : -1)); });
   function enter(i) {
     if (i === cur || !slides[i]) return;
-    stopVideo();
+    stopVideo(); tv.untell();
     if (cur >= 0) { sfx.zap(); zap(); }
     cur = i;
     const s = slides[i], fresh = s.el.classList.contains('wait');
@@ -595,7 +616,7 @@
           say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'finish' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
           $('button', say).onclick = back;
           // Walk-on music. If the winner will not play here, say so on the plinth: silence with another song on looks like a mistake.
-          if (on) tv.play(v, () => { if (pod.hidden) return; $('.to small', pod).innerHTML = `${esc(t.line)}.<br>accepting its award on youtube.`; say.insertAdjacentHTML('beforeend', ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`); });
+          if (on) tv.play(v, () => { if (pod.hidden) return; $('.to small', pod).insertAdjacentHTML('afterend', '<em>accepting its award on youtube</em>'); say.insertAdjacentHTML('beforeend', ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`); });
         });
       };
       $$('.env>button', el).forEach((b, i) => { b.onclick = () => present(i); });
