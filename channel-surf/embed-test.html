@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>embed test</title><pre id="o">running</pre><div id="p" style="display:flex;flex-wrap:wrap"></div>
+<script>
+const out={};const show=()=>{o.textContent=Object.entries(out).map(([k,v])=>k+': '+JSON.stringify(v)).join('\n')};
+const names=['@rayeofficial','@sabrinacarpenter','@nirvana','@amywinehousevideo','@thevaccinesuk','@wetlegband','@oliviadean','@taylorswift'];
+window.onYouTubeIframeAPIReady=async()=>{
+ for(const n of names){const r=await fetch('/api/surf?c='+encodeURIComponent(n)).then(r=>r.json()).catch(()=>null);if(!r?.hits){out[n]='no data';show();continue}
+  for(const host of ['https://www.youtube-nocookie.com','https://www.youtube.com']){const key=n+(host.includes('nocookie')?' nocookie':' youtube');out[key]={};
+   await Promise.all(r.hits.slice(0,6).map(v=>new Promise(done=>{const d=document.createElement('div');p.append(d);const t=setTimeout(()=>{out[key][v.song.slice(0,16)]??='ok';show();done()},4500);
+    const pl=new YT.Player(d,{host,width:200,height:200,videoId:v.id,playerVars:{playsinline:1,origin:location.origin},events:{onError:e=>{out[key][v.song.slice(0,16)]='ERR '+e.data;show()}}})})));p.innerHTML=''}}
+ out.done=true;show()};
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
+</script>
