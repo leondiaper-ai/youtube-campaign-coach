@@ -46,6 +46,64 @@
     box.innerHTML = `<iframe title="youtube video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0${loud ? '' : '&mute=1'}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
   };
 
+  /* ---------- the telly: their real videos, playing as you surf ----------
+     YouTube asks for its player to stay visible, uncovered and at least 200px square, with one playing at a time.
+     So it sits in the corner of every channel rather than running hidden behind them. */
+  const root = document.documentElement;
+  const tv = (() => {
+    const el = $('#tv'), t = { on: false, unlocked: false, now: null, nudge: false };
+    let p, list = [], bad = 0, held = false, timer, api;
+    const getApi = () => api ||= new Promise((ok, no) => {
+      window.onYouTubeIframeAPIReady = ok;
+      const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s);
+      setTimeout(no, 5000);
+    });
+    const state = () => p?.getPlayerState?.() ?? -1;
+    const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && !held && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
+    const events = {
+      onStateChange: e => {
+        if (e.data === 1) { t.unlocked = true; t.nudge = false; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
+        if (e.data === 0) t.next();
+      },
+      onAutoplayBlocked: () => { t.nudge = true; label(); },
+      onError: () => { if (++bad >= Math.min(4, list.length)) t.off(); else if (pending) { step(); p.cueVideoById(t.now.id); } else t.next(); },
+    };
+    const step = () => { const i = list.findIndex(v => v.id === t.now?.id); t.now = list[(i + 1) % list.length]; };
+    t.load = async d => {
+      const seen = new Set();
+      list = d.hits.filter(v => v.embed !== false && !seen.has(v.song) && seen.add(v.song));
+      t.on = false; bad = 0; held = false;
+      if (!list.length || innerHeight < 600) return false;
+      t.now = list[0];
+      try {
+        await getApi();
+        if (!p) {
+          await new Promise((ok, no) => {
+            el.hidden = false; el.className = 'away';
+            const made = new YT.Player('tvp', { host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: t.now.id, playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, origin: location.origin }, events: { ...events, onReady: () => { p = made; ok(); } } });
+            setTimeout(no, 6000);
+          });
+        } else if (!t.unlocked) p.cueVideoById(t.now.id);
+        t.on = true;
+      } catch { el.hidden = true; }
+      return t.on;
+    };
+    const spot = r => { ['left', 'top', 'width', 'height'].forEach(k => { el.style[k] = r ? r[k] + 'px' : ''; }); };
+    t.inGlass = () => { el.hidden = false; el.className = ''; spot($('.glass').getBoundingClientRect()); };
+    t.dock = () => { el.hidden = false; root.classList.add('tunes'); el.className = 'dock'; spot(null); };
+    t.away = () => { root.classList.remove('tunes'); el.className = 'away'; clearTimeout(timer); held = false; p?.pauseVideo?.(); };
+    t.off = () => { t.on = false; t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
+    t.start = () => { if (t.on) { p.playVideo(); check(); } };
+    t.play = v => { t.now = v; held = false; p.loadVideoById(v.id); check(); label(); };
+    t.next = () => { step(); t.play(t.now); };
+    t.hold = () => { if (t.on && !held) { held = true; clearTimeout(timer); p.pauseVideo(); } };
+    t.resume = () => { if (t.on && held) { held = false; p.playVideo(); check(); } };
+    t.mute = m => { if (p) m ? p.mute() : p.unMute(); };
+    let was = false;
+    document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was) p.playVideo(); });
+    return t;
+  })();
+
   /* ---------- sound, all made on the spot ---------- */
   let ac, out, loud = true, justWoke = false;
   const wake = () => {
@@ -82,12 +140,13 @@
   // iPhones only allow sound from the end of a tap, so listen for that as well as the start.
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, wake, true));
   const ready = () => loud && ac && ac.state === 'running' && !playing;
+  const under = () => (tv.on && !root.classList.contains('beat') ? .4 : 1);
   const tone = (f, len = .15, type = 'square', vol = .2, at = 0, slide = 0) => {
     if (!ready()) return;
     const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t);
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    g.gain.setValueAtTime(vol * under(), t); g.gain.exponentialRampToValueAtTime(.001, t + len);
     o.connect(g).connect(out); o.start(t); o.stop(t + len + .02);
   };
   let noiseBuf;
@@ -96,7 +155,7 @@
     if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const t = ac.currentTime + at, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     n.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    g.gain.setValueAtTime(vol * under(), t); g.gain.exponentialRampToValueAtTime(.001, t + len);
     n.connect(f).connect(g).connect(out); n.start(t, Math.random() * .5, len + .02);
   };
   const scale = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
@@ -152,14 +211,17 @@
   let demo = false, pending = null;
   // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
   const standby = d => {
-    pending = d; form.classList.toggle('standby', !!d);
+    pending = d; form.classList.toggle('standby', !!d); form.classList.toggle('video', !!d && tv.on);
+    $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : '';
     $('#tune span').textContent = d ? 'switch on' : 'tune in';
     $('#lucky').textContent = d ? 'or drop your own @' : 'no @? surprise me';
     $('#intro h1').textContent = d ? 'channel surf' : 'drop your @';
     status.style.setProperty('--n', d ? Math.max(7, ...clip(d.channel.name, 30).split(/\s+/).map(w => w.length)) : 7);
     status.innerHTML = d ? `<span><small>tonight</small>${esc(clip(d.channel.name.toLowerCase(), 30))}</span>` : '';
+    if (d && tv.on) tv.inGlass();
   };
-  const home = () => { stopDrums(); stopVideo(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'drop your @'; };
+  const launch = () => { const d = pending; standby(null); show(d); zap(); };
+  const home = () => { stopDrums(); stopVideo(); tv.away(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'drop your @'; };
   const tune = async (who, isDemo = false, arriving = false) => {
     who = who.trim();
     if (!who) { status.textContent = 'pop an @ in first'; at.focus(); return; }
@@ -171,6 +233,7 @@
       const j = await r.json();
       if (r.ok) d = j; else { why = j.error; maybe = j.maybe || []; }
     } catch { /* offline: the message below covers it */ }
+    const music = !!d && await tv.load(d);
     busy(false);
     // A random artist is only the welcome. If it will not load, go straight to the question.
     if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'drop your @'; return; }
@@ -186,17 +249,20 @@
     demo = isDemo;
     history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
     if (document.fonts) await Promise.race([document.fonts.load('800 80px "Bricolage Grotesque"'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
-    if (arriving && !awake) standby(d); else show(d);
+    // The first video needs a tap on it. After that the same player can carry on by itself.
+    if (music ? !tv.unlocked : arriving && !awake) standby(d);
+    else { show(d); if (music) tv.play(tv.now); }
   };
   form.addEventListener('submit', e => {
     e.preventDefault(); at.blur();
     if (!pending) return tune(at.value);
-    const d = pending; standby(null); show(d); zap();
+    launch(); tv.start();
   });
   $('.glass').onclick = () => { if (pending) form.requestSubmit(); };
+  addEventListener('resize', () => { if (pending && tv.on) tv.inGlass(); });
   let lastLucky;
   const lucky = arriving => { lastLucky = pick(LUCKY.filter(x => x !== lastLucky)); at.value = lastLucky; tune(lastLucky, true, arriving === true); };
-  $('#lucky').onclick = () => { if (!pending) return lucky(); standby(null); at.value = ''; at.focus(); };
+  $('#lucky').onclick = () => { if (!pending) return lucky(); standby(null); tv.away(); at.value = ''; at.focus(); };
   at.addEventListener('input', () => {
     status.textContent = '';
     const a = (rand(2) ? 1 : -1) * (5 + rand(9));
@@ -211,8 +277,9 @@
 
   function show(d) {
     D = d; stopDrums(); stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, drums, d.last && dust, d.comments.length && talk, stickers, slot, card].filter(Boolean).map(f => f(d));
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, drums, d.last && dust, d.comments.length && talk, requests, stickers, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
+    if (tv.on) tv.dock();
     $('#mine').hidden = !demo;
     $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0;
     $$('.s').forEach((el, i) => { slides[i].el = el; slides[i].play = slides[i].setup?.(el) || (() => {}); });
@@ -221,7 +288,12 @@
   }
   const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) enter(+e.target.dataset.i); }), { root: feed, threshold: .6 });
   // Browsers keep quiet until the first tap, so say so.
-  const label = () => { if (slides[cur]) $('#chan').innerHTML = !awake && cur === 0 ? 'tap for sound' : `ch ${cur + 1}<span>. ${esc(slides[cur].name)}</span>`; };
+  const label = () => {
+    const c = $('#chan'); c.classList.toggle('song', tv.on); c.disabled = !tv.on;
+    if (tv.on) { c.textContent = tv.nudge ? 'tap the telly for music' : `♪ ${tv.now.song.toLowerCase()}`; c.setAttribute('aria-label', tv.nudge ? 'tap the telly for music' : `playing ${tv.now.song}. next song`); return; }
+    c.removeAttribute('aria-label');
+    if (slides[cur]) $('#chan').innerHTML = !awake && cur === 0 ? 'tap for sound' : `ch ${cur + 1}<span>. ${esc(slides[cur].name)}</span>`;
+  };
   function enter(i) {
     if (i === cur || !slides[i]) return;
     stopDrums(); stopVideo();
@@ -229,7 +301,7 @@
     cur = i;
     const s = slides[i], fresh = s.el.classList.contains('wait');
     s.el.classList.remove('wait'); s.el.classList.add('on');
-    bar.style.setProperty('--bg', s.bg); bar.style.setProperty('--fg', s.fg);
+    bar.style.setProperty('--bg', s.bg); bar.style.setProperty('--fg', s.fg); $('#tv').style.setProperty('--fg', s.fg);
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
     $('#chan').textContent = ''; label();
     const end = i === slides.length - 1;
@@ -240,8 +312,9 @@
   }
   const go = i => feed.scrollTo({ top: Math.max(0, Math.min(slides.length - 1, i)) * feed.clientHeight, behavior: calm ? 'auto' : 'smooth' });
   $('#next').onclick = () => go(cur === slides.length - 1 ? 0 : cur + 1);
+  $('#chan').onclick = () => { if (tv.on && !tv.nudge) tv.next(); };
   let said;
-  $('#sound').onclick = e => { if (justWoke || !awake) return; loud = !loud; e.currentTarget.setAttribute('aria-pressed', loud); if (loud) sfx.on(); else hush?.pause(); $('#chan').textContent = loud ? 'sound on' : 'sound off'; clearTimeout(said); said = setTimeout(label, 1400); };
+  $('#sound').onclick = e => { if (justWoke || !awake) return; loud = !loud; tv.mute(!loud); e.currentTarget.setAttribute('aria-pressed', loud); if (loud) sfx.on(); else hush?.pause(); $('#chan').textContent = loud ? 'sound on' : 'sound off'; clearTimeout(said); said = setTimeout(label, 1400); };
   addEventListener('keydown', e => {
     if (feed.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
@@ -270,13 +343,13 @@
       <p class="say">${demo ? 'tonight, you are' : 'tonight on youtube'}</p>
       <div class="stage"><div class="name" role="img" aria-label="${esc(c.name)}">${words.map(w => `<div>${letters(w)}</div>`).join('')}</div></div>
       <div class="who">${c.avatar ? `<div class="disc"><img alt="" src="${esc(c.avatar)}"></div>` : ''}<p class="say">${c.subs !== null ? `${short(c.subs)} subscribers.<br>` : ''}on air since ${c.since.slice(0, 4)}.<br>tap your name. it’s an instrument.</p></div>`, el => {
-      const box = $('.name', el), hop = (b, n) => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); tone(scale[n % scale.length], .3, 'triangle', .35); };
+      const box = $('.name', el), hop = (b, n, hush) => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); if (!hush) tone(scale[n % scale.length], .3, 'triangle', .35); };
       s.fit = () => fit(box, $$('.name>div', el), true, .86);
       s.fit();
       const bs = $$('b', box);
       box.addEventListener('pointermove', e => { const b = e.target.closest('b'); if (b && b !== box.last) { box.last = b; hop(b, bs.indexOf(b)); } });
       box.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { box.last = b; hop(b, bs.indexOf(b)); } });
-      return fresh => { if (fresh) bs.slice(0, 24).forEach((b, i) => setTimeout(() => hop(b, i), 350 + i * 80)); };
+      return fresh => { if (fresh) bs.slice(0, 24).forEach((b, i) => setTimeout(() => hop(b, i, tv.on), 350 + i * 80)); };
     });
     return s;
   }
@@ -303,8 +376,13 @@
       <p class="say fact" aria-live="polite"></p>
       <div><button class="pill" type="button">put it another way</button></div>`, el => {
       const box = $('.big', el), str = full(v);
-      const draw = txt => { box.innerHTML = (wide() ? [txt] : txt.split(/(?<=,)/)).map(x => `<span>${x}</span>`).join(''); };
-      s.fit = () => { draw(str); fit(box, $$('span', box), false, .79); };
+      // Break the number at its commas in whichever way fills the space best.
+      const parts = str.split(/(?<=,)/);
+      const draw = n => {
+        const lines = Array(n).fill(''); parts.forEach((x, i) => { lines[Math.min(n - 1, Math.floor((i + (n - parts.length % n) % n) * n / (parts.length + (n - parts.length % n) % n)))] += x; });
+        box.innerHTML = lines.map(x => `<span>${x}</span>`).join(''); fit(box, $$('span', box), false, .79); return parseFloat(box.firstChild.style.fontSize);
+      };
+      s.fit = () => { const tries = wide() ? [1] : parts.map((_, i) => i + 1); draw(tries.map(n => [draw(n), n]).sort((a, b) => b[0] - a[0])[0][1]); };
       s.fit();
       const say = () => { $('.fact', el).textContent = facts[k++ % facts.length]; };
       say(); if (facts.length < 2) $('.pill', el).hidden = true;
@@ -370,16 +448,16 @@
       <h2>${head}</h2>
       <div class="stage"><div class="city"><div class="bill"><div class="tv"></div><p></p></div><div class="row">${order.map((i, n) =>
         `<button type="button" data-i="${i}" style="--n:${n}" aria-label="${esc(top[i].song)}, ${full(top[i].views)} views">${short(top[i].views)}<i style="--h:${(top[i].views / top[0].views * 86).toFixed(1)}%"></i></button>`).join('')}</div></div></div>
-      <p class="say">your five biggest, to scale. tap a building, press play.</p>`, el => {
+      <p class="say">your five biggest, to scale. ${tv.on ? 'tap a building to play it.' : 'tap a building, press play.'}</p>`, el => {
       const set = i => {
-        const v = top[i], tv = $('.tv', el);
+        const v = top[i], box = $('.tv', el);
         stopVideo();
-        tv.innerHTML = press(v);
-        tv.onclick = () => { if (!tv.classList.contains('playing')) playVideo(tv, v); };
+        box.innerHTML = press(v);
+        box.onclick = () => { if (!box.classList.contains('playing')) playVideo(box, v); };
         $('.bill p', el).innerHTML = `${esc(clip(v.song.toLowerCase(), 48))}<small>${full(v.views)} views. ${v.at.slice(0, 4)}. <a href="${watch(v.id)}" target="_blank" rel="noopener">youtube ↗</a></small>`;
         $$('.row button', el).forEach(x => x.classList.toggle('sel', +x.dataset.i === i));
       };
-      $$('.row button', el).forEach(b => { b.onclick = () => { set(+b.dataset.i); tone(scale[8 - b.dataset.i * 2], .3, 'triangle', .4); }; });
+      $$('.row button', el).forEach(b => { b.onclick = () => { const v = top[b.dataset.i]; set(+b.dataset.i); if (tv.on && v.embed !== false) tv.play(v); tone(scale[8 - b.dataset.i * 2], .3, 'triangle', .4); }; });
       set(0);
       return fresh => { if (fresh) order.forEach((i, n) => tone(scale[8 - i * 2], .25, 'triangle', .3, .25 + n * .09)); };
     });
@@ -407,10 +485,10 @@
       let n = 0;
       $$('.env>button', el).forEach((b, i) => {
         b.onclick = () => {
-          if (b.classList.contains('open')) { open(watch(d.trophies[i].video.id), '_blank', 'noopener'); return; }
+          if (b.classList.contains('open')) { const v = d.trophies[i].video; if (tv.on && v.embed !== false) return tv.play(v); open(watch(d.trophies[i].video.id), '_blank', 'noopener'); return; }
           for (let k = 0; k < 7; k++) sfx.clapSoft(k * .045);
           setTimeout(() => { b.classList.add('open'); b.setAttribute('aria-label', `${d.trophies[i].name}: ${d.trophies[i].video.song}. watch`); sfx.good(); }, calm ? 0 : 320);
-          if (++n === d.trophies.length) setTimeout(() => { $('.say', el).textContent = 'clean sweep. tap a winner to watch it.'; }, 500);
+          if (++n === d.trophies.length) setTimeout(() => { $('.say', el).textContent = tv.on ? 'clean sweep. tap a winner to play it.' : 'clean sweep. tap a winner to watch it.'; }, 500);
         };
       });
     });
@@ -429,7 +507,7 @@
       <div class="drumfoot"><button class="pill play" type="button">play it</button><p class="say">16 weeks. newest last.</p></div></div></div>
       <p class="say">${line}</p>`, el => {
       const btn = $('.play', el), pads = $$('.pads button', el); let timer, step = 0;
-      const stop = () => { clearInterval(timer); timer = 0; btn.textContent = 'play it'; pads.forEach(p => p.classList.remove('now')); };
+      const stop = () => { clearInterval(timer); timer = 0; btn.textContent = 'play it'; pads.forEach(p => p.classList.remove('now')); root.classList.remove('beat'); tv.resume(); };
       const beat = () => {
         pads.forEach(p => {
           const on = +p.dataset.w === step; p.classList.toggle('now', on);
@@ -437,7 +515,7 @@
         });
         step = (step + 1) % 16;
       };
-      btn.onclick = () => { if (timer) return stop(); step = 0; btn.textContent = 'stop'; beat(); timer = setInterval(beat, 210); stopDrums = stop; };
+      btn.onclick = () => { if (timer) return stop(); step = 0; btn.textContent = 'stop'; tv.hold(); root.classList.add('beat'); beat(); timer = setInterval(beat, 210); stopDrums = stop; };
       pads.forEach(p => { p.onclick = () => { if (!p.classList.contains('hit')) p.classList.toggle('mine'); sfx[rows.find(r => r[0] === p.dataset.k)[3]](); }; });
       return fresh => { if (fresh && !calm) setTimeout(() => { if (slides[cur]?.el === el && !timer) btn.onclick(); }, 700); };
     });
@@ -456,15 +534,16 @@
       <h2>${t.h}</h2>
       <div class="stage"><div class="wipe"><div class="frame">${spider}<div class="tv">${press(v)}</div><canvas width="480" height="430" aria-hidden="true"></canvas></div></div></div>
       <p class="say" aria-live="polite">${t.ask}</p>`, el => {
-      const cv = $('canvas', el), c = cv.getContext('2d', { willReadFrequently: true }), fr = $('.frame', el), tv = $('.tv', el);
+      const cv = $('canvas', el), c = cv.getContext('2d', { willReadFrequently: true }), fr = $('.frame', el), box = $('.tv', el);
+      const roll = () => { if (tv.on && v.embed !== false) tv.play(v); else playVideo(box, v); };
       const r = fr.getBoundingClientRect(); cv.height = Math.max(120, Math.round(480 * (r.height - 28) / Math.max(1, r.width - 28)));
       const [R, G, B] = t.tint;
       c.fillStyle = `rgba(${R},${G},${B},${t.a})`; c.fillRect(0, 0, 480, cv.height);
       for (let i = 0; i < 2600; i++) { const k = rand(50) - 25; c.fillStyle = `rgba(${R + k},${G + k},${B + k},.5)`; c.beginPath(); c.arc(rand(480), rand(cv.height), Math.random() * (q > 60 ? 4 : 2.4), 0, 7); c.fill(); }
       c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = 74;
       let last, moves = 0;
-      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing && v.embed !== false) playVideo(tv, v); }, 650); };
-      tv.onclick = () => { finish(); if (!tv.classList.contains('playing')) playVideo(tv, v); };
+      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing && v.embed !== false) roll(); }, 650); };
+      box.onclick = () => { finish(); if (!box.classList.contains('playing')) roll(); };
       const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 480, (e.clientY - b.top) / b.height * cv.height]; };
       cv.onpointerdown = e => { last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch { /* fine without it */ } };
       cv.onpointermove = e => {
@@ -495,6 +574,55 @@
       };
       next();
       box.onclick = () => { next(); sfx.pop(); };
+    });
+  }
+
+  /* the request line: fans tap what they want, and the totals show for everyone, the artist included */
+  function requests(d) {
+    const cut = s => clip(s.toLowerCase(), 22), old = [...d.hits].sort((a, b) => (a.at < b.at ? -1 : 1)).find(v => v.id !== d.hits[0].id) || d.hits[0];
+    // [saved as, on the button, in the comment]
+    const WISHES = [
+      ['live', 'more live', 'more live please'],
+      ['like', `more like ${cut(d.hits[0].song)}`, `more like ${d.hits[0].song} please`],
+      ['back', `bring back ${cut(old.song)}`, `bring back ${old.song}`],
+      ['new', 'new music. now.', 'new music please'],
+      ['tour', 'come to my town', 'come and play my town'],
+      ['bts', 'behind the scenes', 'more behind the scenes'],
+      ['shorts', 'more shorts', 'more shorts'],
+      ['wait', 'can’t wait for what’s next', 'can’t wait for what’s next'],
+    ];
+    // The latest video that takes comments is where a message is most likely to be seen.
+    const post = [d.last, ...d.hits].find(v => v && v.comments !== null) || d.hits[0], picked = new Set();
+    return slide('the request line', 'var(--red)', 'var(--ink)', `
+      <h2>fans! the request line is open.</h2>
+      <div class="stage"><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false"><span>${esc(t)}</span><b></b></button>`).join('')}</div></div>
+      <div class="tell"><button class="pill" type="button">tell them on youtube ↗</button><p class="say" aria-live="polite">tap what you want more of.</p></div>`, el => {
+      const btns = $$('.asks button', el), say = $('.say', el);
+      const paint = w => {
+        const max = Math.max(1, ...Object.values(w)), sum = Object.values(w).reduce((a, b) => a + b, 0);
+        btns.forEach(b => { const n = w[b.dataset.k] || 0; b.style.setProperty('--w', n / max * 100 + '%'); $('b', b).textContent = n ? short(n) : ''; });
+        if (sum) say.textContent = `${plural(sum, 'request')} so far. artists, this is your to-do list.`;
+      };
+      const call = async opts => { const r = await fetch('/api/wish' + (opts ? '' : '?id=' + encodeURIComponent(d.channel.id)), opts); if (!r.ok) throw new Error(); return (await r.json()).wishes; };
+      btns.forEach((b, i) => {
+        b.onclick = async () => {
+          tone(scale[i + 1], .3, 'triangle', .4); tone(scale[i + 1] * 1.5, .3, 'triangle', .25, .09);
+          if (picked.has(b.dataset.k)) return;
+          picked.add(b.dataset.k); b.setAttribute('aria-pressed', 'true');
+          try { paint(await call({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: d.channel.id, wish: b.dataset.k }) })); }
+          catch { picked.delete(b.dataset.k); b.setAttribute('aria-pressed', 'false'); say.textContent = 'line’s busy. try that one again?'; }
+        };
+      });
+      $('.pill', el).onclick = async () => {
+        const want = WISHES.filter(w => picked.has(w[0])).map(w => w[2]);
+        if (!want.length) { say.textContent = 'pick a request first, then we’ll write it for you.'; sfx.nope(); return; }
+        const text = `${want.join('. ')}. ❤️`;
+        // Opened before copying finishes, because browsers only allow a new tab straight after a tap.
+        const copied = navigator.clipboard?.writeText(text);
+        open(watch(post.id), '_blank', 'noopener');
+        try { await copied; say.textContent = 'copied! paste it in the comments under their video.'; } catch { say.textContent = `leave this under their video: “${text}”`; }
+      };
+      return fresh => { if (fresh) call().then(paint).catch(() => {}); };
     });
   }
 

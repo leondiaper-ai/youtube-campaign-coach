@@ -163,7 +163,7 @@ export async function GET(req: NextRequest) {
   const who = parseChannelInput(req.nextUrl.searchParams.get('c') ?? '');
   if (!who) return say(400, 'handle');
 
-  const keep = `surf:v4:${(who.id ?? who.handle!.toLowerCase())}`;
+  const keep = `surf:v5:${(who.id ?? who.handle!.toLowerCase())}`;
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
@@ -186,7 +186,7 @@ export async function GET(req: NextRequest) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
-    await store.set(keep, result, { ex: KEEP_SECONDS });
+    await Promise.all([store.set(keep, result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id)]);
     return NextResponse.json(result, { headers: { 'Cache-Control': 'public, max-age=600' } });
   } catch (e) {
     console.error('[surf]', e instanceof Error ? e.message : e);

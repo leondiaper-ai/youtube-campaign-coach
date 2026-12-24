@@ -31,6 +31,28 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .standby #status small{display:block;color:var(--cream);font-size:.46em;margin-bottom:.35em;letter-spacing:-.01em}
 .standby #tune i{animation:nudge 1.5s cubic-bezier(.3,1.6,.5,1) infinite}
 @keyframes nudge{0%,55%,100%{transform:rotate(0)}70%{transform:rotate(42deg)}}
+/* with music: the glass holds the real player, so it needs the full width of the set */
+#tonight{font-size:min(6.4vw,30px);line-height:1;letter-spacing:-.015em;color:var(--lime);text-align:center}#tonight:empty{display:none}
+.video .set{grid-template-columns:1fr;gap:16px}.video .glass{background:#000}.video #status{display:none}
+.video #tune{flex-direction:row;font-size:26px}.video #tune i{width:58px}
+.video .ears{margin-bottom:-4px;width:40%}.telly.video{width:min(86vw,46svh,460px)}
+/* the little telly */
+#tv{position:fixed;z-index:6;background:#000;transition:left .55s cubic-bezier(.3,1.2,.4,1),top .55s cubic-bezier(.3,1.2,.4,1),width .55s,height .55s}
+#tv iframe,#tvp{display:block;width:100%;height:100%;border:0}
+#tv.away{left:-9999px;top:0;width:300px;height:220px;transition:none}
+#tv.dock{left:20px;top:calc(max(12px,env(safe-area-inset-top)) + 6px);width:var(--tw);height:var(--th);box-shadow:0 0 0 7px var(--fg)}
+.tunes{--tw:200px;--th:200px}
+.tunes .s{padding:calc(max(12px,env(safe-area-inset-top)) + 6px) 14px calc(var(--bar) + env(safe-area-inset-bottom) + 12px);gap:20px}
+.tunes .s>:first-child:not(.stage){margin-left:calc(var(--tw) + 24px);min-height:var(--th);display:flex;align-items:center;font-size:min(8.6vw,42px);line-height:.94;letter-spacing:-.015em;overflow-wrap:anywhere;hyphens:manual;max-width:none}
+.tunes .s>.stage:first-child{margin-top:calc(var(--th) + 18px)}
+.tunes .bill .tv,.tunes .bill a{display:none}.tunes .bill{min-height:44px}.tunes .bill p{font-size:min(6.4vw,34px)}.tunes .city{gap:4px}
+.tunes .who .disc{width:58px;padding:4px}.tunes .who .say{font-size:min(5vw,26px)}
+.tunes .env .won p{padding:4px 8px 6px}.tunes .env .won small{font-size:min(3.3vw,16px)}
+.tunes .tip{min-height:84px;padding:10px 14px 12px;font-size:min(4.6vw,2.8svh,27px)}
+.tunes .end{gap:10px}.tunes .end canvas{height:min(100%,44svh)}
+.tunes .s:has(.drum)>.say:last-child{display:none}.tunes .tell{gap:9px}.tunes .tell .say{font-size:min(5.2vw,3.4svh,30px)}
+.tunes .pull{padding:8px 0 14px;font-size:min(9vw,5svh,64px)}.tunes .fruit{gap:10px}.tunes .drum{gap:7px}
+#chan.song{cursor:pointer}
 #tune{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink);font-size:clamp(17px,4.4vw,26px);line-height:.9;letter-spacing:-.018em}
 #tune i{width:min(100%,92px);aspect-ratio:1;border-radius:50%;background:var(--ink);position:relative;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
 #tune i::after{content:"";position:absolute;left:46%;top:9%;width:8%;height:38%;background:var(--cream);border-radius:4px}
@@ -57,7 +79,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .bar{position:fixed;inset:auto 0 0;height:calc(var(--bar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:flex;align-items:stretch;background:var(--bg);color:var(--fg);z-index:5;letter-spacing:-.022em;font-size:21px;border-top:3px solid var(--fg)}
 #sound{width:62px;display:grid;place-items:center}#sound svg{width:30px;fill:currentColor}
 #sound .wave{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}#sound[aria-pressed=false] .wave{display:none}
-#chan{flex:1;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chan{text-align:left;min-width:0;padding-right:10px;flex:1;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #next{background:var(--fg);color:var(--bg);display:flex;align-items:center;gap:9px;padding:0 20px}
 #mine{padding:0 16px;border-left:3px solid var(--fg);white-space:nowrap}#mine:focus-visible{outline-offset:-7px}
 #next svg{width:24px;fill:none;stroke:currentColor;stroke-width:3.4}
@@ -144,6 +166,13 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .bub{background:var(--c);color:#111;border-radius:34px 34px 34px 5px;padding:24px 24px 28px;line-height:.96;overflow-wrap:anywhere;letter-spacing:-.026em;white-space:pre-line;animation:slap .4s cubic-bezier(.2,1.7,.4,1);max-width:1000px;transform:rotate(var(--r))}
 @keyframes slap{from{transform:scale(.5) rotate(9deg);opacity:0}}
 .talk small{font-size:min(4.8vw,24px);font-weight:600;letter-spacing:-.02em;padding:16px 6px 0;line-height:1.1}
+/* request line */
+.asks{height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:9px}
+.asks button{position:relative;overflow:hidden;min-height:0;min-width:0;border-radius:16px;background:var(--cream);color:var(--ink);text-align:left;padding:4px 12px 6px;font-size:min(5.3vw,2.7svh,34px);line-height:.95;letter-spacing:-.015em;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:transform .15s}
+.asks button::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);background:var(--gold);transition:width .6s cubic-bezier(.2,1.2,.4,1)}
+.asks button>*{position:relative}.asks span{overflow-wrap:anywhere}.asks b{font-weight:800}
+.asks button:active{transform:scale(.95)}.asks [aria-pressed=true]{box-shadow:inset 0 0 0 5px var(--ink)}
+.tell{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
 /* 9 stickers */
 .sheet{height:100%;display:flex;flex-direction:column;gap:14px}
 .stk{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:9px}
@@ -168,6 +197,10 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 
 @media (max-width:520px){#mine:not([hidden])~#next span,.bar:has(#mine:not([hidden])) #chan span{display:none}}
 @media (max-height:740px) and (max-width:799px){.s:has(.bill .playing) h2{display:none}}
+@media (max-width:799px){
+  .tunes .acts{position:absolute;left:calc(var(--tw) + 26px);right:0;top:calc(0px - var(--th) - 18px);height:var(--th);flex-direction:column;flex-wrap:nowrap;align-items:stretch}.tunes .acts .pill{text-align:center;padding:11px 8px 13px}
+  .tunes .end canvas{height:auto;flex:1;min-height:0;max-height:none}
+}
 @media (max-width:360px){#next span{display:none}}
 @media (min-width:800px) and (min-aspect-ratio:1/1){
   .s{padding:34px 44px calc(var(--bar) + 26px)}
@@ -181,5 +214,14 @@ img{display:block;width:100%;height:100%;object-fit:cover}
   .stk{grid-template:1fr 1fr/repeat(4,1fr);gap:20px}.tip{min-height:92px;font-size:28px}
   .reels{grid-template-columns:repeat(3,1fr);flex-basis:300px}.reels div{font-size:min(3.6vw,58px)}
   .bill p{font-size:32px}.row button{font-size:28px}
+}
+@media (min-width:800px) and (min-aspect-ratio:1/1){
+  .tunes{--tw:min(30vw,420px);--th:max(200px,calc(var(--tw)*.5625))}
+  .tunes .s{padding:34px 44px calc(var(--bar) + 22px)}#tv.dock{left:44px;top:34px}
+  .tunes .s>:first-child:not(.stage){margin-left:calc(var(--tw) + 40px);font-size:min(6vw,11svh)}
+  .tunes .s>.say:first-child{font-size:min(4vw,7svh)}
+  .tunes .s>.stage:first-child{margin-top:0;margin-left:calc(var(--tw) + 40px)}.tunes .end canvas{height:min(100%,66svh)}
+  .tunes .bill{width:auto;max-width:26%}.tunes .frame{width:min(100%,calc((100svh - var(--th) - 290px)*1.6))}
+  .asks{grid-template:1fr 1fr/repeat(4,1fr);gap:16px}.asks button{padding:12px 20px 16px;font-size:min(2.5vw,38px);align-items:flex-end}.tell{flex-direction:row;align-items:center;gap:24px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildSurf, commentScore, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import fs from 'node:fs';
+import { WISHES, isWish, buildSurf, commentScore, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -28,6 +29,13 @@ test('finds the song inside a video title', () => {
   assert.equal(songName('Arctic Monkeys - R U Mine? (Official Video)', 'Official Arctic Monkeys'), 'R U Mine?');
   assert.equal(songName('Test Band - Big Song (Good Remix - Extended Mix)', 'Test Band'), 'Big Song (Good Remix)');
   assert.equal(songName('Studio diary', 'Test Band'), 'Studio diary');
+});
+
+test('the request line only takes wishes from the list, and the site offers exactly those', () => {
+  assert.equal(isWish('live'), true);
+  for (const bad of ['', 'LIVE', '__proto__', '<b>', null, 3]) assert.equal(isWish(bad), false);
+  const site = fs.readFileSync('channel-surf/surf.js', 'utf8').match(/const WISHES = \[([\s\S]*?)\n    \];/)?.[1] ?? '';
+  assert.deepEqual(Array.from(site.matchAll(/^      \['(\w+)'/gm), m => m[1]), [...WISHES]);
 });
 
 test('reads durations', () => {

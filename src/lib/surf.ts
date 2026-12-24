@@ -47,6 +47,11 @@ const HANDLE = new RegExp('^[\\p{L}\\p{N}\\p{M}._·-]{2,60}$', 'u');
 const NOT_WORD = new RegExp('[^\\p{L}\\p{N}]', 'gu');
 const LETTER = new RegExp('\\p{L}', 'gu');
 
+/** What fans can ask for on the request line. Wording lives in channel-surf/surf.js. */
+export const WISHES = ['live', 'like', 'back', 'new', 'tour', 'bts', 'shorts', 'wait'] as const;
+export type Wish = (typeof WISHES)[number];
+export const isWish = (x: unknown): x is Wish => typeof x === 'string' && (WISHES as readonly string[]).includes(x);
+
 const DAY = 86_400_000;
 export const WEEKS = 16;
 

@@ -18,6 +18,7 @@
 <body>
 <main id="intro" class="intro">
   <h1>drop your @</h1>
+  <p id="tonight"></p>
   <form id="form" class="telly" autocomplete="off">
     <svg class="ears" viewBox="0 0 200 70" aria-hidden="true"><path class="ear l" d="M100 70L42 6"/><path class="ear r" d="M100 70L158 6"/></svg>
     <div class="set">
@@ -38,10 +39,11 @@
 <main id="feed" class="feed" hidden tabindex="-1" aria-label="your channel, one screen at a time"></main>
 <nav id="bar" class="bar" hidden aria-label="remote control">
   <button id="sound" type="button" aria-pressed="true" aria-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5.5 6 0 12"/></svg></button>
-  <span id="chan"></span>
+  <button id="chan" type="button"></button>
   <button id="mine" type="button">your @</button>
   <button id="next" type="button"><span>next channel</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
 </nav>
+<aside id="tv" aria-label="the telly" hidden><div id="tvp"></div></aside>
 <canvas id="zap" width="72" height="128" aria-hidden="true"></canvas>
 <script src="/surf.js" defer></script>
 </body>
