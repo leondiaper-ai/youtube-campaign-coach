@@ -41,6 +41,11 @@ test('goes straight to a clear match, and asks when it is not sure', () => {
   assert.deepEqual(two.maybe.map(m => m.id), ['a', 'b', 'c']);
   assert.equal(chooseChannel('nobody at all', [ch('d', 'Something Else', 5e6)]).maybe.length, 0);
   assert.equal(chooseChannel('raye', [ch('x', 'Raye', 40, { music: false })]).go, null);
+  // A stranger with the right name and two subscribers is not the artist.
+  assert.equal(chooseChannel('k trap', [ch('x', 'K TRAP OFFICIAL', 2)]).go, null);
+  assert.equal(chooseChannel('k trap', [ch('x', 'K TRAP OFFICIAL', 2), ch('real', 'K-Trap', 250_000)]).go?.id, 'real');
+  assert.deepEqual(chooseChannel('k trap', [ch('x', 'K TRAP OFFICIAL', 2), ch('y', 'K-Trap TV', 90_000)]).maybe.map(m => m.id), ['y']);
+  assert.equal(chooseChannel('new band', [ch('n', 'New Band', 300, { aka: 'New Band' })]).go?.id, 'n');
 });
 
 test('finds the song inside a video title', () => {
@@ -152,6 +157,13 @@ test('knows who has stopped, and who came back', () => {
   assert.equal(isPast({ died: [], ended: [2009], started: [1991, 2024] }, 2026), false);
   assert.equal(isPast({ died: [], ended: [], started: [2010] }, 2026), false);
   assert.equal(buildSurf({ ...channel, past: true }, [], [vid('a'), vid('b'), vid('c')], [], NOW).type.name, 'a legend');
+});
+
+test('goes back to the oldest video, but only when it is a trip', () => {
+  const back = (oldest: SurfVideo | null) => buildSurf(channel, [vid('new')], [], [], NOW, oldest).first?.id ?? null;
+  assert.equal(back(vid('old', { at: daysAgo(4000) })), 'old');
+  assert.equal(back(vid('recent', { at: daysAgo(100) })), null);
+  assert.equal(back(null), null);
 });
 
 test('one other type of video goes up against the music videos, never alone', () => {

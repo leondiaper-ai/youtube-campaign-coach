@@ -128,13 +128,16 @@ export function chooseChannel(typed: string, found: Found[]): { go: Found | null
   // A Vevo channel is the same artist's second home, so it is not a rival.
   const own = named.filter(f => !/vevo$/i.test(f.name));
   const same = own.length ? own : named;
-  if (same[0]?.music && (!same[1]?.music || same[0].subs >= same[1].subs * 5)) return { go: same[0], maybe: [] };
+  // Anyone can call a channel "K TRAP OFFICIAL". With hardly any subscribers and no Wikidata page, ask rather than assume.
+  const known = (f: Found) => f.subs >= 1000 || !!f.aka;
+  if (same[0]?.music && known(same[0]) && (!same[1]?.music || same[0].subs >= same[1].subs * 5)) return { go: same[0], maybe: [] };
   if (!same.length) {
     const handle = all.find(f => f.handle.toLowerCase() === '@' + typed.toLowerCase());
-    if (handle?.music) return { go: handle, maybe: [] };
+    if (handle?.music && known(handle)) return { go: handle, maybe: [] };
   }
   const near = all.filter(f => !named.includes(f) && f.music && want.length > 2 && nameKey(f.name).includes(want));
-  return { go: null, maybe: [...same, ...near].slice(0, 4) };
+  const maybe = [...same.filter(known), ...near.filter(known), ...same.filter(f => !known(f))];
+  return { go: null, maybe: maybe.filter(f => f.subs >= 100 || !maybe.some(known)).slice(0, 4) };
 }
 
 /** "Artist - Song (Official Video) [4K]" → "Song". Falls back to the full title. */
@@ -375,7 +378,7 @@ function archetype(d: { hits: SurfVideo[]; share: number | null; quiet: number |
   return { name: 'a fan favourite', line: 'and it’s easy to see why' };
 }
 
-export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVideo[], comments: SurfComment[], now: number) {
+export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVideo[], comments: SurfComment[], now: number, oldest: SurfVideo | null = null) {
   const byId = new Map<string, SurfVideo>();
   for (const v of [...popular, ...recent]) byId.set(v.id, v);
   const all = Array.from(byId.values()).filter(v => Date.parse(v.at) <= now);
@@ -402,6 +405,8 @@ export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVid
     },
     weeks,
     last,
+    /** The oldest video still on the channel, once it is old enough to be a trip back in time. */
+    first: oldest && oldest.id !== last?.id && now - Date.parse(oldest.at) >= 365 * DAY ? oldest : null,
     quiet,
     comments,
     stickers: stickers(ch, ordered, now),

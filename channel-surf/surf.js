@@ -114,7 +114,7 @@
       untell(); if (!gags.length) gags = mix(GAGS);
       const [line, view, art] = gags.pop(), name = v.song.toLowerCase().replace(/\s*[([].*$/, '').replace(/[.!]+$/, '') || v.song.toLowerCase();
       told = document.createElement('div'); told.className = 'gag'; told.setAttribute('role', 'status');
-      told.innerHTML = `<svg viewBox="${view}" aria-hidden="true">${art(clip(name, 18))}</svg><p>${esc(line(`“${clip(name, 24)}”`))}<br><a href="${watch(v.id)}" target="_blank" rel="noopener">you can still watch on youtube ↗</a></p>`;
+      told.innerHTML = `<svg viewBox="${view}" aria-hidden="true">${art(clip(name, 18))}</svg><p>${esc(line(`“${clip(name, 24)}”`))} you can still <a href="${watch(v.id)}" target="_blank" rel="noopener">watch on youtube ↗</a></p>`;
       on.append(told);
     }, 60);
     // Some labels, Vevo above all, only let their videos play on YouTube itself. There is no way to ask first, so each one is
@@ -341,7 +341,7 @@
 
   function show(d) {
     D = d; stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.first && machine, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
     $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0;
@@ -731,6 +731,33 @@
       cv.onpointerup = cv.onpointercancel = () => { last = null; };
     });
     return s;
+  }
+
+  /* 7b. the time machine: back to the oldest video on the channel */
+  function machine(d) {
+    const v = d.first, year = +v.at.slice(0, 4), today = +d.at.slice(0, 4), days = Math.floor((Date.parse(d.at) - Date.parse(v.at)) / 864e5);
+    const ticks = Array.from({ length: 12 }, (_, i) => `<path d="M0-${i % 3 ? 78 : 72}V-86" transform="rotate(${i * 30})"/>`).join('');
+    return slide('time machine', '#4b2bb0', 'var(--cream)', `
+      <h2>fancy a trip back in time?</h2>
+      <div class="stage"><div class="when"><svg viewBox="-190 -112 380 312" role="img" aria-label="a clock, set to ${today}"><circle r="100" fill="var(--cream)" stroke="#111" stroke-width="9"/><g stroke="#111" stroke-width="6" stroke-linecap="round">${ticks}</g><g class="hand slow"><path d="M0 12V-44" stroke="#111" stroke-width="13" stroke-linecap="round"/></g><g class="hand"><path d="M0 16V-70" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/></g><circle r="10" fill="#111"/><text y="193" text-anchor="middle">${today}</text></svg><button class="pull" type="button">take me back</button></div></div>
+      <p class="say" aria-live="polite">to the oldest video on their channel.</p>`, el => {
+      const face = $('text', el), hands = $$('.hand', el), btn = $('.pull', el), say = $('.say', el), h = $('h2', el); let going = false;
+      const set = k => { face.textContent = Math.round(today + (year - today) * k); hands.forEach((x, i) => { x.style.transform = `rotate(${(-360 * (i ? 5 : 1) - (i ? 60 : 0)) * k}deg)`; }); };
+      btn.onclick = () => {
+        if (going) return; going = true; btn.classList.add('used');
+        const t0 = performance.now(), long = calm ? 0 : 1900; let shown = today;
+        say.textContent = 'hold on to something…'; hiss(.5, 500, .25, 0, 'bandpass');
+        const go = now => {
+          const p = long ? Math.min(1, (now - t0) / long) : 1, k = 1 - (1 - p) ** 3;
+          set(k); const y = +face.textContent; if (y !== shown) { shown = y; tone(900 - 500 * k, .05, 'square', .09); }
+          if (p < 1) return requestAnimationFrame(go);
+          h.textContent = `it’s ${year}!`; sfx.good(); going = false; btn.textContent = 'again!';
+          say.innerHTML = `“${esc(clip(v.song.toLowerCase(), 34))}”. ${full(days)} days ago.${tv.on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+          if (tv.on) tv.play(v);
+        };
+        requestAnimationFrame(go);
+      };
+    });
   }
 
   /* 8. comments */

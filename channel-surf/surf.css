@@ -293,7 +293,11 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 @keyframes gag{from{opacity:0}}
 .s:has(>.gag)>.say{visibility:hidden}
 .gag svg{flex:none;width:74px;height:74px;overflow:hidden;font-weight:800;letter-spacing:-.02em;fill:#111}
-.gag p{font-size:min(5.6vw,28px);line-height:1.02;text-wrap:balance}
+/* the time machine */
+.when{height:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.when svg{flex:1;min-height:0;width:100%}
+.when text{font-size:92px;font-weight:800;letter-spacing:-.03em;fill:var(--lime)}
+.gag p{min-width:0;flex:1;font-size:min(5.6vw,28px);line-height:1.02;text-wrap:balance}
 @media (min-width:800px){.tunes .gag{left:44px;right:44px;min-height:62px}.gag svg{width:60px;height:60px}.gag p{font-size:27px}}
 .gag a{white-space:nowrap;text-underline-offset:4px;text-decoration-thickness:2px}
 .gtwk{transform-box:fill-box;transform-origin:center;animation:gtwk 1.4s var(--d) ease-in-out infinite}@keyframes gtwk{50%{opacity:.25}}
