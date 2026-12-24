@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   artistName, buildSurf, chooseChannel, nameKey, parseArtistName, parseChannelInput, parseIsoDuration, pickComments, songName,
-  isPast, type Found, type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
+  isLive, isPast, type Found, type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
 } from '@/lib/surf';
 
 /**
@@ -28,6 +28,8 @@ const DAILY_LOOKUPS = 300;
 /** Phones on one network can share an address, so this is roomy. */
 const HOURLY_PER_VISITOR = 40;
 const DAILY_SEARCHES = 60;
+/** Goes up when the way videos are sorted changes, so saved copies are read again when there is room. Until then the old copy still works. */
+const EDITION = 2;
 
 /** YouTube's allowance starts again at midnight in California, so days are counted there. */
 const quotaDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -138,7 +140,7 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
     const title = v.snippet.title as string;
     const dur = parseIsoDuration(v.contentDetails?.duration);
     // Premieres also carry live details, so a "live" needs to look like a performance or a stream.
-    const live = /\blive\b|\bsession\b|\btiny desk\b|\bconcert\b/i.test(title) || (v.liveStreamingDetails && dur > 1200);
+    const live = isLive(title) || /\bsession\b|\btiny desk\b|\bconcert\b/i.test(title) || (v.liveStreamingDetails && dur > 1200);
     const kind: SurfKind = shorts.has(v.id) ? 'short' : live ? 'live' : 'video';
     const count = (n?: string) => (n == null ? null : Number(n));
     videos.set(v.id, {
@@ -264,8 +266,8 @@ export async function GET(req: NextRequest) {
     const nameAt = name ? `surf:name:${name.toLowerCase()}` : who?.handle ? `surf:find:@${who.handle.toLowerCase()}` : null;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
-    type Saved = { at: string; channel: { id: string; name: string } };
-    const fresh = (x: Saved | null) => !!x && 'first' in x && Date.now() - Date.parse(x.at) < FRESH_MS;
+    type Saved = { at: string; edition?: number; channel: { id: string; name: string } };
+    const fresh = (x: Saved | null) => !!x && x.edition === EDITION && Date.now() - Date.parse(x.at) < FRESH_MS;
     let saved = who && await store.get<Saved>(keepKey(who));
     if (fresh(saved)) return send(saved);
 
@@ -296,13 +298,14 @@ export async function GET(req: NextRequest) {
       if (fresh(saved)) { await store.decr(dayKey); return send(saved); }
     }
 
-    const result = await readChannel(who, id => store.hget<string>('surf:called', id), async (id, find) => {
+    const read = await readChannel(who, id => store.hget<string>('surf:called', id), async (id, find) => {
       const key = `surf:first:${id}`, had = await store.get<string[]>(key);
       if (had) return had;
       const ids = await find();
       await store.set(key, ids, { ex: 90 * 86_400 });
       return ids;
     });
+    const result = read && { ...read, edition: EDITION };
     if (!result?.hits.length) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });

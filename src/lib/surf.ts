@@ -269,6 +269,15 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
   return out;
 }
 
+/** A performance, not a song with "live" in its name, such as "You Only Live Once" or "Live Forever". */
+export function isLive(title: string): boolean {
+  return /[([][^)\]]*\blive\b[^)\]]*[)\]]/i.test(title)
+    || /\blive\s+(at|from|@|sessions?|performances?|versions?|sets?|videos?|acoustic|concert|lounge|stream|viewing|show|recording)(?!\w)/i.test(title)
+    || /\blive\s+(in|on)\s+(?!(the (moment|dream|edge)|my|me|your|you|a|an|this|it|love|peace|fear|forever)\b)\S/i.test(title)
+    || /\b(rooftop|acoustic|tour|performed|performing|performance|playing|plays)\s+live\b/i.test(title)
+    || (/\S\s+live\s*$/i.test(title) && !/\b(long|i|you|we|they|to|who|and)\s+live\s*$/i.test(title));
+}
+
 /**
  * Reads the format from the title alone: descriptions list tour dates and "live" links that would mislabel a video.
  * Anything the title does not name is left out rather than guessed.
@@ -279,6 +288,8 @@ export function formatOf(v: SurfVideo, artist = ''): FanFormat | null {
   const name = artist.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const title = name ? v.title.replace(new RegExp(`(^|[^\\w])${name}(?!\\w)`, 'gi'), '$1') : v.title;
   if (/\b(teaser|trailer|preview|coming soon)\b/i.test(title)) return null; // an advert for a video, not the video
+  const live = isLive(title);
+  if (!live && /\bofficial\s+((hd|hq|4k|uhd|remaster(ed)?|restored)\s+)*(music\s+)?video\b/i.test(title)) return 'omv';
   if (/\bvlogs?\b/i.test(title)) return 'vlog';
   if (/\b(dance practice|choreography|dance (performance|video|break|cover))\b/i.test(title)) return 'dance';
   if (/\b(stage ?cam|fan ?cam)\b/i.test(title)) return 'live';
@@ -286,7 +297,7 @@ export function formatOf(v: SurfVideo, artist = ''): FanFormat | null {
   if (/\breact(s|ing|ions?)?\b/i.test(title)) return 'reaction';
   if (/\bofficial m\/?v\b/i.test(title)) return 'omv';
   // A length over 90 seconds is passed on purpose: Shorts are already known from YouTube's own list.
-  const f = classifyUploadFormat({ id: v.id, title, publishedAt: v.at, viewCount: v.views, durationSec: Math.max(91, v.dur) } as Parameters<typeof classifyUploadFormat>[0]);
+  const f = classifyUploadFormat({ id: v.id, title: live ? title : title.replace(/\blive\b/gi, ''), publishedAt: v.at, viewCount: v.views, durationSec: Math.max(91, v.dur) } as Parameters<typeof classifyUploadFormat>[0]);
   if (f !== 'longform' && f !== 'short') return f;
   if (/[([][^)\]]*\bcover\b[^)\]]*[)\]]|\bcovers\b/i.test(title)) return 'cover';
   return v.kind === 'live' ? 'live' : null;

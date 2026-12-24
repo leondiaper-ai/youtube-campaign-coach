@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isPast, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isLive, isPast, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -137,6 +137,18 @@ test('names a format only when the title does', () => {
   assert.equal(f('Test Band - Big Song (Visualiser)', { dur: 40 }), 'visualiser');
   assert.equal(f('Test Band - Big Song'), null);
   assert.equal(f('Big Song live', { kind: 'short' }), null);
+});
+
+test('knows a gig from a song with live in its name', () => {
+  for (const t of ['The Strokes - You Only Live Once (Official HD Video)', 'Oasis - Live Forever (Official HD Remastered Video)', 'Live and Let Die', 'Live In The Moment', 'Taylor Swift - Long Live',
+    'ZAYN, Taylor Swift - I Don’t Wanna Live Forever (Fifty Shades Darker)', 'Where Do You Live', 'Live Your Life (Official Audio)']) {
+    assert.equal(isLive(t), false, t);
+    assert.notEqual(formatOf(vid('x', { title: t })), 'live', t);
+  }
+  assert.equal(formatOf(vid('x', { title: 'The Strokes - You Only Live Once (Official HD Video)' }), 'The Strokes'), 'omv');
+  for (const t of ['The Strokes - Lonely in the Future (Live from SNL)', 'BUSH - Landslide (Rooftop Live)', 'IDLES live at Le Bataclan in Paris, Dec 2018 (Full Concert)', 'Dua Lipa - Live From Mexico', 'Big Song live',
+    'Fred again.. - Rooftop Live (Arun’s Roof, London)', "K-Trap - Countdown To 'When The Dust Settles' EP - LIVE", 'Big Song live in London', 'Nearly Daffodils live on @kexp', 'Oasis - Live Forever (Live at Knebworth)', 'Little Simz - Flowers (Official Live Video)'])
+    assert.equal(isLive(t), true, t);
 });
 
 test('sorts what BTS really post, without mistaking their name for behind the scenes', () => {
