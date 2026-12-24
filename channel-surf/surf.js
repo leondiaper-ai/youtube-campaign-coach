@@ -91,10 +91,10 @@
     let told = null;
     const untell = () => { if (told && told.s.innerHTML === told.now) told.s.innerHTML = told.was; told = null; };
     // It is the label's choice and nobody's fault, so make it a compliment. The link always says where to go.
-    const GAGS = [s => `${s} is too famous for our little telly.`, s => `our telly’s not posh enough for ${s}.`, s => `${s} has its own dressing room on youtube.`, s => `${s} only does youtube. very exclusive.`, s => `${s} is too big for this screen.`, s => `${s} sent its apologies.`];
+    const GAGS = [s => `${s} is too famous for our little telly.`, s => `our telly’s not posh enough for ${s}.`, s => `${s} has its own dressing room.`, s => `${s} doesn’t do little tellies.`, s => `${s} is too big for this screen.`, s => `${s} sent its apologies.`];
     let gags = [];
-    const gag = v => { if (!gags.length) gags = mix(GAGS); return esc(gags.pop()(`“${clip(v.song.toLowerCase(), 24)}”`)); };
-    const only = (v, tell) => setTimeout(() => { if (tell) return tell(); const s = $$('.say', slides[cur]?.el || root).pop(); if (!s) return; untell(); const was = s.innerHTML; s.innerHTML = `${gag(v)} <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it on youtube ↗</a>`; told = { s, was, now: s.innerHTML }; }, 60);
+    const gag = v => { if (!gags.length) gags = mix(GAGS); return esc(gags.pop()(`“${clip(v.song.toLowerCase(), 20)}”`)); };
+    const only = (v, tell) => setTimeout(() => { if (tell) return tell(); const s = $$('.say', slides[cur]?.el || root).pop(); if (!s) return; untell(); const was = s.innerHTML; s.innerHTML = `${gag(v)} <a href="${watch(v.id)}" target="_blank" rel="noopener">you can still watch it on youtube ↗</a>`; told = { s, was, now: s.innerHTML }; }, 60);
     // Some labels, Vevo above all, only let their videos play on YouTube itself. There is no way to ask first, so each one is
     // cued before anyone sees it, and the telly opens on the first that will play.
     const settled = () => new Promise(ok => { const wait = setTimeout(() => settle(true), 900); settle = fine => { clearTimeout(wait); settle = null; ok(fine); }; });
