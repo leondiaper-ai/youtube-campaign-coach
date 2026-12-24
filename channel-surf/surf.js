@@ -62,6 +62,8 @@
     const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && !held && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
     const events = {
       onStateChange: e => {
+        if (e.data === 1) share(true);
+        if (e.data === 2) share(false);
         if (e.data === 1) { t.unlocked = true; t.nudge = false; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
         if (e.data === 0) t.next();
         // Paused, but not by us (a call, a tab change, a stray tap): say how to get it going again.
@@ -96,14 +98,15 @@
     };
     const spot = r => { ['left', 'top', 'width', 'height'].forEach(k => { el.style[k] = r ? r[k] + 'px' : ''; }); };
     t.inGlass = () => { el.hidden = false; el.className = ''; spot($('.glass').getBoundingClientRect()); };
-    t.dock = () => { share(true); el.hidden = false; root.classList.add('tunes'); el.className = 'dock'; spot(null); };
-    t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); clearTimeout(timer); held = false; p?.pauseVideo?.(); };
+    t.dock = () => { share(state() === 1); el.hidden = false; root.classList.add('tunes'); el.className = 'dock'; spot(null); };
+    t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); held = false; p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
     t.play = v => { t.now = v; held = false; p.loadVideoById(v.id); check(); label(); };
     t.next = () => { step(); t.play(t.now); };
     t.hold = () => { if (t.on && !held) { held = true; clearTimeout(timer); p.pauseVideo(); share(false); } };
     t.resume = () => { if (t.on && held) { held = false; share(true); p.playVideo(); check(); } };
+    t.playing = () => t.on && state() === 1;
     t.mute = m => { if (p) m ? p.mute() : p.unMute(); };
     let was = false;
     document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was) { p.playVideo(); check(); } });
@@ -115,7 +118,7 @@
   const wake = () => {
     if (!ac) {
       // An iPhone on silent mutes website sound unless the page says it is playing media.
-      if (navigator.audioSession) share(tv.on);
+      if (navigator.audioSession) share(tv.playing());
       else if (/iP(hone|ad|od)/.test(navigator.userAgent)) hush = new Audio(silence());
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return;
@@ -130,8 +133,9 @@
     woken();
   };
   let awake = false, hush = null;
-  // iPhones give one sound source priority. While a video plays, our effects have to mix in quietly or they stop it.
-  const share = mix => { hush?.pause(); if (navigator.audioSession) { try { navigator.audioSession.type = mix ? 'ambient' : 'playback'; } catch { /* not supported */ } } };
+  // iPhones on silent mute our effects unless the page asks for 'playback'. But that mode is exclusive, and can stop the video.
+  // So while a video plays, 'auto' lets the video set the mode for both. Never 'ambient': the silent switch mutes it.
+  const share = mix => { hush?.pause(); if (navigator.audioSession) { try { navigator.audioSession.type = mix ? 'auto' : 'playback'; } catch { /* not supported */ } } };
   let tapped = 0;
   addEventListener('pointerup', () => { tapped = performance.now(); }, true);
   // Older iPhones have no setting for it, but a silent looping track has the same effect.
