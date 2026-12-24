@@ -29,7 +29,7 @@ const DAILY_LOOKUPS = 300;
 const HOURLY_PER_VISITOR = 40;
 const DAILY_SEARCHES = 60;
 /** Goes up when the way videos are sorted changes, so saved copies are read again when there is room. Until then the old copy still works. */
-const EDITION = 3;
+const EDITION = 4;
 
 /** YouTube's allowance starts again at midnight in California, so days are counted there. */
 const quotaDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -140,7 +140,7 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
     const title = v.snippet.title as string;
     const dur = parseIsoDuration(v.contentDetails?.duration);
     // Premieres also carry live details, so a "live" needs to look like a performance or a stream.
-    const live = isLive(title) || /\bsession\b|\btiny desk\b|\bconcert\b/i.test(title) || (v.liveStreamingDetails && dur > 1200);
+    const live = isLive(title) || (v.liveStreamingDetails && dur > 1200);
     const kind: SurfKind = shorts.has(v.id) ? 'short' : live ? 'live' : 'video';
     const count = (n?: string) => (n == null ? null : Number(n));
     videos.set(v.id, {

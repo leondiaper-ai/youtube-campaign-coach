@@ -146,6 +146,7 @@ test('knows a gig from a song with live in its name', () => {
     assert.notEqual(formatOf(vid('x', { title: t })), 'live', t);
   }
   assert.equal(formatOf(vid('x', { title: 'The Strokes - You Only Live Once (Official HD Video)' }), 'The Strokes'), 'omv');
+  assert.equal(formatOf(vid('x', { title: 'E3 - 5guys talking about things they know nothing about', kind: 'live', dur: 1500 })), null);
   for (const t of ['The Strokes - Lonely in the Future (Live from SNL)', 'BUSH - Landslide (Rooftop Live)', 'IDLES live at Le Bataclan in Paris, Dec 2018 (Full Concert)', 'Dua Lipa - Live From Mexico', 'Big Song live',
     'Fred again.. - Rooftop Live (Arun’s Roof, London)', "K-Trap - Countdown To 'When The Dust Settles' EP - LIVE", 'Big Song live in London', 'Nearly Daffodils live on @kexp', 'Gorillaz - Clint Eastwood (Live BRITs Performance)', 'Florence + The Machine - Sympathy Magic (Everybody Scream Tour Live)', 'Oasis - Live Forever (Live at Knebworth)', 'Little Simz - Flowers (Official Live Video)'])
     assert.equal(isLive(t), true, t);

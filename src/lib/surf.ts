@@ -271,6 +271,7 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
 
 /** A performance, not a song with "live" in its name, such as "You Only Live Once" or "Live Forever". */
 export function isLive(title: string): boolean {
+  if (/\bsession\b|\btiny desk\b|\bconcert\b/i.test(title)) return true;
   // In brackets it has to open or close them: "(Live BRITs Performance)" and "(Tour Live)", but not "(You Only Live Once demo)".
   return /[([]\s*live\b(?!\s+(forever|your|my|and|like|while|for)\b)/i.test(title)
     || (/\blive\s*[)\]]/i.test(title) && !/\b(long|i|you|we|they|to|who|and)\s+live\s*[)\]]/i.test(title))
@@ -302,7 +303,7 @@ export function formatOf(v: SurfVideo, artist = ''): FanFormat | null {
   const f = classifyUploadFormat({ id: v.id, title: live ? title : title.replace(/\blive\b/gi, ''), publishedAt: v.at, viewCount: v.views, durationSec: Math.max(91, v.dur) } as Parameters<typeof classifyUploadFormat>[0]);
   if (f !== 'longform' && f !== 'short') return f;
   if (/[([][^)\]]*\bcover\b[^)\]]*[)\]]|\bcovers\b/i.test(title)) return 'cover';
-  return v.kind === 'live' ? 'live' : null;
+  return live ? 'live' : null; // a long stream can be a chat, so the title has to say it is a performance
 }
 
 /** "[BANGTAN BOMB] ..." The tag an artist puts at the front of a regular show. */
