@@ -1,0 +1,514 @@
+/* channel surf: one YouTube channel, eleven screens. Data comes from /api/surf. */
+(() => {
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const rand = n => Math.floor(Math.random() * n);
+  const pick = a => a[rand(a.length)];
+  const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const full = n => Math.round(n).toLocaleString('en-GB');
+  const short = n => {
+    for (const [v, u] of [[1e9, 'bn'], [1e6, 'm'], [1e3, 'k']]) if (n >= v * .9995) { const x = n / v; return (x >= 99.95 ? Math.round(x) : x.toFixed(1).replace(/\.0$/, '')) + u; }
+    return String(Math.round(n));
+  };
+  const plural = (n, w) => `${full(n)} ${w}${n === 1 ? '' : 's'}`;
+  const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+  const watch = id => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+  const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+
+  /* ---------- sound, all made on the spot ---------- */
+  let ac, out, loud = true;
+  const wake = () => {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext;
+      if (!A) return;
+      ac = new A(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination);
+    }
+    if (ac.state !== 'running') ac.resume();
+  };
+  addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+  const ready = () => loud && ac && ac.state === 'running';
+  const tone = (f, len = .15, type = 'square', vol = .2, at = 0, slide = 0) => {
+    if (!ready()) return;
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + len);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(out); o.start(t); o.stop(t + len + .02);
+  };
+  let noiseBuf;
+  const hiss = (len = .12, freq = 3000, vol = .25, at = 0, type = 'highpass') => {
+    if (!ready()) return;
+    if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = ac.currentTime + at, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+    n.connect(f).connect(g).connect(out); n.start(t, Math.random() * .5, len + .02);
+  };
+  const scale = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
+  const sfx = {
+    tick: () => tone(700, .05, 'square', .08),
+    good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'square', .13, i * .07)),
+    nope: () => { tone(330, .16, 'triangle', .3); tone(262, .26, 'triangle', .3, .14); },
+    zap: () => hiss(.13, 1400, .16),
+    pop: () => tone(260, .09, 'sine', .4, 0, 760),
+    kick: (v = 1) => tone(150, .24, 'sine', .9 * v, 0, 42),
+    clap: (v = 1) => { hiss(.03, 1300, .4 * v, 0, 'bandpass'); hiss(.17, 1500, .5 * v, .025, 'bandpass'); },
+    hat: (v = 1) => hiss(.06, 7500, .32 * v),
+  };
+
+  /* ---------- telly static ---------- */
+  const snow = (cv, light) => {
+    const c = cv.getContext('2d'), im = c.createImageData(cv.width, cv.height), px = new Uint32Array(im.data.buffer);
+    for (let i = 0; i < px.length; i++) { const v = Math.random() < .5 ? 17 : light; px[i] = 0xff000000 | v << 16 | v << 8 | v; }
+    c.putImageData(im, 0, 0);
+  };
+  const zap = () => {
+    if (calm) return;
+    const z = $('#zap'); let n = 0;
+    const go = () => { snow(z, 246); z.style.opacity = n < 5 ? .75 : 0; if (n++ < 5) setTimeout(go, 28); };
+    go();
+  };
+
+  /* ---------- intro ---------- */
+  const form = $('#form'), at = $('#at'), status = $('#status');
+  const LUCKY = ['@gorillaz', '@arcticmonkeys', '@LittleSimz', '@charlixcx', '@fontainesdc', '@TheVaccines', '@ezracollective', '@wetleg'];
+  const WAIT = ['warming up the telly', 'counting your views. there are a few', 'reading the comments so you don’t have to', 'finding your biggest fan', 'asking the algorithm nicely', 'dusting the shelves'];
+  const OOPS = {
+    handle: 'that doesn’t look like an @. try one like @gorillaz',
+    missing: 'no channel at that @. check the spelling?',
+    empty: 'found you! but no public videos yet. a blank canvas. lovely.',
+    slow: 'steady on. give it an hour, then surf some more.',
+    full: 'so many people surfing today. back tomorrow!',
+    off: 'the telly’s unplugged right now. try again later.',
+    broke: 'lost the signal for a second. try again?',
+  };
+  let snowing, chatter;
+  const busy = on => {
+    form.classList.toggle('busy', on); $('#tune').disabled = on; at.readOnly = on;
+    clearInterval(snowing); clearInterval(chatter);
+    if (!on) return;
+    snow($('#snow'), 246);
+    if (!calm) snowing = setInterval(() => snow($('#snow'), 246), 70);
+    let i = 0; status.textContent = WAIT[0];
+    chatter = setInterval(() => { status.textContent = WAIT[++i % WAIT.length]; sfx.tick(); }, 1500);
+  };
+  let demo = false;
+  const home = () => { stopDrums(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'drop your @'; };
+  const tune = async (who, isDemo = false) => {
+    who = who.trim();
+    if (!who) { status.textContent = 'pop an @ in first'; at.focus(); return; }
+    if (form.classList.contains('busy')) return;
+    busy(true); sfx.zap();
+    let d, why = 'broke';
+    try {
+      const r = await fetch('/api/surf?c=' + encodeURIComponent(who));
+      const j = await r.json();
+      if (r.ok) d = j; else why = j.error;
+    } catch { /* offline: the message below covers it */ }
+    busy(false);
+    // A random artist is only the welcome. If it will not load, go straight to the question.
+    if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'drop your @'; return; }
+    if (!d) { status.textContent = OOPS[why] || OOPS.broke; sfx.nope(); return; }
+    status.textContent = '';
+    demo = isDemo;
+    history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
+    if (document.fonts) await Promise.race([document.fonts.load('800 80px "Bricolage Grotesque"'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+    show(d);
+  };
+  form.addEventListener('submit', e => { e.preventDefault(); at.blur(); tune(at.value); });
+  let lastLucky;
+  const lucky = () => { lastLucky = pick(LUCKY.filter(x => x !== lastLucky)); at.value = lastLucky; tune(lastLucky, true); };
+  $('#lucky').onclick = lucky;
+  at.addEventListener('input', () => {
+    status.textContent = '';
+    const a = (rand(2) ? 1 : -1) * (5 + rand(9));
+    if (!calm) { $('.ear.l').style.transform = `rotate(${a}deg)`; $('.ear.r').style.transform = `rotate(${-a / 2}deg)`; }
+    tone(pick(scale), .06, 'square', .07);
+  });
+
+  /* ---------- the feed ---------- */
+  let D, slides = [], cur = -1, stopDrums = () => {};
+  const feed = $('#feed'), bar = $('#bar');
+  const slide = (name, bg, fg, html, setup) => ({ name, bg, fg, html, setup });
+
+  function show(d) {
+    D = d; stopDrums(); cur = -1;
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, drums, d.last && dust, d.comments.length && talk, stickers, slot, card].filter(Boolean).map(f => f(d));
+    feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
+    $('#mine').hidden = !demo;
+    $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0;
+    $$('.s').forEach((el, i) => { slides[i].el = el; slides[i].play = slides[i].setup?.(el) || (() => {}); });
+    seen.disconnect(); $$('.s').forEach(el => seen.observe(el));
+    feed.focus({ preventScroll: true });
+  }
+  const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) enter(+e.target.dataset.i); }), { root: feed, threshold: .6 });
+  function enter(i) {
+    if (i === cur || !slides[i]) return;
+    stopDrums();
+    if (cur >= 0) { sfx.zap(); zap(); }
+    cur = i;
+    const s = slides[i], fresh = s.el.classList.contains('wait');
+    s.el.classList.remove('wait'); s.el.classList.add('on');
+    bar.style.setProperty('--bg', s.bg); bar.style.setProperty('--fg', s.fg);
+    document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
+    $('#chan').textContent = `ch ${i + 1}. ${s.name}`;
+    $('#next span').textContent = i === slides.length - 1 ? 'again' : 'next channel';
+    s.play(fresh);
+  }
+  const go = i => feed.scrollTo({ top: Math.max(0, Math.min(slides.length - 1, i)) * feed.clientHeight, behavior: calm ? 'auto' : 'smooth' });
+  $('#next').onclick = () => go(cur === slides.length - 1 ? 0 : cur + 1);
+  $('#sound').onclick = e => { loud = !loud; e.currentTarget.setAttribute('aria-pressed', loud); if (loud) sfx.pop(); };
+  addEventListener('keydown', e => {
+    if (feed.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
+    if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1); }
+  });
+  $('#mine').onclick = () => { home(); at.value = ''; at.focus(); };
+  let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (feed.hidden) return; slides.forEach(s => s.fit?.()); feed.scrollTop = cur * feed.clientHeight; }, 120); });
+
+  /** Largest shared or per-line size at which every line fits its box. */
+  function fit(box, lines, each, tall = .84) {
+    const W = box.clientWidth, H = box.clientHeight;
+    lines.forEach(l => { l.style.fontSize = '100px'; });
+    let sizes = lines.map(l => 100 * W / Math.max(1, l.scrollWidth) * .985);
+    if (!each) sizes = sizes.map(() => Math.min(...sizes));
+    const h = sizes.reduce((a, s) => a + s * tall, 0);
+    if (h > H) sizes = each ? sizes.map(s => Math.min(s, H / lines.length / tall)) : sizes.map(s => s * H / h);
+    lines.forEach((l, i) => { l.style.fontSize = sizes[i] + 'px'; });
+  }
+
+  /* 1. name in lights */
+  function title(d) {
+    const c = d.channel, words = c.name.toLowerCase().split(/\s+/).filter(Boolean);
+    while (words.length > 4) { let k = 0; for (let i = 1; i < words.length - 1; i++) if ((words[i] + words[i + 1]).length < (words[k] + words[k + 1]).length) k = i; words.splice(k, 2, words[k] + ' ' + words[k + 1]); }
+    const letters = w => (window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(w)].map(x => x.segment) : [...w]).map(l => `<b>${l === ' ' ? '&nbsp;' : esc(l)}</b>`).join('');
+    const s = slide('tonight', 'var(--red)', 'var(--ink)', `
+      <p class="say">${demo ? 'tonight, you are' : 'tonight on youtube'}</p>
+      <div class="stage"><div class="name" role="img" aria-label="${esc(c.name)}">${words.map(w => `<div>${letters(w)}</div>`).join('')}</div></div>
+      <div class="who">${c.avatar ? `<div class="disc"><img alt="" src="${esc(c.avatar)}"></div>` : ''}<p class="say">${c.subs !== null ? `${short(c.subs)} subscribers.<br>` : ''}on air since ${c.since.slice(0, 4)}.<br>tap your name. it’s an instrument.</p></div>`, el => {
+      const box = $('.name', el), hop = (b, n) => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); tone(scale[n % scale.length], .3, 'triangle', .35); };
+      s.fit = () => fit(box, $$('.name>div', el), true, .86);
+      s.fit();
+      const bs = $$('b', box);
+      box.addEventListener('pointermove', e => { const b = e.target.closest('b'); if (b && b !== box.last) { box.last = b; hop(b, bs.indexOf(b)); } });
+      box.addEventListener('pointerdown', e => { const b = e.target.closest('b'); if (b) { box.last = b; hop(b, bs.indexOf(b)); } });
+      return fresh => { if (fresh) bs.slice(0, 24).forEach((b, i) => setTimeout(() => hop(b, i), 350 + i * 80)); };
+    });
+    return s;
+  }
+
+  /* 2. the number */
+  function number(d) {
+    const v = d.channel.views, wide = () => innerWidth >= 800 && innerWidth >= innerHeight;
+    const round = x => x >= 100 ? full(x) : x >= 10 ? full(x) : String(Math.round(x * 10) / 10);
+    const facts = [
+      [90000, x => `that’s wembley stadium, sold out ${round(x)} times.`],
+      [69e6, x => `that’s everyone in the uk pressing play ${round(x)} times.`],
+      [390000, x => `that’s every person in iceland, ${round(x)} times each.`],
+      [31557600, x => `at one second per view, that’s ${round(x)} years of non-stop watching.`],
+      [20000, x => `that’s the o2 arena, packed out ${round(x)} times.`],
+      [9e6, x => `that’s all of london pressing play ${round(x)} times.`],
+      [500, x => `that’s a sold-out 500-cap venue, ${round(x)} nights running.`],
+      [87, x => `that’s ${round(x)} completely full double-decker buses.`],
+    ].filter(([n]) => v / n >= 1.5 && v / n <= 20000).map(([n, f]) => f(v / n));
+    if (!facts.length) facts.push('and every one of them chose you.');
+    let k = 0;
+    const s = slide('the big number', 'var(--lime)', 'var(--ink)', `
+      <h2>views. all time.</h2>
+      <div class="stage"><div class="big" role="img" aria-label="${full(v)} views"></div></div>
+      <p class="say fact" aria-live="polite"></p>
+      <div><button class="pill" type="button">put it another way</button></div>`, el => {
+      const box = $('.big', el), str = full(v);
+      const draw = txt => { box.innerHTML = (wide() ? [txt] : txt.split(/(?<=,)/)).map(x => `<span>${x}</span>`).join(''); };
+      s.fit = () => { draw(str); fit(box, $$('span', box), false, .79); };
+      s.fit();
+      const say = () => { $('.fact', el).textContent = facts[k++ % facts.length]; };
+      say(); if (facts.length < 2) $('.pill', el).hidden = true;
+      $('.pill', el).onclick = () => { say(); sfx.pop(); };
+      return fresh => {
+        if (!fresh || calm) return;
+        const digits = [...str], t0 = performance.now(), dur = 1500, spans = $$('span', box); let last = 0;
+        const step = t => {
+          const done = Math.floor((t - t0) / dur * digits.length);
+          const txt = digits.map((c, i) => (i < done || c === ',' ? c : rand(10))).join('');
+          let p = 0; spans.forEach(sp => { const n = sp.textContent.length; sp.textContent = txt.slice(p, p + n); p += n; });
+          if (done !== last) { last = done; tone(300 + done * 60, .05, 'square', .09); }
+          if (t - t0 < dur) requestAnimationFrame(step); else { s.fit(); sfx.good(); }
+        };
+        requestAnimationFrame(step);
+      };
+    });
+    return s;
+  }
+
+  /* 3. which one's bigger */
+  function duel(d) {
+    const s = slide('play your cards', 'var(--lilac)', 'var(--ink)', `
+      <h2>which one’s bigger?</h2>
+      <div class="stage"><div class="duel"></div></div>
+      <p class="say" aria-live="polite">tap the video with more views.</p>`, el => {
+      const box = $('.duel', el), say = $('.say', el);
+      const pairs = [], h = d.hits;
+      for (let a = 0; a < h.length; a++) for (let b = a + 1; b < h.length; b++) if (h[a].views > h[b].views * 1.05 && h[a].song !== h[b].song) pairs.push([h[a], h[b]]);
+      let deck = mix(pairs), n = 0, right = 0;
+      const deal = () => {
+        if (n === 3 || !deck.length) {
+          say.innerHTML = `${['nobody knows their own numbers. that’s what we’re here for.', 'one right. you were being modest.', 'two right. that’s a proper fan.', 'three from three. do you work here?'][right] || ''} <button class="pill" type="button">go again</button>`;
+          $('button', say).onclick = () => { n = 0; right = 0; if (deck.length < 3) deck = mix(pairs); say.textContent = 'tap the video with more views.'; deal(); };
+          return;
+        }
+        const two = mix(deck.pop());
+        box.classList.remove('done');
+        box.innerHTML = two.map((v, i) => `<button type="button" data-n="${i}"><img alt="" src="${thumb(v.id)}"><span><strong>${short(v.views)}</strong><em>${esc(v.song.toLowerCase())}</em></span></button>`).join('');
+        $$('button', box).forEach((b, i) => {
+          const other = two[1 - i];
+          if (two[i].views < other.views) b.classList.add('less');
+          b.onclick = () => {
+            if (box.classList.contains('done')) return;
+            box.classList.add('done'); n++;
+            const ok = two[i].views > other.views; if (ok) right++;
+            say.textContent = ok ? pick(['correct. you’ve been watching.', 'yes! ears of gold.', 'right you are.']) : pick(['ooh, close. they’re all winners.', 'nope! but great taste.', 'the other one. sneaky.']);
+            ok ? sfx.good() : sfx.nope();
+            setTimeout(deal, 2000);
+          };
+        });
+      };
+      if (pairs.length) deal(); else { box.innerHTML = ''; say.textContent = 'they’re all neck and neck. very fair of you.'; }
+    });
+    return s;
+  }
+
+  /* 4. skyline: bar heights are to scale */
+  function skyline(d) {
+    const top = d.hits.slice(0, 5), order = [3, 1, 0, 2, 4].filter(i => top[i]), p = d.share === null ? 0 : Math.round(d.share * 100);
+    const head = p >= 15 ? `one song is ${p}% of all your views. what a unit.` : 'look at that skyline.';
+    return slide('top of the pops', 'var(--gold)', 'var(--ink)', `
+      <h2>${head}</h2>
+      <div class="stage"><div class="city"><a class="bill" target="_blank" rel="noopener"></a><div class="row">${order.map((i, n) =>
+        `<button type="button" data-i="${i}" style="--n:${n}" aria-label="${esc(top[i].song)}, ${full(top[i].views)} views">${short(top[i].views)}<i style="--h:${(top[i].views / top[0].views * 86).toFixed(1)}%"></i></button>`).join('')}</div></div></div>
+      <p class="say">your five biggest, to scale. tap a building.</p>`, el => {
+      const set = i => {
+        const v = top[i], b = $('.bill', el);
+        b.href = watch(v.id);
+        b.innerHTML = `<i><img alt="" src="${thumb(v.id)}"></i><p>${esc(clip(v.song.toLowerCase(), 48))}<small>${full(v.views)} views. ${v.at.slice(0, 4)}. watch ↗</small></p>`;
+        $$('.row button', el).forEach(x => x.classList.toggle('sel', +x.dataset.i === i));
+      };
+      $$('.row button', el).forEach(b => { b.onclick = () => { set(+b.dataset.i); tone(scale[8 - b.dataset.i * 2], .3, 'triangle', .4); }; });
+      set(0);
+      return fresh => { if (fresh) order.forEach((i, n) => tone(scale[8 - i * 2], .25, 'triangle', .3, .25 + n * .09)); };
+    });
+  }
+
+  /* ad break: only when we picked the artist */
+  function yours(d) {
+    return slide('ad break', '#7fd0ff', 'var(--ink)', `
+      <h2>wait. you’re not ${esc(clip(d.channel.name.toLowerCase(), 24))}?</h2>
+      <div class="stage"><form class="swap"><label class="say" for="swap">pop your own @ in and we’ll change the channel.</label>
+      <input id="swap" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="@artist" maxlength="200"><button class="pill" type="submit">do mine</button></form></div>
+      <p class="say">or keep surfing. more ${esc(clip(d.channel.name.toLowerCase(), 24))} after this.</p>`, el => {
+      $('form', el).onsubmit = e => { e.preventDefault(); const v = $('input', el).value.trim(); if (!v) return $('input', el).focus(); home(); at.value = v; tune(v); };
+      $('input', el).oninput = () => tone(pick(scale), .06, 'square', .07);
+    });
+  }
+
+  /* 5. awards */
+  function awards(d) {
+    return slide('the awards', 'var(--forest)', 'var(--cream)', `
+      <h2>and the award goes to…</h2>
+      <div class="stage"><div class="env">${d.trophies.map(t => `<button type="button" aria-label="open: ${esc(t.name)}"><span class="flap"></span><span class="lab">${esc(t.name)}</span>
+        <span class="won"><i><img loading="lazy" alt="" src="${thumb(t.video.id)}"></i><p><b>${esc(t.video.song.toLowerCase())}</b><small>${esc(t.name)}. ${esc(t.line)}</small></p></span></button>`).join('')}</div></div>
+      <p class="say" aria-live="polite">you’re up for all of them. open the envelopes.</p>`, el => {
+      let n = 0;
+      $$('.env>button', el).forEach((b, i) => {
+        b.onclick = () => {
+          if (b.classList.contains('open')) { open(watch(d.trophies[i].video.id), '_blank', 'noopener'); return; }
+          for (let k = 0; k < 7; k++) sfx.clapSoft(k * .045);
+          setTimeout(() => { b.classList.add('open'); b.setAttribute('aria-label', `${d.trophies[i].name}: ${d.trophies[i].video.song}. watch`); sfx.good(); }, calm ? 0 : 320);
+          if (++n === d.trophies.length) setTimeout(() => { $('.say', el).textContent = 'clean sweep. tap a winner to watch it.'; }, 500);
+        };
+      });
+    });
+  }
+  sfx.clapSoft = at => hiss(.05, 1800, .22, at, 'bandpass');
+
+  /* 6. the last 16 weeks of uploads, as a drum loop */
+  function drums(d) {
+    const rows = [['video', 'videos', 'var(--red)', 'kick'], ['short', 'shorts', 'var(--lime)', 'clap'], ['live', 'live bits', 'var(--lilac)', 'hat']];
+    const total = rows.reduce((a, [k]) => a + d.weeks[k].reduce((x, y) => x + y, 0), 0);
+    const line = total === 0 ? 'very minimal techno. tap some beats in. that’s a release plan.' : total < 8 ? 'nice and spacious. tap the gaps to add a beat. that’s next month sorted.' : total < 40 ? 'that’s got a groove. tap the gaps to fill it out.' : 'absolute rave. somebody get this person a glass of water.';
+    return slide('the drum machine', 'var(--ink)', 'var(--cream)', `
+      <h2>your uploads are a beat.</h2>
+      <div class="stage"><div class="drum"><div class="keys">${rows.map(r => `<b style="color:${r[2]}">${r[1]}</b>`).join('')}</div>
+      <div class="pads">${Array.from({ length: 16 }, (_, w) => rows.map(([k, label, c]) => { const n = d.weeks[k][w], ago = 15 - w; return `<button type="button" data-w="${w}" data-k="${k}" style="--c:${c}" class="${n ? 'hit' : ''}" aria-label="${ago ? ago + ' weeks ago' : 'this week'}, ${label}: ${n}">${n > 1 ? n : ''}</button>`; }).join('')).join('')}</div>
+      <div class="drumfoot"><button class="pill play" type="button">play it</button><p class="say">16 weeks. newest last.</p></div></div></div>
+      <p class="say">${line}</p>`, el => {
+      const btn = $('.play', el), pads = $$('.pads button', el); let timer, step = 0;
+      const stop = () => { clearInterval(timer); timer = 0; btn.textContent = 'play it'; pads.forEach(p => p.classList.remove('now')); };
+      const beat = () => {
+        pads.forEach(p => {
+          const on = +p.dataset.w === step; p.classList.toggle('now', on);
+          if (on && (p.classList.contains('hit') || p.classList.contains('mine'))) sfx[rows.find(r => r[0] === p.dataset.k)[3]](Math.min(1, .65 + .12 * (+p.textContent || 1)));
+        });
+        step = (step + 1) % 16;
+      };
+      btn.onclick = () => { if (timer) return stop(); step = 0; btn.textContent = 'stop'; beat(); timer = setInterval(beat, 210); stopDrums = stop; };
+      pads.forEach(p => { p.onclick = () => { if (!p.classList.contains('hit')) p.classList.toggle('mine'); sfx[rows.find(r => r[0] === p.dataset.k)[3]](); }; });
+      return fresh => { if (fresh && !calm) setTimeout(() => { if (slides[cur]?.el === el && !timer) btn.onclick(); }, 700); };
+    });
+  }
+
+  /* 7. last upload, under however much dust it has earned */
+  function dust(d) {
+    const q = d.quiet, v = d.last, fans = d.channel.subs, crowd = fans ? `${short(fans)} people` : 'your people';
+    const t = q <= 14
+      ? { h: q === 0 ? 'uploaded today. still steaming.' : `${plural(q, 'day')} old. still steaming.`, ask: 'wipe the steam off.', done: 'fresh out the oven. keep the kitchen open.', a: .8, tint: [255, 255, 255] }
+      : q <= 60 ? { h: `last upload: ${full(q)} days ago.`, ask: 'light dusting. give it a wipe.', done: `good as new. ${crowd} would love another.`, a: .84, tint: [214, 205, 190] }
+      : q <= 365 ? { h: `${full(q)} days since the last upload.`, ask: 'somebody grab a cloth. get wiping.', done: `there it is! ${crowd} are still here. go and say hello.`, a: .95, tint: [172, 160, 142] }
+      : { h: `${full(q)} days. we found this under the sofa.`, ask: 'careful, it’s an antique. get wiping.', done: `museum quality. ${crowd} are one upload away from a reunion.`, a: .98, tint: [146, 134, 116] };
+    const spider = q > 60 ? '<svg class="spider" viewBox="0 0 46 130" aria-hidden="true"><path d="M23 0v88" stroke="#111" stroke-width="2"/><path d="M23 100L4 86M23 104L2 104M23 108L6 124M23 100L42 86M23 104L44 104M23 108L40 124" stroke="#111" stroke-width="3" fill="none"/><circle cx="23" cy="103" r="12" fill="#111"/><circle cx="19" cy="101" r="3" fill="#fff"/><circle cx="27" cy="101" r="3" fill="#fff"/></svg>' : '';
+    const s = slide('last seen', 'var(--pink)', 'var(--ink)', `
+      <h2>${t.h}</h2>
+      <div class="stage"><div class="wipe"><div class="frame">${spider}<a href="${watch(v.id)}" target="_blank" rel="noopener" aria-label="watch ${esc(v.title)}"><img alt="" src="${thumb(v.id)}"></a><canvas width="480" height="430" aria-hidden="true"></canvas></div></div></div>
+      <p class="say" aria-live="polite">${t.ask}</p>`, el => {
+      const cv = $('canvas', el), c = cv.getContext('2d', { willReadFrequently: true }), fr = $('.frame', el);
+      const r = fr.getBoundingClientRect(); cv.height = Math.max(120, Math.round(480 * (r.height - 28) / Math.max(1, r.width - 28)));
+      const [R, G, B] = t.tint;
+      c.fillStyle = `rgba(${R},${G},${B},${t.a})`; c.fillRect(0, 0, 480, cv.height);
+      for (let i = 0; i < 2600; i++) { const k = rand(50) - 25; c.fillStyle = `rgba(${R + k},${G + k},${B + k},.5)`; c.beginPath(); c.arc(rand(480), rand(cv.height), Math.random() * (q > 60 ? 4 : 2.4), 0, 7); c.fill(); }
+      c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = 74;
+      let last, moves = 0;
+      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); };
+      const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 480, (e.clientY - b.top) / b.height * cv.height]; };
+      cv.onpointerdown = e => { last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch { /* fine without it */ } };
+      cv.onpointermove = e => {
+        if (!last) return;
+        const p = pos(e); c.beginPath(); c.moveTo(...last); c.lineTo(...p); c.stroke(); last = p;
+        if (++moves % 5 === 0) tone(500 + p[0] * 1.6, .06, 'sine', .12, 0, 700 + p[0] * 1.6);
+        if (moves % 10 === 0) { const px = c.getImageData(0, 0, 480, cv.height).data; let clear = 0, n = 0; for (let i = 3; i < px.length; i += 4 * 37) { n++; if (px[i] < 40) clear++; } if (clear / n > .55) finish(); }
+      };
+      cv.onpointerup = cv.onpointercancel = () => { last = null; };
+      $('a', el).addEventListener('focus', finish);
+    });
+    return s;
+  }
+
+  /* 8. comments */
+  function talk(d) {
+    const cols = ['#ff9fce', '#c9f53a', '#ffb81f', '#f6efe0', '#b9a0ff'];
+    return slide('the comments', 'var(--blue)', '#fff', `
+      <h2>you’ve got the best fans.</h2>
+      <div class="stage"><button class="talk" type="button" aria-live="polite"></button></div>
+      <p class="say">${d.comments.length > 1 ? 'real comments. tap for the next one.' : 'a real comment, from a real legend.'}</p>`, el => {
+      const box = $('.talk', el); let k = 0;
+      const next = () => {
+        const c = d.comments[k % d.comments.length], n = c.text.length, size = n < 45 ? 13 : n < 80 ? 10.5 : n < 120 ? 8.6 : 7.4;
+        box.innerHTML = `<span class="bub" style="--c:${cols[k % cols.length]};--r:${[-2, 1.5, -1, 2][k % 4]}deg;font-size:min(${size}vw,${size * .6}svh,${size * 8}px)"></span><small></small>`;
+        $('.bub', box).textContent = c.text;
+        $('small', box).textContent = `${c.likes ? plural(c.likes, 'like') + ', on ' : 'on '}${clip(c.song.toLowerCase(), 44)}`;
+        k++;
+      };
+      next();
+      box.onclick = () => { next(); sfx.pop(); };
+    });
+  }
+
+  /* 9. best practice, as stickers */
+  function stickers(d) {
+    const cols = ['#ff3b2f', '#c9f53a', '#b9a0ff', '#ffb81f', '#ff9fce', '#7fd0ff', '#ff7b1c', '#6fe0a5'], got = d.stickers.filter(s => s.got).length, n = d.stickers.length;
+    return slide('sticker book', 'var(--cream)', 'var(--ink)', `
+      <h2>${got === n ? 'full set. show-off.' : got ? `${got} stickers earned already.` : 'a whole sheet to collect.'}</h2>
+      <div class="stage"><div class="sheet"><div class="stk">${d.stickers.map((s, i) => `<button type="button" class="${s.got ? 'got' : 'todo'}" style="--c:${cols[i]};--r:${[-4, 3, 2, -3, -2, 4, 3, -3][i]}deg" aria-label="${s.name}, ${s.got ? 'earned' : 'up for grabs'}">${s.name}</button>`).join('')}</div>
+      <div class="tip" aria-live="polite">${got === n ? 'tap one to see what it’s for.' : 'dotted ones are up for grabs. tap to see how.'}</div></div></div>`, el => {
+      $$('.stk button', el).forEach((b, i) => {
+        b.onclick = () => { $$('.stk button', el).forEach(x => x.classList.toggle('sel', x === b)); $('.tip', el).textContent = d.stickers[i].line; d.stickers[i].got ? sfx.good() : sfx.pop(); };
+      });
+    });
+  }
+
+  /* 10. ideas */
+  function slot(d) {
+    const songs = d.hits.map(v => clip(v.song.toLowerCase(), 34)), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
+    const S = () => pick(songs);
+    const ideas = [
+      ['a short', S, 'start at the chorus', 'nobody has ever complained about a chorus turning up early.'],
+      ['a live take', S, 'one room, one mic', 'gives a song people already love a brand new reason to press play.'],
+      ['a lyric video', S, 'your own handwriting', 'people sing louder when they know the words.'],
+      ['a playlist', () => 'start here', 'five songs, best one first', 'new people don’t know where to begin. be a good host.'],
+      ['a pinned comment', S, 'link your newest song', 'your biggest video has a queue outside. put up a sign.'],
+      ['an end screen', S, 'point it at the new one', 'someone just watched to the end. offer them seconds.'],
+      ['a short', S, 'a fan’s comment on screen', 'they’ll tell everyone they know. so would we.'],
+      ['the voice memo', S, 'the first terrible demo', 'people love seeing the magic before it was magic.'],
+      ['a reaction', () => clip(old.song.toLowerCase(), 34), 'you, watching it now', `it’s from ${old.at.slice(0, 4)}. the haircuts alone.`],
+      ['a post', S, 'which lyric do you mishear?', 'costs you nothing. the replies will be gold.'],
+      ['a premiere', () => 'your next video', 'you, in the live chat', 'turn upload day into a small party.'],
+      ['a short', S, 'the 10-second story behind it', 'one good story beats ten “out now”s.'],
+      ['a stripped-back one', S, 'kitchen, kettle, guitar', 'low effort is a genre. a very good one.'],
+    ];
+    if (d.quiet > 60) ideas.push(['a hello', () => 'no song needed', '“remember us?”', 'ten seconds, phone camera. the hardest upload is the first one back.']);
+    return slide('the idea machine', 'var(--orange)', 'var(--ink)', `
+      <h2>stuck? pull the lever.</h2>
+      <div class="stage"><div class="fruit"><div class="reels" aria-live="polite"><div>your next</div><div>great</div><div>idea</div></div><button class="pull" type="button">pull</button></div></div>
+      <p class="say why">made with your songs. unlimited goes.</p>`, el => {
+      const rs = $$('.reels div', el), btn = $('.pull', el), why = $('.why', el); let bag = [], rolling = false;
+      btn.onclick = () => {
+        if (rolling) return; rolling = true;
+        if (!bag.length) bag = mix(ideas);
+        const [a, b, c, w] = bag.pop(), final = [a, b(), c]; why.textContent = '…'; hiss(.2, 600, .3, 0, 'bandpass');
+        const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[0], S(), x[2]][i]; if (!i) sfx.tick(); }, 70); });
+        rs.forEach((r, i) => setTimeout(() => { clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .2, 'square', .16); if (i === 2) { why.textContent = w; rolling = false; sfx.good(); } }, calm ? 0 : 600 + i * 450));
+      };
+    });
+  }
+
+  /* 11. the card */
+  function card(d) {
+    const c = d.channel, link = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.handle || c.id)}`;
+    const s = slide('that’s you', 'var(--lilac)', 'var(--ink)', `
+      <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name} is ${d.type.name}: ${d.type.line}`)}"></canvas>
+      <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">${demo ? 'now do mine' : 'surf another @'}</button></div>
+      <small>public numbers from youtube, ${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper</small></div></div>`, el => {
+      const cv = $('canvas', el), x = cv.getContext('2d');
+      const font = n => `800 ${n}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`;
+      const text = (t, X, Y, max, big, small = 30) => { let n = big; do { x.font = font(n); n -= 2; } while (n > small && x.measureText(t).width > max); x.fillText(t, X, Y); return n; };
+      const paint = img => {
+        if ('fontStretch' in x) x.fontStretch = 'condensed';
+        if ('letterSpacing' in x) x.letterSpacing = '-3px';
+        x.fillStyle = '#111'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, 1080, 1350, 70) : x.rect(0, 0, 1080, 1350); x.fill();
+        x.fillStyle = '#ff3b2f'; x.beginPath(); x.roundRect ? x.roundRect(40, 40, 1000, 760, 44) : x.rect(40, 40, 1000, 760); x.fill();
+        x.fillStyle = '#111'; text(c.name.toLowerCase(), 84, 130, 900, 74);
+        x.save(); x.beginPath(); x.arc(540, 390, 215, 0, 7); x.fillStyle = '#111'; x.fill(); x.beginPath(); x.arc(540, 390, 198, 0, 7); x.clip();
+        if (img) x.drawImage(img, 342, 192, 396, 396); else { x.fillStyle = '#c9f53a'; x.fillRect(342, 192, 396, 396); }
+        x.restore();
+        x.fillStyle = '#111'; x.textAlign = 'center'; text(d.type.name, 540, 728, 920, 150); x.textAlign = 'left';
+        x.fillStyle = '#f6efe0'; text(d.type.line, 64, 884, 950, 60);
+        const stats = [[short(c.views), 'views'], c.subs !== null ? [short(c.subs), 'subscribers'] : [full(c.uploads), 'uploads'], [short(d.hits[0].views), 'biggest video']];
+        stats.forEach(([n, l], i) => { const X = 64 + i * 330; x.fillStyle = ['#c9f53a', '#ff9fce', '#ffb81f'][i]; text(n, X, 1080, 300, 142); x.fillStyle = '#f6efe0'; text(l, X, 1140, 300, 44); });
+        x.fillStyle = '#f6efe0'; text(`top tune: ${d.hits[0].song.toLowerCase()}`, 64, 1244, 950, 50, 34); x.globalAlpha = .6; text('channel surf', 64, 1300, 600, 36); x.globalAlpha = 1;
+      };
+      paint();
+      if (c.avatar) { const im = new Image(); im.onload = () => paint(im); im.src = c.avatar; }
+      const blob = () => new Promise(r => cv.toBlob(r, 'image/png'));
+      const flash = (b, t) => { const o = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = o; }, 1600); };
+      const save = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = `${(c.handle || c.name).replace(/[^\w.-]/g, '')}-channel-surf.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+      $('.save', el).onclick = save;
+      $('.share', el).onclick = async e => {
+        const b = e.currentTarget, file = new File([await blob()], 'channel-surf.png', { type: 'image/png' });
+        const data = { text: `${c.name} is ${d.type.name}`, url: link };
+        try {
+          if (navigator.canShare?.({ files: [file] })) await navigator.share({ ...data, files: [file] });
+          else if (navigator.share) await navigator.share(data);
+          else { await navigator.clipboard.writeText(link); flash(b, 'link copied'); }
+        } catch (err) { if (err.name !== 'AbortError') flash(b, 'try save instead'); }
+      };
+      $('.more', el).onclick = () => { home(); at.value = ''; history.replaceState(null, '', location.pathname); at.focus(); };
+      return fresh => { if (fresh) sfx.good(); };
+    });
+    return s;
+  }
+
+  const start = new URLSearchParams(location.search).get('c');
+  if (start) { at.value = start; tune(start); }
+  else { $('#intro h1').textContent = 'channel surf'; lucky(); }
+})();

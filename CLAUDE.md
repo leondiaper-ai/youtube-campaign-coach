@@ -15,6 +15,7 @@ Read `docs/DESIGN.md` before changing how anything looks.
 | Content Planner | `/coach` | `src/app/coach/page.tsx`, `src/lib/planEngine.ts` |
 | Label workspaces | `/labels/[label]` | `src/lib/labels.ts`, `src/middleware.ts` |
 | Deep dives | `/ezra`, `/idles` and others | `public/<name>/index.html`, linked in `next.config.js` |
+| Channel Surf | `/surf` (unlisted) | `public/surf/`, `src/lib/surf.ts`, `src/app/api/surf/route.ts`. Reads the YouTube API directly, not Watcher. Always positive, never names our tools |
 
 Next.js 14 on Vercel. Saved data lives in Upstash Redis. There is no other database.
 

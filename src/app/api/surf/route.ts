@@ -1,0 +1,178 @@
+import { NextRequest, NextResponse } from 'next/server';
+import {
+  buildSurf, parseChannelInput, parseIsoDuration, pickComments, songName,
+  type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
+} from '@/lib/surf';
+
+/**
+ * GET /api/surf?c=@handle
+ *
+ * One public channel, read straight from the YouTube Data API, for the page at /surf.
+ *
+ * The API key and its daily quota are shared with the daily channel sync, so this route is
+ * careful: about 20 units per new channel, results kept for 12 hours, a limit per visitor,
+ * and a daily ceiling well below the full quota. It never calls search.list (100 units).
+ */
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+
+const KEY = process.env.YOUTUBE_API_KEY;
+const API = 'https://www.googleapis.com/youtube/v3/';
+const KEEP_SECONDS = 12 * 3600;
+const DAILY_LOOKUPS = 150;
+const HOURLY_PER_VISITOR = 20;
+
+class YouTubeError extends Error {
+  constructor(public status: number, public reason: string) { super(`YouTube ${status} ${reason}`); }
+}
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+async function yt(path: string, params: Record<string, string>): Promise<any> {
+  const url = new URL(API + path);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  url.searchParams.set('key', KEY!);
+  const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(12_000) });
+  if (!r.ok) {
+    const body = await r.json().catch(() => null);
+    throw new YouTubeError(r.status, body?.error?.errors?.[0]?.reason ?? 'unknown');
+  }
+  return r.json();
+}
+
+/** Some lists do not exist for some channels (no Shorts, comments off). That is not a failure. */
+async function optional<T>(work: Promise<T>, fallback: T): Promise<T> {
+  try { return await work; } catch (e) {
+    if (e instanceof YouTubeError && /quota|rateLimit/i.test(e.reason)) throw e;
+    return fallback;
+  }
+}
+
+async function redis() {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  if (!url || !token) return null;
+  const { Redis } = await import('@upstash/redis');
+  return new Redis({ url, token });
+}
+
+async function playlistIds(playlistId: string, pages: number): Promise<string[]> {
+  const ids: string[] = [];
+  let pageToken = '';
+  for (let i = 0; i < pages; i++) {
+    const j = await yt('playlistItems', { part: 'contentDetails', maxResults: '50', playlistId, ...(pageToken && { pageToken }) });
+    ids.push(...(j.items ?? []).map((x: any) => x.contentDetails.videoId));
+    pageToken = j.nextPageToken ?? '';
+    if (!pageToken) break;
+  }
+  return ids;
+}
+
+async function readChannel(who: { handle?: string; id?: string }) {
+  const found = await yt('channels', {
+    part: 'snippet,statistics,contentDetails,brandingSettings',
+    ...(who.id ? { id: who.id } : { forHandle: '@' + who.handle }),
+  });
+  const c = found.items?.[0];
+  if (!c) return null;
+
+  // YouTube keeps ready-made lists per channel: UU all uploads, UUSH Shorts, UULP popular videos, UUPS popular Shorts.
+  const key = (c.id as string).slice(2);
+  const uploads = c.contentDetails?.relatedPlaylists?.uploads ?? 'UU' + key;
+  const [recentIds, shortIds, popularIds, popularShortIds, playlists] = await Promise.all([
+    optional(playlistIds(uploads, 2), []),
+    optional(playlistIds('UUSH' + key, 2), []),
+    optional(playlistIds('UULP' + key, 1), []),
+    optional(playlistIds('UUPS' + key, 1), []),
+    optional(yt('playlists', { part: 'id', channelId: c.id, maxResults: '50' }), { items: [] }),
+  ]);
+  const shorts = new Set([...shortIds, ...popularShortIds]);
+  const wanted = [...new Set([...recentIds, ...popularIds, ...popularShortIds.slice(0, 10)])];
+  const batches: string[][] = [];
+  for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));
+  const details = await Promise.all(batches.map(ids =>
+    yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails', id: ids.join(',') })));
+
+  const name = c.snippet.title as string;
+  const videos = new Map<string, SurfVideo>();
+  for (const v of details.flatMap(d => d.items ?? [])) {
+    if (v.snippet.liveBroadcastContent !== 'none' || v.statistics?.viewCount == null) continue;
+    const title = v.snippet.title as string;
+    const dur = parseIsoDuration(v.contentDetails?.duration);
+    // Premieres also carry live details, so a "live" needs to look like a performance or a stream.
+    const live = /\blive\b|\bsession\b|\btiny desk\b|\bconcert\b/i.test(title) || (v.liveStreamingDetails && dur > 1200);
+    const kind: SurfKind = shorts.has(v.id) ? 'short' : live ? 'live' : 'video';
+    const count = (n?: string) => (n == null ? null : Number(n));
+    videos.set(v.id, {
+      id: v.id, title, song: songName(title, name), at: v.snippet.publishedAt,
+      views: Number(v.statistics.viewCount), likes: count(v.statistics.likeCount), comments: count(v.statistics.commentCount),
+      dur, kind, hasLinks: /https?:\/\//.test(v.snippet.description ?? ''),
+    });
+  }
+  const pick = (ids: string[]) => ids.map(id => videos.get(id)).filter((v): v is SurfVideo => !!v);
+  const recent = pick(recentIds);
+  const popular = pick([...popularIds, ...popularShortIds]);
+
+  const ranked = [...videos.values()].filter(v => v.comments).sort((a, b) => b.views - a.views);
+  const listen = [...new Set([...ranked.slice(0, 5), ...recent.filter(v => (v.comments ?? 0) > 20).slice(0, 2)])];
+  const threads = await Promise.all(listen.map(v => optional(
+    yt('commentThreads', { part: 'snippet', videoId: v.id, order: 'relevance', maxResults: '100', textFormat: 'plainText' }), { items: [] })));
+  const raw: RawComment[] = threads.flatMap((t, i) => (t.items ?? []).map((x: any) => {
+    const s = x.snippet.topLevelComment.snippet;
+    return { text: s.textDisplay ?? '', likes: Number(s.likeCount ?? 0), videoId: listen[i].id, byOwner: s.authorChannelId?.value === c.id };
+  }));
+
+  const thumbs = c.snippet.thumbnails ?? {};
+  const avatarUrl = (thumbs.medium ?? thumbs.high ?? thumbs.default)?.url as string | undefined;
+  // Sent inline so the share card can draw it without a cross-site image block.
+  const avatar = avatarUrl ? await fetch(avatarUrl, { signal: AbortSignal.timeout(6000) })
+    .then(async r => (r.ok ? `data:${r.headers.get('content-type') ?? 'image/jpeg'};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}` : ''))
+    .catch(() => '') : '';
+
+  const brand = c.brandingSettings ?? {};
+  const channel: SurfChannel = {
+    id: c.id, name, handle: c.snippet.customUrl ?? '', avatar, since: c.snippet.publishedAt,
+    subs: c.statistics.hiddenSubscriberCount || c.statistics.subscriberCount == null ? null : Number(c.statistics.subscriberCount),
+    views: Number(c.statistics.viewCount ?? 0), uploads: Number(c.statistics.videoCount ?? 0),
+    hasTrailer: !!brand.channel?.unsubscribedTrailer,
+    hasAbout: (c.snippet.description ?? '').trim().length >= 80,
+    hasBanner: !!brand.image?.bannerExternalUrl,
+    playlists: playlists.items?.length ?? 0,
+  };
+  return buildSurf(channel, recent, popular, pickComments(raw, new Map(listen.map(v => [v.id, v.song]))), Date.now());
+}
+
+const say = (status: number, error: string) =>
+  NextResponse.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
+
+export async function GET(req: NextRequest) {
+  if (!KEY) return say(503, 'off');
+  const who = parseChannelInput(req.nextUrl.searchParams.get('c') ?? '');
+  if (!who) return say(400, 'handle');
+
+  const keep = `surf:v1:${(who.id ?? who.handle!.toLowerCase())}`;
+  const store = await redis();
+  // Without the store there are no limits, so do not open the quota to the public.
+  if (!store) return say(503, 'off');
+  try {
+    const saved = await store.get(keep);
+    if (saved) return NextResponse.json(saved, { headers: { 'Cache-Control': 'public, max-age=600' } });
+
+    const now = new Date();
+    const visitor = (req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim();
+    const hourKey = `surf:hour:${now.toISOString().slice(0, 13)}:${visitor}`;
+    const dayKey = `surf:day:${now.toISOString().slice(0, 10)}`;
+    const [mine, today] = await Promise.all([store.incr(hourKey), store.incr(dayKey)]);
+    await Promise.all([store.expire(hourKey, 3600), store.expire(dayKey, 172_800)]);
+    if (mine > HOURLY_PER_VISITOR) return say(429, 'slow');
+    if (today > DAILY_LOOKUPS) return say(429, 'full');
+
+    const result = await readChannel(who);
+    if (!result) return say(404, 'missing');
+    if (!result.hits.length) return say(404, 'empty');
+    await store.set(keep, result, { ex: KEEP_SECONDS });
+    return NextResponse.json(result, { headers: { 'Cache-Control': 'public, max-age=600' } });
+  } catch (e) {
+    console.error('[surf]', e instanceof Error ? e.message : e);
+    return say(e instanceof YouTubeError && /quota|rateLimit/i.test(e.reason) ? 429 : 502, e instanceof YouTubeError && /quota|rateLimit/i.test(e.reason) ? 'full' : 'broke');
+  }
+}

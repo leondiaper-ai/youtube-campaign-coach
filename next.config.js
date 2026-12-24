@@ -47,6 +47,8 @@ const nextConfig = {
       { source: '/flightfacilities', destination: '/flightfacilities/index.html' },
       // YouTube: observations and ideas for the OKR discussion (internal, review version).
       { source: '/okr', destination: '/okr/index.html' },
+      // Channel Surf: drop an @, flip through the channel. Unlisted; reads the YouTube API only.
+      { source: '/surf', destination: '/surf/index.html' },
     ];
   },
 };

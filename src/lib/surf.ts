@@ -1,0 +1,257 @@
+/**
+ * Channel Surf: turns public YouTube API data into the short, cheerful read at /surf.
+ *
+ * Everything here is pure, so it can be tested without the network.
+ * Fetching, caching and limits live in src/app/api/surf/route.ts.
+ */
+
+export type SurfKind = 'video' | 'short' | 'live';
+
+export type SurfVideo = {
+  id: string;
+  title: string;
+  song: string;
+  at: string;
+  views: number;
+  likes: number | null;
+  comments: number | null;
+  dur: number;
+  kind: SurfKind;
+  hasLinks: boolean;
+};
+
+export type SurfComment = { text: string; likes: number; videoId: string; song: string };
+export type RawComment = { text: string; likes: number; videoId: string; byOwner: boolean };
+export type Trophy = { key: string; name: string; line: string; video: SurfVideo };
+export type Sticker = { key: string; name: string; got: boolean; line: string };
+
+export type SurfChannel = {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  since: string;
+  subs: number | null;
+  views: number;
+  uploads: number;
+  hasTrailer: boolean;
+  hasAbout: boolean;
+  hasBanner: boolean;
+  playlists: number;
+};
+
+const DAY = 86_400_000;
+export const WEEKS = 16;
+
+/** Accepts @name, name, or any youtube.com channel link. */
+export function parseChannelInput(raw: string): { handle?: string; id?: string } | null {
+  let s = (raw || '').trim();
+  try { s = decodeURIComponent(s); } catch { /* keep as typed */ }
+  if (!s || s.length > 200) return null;
+  const link = s.match(/youtube\.com\/(.+)$/i);
+  if (link) s = link[1];
+  const id = s.match(/(?:^|channel\/)(UC[\w-]{22})(?:$|[/?#])/);
+  if (id) return { id: id[1] };
+  s = s.replace(/^(c|user)\//i, '').split(/[/?#]/)[0].replace(/^@/, '').replace(/\s+/g, '');
+  return /^[\p{L}\p{N}\p{M}._·-]{2,60}$/u.test(s) ? { handle: s } : null;
+}
+
+export function parseIsoDuration(iso?: string): number {
+  const m = iso?.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  return m ? +(m[1] ?? 0) * 86400 + +(m[2] ?? 0) * 3600 + +(m[3] ?? 0) * 60 + +(m[4] ?? 0) : 0;
+}
+
+const squash = (s: string) => s.toLowerCase().replace(/vevo$/i, '').replace(/[^\p{L}\p{N}]/gu, '');
+
+/** "Artist - Song (Official Video) [4K]" → "Song". Falls back to the full title. */
+export function songName(title: string, artist: string): string {
+  const tag = /official|video|audio|lyric|visuali[sz]er|4k|\bhd\b|remaster|\bmv\b/i;
+  let s = title
+    .replace(/[([{]([^)\]}]*)[)\]}]/g, (all, inner) => (tag.test(inner) ? ' ' : all))
+    .replace(/#\S+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const parts = s.split(/\s+[-–—|:]\s+/);
+  if (parts.length > 1 && squash(artist)) {
+    const a = squash(artist);
+    const rest = parts.filter((p, i) => {
+      const x = squash(p);
+      if (!x) return false;
+      if (i === 0 && (x.startsWith(a) || a.startsWith(x))) return false;
+      return !(x === a || /^(official|lyric|music)?\s*(video|audio|visuali[sz]er|lyrics?)$/i.test(p));
+    });
+    if (rest.length) s = rest[0];
+  }
+  s = s.replace(/^["'“‘](.+)["'”’]$/, '$1').trim();
+  return s || title.trim();
+}
+
+// Only warm or funny comments go on screen. When unsure, leave it out.
+const NOT_HERE = new RegExp(
+  '\\b(' + [
+    'fuck\\w*', 'shit\\w*', 'bitch\\w*', 'cunt\\w*', 'dick\\w*', 'cock', 'pussy', 'ass', 'asshole', 'whore', 'slut', 'nigg\\w*', 'fag\\w*',
+    'retard\\w*', 'rape\\w*', 'sex\\w*', 'porn\\w*', 'nude\\w*', 'horny', 'hate\\w*', 'worst', 'trash', 'garbage', 'awful', 'terrible', 'horrible',
+    'boring', 'overrated', 'sucks?', 'flop\\w*', 'mid', 'cringe', 'ugly', 'fat', 'disappoint\\w*', 'sellout', 'fell off', 'kill\\w*', 'die[ds]?',
+    'dying', 'dead', 'death', 'rip', 'r\\.i\\.p', 'suicid\\w*', 'funeral', 'cancer', 'passed away', 'miss you', 'depress\\w*', 'overdose\\w*',
+    'grief', 'cry\\w*', 'cried', 'divorc\\w*', 'abus\\w*', 'drugs?', 'trump', 'biden', 'israel\\w*', 'palestin\\w*', 'gaza', 'ukrain\\w*',
+    'russia\\w*', 'war', 'nazi\\w*', 'hitler', 'terror\\w*', 'religio\\w*', 'allah', 'satan\\w*', 'jew\\w*', 'muslim\\w*', 'racis\\w*',
+    'subscribe', 'my channel', 'check out my', 'follow me', 'whatsapp', 'telegram', 'crypto', 'bitcoin', 'first', 'who.?s (here|listening|watching)',
+    'like if', 'anyone (here|else|in|listening)',
+  ].join('|') + ')\\b', 'i');
+
+export function commentScore(text: string, likes: number): number {
+  const t = text.trim();
+  if (t.length < 14 || t.length > 170) return -1;
+  if (NOT_HERE.test(t) || /https?:|www\.|\d+:\d\d|@\w/.test(t)) return -1;
+  if ((t.match(/\n/g) ?? []).length > 4) return -1;
+  // Mostly emoji is a nice feeling, not a readable joke.
+  if ((t.match(/\p{L}/gu) ?? []).length < t.length * 0.5) return -1;
+  let s = Math.log10(Math.max(1, likes)) * 1.2;
+  if (/😂|🤣|😭|💀|\blol\b|\blmao\b|haha/i.test(t)) s += 3;
+  if (/\b(me|nobody|no one|my (mum|mom|dad|nan|gran\w*|cat|dog|boss|wife|husband|neighbou?rs?|kids?|teacher|therapist))\b/i.test(t)) s += 2.2;
+  if (/\b(imagine|pov|legend says|plot twist|petition|somebody|someone (stop|tell|give)|illegal|sued|arrested|accidentally|pretend\w*)\b/i.test(t)) s += 2;
+  if (/["“].+["”]|^\*|\b(him|her|them):/i.test(t)) s += 0.8;
+  if (/\b(love|obsessed|banger|goosebumps|masterpiece|genius|iconic|legend\w*|perfect|best)\b/i.test(t)) s += 0.8;
+  if (t.length < 90) s += 0.8;
+  return s;
+}
+
+export function pickComments(raw: RawComment[], songs: Map<string, string>, max = 7): SurfComment[] {
+  const seen = new Set<string>();
+  const perVideo = new Map<string, number>();
+  return raw
+    .filter(c => !c.byOwner)
+    .map(c => ({ c, s: commentScore(c.text, c.likes) }))
+    .filter(x => x.s >= 1.5)
+    .sort((a, b) => b.s - a.s)
+    .filter(({ c }) => {
+      const key = squash(c.text).slice(0, 40);
+      const n = perVideo.get(c.videoId) ?? 0;
+      if (seen.has(key) || n >= 3) return false;
+      seen.add(key);
+      perVideo.set(c.videoId, n + 1);
+      return true;
+    })
+    .slice(0, max)
+    .map(({ c }) => ({ text: c.text.trim(), likes: c.likes, videoId: c.videoId, song: songs.get(c.videoId) ?? '' }));
+}
+
+/** Upload counts per week, oldest first. The last entry is the current week. */
+export function weeklyPattern(videos: SurfVideo[], now: number): { video: number[]; short: number[]; live: number[] } {
+  const rows = { video: Array(WEEKS).fill(0), short: Array(WEEKS).fill(0), live: Array(WEEKS).fill(0) };
+  for (const v of videos) {
+    const ago = Math.floor((now - Date.parse(v.at)) / (7 * DAY));
+    if (ago >= 0 && ago < WEEKS) rows[v.kind][WEEKS - 1 - ago]++;
+  }
+  return rows;
+}
+
+function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
+  const out: Trophy[] = [];
+  const used = new Set<string>();
+  const give = (key: string, name: string, line: (v: SurfVideo) => string, ranked: SurfVideo[]) => {
+    const v = ranked.find(x => !used.has(x.id));
+    if (!v) return;
+    used.add(v.id);
+    out.push({ key, name, line: line(v), video: v });
+  };
+  const floor = Math.max(500, (hits[0]?.views ?? 0) * 0.002);
+  const real = all.filter(v => v.views >= floor);
+  const rate = (n: number | null, v: SurfVideo) => (n ?? 0) / v.views;
+  const age = (v: SurfVideo) => (now - Date.parse(v.at)) / DAY;
+
+  give('big', 'the big one', () => 'most views on the whole channel', hits);
+  give('loved', 'most loved', v => `${Math.round(rate(v.likes, v) * 1000)} likes for every 1,000 views`,
+    real.filter(v => v.likes).sort((a, b) => rate(b.likes, b) - rate(a.likes, a)));
+  give('chat', 'biggest chatterbox', v => {
+    const per = rate(v.comments, v) * 1000;
+    return `${per >= 10 ? Math.round(per) : per.toFixed(1)} comments for every 1,000 views`;
+  }, real.filter(v => v.comments).sort((a, b) => rate(b.comments, b) - rate(a.comments, a)));
+  give('short', 'pocket rocket', () => 'the most-viewed short we found',
+    all.filter(v => v.kind === 'short').sort((a, b) => b.views - a.views));
+  give('new', 'the new kid', () => 'biggest upload of the last 12 months',
+    all.filter(v => age(v) <= 365).sort((a, b) => b.views - a.views));
+  give('old', 'the old faithful', v => `uploaded in ${v.at.slice(0, 4)}, still one of the biggest`,
+    hits.filter(v => age(v) > 4 * 365).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)));
+  return out;
+}
+
+function stickers(ch: SurfChannel, recent: SurfVideo[], now: number): Sticker[] {
+  const within = (days: number) => recent.filter(v => now - Date.parse(v.at) <= days * DAY);
+  const last90 = within(90);
+  const last10 = recent.filter(v => v.kind !== 'short').slice(0, 10);
+  const linked = last10.filter(v => v.hasLinks).length;
+  const s = (key: string, name: string, got: boolean, yes: string, no: string): Sticker => ({ key, name, got, line: got ? yes : no });
+  return [
+    s('fresh', 'fresh', within(30).length > 0,
+      'something new in the last 30 days. the lights are on and people can tell.',
+      'pop something small up this month. a clip from the studio counts. so does a chorus on your sofa.'),
+    s('shorts', 'shorty', last90.some(v => v.kind === 'short'),
+      'you’ve posted shorts lately. easiest front door on youtube.',
+      'cut the best 20 seconds of your biggest song into a short. use the related video link to send people to the full thing.'),
+    s('mix', 'mixtape', new Set(last90.map(v => v.kind)).size > 1,
+      'more than one format in the last 90 days. something for everyone.',
+      'pair your next upload with a different format. a video plus two shorts is a lovely little family.'),
+    s('trailer', 'doorbell', ch.hasTrailer,
+      'there’s a trailer waiting for new visitors. very polite.',
+      'set a trailer for new visitors. your biggest video is a perfectly good hello.'),
+    s('playlists', 'dj', ch.playlists >= 3,
+      `${ch.playlists >= 50 ? '50+' : ch.playlists} playlists. you’re doing the queueing for people.`,
+      'make a “start here” playlist. five songs, best one first. let it do the hosting.'),
+    s('links', 'signpost', last10.length > 0 && linked >= last10.length / 2,
+      'most of your recent videos have links in the description. good signposting.',
+      'add tour, music and merch links to your video descriptions. your biggest videos first.'),
+    s('about', 'hello', ch.hasAbout,
+      'your channel description is filled in. people know who they’re dealing with.',
+      'write a proper channel description. who you are, what’s new, where to go next.'),
+    s('banner', 'billboard', ch.hasBanner,
+      'banner’s up. free billboard, well used.',
+      'put your new record or tour on the channel banner. it’s a free billboard.'),
+  ];
+}
+
+function archetype(d: { hits: SurfVideo[]; share: number | null; quiet: number | null; weeks: ReturnType<typeof weeklyPattern>; topShort: number; now: number }) {
+  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const total = sum(d.weeks.video) + sum(d.weeks.short) + sum(d.weeks.live);
+  const top = d.hits[0];
+  const old = d.hits.slice(0, 5).filter(v => d.now - Date.parse(v.at) > 8 * 365 * DAY).length;
+  if (d.quiet !== null && d.quiet > 180) return { name: 'the sleeping giant', line: 'one upload away from a very loud morning' };
+  if (top && d.topShort > top.views) return { name: 'the pocket rocket', line: 'small videos. ridiculous distance' };
+  if (total >= 48) return { name: 'the machine', line: 'does this person sleep? we hope so' };
+  if (d.share !== null && d.share >= 0.35) return { name: 'the anthem owner', line: 'one song the whole pub knows' };
+  if (old >= 3) return { name: 'the evergreen', line: 'the classics are still clocking in for work' };
+  if (d.hits.length >= 5 && d.hits[4].views > d.hits[0].views * 0.4) return { name: 'the deep bench', line: 'hits all the way down' };
+  return { name: 'the slow burner', line: 'quietly building something great' };
+}
+
+export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVideo[], comments: SurfComment[], now: number) {
+  const byId = new Map<string, SurfVideo>();
+  for (const v of [...popular, ...recent]) byId.set(v.id, v);
+  const all = [...byId.values()].filter(v => Date.parse(v.at) <= now);
+  const ordered = recent.filter(v => Date.parse(v.at) <= now).sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const ranked = [...all].sort((a, b) => b.views - a.views);
+  const long = ranked.filter(v => v.kind !== 'short');
+  const hits = (long.length >= 3 ? long : ranked).slice(0, 10);
+  const last = ordered[0] ?? null;
+  const quiet = last ? Math.max(0, Math.floor((now - Date.parse(last.at)) / DAY)) : null;
+  // A top video can out-count its channel total when YouTube's two counters are out of step.
+  const raw = hits[0] && ch.views > 0 ? hits[0].views / ch.views : null;
+  const share = raw !== null && raw <= 1 ? raw : null;
+  const weeks = weeklyPattern(ordered, now);
+  const topShort = ranked.find(v => v.kind === 'short')?.views ?? 0;
+  return {
+    channel: ch,
+    hits,
+    share,
+    trophies: trophies(all, hits, now),
+    weeks,
+    last,
+    quiet,
+    comments,
+    stickers: stickers(ch, ordered, now),
+    type: archetype({ hits, share, quiet, weeks, topShort, now }),
+    at: new Date(now).toISOString(),
+  };
+}
+
+export type SurfResult = ReturnType<typeof buildSurf>;

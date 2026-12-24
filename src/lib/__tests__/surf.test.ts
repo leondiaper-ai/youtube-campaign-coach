@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { buildSurf, commentScore, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+
+const NOW = Date.parse('2026-12-24T09:00:00Z');
+const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
+const vid = (id: string, over: Partial<SurfVideo> = {}): SurfVideo => ({
+  id, title: id, song: id, at: daysAgo(10), views: 1000, likes: 50, comments: 5, dur: 200, kind: 'video', hasLinks: true, ...over,
+});
+const channel: SurfChannel = {
+  id: 'UC' + 'x'.repeat(22), name: 'Test Band', handle: '@testband', avatar: '', since: daysAgo(3000), subs: 1000,
+  views: 100_000, uploads: 40, hasTrailer: false, hasAbout: true, hasBanner: true, playlists: 4,
+};
+
+test('reads handles, names and links', () => {
+  assert.deepEqual(parseChannelInput('@testband'), { handle: 'testband' });
+  assert.deepEqual(parseChannelInput(' Test Band '), { handle: 'TestBand' });
+  assert.deepEqual(parseChannelInput('https://www.youtube.com/@testband/videos?x=1'), { handle: 'testband' });
+  assert.deepEqual(parseChannelInput('https://youtube.com/channel/' + channel.id), { id: channel.id });
+  assert.equal(parseChannelInput(''), null);
+  assert.equal(parseChannelInput('<script>'), null);
+});
+
+test('finds the song inside a video title', () => {
+  assert.equal(songName('Test Band - Big Song (Official Video)', 'Test Band'), 'Big Song');
+  assert.equal(songName('Big Song [Lyric Video]', 'Test Band'), 'Big Song');
+  assert.equal(songName('Test Band - Big Song (feat. Someone)', 'TestBandVEVO'), 'Big Song (feat. Someone)');
+  assert.equal(songName('Studio diary', 'Test Band'), 'Studio diary');
+});
+
+test('reads durations', () => {
+  assert.equal(parseIsoDuration('PT3M20S'), 200);
+  assert.equal(parseIsoDuration('P1DT1H'), 90_000);
+  assert.equal(parseIsoDuration(undefined), 0);
+});
+
+test('keeps unkind, sad and spammy comments off the page', () => {
+  for (const bad of ['this song is honestly garbage lol', 'played this at my dad’s funeral 😭', 'check out my channel for more lol', 'too short']) {
+    assert.equal(commentScore(bad, 9000), -1, bad);
+  }
+  const picked = pickComments([
+    { text: 'my neighbours also love this song, whether they like it or not 😂', likes: 400, videoId: 'a', byOwner: false },
+    { text: 'my neighbours also love this song, whether they like it or not 😂', likes: 10, videoId: 'a', byOwner: false },
+    { text: 'my dog loves this one, thank you all for listening haha', likes: 900, videoId: 'a', byOwner: true },
+  ], new Map([['a', 'Big Song']]));
+  assert.equal(picked.length, 1);
+  assert.equal(picked[0].song, 'Big Song');
+});
+
+test('puts uploads in the right week', () => {
+  const w = weeklyPattern([vid('a', { at: daysAgo(1) }), vid('b', { at: daysAgo(8), kind: 'short' }), vid('c', { at: daysAgo(500) })], NOW);
+  assert.equal(w.video[15], 1);
+  assert.equal(w.short[14], 1);
+  assert.equal(w.video.reduce((a, b) => a + b, 0), 1);
+});
+
+test('builds a full result, and never claims a share above 100%', () => {
+  const recent = [vid('new', { at: daysAgo(2), views: 900 }), vid('s', { kind: 'short', views: 5000, at: daysAgo(20) })];
+  const popular = [vid('big', { views: 60_000, at: daysAgo(3000) }), vid('mid', { views: 9000 }), vid('mid2', { views: 8000 })];
+  const r = buildSurf(channel, recent, popular, [], NOW);
+  assert.equal(r.hits[0].id, 'big');
+  assert.equal(r.share, 0.6);
+  assert.equal(r.quiet, 2);
+  assert.equal(new Set(r.trophies.map(t => t.video.id)).size, r.trophies.length);
+  assert.equal(r.stickers.find(s => s.key === 'trailer')?.got, false);
+  assert.equal(buildSurf({ ...channel, views: 10 }, recent, popular, [], NOW).share, null);
+});
+
+test('copes with a channel that has been away for years', () => {
+  const r = buildSurf(channel, [vid('old', { at: daysAgo(900) })], [], [], NOW);
+  assert.equal(r.quiet, 900);
+  assert.equal(r.type.name, 'the sleeping giant');
+});
