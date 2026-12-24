@@ -1,5 +1,5 @@
 /**
- * Channel Surf: turns public YouTube API data into the short, cheerful read at /surf.
+ * Channel Surf: turns public YouTube API data into the short, cheerful read on Channel Surf (/channel-surf).
  *
  * Everything here is pure, so it can be tested without the network.
  * Fetching, caching and limits live in src/app/api/surf/route.ts.

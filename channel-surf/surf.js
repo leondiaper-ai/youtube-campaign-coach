@@ -50,17 +50,35 @@
   let ac, out, loud = true, justWoke = false;
   const wake = () => {
     if (!ac) {
+      // An iPhone on silent mutes website sound unless the page says it is playing media.
+      if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch { /* not supported */ } }
+      else if (/iP(hone|ad|od)/.test(navigator.userAgent)) hush = new Audio(silence());
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return;
-      ac = new A(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination);
+      ac = new A(); out = ac.createGain(); out.gain.value = .85;
+      // Loud enough for a phone speaker, with a limiter so nothing distorts.
+      const lim = ac.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .12;
+      out.connect(lim).connect(ac.destination);
+      ac.addEventListener('statechange', woken);
     }
-    if (ac.state !== 'running') ac.resume().then(() => {
-      if (ac.state !== 'running' || awake) return;
-      awake = true; justWoke = true; setTimeout(() => { justWoke = false; }, 500);
-      label(); sfx.good();
-    }).catch(() => {});
+    if (hush?.paused && loud) { hush.loop = true; hush.play().catch(() => {}); }
+    if (ac.state !== 'running') ac.resume().then(woken).catch(() => {});
+    woken();
   };
-  let awake = false;
+  let awake = false, hush = null;
+  // Older iPhones have no setting for it, but a silent looping track has the same effect.
+  const silence = () => {
+    const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) b.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' }));
+  };
+  const woken = () => {
+    if (awake || !ac || ac.state !== 'running') return;
+    awake = true; justWoke = true; setTimeout(() => { justWoke = false; }, 500);
+    label(); sfx.on();
+  };
   // iPhones only allow sound from the end of a tap, so listen for that as well as the start.
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, wake, true));
   const ready = () => loud && ac && ac.state === 'running' && !playing;
@@ -83,12 +101,14 @@
   };
   const scale = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
   const sfx = {
+    on: () => { hiss(.35, 900, .3); tone(180, .5, 'triangle', .35, 0, 900); tone(1047, .3, 'square', .1, .42); },
     tick: () => tone(700, .05, 'square', .08),
     good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'square', .13, i * .07)),
     nope: () => { tone(330, .16, 'triangle', .3); tone(262, .26, 'triangle', .3, .14); },
     zap: () => hiss(.13, 1400, .16),
     pop: () => tone(260, .09, 'sine', .4, 0, 760),
-    kick: (v = 1) => tone(150, .24, 'sine', .9 * v, 0, 42),
+    // Phone speakers cannot play a deep kick, so it gets a knock on top.
+    kick: (v = 1) => { tone(150, .24, 'sine', .9 * v, 0, 42); tone(420, .09, 'triangle', .55 * v, 0, 110); hiss(.012, 2500, .3 * v); },
     clap: (v = 1) => { hiss(.03, 1300, .4 * v, 0, 'bandpass'); hiss(.17, 1500, .5 * v, .025, 'bandpass'); },
     hat: (v = 1) => hiss(.06, 7500, .32 * v),
   };
@@ -129,9 +149,18 @@
     let i = 0; status.textContent = WAIT[0];
     chatter = setInterval(() => { status.textContent = WAIT[++i % WAIT.length]; sfx.tick(); }, 1500);
   };
-  let demo = false;
+  let demo = false, pending = null;
+  // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
+  const standby = d => {
+    pending = d; form.classList.toggle('standby', !!d);
+    $('#tune span').textContent = d ? 'switch on' : 'tune in';
+    $('#lucky').textContent = d ? 'or drop your own @' : 'no @? surprise me';
+    $('#intro h1').textContent = d ? 'channel surf' : 'drop your @';
+    status.style.setProperty('--n', d ? Math.max(7, ...clip(d.channel.name, 30).split(/\s+/).map(w => w.length)) : 7);
+    status.innerHTML = d ? `<span><small>tonight</small>${esc(clip(d.channel.name.toLowerCase(), 30))}</span>` : '';
+  };
   const home = () => { stopDrums(); stopVideo(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'drop your @'; };
-  const tune = async (who, isDemo = false) => {
+  const tune = async (who, isDemo = false, arriving = false) => {
     who = who.trim();
     if (!who) { status.textContent = 'pop an @ in first'; at.focus(); return; }
     if (form.classList.contains('busy')) return;
@@ -147,6 +176,7 @@
     if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'drop your @'; return; }
     if (!d) {
       sfx.nope();
+      $('#intro h1').textContent = 'drop your @';
       status.textContent = maybe.length ? 'not quite. one of these?' : OOPS[why] || OOPS.broke;
       $('#maybe').innerHTML = maybe.map(m => `<button class="pill" type="button" data-at="${esc(m.handle)}">${esc(m.name.toLowerCase())} <small>${short(m.subs)}</small></button>`).join('');
       $$('#maybe button').forEach(b => { b.onclick = () => { at.value = b.dataset.at; tune(b.dataset.at); }; });
@@ -156,12 +186,17 @@
     demo = isDemo;
     history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
     if (document.fonts) await Promise.race([document.fonts.load('800 80px "Bricolage Grotesque"'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
-    show(d);
+    if (arriving && !awake) standby(d); else show(d);
   };
-  form.addEventListener('submit', e => { e.preventDefault(); at.blur(); tune(at.value); });
+  form.addEventListener('submit', e => {
+    e.preventDefault(); at.blur();
+    if (!pending) return tune(at.value);
+    const d = pending; standby(null); show(d); zap();
+  });
+  $('.glass').onclick = () => { if (pending) form.requestSubmit(); };
   let lastLucky;
-  const lucky = () => { lastLucky = pick(LUCKY.filter(x => x !== lastLucky)); at.value = lastLucky; tune(lastLucky, true); };
-  $('#lucky').onclick = lucky;
+  const lucky = arriving => { lastLucky = pick(LUCKY.filter(x => x !== lastLucky)); at.value = lastLucky; tune(lastLucky, true, arriving === true); };
+  $('#lucky').onclick = () => { if (!pending) return lucky(); standby(null); at.value = ''; at.focus(); };
   at.addEventListener('input', () => {
     status.textContent = '';
     const a = (rand(2) ? 1 : -1) * (5 + rand(9));
@@ -205,7 +240,8 @@
   }
   const go = i => feed.scrollTo({ top: Math.max(0, Math.min(slides.length - 1, i)) * feed.clientHeight, behavior: calm ? 'auto' : 'smooth' });
   $('#next').onclick = () => go(cur === slides.length - 1 ? 0 : cur + 1);
-  $('#sound').onclick = e => { if (justWoke || !awake) return; loud = !loud; e.currentTarget.setAttribute('aria-pressed', loud); if (loud) sfx.pop(); };
+  let said;
+  $('#sound').onclick = e => { if (justWoke || !awake) return; loud = !loud; e.currentTarget.setAttribute('aria-pressed', loud); if (loud) sfx.on(); else hush?.pause(); $('#chan').textContent = loud ? 'sound on' : 'sound off'; clearTimeout(said); said = setTimeout(label, 1400); };
   addEventListener('keydown', e => {
     if (feed.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
@@ -559,6 +595,6 @@
   }
 
   const start = new URLSearchParams(location.search).get('c');
-  if (start) { at.value = start; tune(start); }
-  else { $('#intro h1').textContent = 'channel surf'; lucky(); }
+  $('#intro h1').textContent = 'channel surf';
+  if (start) { at.value = start; tune(start, false, true); } else lucky(true);
 })();

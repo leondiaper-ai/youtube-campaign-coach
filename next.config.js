@@ -2,7 +2,9 @@
 const nextConfig = {
   images: {remotePatterns: [{protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**'}]},
   async redirects() {
-    return [{ source: '/vaccines/station', destination: '/vaccines#station', permanent: false }];
+    return [{ source: '/vaccines/station', destination: '/vaccines#station', permanent: false },
+      // Channel Surf has its own site, built from /channel-surf.
+      { source: '/surf', destination: 'https://channel-surf.vercel.app/', permanent: false }];
   },
   async rewrites() {
     return [
@@ -47,8 +49,6 @@ const nextConfig = {
       { source: '/flightfacilities', destination: '/flightfacilities/index.html' },
       // YouTube: observations and ideas for the OKR discussion (internal, review version).
       { source: '/okr', destination: '/okr/index.html' },
-      // Channel Surf: drop an @, flip through the channel. Unlisted; reads the YouTube API only.
-      { source: '/surf', destination: '/surf/index.html' },
     ];
   },
 };

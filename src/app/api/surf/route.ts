@@ -7,7 +7,8 @@ import {
 /**
  * GET /api/surf?c=@handle
  *
- * One public channel, read straight from the YouTube Data API, for the page at /surf.
+ * One public channel, read straight from the YouTube Data API, for Channel Surf.
+ * The site itself is a separate Vercel project built from /channel-surf, which calls this route from its own server.
  *
  * The API key and its daily quota are shared with the daily channel sync, so this route is
  * careful: about 20 units per new channel, results kept for 12 hours, a limit per visitor,
@@ -171,7 +172,8 @@ export async function GET(req: NextRequest) {
     if (saved) return NextResponse.json(saved, { headers: { 'Cache-Control': 'public, max-age=600' } });
 
     const now = new Date();
-    const visitor = (req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim();
+    // Channel Surf calls from its own server, so it passes the visitor along. Only used to share turns fairly.
+    const visitor = (req.headers.get('x-surf-visitor') ?? req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 45);
     const hourKey = `surf:hour:${now.toISOString().slice(0, 13)}:${visitor}`;
     const dayKey = `surf:day:${now.toISOString().slice(0, 10)}`;
     const [mine, today] = await Promise.all([store.incr(hourKey), store.incr(dayKey)]);
