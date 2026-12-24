@@ -12,7 +12,8 @@ import {
  *
  * The API key and its daily quota are shared with the daily channel sync, so this route is
  * careful: about 20 units per new channel, results reused for 12 hours, a limit per visitor,
- * and a daily ceiling well below the full quota. It never calls search.list (100 units).
+ * and a daily ceiling well below the full quota. YouTube's own search is a last resort for names:
+ * it has a separate allowance of 100 calls a day, and this route stops at 60.
  */
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,7 @@ const FRESH_MS = 12 * 3600_000;
 const KEEP_SECONDS = 4 * 86_400;
 const DAILY_LOOKUPS = 150;
 const HOURLY_PER_VISITOR = 20;
+const DAILY_SEARCHES = 60;
 
 class YouTubeError extends Error {
   constructor(public status: number, public reason: string) { super(`YouTube ${status} ${reason}`); }
@@ -169,8 +171,8 @@ async function wikidataChannels(name: string): Promise<Map<string, string>> {
   return out;
 }
 
-/** 6 to 12 units, against 100 for YouTube's own search. */
-async function findByName(name: string) {
+/** Known channels and likely @s first. YouTube's own search only when those find nothing. */
+async function findByName(name: string, maySearch: () => Promise<boolean>) {
   const h = nameKey(name), part = 'snippet,statistics,topicDetails';
   const tidy = (items: any[]) => items.map((c): Found => ({
     id: c.id, name: c.snippet.title, handle: c.snippet.customUrl ?? '', subs: Number(c.statistics.subscriberCount ?? 0), uploads: Number(c.statistics.videoCount ?? 0),
@@ -184,9 +186,12 @@ async function findByName(name: string) {
   const found = tidy([known, ...first].flatMap(f => f.items ?? [])).map(f => ({ ...f, aka: aka.get(f.id) }));
   const best = chooseChannel(name, found);
   if (best.go || best.maybe.length) return best;
-  // Smaller artists are often under one of these.
-  const more = await guess([`${h}band`, `the${h}band`, `${h}uk`, `the${h}uk`, `weare${h}`, `${h}tv`]);
-  return chooseChannel(name, [...found, ...tidy(more.flatMap(f => f.items ?? []))]);
+  if (!await maySearch()) return best;
+  const hits = await optional(yt('search', { part: 'id', type: 'channel', maxResults: '8', q: name }), { items: [] });
+  const ids = (hits.items ?? []).map((x: any) => x.id?.channelId).filter(Boolean);
+  if (!ids.length) return best;
+  const more = await optional(yt('channels', { part, id: ids.join(',') }), { items: [] });
+  return chooseChannel(name, [...found, ...tidy(more.items ?? [])]);
 }
 
 /** The @ was close but not right. Try the usual endings and offer any that look like a real artist. */
@@ -238,7 +243,12 @@ export async function GET(req: NextRequest) {
     }
 
     if (!who) {
-      const { go, maybe } = await findByName(name!);
+      const { go, maybe } = await findByName(name!, async () => {
+        const searches = `surf:search:${now.toISOString().slice(0, 10)}`;
+        const n = await store.incr(searches);
+        await store.expire(searches, 172_800);
+        return n <= DAILY_SEARCHES;
+      });
       if (!go) return NextResponse.json({ error: maybe.length ? 'which' : 'missing', maybe: maybe.map(m => ({ name: m.name, handle: m.handle || m.id, subs: m.subs })) }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
       who = { id: go.id };
       await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
