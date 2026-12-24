@@ -187,7 +187,8 @@ async function findByName(name: string, maySearch: () => Promise<boolean>) {
   const best = chooseChannel(name, found);
   if (best.go || best.maybe.length) return best;
   if (!await maySearch()) return best;
-  const hits = await optional(yt('search', { part: 'id', type: 'channel', maxResults: '8', q: name }), { items: [] });
+  // If the search allowance has run out, that is no reason to turn everyone else away.
+  const hits = await yt('search', { part: 'id', type: 'channel', maxResults: '8', q: name }).catch(() => ({ items: [] }));
   const ids = (hits.items ?? []).map((x: any) => x.id?.channelId).filter(Boolean);
   if (!ids.length) return best;
   const more = await optional(yt('channels', { part, id: ids.join(',') }), { items: [] });
