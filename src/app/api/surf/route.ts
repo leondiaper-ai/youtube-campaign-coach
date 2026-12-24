@@ -72,7 +72,8 @@ async function playlistIds(playlistId: string, pages: number): Promise<string[]>
   return ids;
 }
 
-async function readChannel(who: { handle?: string; id?: string }) {
+/** `called` gives the name fans use when the channel goes by something else, such as BTS for BANGTANTV. */
+async function readChannel(who: { handle?: string; id?: string }, called: (id: string) => Promise<string | null>) {
   const found = await yt('channels', {
     part: 'snippet,statistics,contentDetails,brandingSettings',
     ...(who.id ? { id: who.id } : { forHandle: '@' + who.handle }),
@@ -97,7 +98,7 @@ async function readChannel(who: { handle?: string; id?: string }) {
   const details = await Promise.all(batches.map(ids =>
     yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails,status', id: ids.join(',') })));
 
-  const name = artistName(c.snippet.title as string);
+  const name = (await called(c.id)) || artistName(c.snippet.title as string);
   const videos = new Map<string, SurfVideo>();
   for (const v of details.flatMap(d => d.items ?? [])) {
     if (v.snippet.liveBroadcastContent !== 'none' || v.statistics?.viewCount == null) continue;
@@ -218,13 +219,13 @@ export async function GET(req: NextRequest) {
   let who = name ? null : parseChannelInput(typed);
   if (!who && !name) return say(400, 'handle');
 
-  const keepKey = (w: { handle?: string; id?: string }) => `surf:v7:${w.id ?? w.handle!.toLowerCase()}`;
+  const keepKey = (w: { handle?: string; id?: string }) => `surf:v8:${w.id ?? w.handle!.toLowerCase()}`;
   const send = (body: unknown) => NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=600' } });
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
   try {
-    const nameAt = name && `surf:name:${name.toLowerCase()}`;
+    const nameAt = name && `surf:find:${name.toLowerCase()}`;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
     type Saved = { at: string; channel: { id: string; name: string } };
@@ -252,12 +253,13 @@ export async function GET(req: NextRequest) {
       });
       if (!go) return NextResponse.json({ error: maybe.length ? 'which' : 'missing', maybe: maybe.map(m => ({ name: m.name, handle: m.handle || m.id, subs: m.subs })) }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
       who = { id: go.id };
+      if (go.aka && nameKey(go.aka) !== nameKey(go.name)) await store.hset('surf:called', { [go.id]: go.aka });
       await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
       saved = await store.get<Saved>(keepKey(who));
       if (fresh(saved)) return send(saved);
     }
 
-    const result = await readChannel(who);
+    const result = await readChannel(who, id => store.hget<string>('surf:called', id));
     if (!result?.hits.length) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });

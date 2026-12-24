@@ -128,9 +128,15 @@ export function songName(title: string, artist: string): string {
   let s = title
     .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/[([{]([^)\]}]*)[)\]}]/g, (all, inner) => (tag.test(inner) ? ' ' : all))
-    .replace(/#\S+/g, ' ')
+    .replace(/^\s*\[[^\]]+\]\s*(?=\S)/, '')
+    // Hashtags at the end are labels. In the middle of a sentence they are words, so only the # goes.
+    .replace(/(\s*#\S+)+\s*$/, ' ')
+    .replace(/#/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  // "Artist 'Song' Special Video" is how much of K-pop titles its videos.
+  const quoted = s.match(/^((?:[^'‘"“]|\S['‘"“])*?)(?:^|[\s(])['‘"“](.{2,60}?)['’"”](?=[\s,.!?)\]|]|$)/);
+  if (quoted && !/\s[-–—|]\s/.test(quoted[1])) return quoted[2].trim();
   const parts = s.split(/\s+[-–—|:]\s+/);
   const a = squash(artistName(artist));
   if (parts.length > 1 && a) {
@@ -229,7 +235,7 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
   const rate = (n: number | null, v: SurfVideo) => (n ?? 0) / v.views;
   const age = (v: SurfVideo) => (now - Date.parse(v.at)) / DAY;
 
-  give('big', 'most watched', () => 'more views than any other video', hits);
+  give('big', 'most watched', () => 'the most views on their channel', hits);
   give('loved', 'most loved', v => `${Math.round(rate(v.likes, v) * 1000)} likes for every 1,000 views`,
     real.filter(v => v.likes).sort((a, b) => rate(b.likes, b) - rate(a.likes, a)));
   give('chat', 'most talked about', v => {

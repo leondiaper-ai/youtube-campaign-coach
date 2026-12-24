@@ -465,7 +465,7 @@
       <h2>${head}</h2>
       <div class="stage"><div class="city"><div class="bill"><div class="tv"></div><p></p></div><div class="row">${order.map((i, n) =>
         `<button type="button" data-i="${i}" style="--n:${n}" aria-label="${esc(top[i].song)}, ${full(top[i].views)} views">${short(top[i].views)}<i style="--h:${(top[i].views / top[0].views * 86).toFixed(1)}%"></i></button>`).join('')}</div></div></div>
-      <p class="say">${p >= 15 ? `these are their ${top.length} biggest videos. ` : ''}taller means more views. ${tv.on ? 'tap one to play it.' : 'tap one, then press play.'}</p>`, el => {
+      <p class="say">the top ${top.length} on their channel. taller means more views. ${tv.on ? 'tap one to play it.' : 'tap one, then press play.'}</p>`, el => {
       const set = i => {
         const v = top[i], box = $('.tv', el);
         stopVideo();
