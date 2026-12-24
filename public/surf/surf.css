@@ -161,6 +161,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .end small{font-size:14px;font-weight:500;letter-spacing:0;line-height:1.3;text-align:center}
 
 @media (max-width:520px){#mine:not([hidden])~#next span,.bar:has(#mine:not([hidden])) #chan span{display:none}}
+@media (max-height:740px) and (max-width:799px){.s:has(.bill .playing) h2{display:none}}
 @media (max-width:360px){#next span{display:none}}
 @media (min-width:800px) and (min-aspect-ratio:1/1){
   .s{padding:34px 44px calc(var(--bar) + 26px)}
