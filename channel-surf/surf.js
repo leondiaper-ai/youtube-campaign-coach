@@ -61,15 +61,18 @@
       setTimeout(no, 5000);
     });
     const state = () => p?.getPlayerState?.() ?? -1;
-    const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
+    // Put away means quiet, whatever was still loading or about to start again.
+    const parked = () => el.className === 'away';
+    const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && !parked() && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
     const events = {
       onStateChange: e => {
+        if (parked()) { if (e.data === 1) p.pauseVideo(); return; }
         if (e.data === 1) { t.unlocked = true; t.nudge = false; back = null; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
         if (e.data === 0) t.next();
         // Paused, but not by us (a call, a tab change, a stray tap): say how to get it going again.
         if (e.data === 2 && t.on && !pending) {
           // A pause straight after a tap on our own page is a sound effect cutting in, not the viewer. Carry on, once.
-          if (performance.now() - tapped < 2500 && nudged !== tapped) { nudged = tapped; setTimeout(() => p.playVideo(), 250); }
+          if (performance.now() - tapped < 2500 && nudged !== tapped) { nudged = tapped; setTimeout(() => { if (!parked()) p.playVideo(); }, 250); }
           check();
         }
       },
@@ -79,6 +82,7 @@
         if (v && (no || settle)) blocked.add(v.id);
         if (settle) return settle(false);
         if (!t.on) return;
+        if (parked()) { if (step()) p.cueVideoById(t.now.id); return; } // ready for next time, without playing
         // Asked for by name: never pass another song off as it. Say where it plays, and carry on with what was on.
         if (b) { t.now = b.v; load(b.v, b.at); if (no) { zap(); only(v, b.tell); } }
         else if ((!no && ++bad > 3) || !step()) t.off();
@@ -158,7 +162,7 @@
     t.next = () => { back = null; if (step()) load(t.now); };
     t.mute = m => { if (p) m ? p.mute() : p.unMute(); };
     let was = false;
-    document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was) { p.playVideo(); check(); } });
+    document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was && !parked()) { p.playVideo(); check(); } });
     return t;
   })();
 
