@@ -52,7 +52,7 @@
   const root = document.documentElement;
   const tv = (() => {
     const el = $('#tv'), t = { on: false, unlocked: false, now: null, nudge: false };
-    let p, list = [], nudged = 0, timer, api, settle = null, back = null;
+    let p, list = [], bad = 0, nudged = 0, timer, api, settle = null, back = null;
     const blocked = new Set(), free = v => v.embed !== false && !blocked.has(v.id);
     t.wont = v => !free(v);
     const getApi = () => api ||= new Promise((ok, no) => {
@@ -64,7 +64,7 @@
     const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
     const events = {
       onStateChange: e => {
-        if (e.data === 1) { t.unlocked = true; t.nudge = false; back = null; clearTimeout(timer); if (pending) launch(); label(); }
+        if (e.data === 1) { t.unlocked = true; t.nudge = false; back = null; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
         if (e.data === 0) t.next();
         // Paused, but not by us (a call, a tab change, a stray tap): say how to get it going again.
         if (e.data === 2 && t.on && !pending) {
@@ -74,14 +74,14 @@
         }
       },
       onAutoplayBlocked: () => { t.nudge = true; label(); },
-      onError: () => {
-        const v = t.now, b = back; back = null;
-        if (v) blocked.add(v.id);
+      onError: e => {
+        const v = t.now, b = back, no = [100, 101, 150].includes(e.data); back = null; // those three mean gone, or not allowed off youtube. Anything else is a hiccup.
+        if (v && (no || settle)) blocked.add(v.id);
         if (settle) return settle(false);
         if (!t.on) return;
         // Asked for by name: never pass another song off as it. Say where it plays, and carry on with what was on.
-        if (b) { t.now = b.v; load(b.v, b.at); if (!b.quiet) only(v); }
-        else if (!step()) t.off();
+        if (b) { t.now = b.v; load(b.v, b.at); if (no && !b.quiet) only(v); }
+        else if ((!no && ++bad > 3) || !step()) t.off();
         else if (pending) p.cueVideoById(t.now.id);
         else load(t.now);
       },
