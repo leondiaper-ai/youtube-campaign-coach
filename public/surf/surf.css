@@ -76,7 +76,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .duel button{position:relative;overflow:hidden;background:#111;text-align:left;border-radius:20px;min-height:0;transition:transform .2s;color:#fff}
 .duel button:active{transform:scale(.97)}
 /* YouTube's 4:3 stills carry black bars top and bottom. Zooming in crops them off. */
-.duel img,.frame a img{transform:scale(1.34)}
+.duel img,.frame .tv img{transform:scale(1.34)}
 .duel img{position:absolute;inset:0;transition:filter .3s}
 .duel span{position:absolute;left:12px;bottom:12px;right:12px;display:flex;flex-direction:column;align-items:flex-start;gap:5px}
 .duel em{font-style:normal;background:#fff;color:#111;padding:5px 11px 7px;font-size:min(6vw,30px);line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -87,7 +87,10 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 /* 4 skyline */
 .city{height:100%;display:flex;flex-direction:column;gap:12px}
 .bill{display:flex;gap:14px;align-items:center;text-decoration:none;flex:none}
-.bill i{width:min(40vw,300px);aspect-ratio:16/9;overflow:hidden;border:5px solid var(--fg);flex:none}
+.bill .tv{width:min(44vw,300px);aspect-ratio:16/9;border:5px solid var(--fg);flex:none}
+.tv{position:relative;overflow:hidden;background:#000}.press{display:block;width:100%;height:100%}.press:focus-visible{outline-offset:-8px}.tv iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.go{position:absolute;left:50%;top:50%;width:min(52px,30%);transform:translate(-50%,-50%);transition:transform .2s cubic-bezier(.2,1.8,.4,1)}.go circle{fill:var(--red)}.go path{fill:#fff}.tv:hover .go{transform:translate(-50%,-50%) scale(1.15)}
+.bill:has(.playing){flex-direction:column;align-items:stretch;gap:9px}.bill .playing{width:100%;height:max(212px,27svh);aspect-ratio:auto}
 .bill p{font-size:min(6vw,34px);line-height:.95;min-width:0;overflow-wrap:anywhere}
 .bill small{display:block;font-size:.72em;font-weight:600;margin-top:6px;letter-spacing:-.02em}
 .row{flex:1;min-height:0;display:flex;align-items:flex-end;gap:7px;border-bottom:7px solid var(--fg)}
@@ -124,9 +127,10 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 /* 7 dust */
 .wipe{height:100%;display:grid;place-items:center}
 .frame{position:relative;width:min(100%,calc((100svh - 390px)*1.2),900px);aspect-ratio:1.12;background:var(--fg);padding:14px;border-radius:26px}
-.frame a{position:absolute;inset:14px;border-radius:15px;overflow:hidden;background:#222}
+.frame .tv{position:absolute;inset:14px;border-radius:15px;overflow:hidden;background:#222}
 .frame canvas{position:absolute;inset:14px;width:calc(100% - 28px);height:calc(100% - 28px);border-radius:15px;touch-action:none;cursor:grab;transition:opacity .5s}
-.frame.clean canvas{opacity:0;pointer-events:none}
+.frame.clean canvas{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+.frame.clean .spider{animation:none;transform:translateY(-130%);transition:transform .5s;visibility:hidden}
 .spider{position:absolute;top:0;right:15%;width:46px;animation:dangle 3.4s ease-in-out infinite alternate;z-index:2;pointer-events:none}
 @keyframes dangle{from{transform:translateY(-34%)}to{transform:translateY(-4%)}}
 /* 8 comments */
@@ -162,7 +166,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
   .s{padding:34px 44px calc(var(--bar) + 26px)}
   .s h2{font-size:min(6.6vw,12svh);max-width:none}.s .say{font-size:min(3vw,4.6svh)}
   .duel{grid-template:1fr/1fr 1fr}.duel em{font-size:min(2.6vw,34px)}.duel strong{font-size:min(6vw,84px)}
-  .city{flex-direction:row;gap:34px}.bill{flex-direction:column;align-items:flex-start;width:34%;justify-content:flex-end}.bill i{width:100%}.row{gap:14px}
+  .city{flex-direction:row;gap:34px}.bill{flex-direction:column;align-items:flex-start;width:34%;justify-content:flex-end}.bill .tv{width:100%}.row{gap:14px}
   .env{grid-template-columns:repeat(3,1fr)}.env .won small{font-size:18px}.env .won p{font-size:25px}.env .lab{font-size:min(3vw,38px)}
   .drum{display:grid;grid-template:1fr auto/auto 1fr;gap:16px}.keys{grid-template:repeat(3,1fr)/auto;align-items:center;font-size:30px}
   .pads{grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(3,1fr);grid-auto-flow:column;gap:9px}.drumfoot{grid-column:1/-1}

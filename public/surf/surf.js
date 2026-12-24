@@ -15,20 +15,54 @@
   const plural = (n, w) => `${full(n)} ${w}${n === 1 ? '' : 's'}`;
   const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
   const watch = id => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+  const PLAY = '<svg class="go" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30"/><path d="M23 17l22 13-22 13z"/></svg>';
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 
+  /* ---------- moving pictures ---------- */
+  // YouTube makes three extra stills for every video. Flicking through them brings a thumbnail to life.
+  const still = id => `<img alt="" data-v="${esc(id)}" src="${thumb(id)}">`;
+  const press = v => `<button class="press" type="button" aria-label="play ${esc(v.title)}">${still(v.id)}${PLAY}</button>`;
+  const reels = new Map();
+  const frames = id => {
+    if (reels.has(id)) return reels.get(id);
+    const list = [thumb(id)]; reels.set(id, list);
+    [1, 2, 3].forEach(n => { const im = new Image(); im.onload = () => { if (im.naturalWidth > 120) list.push(im.src); }; im.src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hq${n}.jpg`; });
+    return list;
+  };
+  let beatNo = 0;
+  if (!calm) setInterval(() => {
+    if (document.hidden || !slides[cur]) return;
+    beatNo++;
+    $$('img[data-v]', slides[cur].el).forEach((im, i) => { const f = frames(im.dataset.v); if (f.length > 1) im.src = f[(beatNo + i) % f.length]; });
+  }, 620);
+  // The real thing, in YouTube's own player. One at a time, and never with anything on top of it.
+  let playing = null;
+  const stopVideo = () => { if (playing) { const p = playing; playing = null; p.box.innerHTML = p.was; p.box.classList.remove('playing'); p.after?.(); } };
+  const playVideo = (box, id, after) => {
+    stopVideo(); stopDrums();
+    playing = { box, was: box.innerHTML, after };
+    box.classList.add('playing');
+    box.innerHTML = `<iframe title="youtube video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0${loud ? '' : '&mute=1'}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+  };
+
   /* ---------- sound, all made on the spot ---------- */
-  let ac, out, loud = true;
+  let ac, out, loud = true, justWoke = false;
   const wake = () => {
     if (!ac) {
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return;
       ac = new A(); out = ac.createGain(); out.gain.value = .5; out.connect(ac.destination);
     }
-    if (ac.state !== 'running') ac.resume();
+    if (ac.state !== 'running') ac.resume().then(() => {
+      if (ac.state !== 'running' || awake) return;
+      awake = true; justWoke = true; setTimeout(() => { justWoke = false; }, 500);
+      label(); sfx.good();
+    }).catch(() => {});
   };
-  addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
-  const ready = () => loud && ac && ac.state === 'running';
+  let awake = false;
+  // iPhones only allow sound from the end of a tap, so listen for that as well as the start.
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, wake, true));
+  const ready = () => loud && ac && ac.state === 'running' && !playing;
   const tone = (f, len = .15, type = 'square', vol = .2, at = 0, slide = 0) => {
     if (!ready()) return;
     const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
@@ -95,7 +129,7 @@
     chatter = setInterval(() => { status.textContent = WAIT[++i % WAIT.length]; sfx.tick(); }, 1500);
   };
   let demo = false;
-  const home = () => { stopDrums(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'drop your @'; };
+  const home = () => { stopDrums(); stopVideo(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'drop your @'; };
   const tune = async (who, isDemo = false) => {
     who = who.trim();
     if (!who) { status.textContent = 'pop an @ in first'; at.focus(); return; }
@@ -140,7 +174,7 @@
   const slide = (name, bg, fg, html, setup) => ({ name, bg, fg, html, setup });
 
   function show(d) {
-    D = d; stopDrums(); cur = -1;
+    D = d; stopDrums(); stopVideo(); cur = -1;
     slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, drums, d.last && dust, d.comments.length && talk, stickers, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     $('#mine').hidden = !demo;
@@ -150,16 +184,18 @@
     feed.focus({ preventScroll: true });
   }
   const seen = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) enter(+e.target.dataset.i); }), { root: feed, threshold: .6 });
+  // Browsers keep quiet until the first tap, so say so.
+  const label = () => { if (slides[cur]) $('#chan').innerHTML = !awake && cur === 0 ? 'tap for sound' : `ch ${cur + 1}<span>. ${esc(slides[cur].name)}</span>`; };
   function enter(i) {
     if (i === cur || !slides[i]) return;
-    stopDrums();
+    stopDrums(); stopVideo();
     if (cur >= 0) { sfx.zap(); zap(); }
     cur = i;
     const s = slides[i], fresh = s.el.classList.contains('wait');
     s.el.classList.remove('wait'); s.el.classList.add('on');
     bar.style.setProperty('--bg', s.bg); bar.style.setProperty('--fg', s.fg);
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
-    $('#chan').textContent = ''; $('#chan').innerHTML = `ch ${i + 1}<span>. ${esc(s.name)}</span>`;
+    $('#chan').textContent = ''; label();
     const end = i === slides.length - 1;
     $('#next span').textContent = end ? 'again' : 'next channel';
     $('#next').setAttribute('aria-label', end ? 'back to the first channel' : 'next channel');
@@ -168,7 +204,7 @@
   }
   const go = i => feed.scrollTo({ top: Math.max(0, Math.min(slides.length - 1, i)) * feed.clientHeight, behavior: calm ? 'auto' : 'smooth' });
   $('#next').onclick = () => go(cur === slides.length - 1 ? 0 : cur + 1);
-  $('#sound').onclick = e => { loud = !loud; e.currentTarget.setAttribute('aria-pressed', loud); if (loud) sfx.pop(); };
+  $('#sound').onclick = e => { if (justWoke || !awake) return; loud = !loud; e.currentTarget.setAttribute('aria-pressed', loud); if (loud) sfx.pop(); };
   addEventListener('keydown', e => {
     if (feed.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1); }
@@ -270,7 +306,7 @@
         }
         const two = mix(deck.pop());
         box.classList.remove('done');
-        box.innerHTML = two.map((v, i) => `<button type="button" data-n="${i}"><img alt="" src="${thumb(v.id)}"><span><strong>${short(v.views)}</strong><em>${esc(v.song.toLowerCase())}</em></span></button>`).join('');
+        box.innerHTML = two.map((v, i) => `<button type="button" data-n="${i}">${still(v.id)}<span><strong>${short(v.views)}</strong><em>${esc(v.song.toLowerCase())}</em></span></button>`).join('');
         $$('button', box).forEach((b, i) => {
           const other = two[1 - i];
           if (two[i].views < other.views) b.classList.add('less');
@@ -295,13 +331,15 @@
     const head = p >= 15 ? `one song is ${p}% of all your views. what a unit.` : 'look at that skyline.';
     return slide('top of the pops', 'var(--gold)', 'var(--ink)', `
       <h2>${head}</h2>
-      <div class="stage"><div class="city"><a class="bill" target="_blank" rel="noopener"></a><div class="row">${order.map((i, n) =>
+      <div class="stage"><div class="city"><div class="bill"><div class="tv"></div><p></p></div><div class="row">${order.map((i, n) =>
         `<button type="button" data-i="${i}" style="--n:${n}" aria-label="${esc(top[i].song)}, ${full(top[i].views)} views">${short(top[i].views)}<i style="--h:${(top[i].views / top[0].views * 86).toFixed(1)}%"></i></button>`).join('')}</div></div></div>
-      <p class="say">your five biggest, to scale. tap a building.</p>`, el => {
+      <p class="say">your five biggest, to scale. tap a building, press play.</p>`, el => {
       const set = i => {
-        const v = top[i], b = $('.bill', el);
-        b.href = watch(v.id);
-        b.innerHTML = `<i><img alt="" src="${thumb(v.id)}"></i><p>${esc(clip(v.song.toLowerCase(), 48))}<small>${full(v.views)} views. ${v.at.slice(0, 4)}. watch ↗</small></p>`;
+        const v = top[i], tv = $('.tv', el);
+        stopVideo();
+        tv.innerHTML = press(v);
+        tv.onclick = () => { if (!tv.classList.contains('playing')) playVideo(tv, v.id); };
+        $('.bill p', el).innerHTML = `${esc(clip(v.song.toLowerCase(), 48))}<small>${full(v.views)} views. ${v.at.slice(0, 4)}. <a href="${watch(v.id)}" target="_blank" rel="noopener">youtube ↗</a></small>`;
         $$('.row button', el).forEach(x => x.classList.toggle('sel', +x.dataset.i === i));
       };
       $$('.row button', el).forEach(b => { b.onclick = () => { set(+b.dataset.i); tone(scale[8 - b.dataset.i * 2], .3, 'triangle', .4); }; });
@@ -327,7 +365,7 @@
     return slide('the awards', 'var(--forest)', 'var(--cream)', `
       <h2>and the award goes to…</h2>
       <div class="stage"><div class="env">${d.trophies.map(t => `<button type="button" aria-label="open: ${esc(t.name)}"><span class="flap"></span><span class="lab">${esc(t.name)}</span>
-        <span class="won"><i><img loading="lazy" alt="" src="${thumb(t.video.id)}"></i><p><b>${esc(t.video.song.toLowerCase())}</b><small>${esc(t.name)}. ${esc(t.line)}</small></p></span></button>`).join('')}</div></div>
+        <span class="won"><i>${still(t.video.id)}</i><p><b>${esc(t.video.song.toLowerCase())}</b><small>${esc(t.name)}. ${esc(t.line)}</small></p></span></button>`).join('')}</div></div>
       <p class="say" aria-live="polite">you’re up for all of them. open the envelopes.</p>`, el => {
       let n = 0;
       $$('.env>button', el).forEach((b, i) => {
@@ -379,16 +417,17 @@
     const spider = q > 60 ? '<svg class="spider" viewBox="0 0 46 130" aria-hidden="true"><path d="M23 0v88" stroke="#111" stroke-width="2"/><path d="M23 100L4 86M23 104L2 104M23 108L6 124M23 100L42 86M23 104L44 104M23 108L40 124" stroke="#111" stroke-width="3" fill="none"/><circle cx="23" cy="103" r="12" fill="#111"/><circle cx="19" cy="101" r="3" fill="#fff"/><circle cx="27" cy="101" r="3" fill="#fff"/></svg>' : '';
     const s = slide('last seen', 'var(--pink)', 'var(--ink)', `
       <h2>${t.h}</h2>
-      <div class="stage"><div class="wipe"><div class="frame">${spider}<a href="${watch(v.id)}" target="_blank" rel="noopener" aria-label="watch ${esc(v.title)}"><img alt="" src="${thumb(v.id)}"></a><canvas width="480" height="430" aria-hidden="true"></canvas></div></div></div>
+      <div class="stage"><div class="wipe"><div class="frame">${spider}<div class="tv">${press(v)}</div><canvas width="480" height="430" aria-hidden="true"></canvas></div></div></div>
       <p class="say" aria-live="polite">${t.ask}</p>`, el => {
-      const cv = $('canvas', el), c = cv.getContext('2d', { willReadFrequently: true }), fr = $('.frame', el);
+      const cv = $('canvas', el), c = cv.getContext('2d', { willReadFrequently: true }), fr = $('.frame', el), tv = $('.tv', el);
       const r = fr.getBoundingClientRect(); cv.height = Math.max(120, Math.round(480 * (r.height - 28) / Math.max(1, r.width - 28)));
       const [R, G, B] = t.tint;
       c.fillStyle = `rgba(${R},${G},${B},${t.a})`; c.fillRect(0, 0, 480, cv.height);
       for (let i = 0; i < 2600; i++) { const k = rand(50) - 25; c.fillStyle = `rgba(${R + k},${G + k},${B + k},.5)`; c.beginPath(); c.arc(rand(480), rand(cv.height), Math.random() * (q > 60 ? 4 : 2.4), 0, 7); c.fill(); }
       c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = 74;
       let last, moves = 0;
-      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); };
+      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing) playVideo(tv, v.id); }, 650); };
+      tv.onclick = () => { finish(); if (!tv.classList.contains('playing')) playVideo(tv, v.id); };
       const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 480, (e.clientY - b.top) / b.height * cv.height]; };
       cv.onpointerdown = e => { last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch { /* fine without it */ } };
       cv.onpointermove = e => {
@@ -398,7 +437,6 @@
         if (moves % 10 === 0) { const px = c.getImageData(0, 0, 480, cv.height).data; let clear = 0, n = 0; for (let i = 3; i < px.length; i += 4 * 37) { n++; if (px[i] < 40) clear++; } if (clear / n > .55) finish(); }
       };
       cv.onpointerup = cv.onpointercancel = () => { last = null; };
-      $('a', el).addEventListener('focus', finish);
     });
     return s;
   }
