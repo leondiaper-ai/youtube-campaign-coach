@@ -64,7 +64,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .tunes .env .won p{padding:4px 8px 6px}.tunes .env .won small{font-size:min(3.3vw,16px)}
 .tunes .end{gap:10px}.tunes .end canvas{height:min(100%,44svh)}
 .tunes .tell{gap:9px}.tunes .tell .say{font-size:min(5.2vw,3.4svh,30px)}
-.tunes .pull{padding:8px 0 14px;font-size:min(9vw,5svh,64px)}.tunes .fruit{gap:10px}.tunes .reels{gap:7px;padding:10px}.tunes .reels div{font-size:min(6.6vw,3.2svh,50px);line-height:.9;padding:3px 12px 6px}.tunes .drum{gap:7px}
+.tunes .pull{padding:8px 0 14px;font-size:min(9vw,4.8svh,56px)}.tunes .fruit{gap:10px}.tunes .reels{gap:7px;padding:10px}.tunes .reels div{font-size:min(6.6vw,3.2svh,50px);line-height:.9;padding:3px 12px 6px}
 #chan.song{cursor:pointer}
 #tune i::after{content:"";position:absolute;left:46%;top:9%;width:8%;height:38%;background:var(--cream);border-radius:4px}
 #tune:hover i{transform:rotate(50deg)}
@@ -171,11 +171,12 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .plinth{flex:none;min-width:46cqh;background:var(--ink);color:var(--gold);border-radius:1.4cqh 1.4cqh 0 0;padding:1.4cqh 3cqh 2.2cqh;font-size:max(15px,6cqh);line-height:1;white-space:nowrap}
 .to{position:relative;padding:0 10px;font-size:max(20px,min(9.5cqh,7.4cqw));line-height:.95}.to b{display:block;font-weight:800;color:var(--gold)}.to small{display:block;font-size:.62em;font-weight:600;letter-spacing:-.01em;margin-top:5px;line-height:1.05}
 .say a{margin-left:8px}
-.why:has(.pill){display:flex;align-items:center;gap:14px}.why .pill{flex:none}
+.s>.stage+.why.say:last-child{min-height:max(2lh,52px);display:flex;align-items:center;justify-content:space-between;gap:14px}.why .pill{flex:none}
 /* clapometer */
 .clap{height:100%;display:flex;flex-direction:column;gap:14px}
-/* The words below change length. Two lines are always kept for them, so the meter never moves: iPhones leave a ghost of it behind when it does. */
-.s:has(.clap)>.say:last-child{min-height:2.1em;min-height:2lh}
+/* The words at the bottom of a screen change length. Two lines are always kept for them, so nothing above ever moves: iPhones leave a ghost of whatever does. */
+.s>.stage+.say:last-child{min-height:2.1em;min-height:2lh}
+.s>.stage{transform:translateZ(0)}
 .clap svg{flex:1;min-height:0;width:100%;display:block;overflow:hidden;transform:translateZ(0)}
 .zone>path:first-child{fill:var(--cream);transition:fill .25s}.zone.on>path:first-child{fill:var(--on)}.zone text{font-size:30px;font-weight:800;letter-spacing:-.01em;fill:#111}
 .needle{transform-origin:150px 152px;transform:rotate(-84deg);transition:transform .7s cubic-bezier(.3,1.9,.5,1)}
@@ -210,18 +211,30 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .talk small{font-size:min(4.8vw,24px);font-weight:600;letter-spacing:-.02em;padding:16px 6px 0;line-height:1.1}
 /* request line */
 .asks{height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:9px}
-.asks button{position:relative;overflow:hidden;min-height:0;min-width:0;border-radius:16px;background:var(--cream);color:var(--ink);text-align:left;padding:4px 12px 6px;font-size:min(5.3vw,2.7svh,34px);line-height:.95;letter-spacing:-.015em;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:transform .15s}
+.asks button{position:relative;overflow:hidden;min-height:0;min-width:0;border-radius:16px;background:var(--cream);color:var(--ink);text-align:left;padding:4px 12px 6px;font-size:min(5.3vw,2.7svh,34px);line-height:.95;letter-spacing:-.015em;display:flex;align-items:center;gap:10px;transition:transform .15s}
 .asks button::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);background:var(--gold);transition:width .6s cubic-bezier(.2,1.2,.4,1)}
-.asks button>*{position:relative}.asks span{overflow-wrap:anywhere}.asks b{font-weight:800}
-.asks button:active{transform:scale(.95)}.asks [aria-pressed=true]{box-shadow:inset 0 0 0 5px var(--ink)}
-.tell{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.asks button>*{position:relative}.asks span{overflow-wrap:anywhere}.asks span{flex:1}
+/* how everyone voted, tucked under the box so the words stay where they are */
+.asks button>b{position:absolute;left:12px;width:2.1em;text-align:center;top:calc(50% + .42em);font-size:.86em;line-height:1;font-weight:800;visibility:hidden}.asks.voted b{visibility:visible}.asks.voted i{transform:translateY(-.5em)}
+/* a ballot box: empty until you tick it */
+.asks i{transition:transform .25s;flex:none;width:1.5em;height:1.5em;border:4px solid var(--ink);border-radius:7px;background:#fff;display:grid;place-items:center}
+.asks svg{width:150%;height:150%;margin:-35% -10% 0 0;overflow:visible;fill:none;stroke:var(--red);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.asks [aria-pressed=true] svg{visibility:visible;animation:stamp .28s cubic-bezier(.3,1.6,.5,1)}
+@keyframes stamp{from{transform:scale(2.6) rotate(-18deg);opacity:0}}
+.asks.hint i{animation:hint .5s calc(.5s + var(--i,0)*.09s) both}.asks button:nth-child(2){--i:1}.asks button:nth-child(3){--i:2}.asks button:nth-child(4){--i:3}.asks button:nth-child(5){--i:4}.asks button:nth-child(6){--i:5}.asks button:nth-child(7){--i:6}.asks button:nth-child(8){--i:7}
+@keyframes hint{50%{transform:scale(1.3) rotate(8deg);background:var(--gold)}}
+.asks button:active{transform:scale(.95)}
+.tell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;min-height:88px}
 /* 10 slot */
 .fruit{height:100%;display:flex;flex-direction:column;gap:14px;justify-content:center}
 .reels{background:#111;border-radius:26px;padding:12px;display:grid;gap:9px;flex:0 1 420px;grid-auto-rows:1fr;min-height:0}
 .reels div{background:var(--cream);color:#111;border-radius:15px;display:grid;place-items:center;text-align:center;padding:4px 14px 9px;font-size:min(8.4vw,4.6svh,50px);line-height:.92;letter-spacing:-.018em;overflow:hidden;min-height:0;text-wrap:balance}
-.reels .roll{filter:blur(1.6px);transform:scaleY(1.12)}
-.pull{align-self:stretch;background:#111;color:var(--orange);font-size:min(11vw,6svh,64px);line-height:1;padding:14px 0 22px;border-radius:24px;letter-spacing:-.032em;transition:transform .1s;box-shadow:0 9px 0 #7a3100}
-.pull:active{transform:translateY(8px);box-shadow:0 1px 0 #7a3100}
+/* colour only: stretching or blurring these left a ghost edge on iPhones */
+.reels .roll{background:var(--gold)}
+.pull{align-self:stretch;background:var(--lime);color:#111;font-size:min(10vw,5.4svh,60px);line-height:1;padding:14px 0 20px;border-radius:24px;border:5px solid #111;letter-spacing:-.025em;transition:transform .1s;box-shadow:0 9px 0 #111;margin-bottom:9px}
+.pull:not(.used){animation:press 1.5s 1s ease-in-out infinite}
+@keyframes press{0%,55%,100%{transform:none;box-shadow:0 9px 0 #111}70%{transform:translateY(8px);box-shadow:0 1px 0 #111}82%{transform:translateY(-3px);box-shadow:0 12px 0 #111}}
+.pull:active{transform:translateY(8px);box-shadow:0 1px 0 #111}
 /* 11 card */
 .end{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 .end canvas{max-width:100%;min-height:0;flex:0 1 auto;height:min(100%,62svh);aspect-ratio:4/5;object-fit:contain;transform:rotate(-2.5deg);transition:transform .3s cubic-bezier(.2,1.8,.4,1)}
@@ -255,6 +268,6 @@ img{display:block;width:100%;height:100%;object-fit:cover}
   .tunes .s>.say:first-child{font-size:min(4vw,7svh)}
   .tunes .s>.stage:first-child{margin-top:0;margin-left:calc(var(--tw) + 40px)}.tunes .end canvas{height:min(100%,66svh)}
   .tunes .bill{width:auto;max-width:26%}.tunes .reels div{font-size:min(3.4vw,54px)}.tunes .frame{width:min(100%,calc((100svh - var(--th) - 310px)*1.6))}
-  .asks{grid-template:1fr 1fr/repeat(4,1fr);gap:16px}.asks button{padding:12px 20px 16px;font-size:min(2.5vw,38px);align-items:flex-end}.tell{flex-direction:row;align-items:center;gap:24px}
+  .asks{grid-template:1fr 1fr/repeat(4,1fr);gap:16px}.asks button{padding:12px 20px 16px;font-size:min(2.3vw,34px)}.tell{flex-direction:row;align-items:center;justify-content:flex-start;gap:24px}.tell br{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
