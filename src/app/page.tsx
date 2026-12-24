@@ -138,11 +138,6 @@ export default async function HomePage({
             highlight
           />
           <ToolCard
-            href="/uk-landscape"
-            title="UK YouTube Landscape"
-            desc="Virgin's UK consumption, UK audience and biggest UK artists — three rankings, never one score."
-          />
-          <ToolCard
             href={`/campaigns${q}`}
             title="Active Campaigns"
             desc="Campaign status board with decision signals."

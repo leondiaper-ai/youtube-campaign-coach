@@ -1,4 +1,6 @@
+import { notFound } from 'next/navigation';
 import UKLandscape from '@/components/UKLandscape';
+import { UK_LANDSCAPE_VISIBLE } from '@/lib/uk-landscape/visibility';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +33,7 @@ export const metadata = {
  * page itself.
  */
 export default function UKLandscapePage() {
+  if (!UK_LANDSCAPE_VISIBLE) notFound();
   return (
     <main className="min-h-screen px-5 sm:px-8 py-10 max-w-[1500px] mx-auto">
       <UKLandscape />

@@ -30,6 +30,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { refuseUnlessOperator } from '@/lib/operatorAuth';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
 import { readLiveSnapByHandle } from '@/lib/kvCache';
@@ -86,6 +87,8 @@ async function kv() {
 }
 
 export async function GET(req: NextRequest) {
+  const refused = refuseUnlessOperator(req);
+  if (refused) return refused;
   if (!chartmetricConfigured()) {
     return NextResponse.json({ ok: false, reason: 'not-configured' }, { status: 200 });
   }
