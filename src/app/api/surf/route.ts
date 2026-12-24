@@ -29,7 +29,7 @@ const DAILY_LOOKUPS = 300;
 const HOURLY_PER_VISITOR = 40;
 const DAILY_SEARCHES = 60;
 /** Goes up when the way videos are sorted changes, so saved copies are read again when there is room. Until then the old copy still works. */
-const EDITION = 2;
+const EDITION = 3;
 
 /** YouTube's allowance starts again at midnight in California, so days are counted there. */
 const quotaDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
