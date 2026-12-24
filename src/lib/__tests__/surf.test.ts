@@ -25,6 +25,8 @@ test('finds the song inside a video title', () => {
   assert.equal(songName('Test Band - Big Song (Official Video)', 'Test Band'), 'Big Song');
   assert.equal(songName('Big Song [Lyric Video]', 'Test Band'), 'Big Song');
   assert.equal(songName('Test Band - Big Song (feat. Someone)', 'TestBandVEVO'), 'Big Song (feat. Someone)');
+  assert.equal(songName('Arctic Monkeys - R U Mine? (Official Video)', 'Official Arctic Monkeys'), 'R U Mine?');
+  assert.equal(songName('Test Band - Big Song (Good Remix - Extended Mix)', 'Test Band'), 'Big Song (Good Remix)');
   assert.equal(songName('Studio diary', 'Test Band'), 'Studio diary');
 });
 

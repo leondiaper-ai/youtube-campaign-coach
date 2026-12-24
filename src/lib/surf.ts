@@ -68,6 +68,9 @@ export function parseIsoDuration(iso?: string): number {
 
 const squash = (s: string) => s.toLowerCase().replace(/vevo$/i, '').replace(NOT_WORD, '');
 
+/** "Official Arctic Monkeys", "CHVRCHESVEVO" → the name people actually use. */
+export const artistName = (s: string) => s.replace(/^official\s+|\s+official$|\s*vevo$|\s+-\s+topic$/gi, '').trim() || s;
+
 /** "Artist - Song (Official Video) [4K]" → "Song". Falls back to the full title. */
 export function songName(title: string, artist: string): string {
   const tag = /official|video|audio|lyric|visuali[sz]er|4k|\bhd\b|remaster|\bmv\b/i;
@@ -77,8 +80,8 @@ export function songName(title: string, artist: string): string {
     .replace(/\s+/g, ' ')
     .trim();
   const parts = s.split(/\s+[-–—|:]\s+/);
-  if (parts.length > 1 && squash(artist)) {
-    const a = squash(artist);
+  const a = squash(artistName(artist));
+  if (parts.length > 1 && a) {
     const rest = parts.filter((p, i) => {
       const x = squash(p);
       if (!x) return false;
@@ -86,6 +89,8 @@ export function songName(title: string, artist: string): string {
       return !(x === a || /^(official|lyric|music)?\s*(video|audio|visuali[sz]er|lyrics?)$/i.test(p));
     });
     if (rest.length) s = rest[0];
+    // A dash inside brackets splits them. Put the closing one back.
+    if (/\([^)]*$/.test(s)) s += ')';
   }
   s = s.replace(/^["'“‘](.+)["'”’]$/, '$1').trim();
   return s || title.trim();
@@ -101,7 +106,9 @@ const NOT_HERE = new RegExp(
     'grief', 'cry\\w*', 'cried', 'divorc\\w*', 'abus\\w*', 'drugs?', 'trump', 'biden', 'israel\\w*', 'palestin\\w*', 'gaza', 'ukrain\\w*',
     'russia\\w*', 'war', 'nazi\\w*', 'hitler', 'terror\\w*', 'religio\\w*', 'allah', 'satan\\w*', 'jew\\w*', 'muslim\\w*', 'racis\\w*',
     'subscribe', 'my channel', 'check out my', 'follow me', 'whatsapp', 'telegram', 'crypto', 'bitcoin', 'first', 'who.?s (here|listening|watching)',
-    'like if', 'anyone (here|else|in|listening)',
+    'like if', 'feck\\w*', 'damn\\w*', 'badass', '(get|got|was|were|so|being) high', 'weed', 'drunk', 'dislikes?', 'hot girl', 'female', 'unpopular opinion',
+    '(better|harder|bigger) than', 'kids? these days', 'real music', 'embarrass\\w*', 'sad',
+     'anyone (here|else|in|listening)',
   ].join('|') + ')\\b', 'i');
 
 export function commentScore(text: string, likes: number): number {
@@ -115,7 +122,11 @@ export function commentScore(text: string, likes: number): number {
   if (/😂|🤣|😭|💀|\blol\b|\blmao\b|haha/i.test(t)) s += 3;
   if (/\b(me|nobody|no one|my (mum|mom|dad|nan|gran\w*|cat|dog|boss|wife|husband|neighbou?rs?|kids?|teacher|therapist))\b/i.test(t)) s += 2.2;
   if (/\b(imagine|pov|legend says|plot twist|petition|somebody|someone (stop|tell|give)|illegal|sued|arrested|accidentally|pretend\w*)\b/i.test(t)) s += 2;
-  if (/["“].+["”]|^\*|\b(him|her|them):/i.test(t)) s += 0.8;
+  if (/^\*|\b(him|her|them|me|nobody):/i.test(t)) s += 0.8;
+  if (/\b(born in 1[0-8]\d\d|granny|grandma|grandad|[5-9]\d[- ]years?[- ]old|like a kid again|shark)\b/i.test(t)) s += 3;
+  // Quoted lyrics and "a game brought me here" are common, and not that funny.
+  if (/["“”]/.test(t)) s -= 1.5;
+  if (/(brought|sent) me here|algorithm/i.test(t)) s -= 1.5;
   if (/\b(love|obsessed|banger|goosebumps|masterpiece|genius|iconic|legend\w*|perfect|best)\b/i.test(t)) s += 0.8;
   if (t.length < 90) s += 0.8;
   return s;

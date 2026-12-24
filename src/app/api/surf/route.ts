@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  buildSurf, parseChannelInput, parseIsoDuration, pickComments, songName,
+  artistName, buildSurf, parseChannelInput, parseIsoDuration, pickComments, songName,
   type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
 } from '@/lib/surf';
 
@@ -92,7 +92,7 @@ async function readChannel(who: { handle?: string; id?: string }) {
   const details = await Promise.all(batches.map(ids =>
     yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails', id: ids.join(',') })));
 
-  const name = c.snippet.title as string;
+  const name = artistName(c.snippet.title as string);
   const videos = new Map<string, SurfVideo>();
   for (const v of details.flatMap(d => d.items ?? [])) {
     if (v.snippet.liveBroadcastContent !== 'none' || v.statistics?.viewCount == null) continue;
@@ -141,6 +141,19 @@ async function readChannel(who: { handle?: string; id?: string }) {
   return buildSurf(channel, recent, popular, pickComments(raw, new Map(listen.map(v => [v.id, v.song]))), Date.now());
 }
 
+/** The @ was close but not right. Try the usual endings and offer any that look like a real artist. */
+async function closeHandles(handle: string) {
+  const h = handle.toLowerCase().replace(/^the(?=.{4})/, '');
+  const tries = [`${h}official`, `official${h}`, `${h}music`, `${h}band`, `the${h}`, `the${h}uk`, `the${h}official`, `${h}uk`, `${h}vevo`, h]
+    .filter(x => x !== handle.toLowerCase());
+  const found = await Promise.all(tries.map(x => optional(yt('channels', { part: 'snippet,statistics', forHandle: '@' + x }), { items: [] })));
+  return found.flatMap(f => f.items ?? [])
+    .map((c: any) => ({ name: c.snippet.title as string, handle: c.snippet.customUrl as string, subs: Number(c.statistics.subscriberCount ?? 0), n: Number(c.statistics.videoCount ?? 0) }))
+    .filter(c => c.handle && c.subs >= 1000 && c.n > 0)
+    .sort((a, b) => b.subs - a.subs)
+    .slice(0, 3);
+}
+
 const say = (status: number, error: string) =>
   NextResponse.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } });
 
@@ -149,7 +162,7 @@ export async function GET(req: NextRequest) {
   const who = parseChannelInput(req.nextUrl.searchParams.get('c') ?? '');
   if (!who) return say(400, 'handle');
 
-  const keep = `surf:v1:${(who.id ?? who.handle!.toLowerCase())}`;
+  const keep = `surf:v2:${(who.id ?? who.handle!.toLowerCase())}`;
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
@@ -167,8 +180,10 @@ export async function GET(req: NextRequest) {
     if (today > DAILY_LOOKUPS) return say(429, 'full');
 
     const result = await readChannel(who);
-    if (!result) return say(404, 'missing');
-    if (!result.hits.length) return say(404, 'empty');
+    if (!result?.hits.length) {
+      const maybe = who.handle ? await closeHandles(who.handle) : [];
+      return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+    }
     await store.set(keep, result, { ex: KEEP_SECONDS });
     return NextResponse.json(result, { headers: { 'Cache-Control': 'public, max-age=600' } });
   } catch (e) {

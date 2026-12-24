@@ -100,17 +100,23 @@
     who = who.trim();
     if (!who) { status.textContent = 'pop an @ in first'; at.focus(); return; }
     if (form.classList.contains('busy')) return;
-    busy(true); sfx.zap();
-    let d, why = 'broke';
+    busy(true); sfx.zap(); $('#maybe').innerHTML = '';
+    let d, maybe = [], why = 'broke';
     try {
       const r = await fetch('/api/surf?c=' + encodeURIComponent(who));
       const j = await r.json();
-      if (r.ok) d = j; else why = j.error;
+      if (r.ok) d = j; else { why = j.error; maybe = j.maybe || []; }
     } catch { /* offline: the message below covers it */ }
     busy(false);
     // A random artist is only the welcome. If it will not load, go straight to the question.
     if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'drop your @'; return; }
-    if (!d) { status.textContent = OOPS[why] || OOPS.broke; sfx.nope(); return; }
+    if (!d) {
+      sfx.nope();
+      status.textContent = maybe.length ? 'not quite. one of these?' : OOPS[why] || OOPS.broke;
+      $('#maybe').innerHTML = maybe.map(m => `<button class="pill" type="button" data-at="${esc(m.handle)}">${esc(m.name.toLowerCase())} <small>${short(m.subs)}</small></button>`).join('');
+      $$('#maybe button').forEach(b => { b.onclick = () => { at.value = b.dataset.at; tune(b.dataset.at); }; });
+      return;
+    }
     status.textContent = '';
     demo = isDemo;
     history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
@@ -153,7 +159,7 @@
     s.el.classList.remove('wait'); s.el.classList.add('on');
     bar.style.setProperty('--bg', s.bg); bar.style.setProperty('--fg', s.fg);
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
-    $('#chan').textContent = `ch ${i + 1}. ${s.name}`;
+    $('#chan').textContent = ''; $('#chan').innerHTML = `ch ${i + 1}<span>. ${esc(s.name)}</span>`;
     $('#next span').textContent = i === slides.length - 1 ? 'again' : 'next channel';
     s.play(fresh);
   }
@@ -404,7 +410,7 @@
       const box = $('.talk', el); let k = 0;
       const next = () => {
         const c = d.comments[k % d.comments.length], n = c.text.length, size = n < 45 ? 13 : n < 80 ? 10.5 : n < 120 ? 8.6 : 7.4;
-        box.innerHTML = `<span class="bub" style="--c:${cols[k % cols.length]};--r:${[-2, 1.5, -1, 2][k % 4]}deg;font-size:min(${size}vw,${size * .6}svh,${size * 8}px)"></span><small></small>`;
+        box.innerHTML = `<span class="bub" style="--c:${cols[k % cols.length]};--r:${[-2, 1.5, -1, 2][k % 4]}deg;font-size:min(${size}vw,${size * (innerWidth > innerHeight ? 1 : .6)}svh,${size * 8}px)"></span><small></small>`;
         $('.bub', box).textContent = c.text;
         $('small', box).textContent = `${c.likes ? plural(c.likes, 'like') + ', on ' : 'on '}${clip(c.song.toLowerCase(), 44)}`;
         k++;
