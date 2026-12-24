@@ -178,7 +178,7 @@ const NOT_HERE = new RegExp(
     'retard\\w*', 'rape\\w*', 'sex\\w*', 'porn\\w*', 'nude\\w*', 'horny', 'hate\\w*', 'worst', 'trash', 'garbage', 'awful', 'terrible', 'horrible',
     'boring', 'overrated', 'sucks?', 'flop\\w*', 'mid', 'cringe', 'ugly', 'fat', 'disappoint\\w*', 'sellout', 'fell off', 'kill\\w*', 'die[ds]?',
     'dying', 'dead', 'death', 'rip', 'r\\.i\\.p', 'suicid\\w*', 'funeral', 'cancer', 'passed away', 'miss you', 'depress\\w*', 'overdose\\w*',
-    'grief', 'cry\\w*', 'cried', 'divorc\\w*', 'abus\\w*', 'drugs?', 'trump', 'biden', 'israel\\w*', 'palestin\\w*', 'gaza', 'ukrain\\w*',
+    'grief', 'pain\\w*', 'suffer\\w*', 'cry\\w*', 'cried', 'divorc\\w*', 'abus\\w*', 'drugs?', 'trump', 'biden', 'israel\\w*', 'palestin\\w*', 'gaza', 'ukrain\\w*',
     'russia\\w*', 'war', 'nazi\\w*', 'hitler', 'terror\\w*', 'religio\\w*', 'allah', 'satan\\w*', 'jew\\w*', 'muslim\\w*', 'racis\\w*',
     'subscribe', 'my channel', 'check out my', 'follow me', 'whatsapp', 'telegram', 'crypto', 'bitcoin', 'first', 'who.?s (here|listening|watching)',
     'like if', 'feck\\w*', 'damn\\w*', 'badass', '(get|got|was|were|so|being) high', 'weed', 'drunk', 'dislikes?', 'hot girl', 'female', 'unpopular opinion',
