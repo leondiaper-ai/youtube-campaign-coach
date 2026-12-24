@@ -28,7 +28,7 @@ const DAILY_LOOKUPS = 300;
 /** Phones on one network can share an address, so this is roomy. */
 const HOURLY_PER_VISITOR = 40;
 const DAILY_SEARCHES = 60;
-/** Goes up when the way videos are sorted changes, so saved copies are read again when there is room. Until then the old copy still works. */
+/** Goes up when the way videos are sorted changes, or a new screen needs more, so saved copies are read again. If there are no turns left the old copy still works. */
 const EDITION = 4;
 
 /** YouTube's allowance starts again at midnight in California, so days are counted there. */
@@ -272,8 +272,8 @@ export async function GET(req: NextRequest) {
     if (fresh(saved)) return send(saved);
 
     const now = new Date(), dayKey = `surf:day:${quotaDay(now)}`;
-    // On a busy day, turns are kept for artists nobody has looked up yet.
-    if (saved && Number(await store.get(dayKey) ?? 0) > DAILY_LOOKUPS / 2) return send(saved);
+    // On a busy day, turns are kept for artists nobody has looked up yet, unless the saved copy is missing something new.
+    if (saved?.edition === EDITION && Number(await store.get(dayKey) ?? 0) > DAILY_LOOKUPS / 2) return send(saved);
     // Channel Surf calls from its own server, so it passes the visitor along. Only used to share turns fairly.
     const visitor = (req.headers.get('x-surf-visitor') ?? req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 45);
     const hourKey = `surf:hour:${now.toISOString().slice(0, 13)}:${visitor}`;
