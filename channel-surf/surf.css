@@ -64,7 +64,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .tunes .env .won p{padding:4px 8px 6px}.tunes .env .won small{font-size:min(3.3vw,16px)}
 .tunes .end{gap:10px}.tunes .end canvas{height:min(100%,44svh)}
 .tunes .tell{gap:9px}.tunes .tell .say{font-size:min(5.2vw,3.4svh,30px)}
-.tunes .pull{padding:8px 0 14px;font-size:min(9vw,4.8svh,56px)}.tunes .fruit{gap:10px}.tunes .reels{gap:7px;padding:10px}.tunes .reels div{font-size:min(6.6vw,3.2svh,50px);line-height:.9;padding:3px 12px 6px}
+.tunes .pull{padding:8px 0 14px;font-size:min(9vw,4.8svh,56px)}.tunes .reels{font-size:min(7vw,3.7svh,50px)}
 #chan.song{cursor:pointer}
 #tune i::after{content:"";position:absolute;left:46%;top:9%;width:8%;height:38%;background:var(--cream);border-radius:4px}
 #tune:hover i{transform:rotate(50deg)}
@@ -226,11 +226,20 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .asks button:active{transform:scale(.95)}
 .tell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;min-height:88px}
 /* 10 slot */
-.fruit{height:100%;display:flex;flex-direction:column;gap:14px;justify-content:center}
-.reels{background:#111;border-radius:26px;padding:12px;display:grid;gap:9px;flex:0 1 420px;grid-auto-rows:1fr;min-height:0}
-.reels div{background:var(--cream);color:#111;border-radius:15px;display:grid;place-items:center;text-align:center;padding:4px 14px 9px;font-size:min(8.4vw,4.6svh,50px);line-height:.92;letter-spacing:-.018em;overflow:hidden;min-height:0;text-wrap:balance}
-/* colour only: stretching or blurring these left a ghost edge on iPhones */
-.reels .roll{background:var(--gold)}
+.s:has(.dream){background:linear-gradient(#8fd6ff 15%,#cfc4ff 60%,var(--bg))}
+.fruit{height:100%;display:flex;flex-direction:column;justify-content:center}
+.dream{position:relative;flex:0 1 420px;min-height:0;width:min(100%,900px);margin:0 auto;will-change:transform;animation:bob 5s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.dream svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dream path{fill:#fff;stroke:#111;stroke-width:5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.reels{position:relative;height:100%;padding:9% 11% 10%;display:flex;flex-direction:column;justify-content:center;gap:.12em;color:#111;text-align:center;font-size:min(8vw,4.4svh,50px);line-height:.95;letter-spacing:-.018em;text-wrap:balance}
+/* colour only: stretching or blurring words left a ghost edge on iPhones */
+.reels .roll{color:#a99be8}
+.puffs{flex:none;height:34px;width:min(100%,900px);margin:0 auto;position:relative}
+.puffs i{position:absolute;border:4px solid #111;border-radius:50%;background:#fff;width:var(--d);height:var(--d);left:var(--x);top:var(--y);will-change:transform}
+.puffs i:nth-child(1){--d:24px;--x:21%;--y:-7px}.puffs i:nth-child(2){--d:17px;--x:calc(21% - 17px);--y:9px}.puffs i:nth-child(3){--d:12px;--x:calc(21% - 25px);--y:21px}
+.asleep .puffs i{animation:puff .6s ease-in-out infinite}.asleep .puffs i:nth-child(2){animation-delay:-.2s}.asleep .puffs i:nth-child(1){animation-delay:-.4s}
+@keyframes puff{50%{transform:translateY(-6px)}}
 .pull{align-self:stretch;background:var(--lime);color:#111;font-size:min(10vw,5.4svh,60px);line-height:1;padding:14px 0 20px;border-radius:24px;border:5px solid #111;letter-spacing:-.025em;transition:transform .1s;box-shadow:0 9px 0 #111;margin-bottom:9px}
 .pull:not(.used){animation:press 1.5s 1s ease-in-out infinite}
 @keyframes press{0%,55%,100%{transform:none;box-shadow:0 9px 0 #111}70%{transform:translateY(8px);box-shadow:0 1px 0 #111}82%{transform:translateY(-3px);box-shadow:0 12px 0 #111}}
@@ -258,7 +267,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
   .clap{flex-direction:row;align-items:stretch;gap:40px}.acts4{width:38%;grid-template-columns:1fr;grid-auto-rows:1fr}.acts4 button{padding:10px 22px 14px;font-size:min(2.6vw,38px)}
   .wash:has(div+div){grid-template-columns:3fr 2fr;gap:0}.wash>div{gap:3%}.wash button{width:min(31cqw,82cqh)}.wash>div+div button{width:min(46cqw,82cqh)}.wash b{font-size:34px}
   .frame{width:min(100%,calc((100svh - 330px)*1.5));aspect-ratio:1.6}
-  .reels{grid-template-columns:repeat(3,1fr);flex-basis:300px}.reels div{font-size:min(3.6vw,58px)}
+  .reels{padding:3% 12%;font-size:min(3.4vw,5svh,54px)}.pull{align-self:center;width:min(100%,560px)}
   .bill p{font-size:32px}.row button{font-size:28px}
 }
 @media (min-width:800px) and (min-aspect-ratio:1/1){
@@ -267,7 +276,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
   .tunes .s>:first-child:not(.stage){margin-left:calc(var(--tw) + 40px);font-size:min(6vw,11svh)}
   .tunes .s>.say:first-child{font-size:min(4vw,7svh)}
   .tunes .s>.stage:first-child{margin-top:0;margin-left:calc(var(--tw) + 40px)}.tunes .end canvas{height:min(100%,66svh)}
-  .tunes .bill{width:auto;max-width:26%}.tunes .reels div{font-size:min(3.4vw,54px)}.tunes .frame{width:min(100%,calc((100svh - var(--th) - 310px)*1.6))}
+  .tunes .bill{width:auto;max-width:26%}.tunes .reels{font-size:min(3vw,4.4svh,46px)}.tunes .frame{width:min(100%,calc((100svh - var(--th) - 310px)*1.6))}
   .asks{grid-template:1fr 1fr/repeat(4,1fr);gap:16px}.asks button{padding:12px 20px 16px;font-size:min(2.3vw,34px)}.tell{flex-direction:row;align-items:center;justify-content:flex-start;gap:24px}.tell br{display:none}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

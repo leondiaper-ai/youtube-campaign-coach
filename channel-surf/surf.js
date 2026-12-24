@@ -748,19 +748,20 @@
       ['making', 'the story', S('of'), 'from first idea to finished'],
     ];
     if (d.quiet > 60 && !d.channel.past) ideas.push(['hello', 'a quick hello', () => 'from the sofa', 'just because']);
-    return slide('dream video', 'var(--orange)', 'var(--ink)', `
+    return slide('dream video', '#ffb9dd', 'var(--ink)', `
       <h2>dream up ${d.channel.past ? 'the' : 'their'} next video.</h2>
-      <div class="stage"><div class="fruit"><div class="reels" aria-live="polite"><div>?</div><div>?</div><div>?</div></div><button class="pull" type="button">dream one up</button></div></div>
+      <div class="stage"><div class="fruit"><div class="dream"><svg viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true"><path d="M58 186C20 190 2 160 14 134C-6 108 12 72 44 70C44 34 88 14 118 32C140 2 194 0 216 24C244 2 298 6 310 36C348 26 382 52 374 86C402 104 402 150 372 160C366 192 326 204 302 190C280 216 232 218 210 198C186 220 132 218 114 196C94 208 68 204 58 186Z"/></svg><div class="reels" aria-live="polite"><div></div><div>zzz…</div><div></div></div></div><span class="puffs" aria-hidden="true"><i></i><i></i><i></i></span><button class="pull" type="button">dream one up</button></div></div>
       <p class="say why" aria-live="polite">tap the button to dream up a video.</p>`, el => {
       const rs = $$('.reels div', el), btn = $('.pull', el), why = $('.why', el); let bag = [], rolling = false;
       btn.onclick = () => {
         if (rolling) return; rolling = true; btn.classList.add('used');
         if (!bag.length) bag = mix(ideas);
-        const [key, a, b, c] = bag.pop(), final = [a, b(), c]; why.textContent = 'dreaming…'; hiss(.2, 600, .3, 0, 'bandpass');
-        const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[1], x[2](), x[3]][i]; if (!i) sfx.tick(); }, 70); });
+        const [key, a, b, c] = bag.pop(), final = [a, b(), c]; why.textContent = 'dreaming…'; $('.fruit', el).classList.add('asleep');
+        const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[1], x[2](), x[3]][i]; if (!i) tone(pick(scale) * 2, .3, 'sine', .13); }, 90); });
         rs.forEach((r, i) => setTimeout(() => {
-          clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .2, 'square', .16);
+          clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .5, 'sine', .4); tone(scale[i * 2 + 2] * 2, .6, 'sine', .15, .06);
           if (i < 2) return;
+          $('.fruit', el).classList.remove('asleep');
           why.innerHTML = '<span>would you watch it?</span><button class="pill" type="button">yes! vote for it</button>';
           $('button', why).onclick = () => { bank('idea', key); sfx.stamp(); sfx.good(); why.textContent = 'you voted! dream up another?'; };
           btn.textContent = 'dream up another'; rolling = false; sfx.good();
