@@ -80,7 +80,7 @@
         if (settle) return settle(false);
         if (!t.on) return;
         // Asked for by name: never pass another song off as it. Say where it plays, and carry on with what was on.
-        if (b) { t.now = b.v; load(b.v, b.at); if (no && !b.quiet) only(v); }
+        if (b) { t.now = b.v; load(b.v, b.at); if (no) { zap(); only(v, b.tell); } }
         else if ((!no && ++bad > 3) || !step()) t.off();
         else if (pending) p.cueVideoById(t.now.id);
         else load(t.now);
@@ -90,7 +90,11 @@
     const load = (v, at = 0) => { p.loadVideoById(v.id, at); check(); label(); };
     let told = null;
     const untell = () => { if (told && told.s.innerHTML === told.now) told.s.innerHTML = told.was; told = null; };
-    const only = v => setTimeout(() => { const s = $$('.say', slides[cur]?.el || root).pop(); if (!s) return; untell(); const was = s.innerHTML; s.innerHTML = `“${esc(clip(v.song.toLowerCase(), 30))}” only plays on youtube. <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`; told = { s, was, now: s.innerHTML }; }, 60);
+    // It is the label's choice and nobody's fault, so make it a compliment. The link always says where to go.
+    const GAGS = [s => `${s} is too famous for our little telly.`, s => `our telly’s not posh enough for ${s}.`, s => `${s} has its own dressing room on youtube.`, s => `${s} only does youtube. very exclusive.`, s => `${s} is too big for this screen.`, s => `${s} sent its apologies.`];
+    let gags = [];
+    const gag = v => { if (!gags.length) gags = mix(GAGS); return esc(gags.pop()(`“${clip(v.song.toLowerCase(), 24)}”`)); };
+    const only = (v, tell) => setTimeout(() => { if (tell) return tell(); const s = $$('.say', slides[cur]?.el || root).pop(); if (!s) return; untell(); const was = s.innerHTML; s.innerHTML = `${gag(v)} <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it on youtube ↗</a>`; told = { s, was, now: s.innerHTML }; }, 60);
     // Some labels, Vevo above all, only let their videos play on YouTube itself. There is no way to ask first, so each one is
     // cued before anyone sees it, and the telly opens on the first that will play.
     const settled = () => new Promise(ok => { const wait = setTimeout(() => settle(true), 900); settle = fine => { clearTimeout(wait); settle = null; ok(fine); }; });
@@ -122,11 +126,11 @@
     t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
-    // quiet: background music, so if it will not play nobody needs telling.
-    t.play = (v, quiet) => {
-      if (!free(v)) { if (!quiet) only(v); return; }
+    // tell: how this screen breaks the news that a video will not play, if not in its bottom line.
+    t.play = (v, tell) => {
+      if (!free(v)) { only(v, tell); return; }
       untell();
-      back = t.now && t.now.id !== v.id && free(t.now) ? { v: t.now, at: p.getCurrentTime?.() || 0, quiet } : null;
+      back = t.now && t.now.id !== v.id && free(t.now) ? { v: t.now, at: p.getCurrentTime?.() || 0, tell } : null;
       t.now = v; load(v);
     };
     t.next = () => { back = null; if (step()) load(t.now); };
@@ -577,7 +581,7 @@
       };
       const present = i => {
         if (busy) return;
-        const t = all[i], v = t.video, on = tv.on && !tv.wont(v);
+        const t = all[i], v = t.video, on = tv.on && v.embed !== false;
         h.textContent = 'and the winner is…'; say.textContent = '…';
         for (let k = 0; k < 22; k++) sfx.clapSoft(k * .045);
         scene(() => {
@@ -588,9 +592,10 @@
             <p class="to"><b>${esc(clip(v.song.toLowerCase(), 46))}</b><small>${esc(t.line)}</small></p>`;
         }, 620, () => {
           sfx.good(); sfx.applause(1.8); confetti($('.conf', el), 90);
-          if (on) tv.play(v, true); // walk-on music
           say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'finish' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
           $('button', say).onclick = back;
+          // Walk-on music. If the winner will not play here, say so on the plinth: silence with another song on looks like a mistake.
+          if (on) tv.play(v, () => { if (pod.hidden) return; $('.to small', pod).innerHTML = `${esc(t.line)}.<br>accepting its award on youtube.`; say.insertAdjacentHTML('beforeend', ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`); });
         });
       };
       $$('.env>button', el).forEach((b, i) => { b.onclick = () => present(i); });
