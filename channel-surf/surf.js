@@ -40,7 +40,7 @@
   const stopVideo = () => { if (playing) { const p = playing; playing = null; p.box.innerHTML = p.was; p.box.classList.remove('playing'); p.after?.(); } };
   const playVideo = (box, v, after) => {
     stopVideo();
-    if (v.embed === false) { open(watch(v.id), '_blank', 'noopener'); return; }
+    if (tv.wont(v)) { open(watch(v.id), '_blank', 'noopener'); return; }
     playing = { box, was: box.innerHTML, after };
     box.classList.add('playing');
     box.innerHTML = `<iframe title="youtube video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0${loud ? '' : '&mute=1'}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
@@ -52,7 +52,9 @@
   const root = document.documentElement;
   const tv = (() => {
     const el = $('#tv'), t = { on: false, unlocked: false, now: null, nudge: false };
-    let p, list = [], bad = 0, nudged = 0, timer, api;
+    let p, list = [], nudged = 0, timer, api, settle = null, back = null;
+    const blocked = new Set(), free = v => v.embed !== false && !blocked.has(v.id);
+    t.wont = v => !free(v);
     const getApi = () => api ||= new Promise((ok, no) => {
       window.onYouTubeIframeAPIReady = ok;
       const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s);
@@ -62,7 +64,7 @@
     const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
     const events = {
       onStateChange: e => {
-        if (e.data === 1) { t.unlocked = true; t.nudge = false; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
+        if (e.data === 1) { t.unlocked = true; t.nudge = false; back = null; clearTimeout(timer); if (pending) launch(); label(); }
         if (e.data === 0) t.next();
         // Paused, but not by us (a call, a tab change, a stray tap): say how to get it going again.
         if (e.data === 2 && t.on && !pending) {
@@ -72,24 +74,44 @@
         }
       },
       onAutoplayBlocked: () => { t.nudge = true; label(); },
-      onError: () => { if (++bad >= Math.min(4, list.length)) t.off(); else if (pending) { step(); p.cueVideoById(t.now.id); } else t.next(); },
+      onError: () => {
+        const v = t.now, b = back; back = null;
+        if (v) blocked.add(v.id);
+        if (settle) return settle(false);
+        if (!t.on) return;
+        // Asked for by name: never pass another song off as it. Say where it plays, and carry on with what was on.
+        if (b) { t.now = b.v; load(b.v, b.at); if (!b.quiet) only(v); }
+        else if (!step()) t.off();
+        else if (pending) p.cueVideoById(t.now.id);
+        else load(t.now);
+      },
     };
-    const step = () => { const i = list.findIndex(v => v.id === t.now?.id); t.now = list[(i + 1) % list.length]; };
+    const step = () => { const i = list.findIndex(v => v.id === t.now?.id); return t.now = [...list.slice(i + 1), ...list.slice(0, i + 1)].find(free) || null; };
+    const load = (v, at = 0) => { p.loadVideoById(v.id, at); check(); label(); };
+    let told = null;
+    const untell = () => { if (told && told.s.innerHTML === told.now) told.s.innerHTML = told.was; told = null; };
+    const only = v => setTimeout(() => { const s = $$('.say', slides[cur]?.el || root).pop(); if (!s) return; untell(); const was = s.innerHTML; s.innerHTML = `“${esc(clip(v.song.toLowerCase(), 30))}” only plays on youtube. <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`; told = { s, was, now: s.innerHTML }; }, 60);
+    // Some labels, Vevo above all, only let their videos play on YouTube itself. There is no way to ask first, so each one is
+    // cued before anyone sees it, and the telly opens on the first that will play.
+    const settled = () => new Promise(ok => { const wait = setTimeout(() => settle(true), 900); settle = fine => { clearTimeout(wait); settle = null; ok(fine); }; });
     t.load = async d => {
-      const seen = new Set();
-      list = d.hits.filter(v => v.embed !== false && !seen.has(v.song) && seen.add(v.song));
-      t.on = false; bad = 0;
+      const seen = new Set(), tunes = [...d.hits, ...d.love.rows.map(r => r.best)], ends = performance.now() + 9000;
+      const each = vs => vs.filter(v => free(v) && !seen.has(v.song) && seen.add(v.song));
+      list = each(tunes); const main = list; list = [...list, ...each(d.shorts?.top || [])];
+      t.on = false; back = null;
       if (!list.length || innerHeight < 600) return false;
       t.now = list[0];
       try {
         await getApi();
+        el.hidden = false; el.className = 'away';
         if (!p) {
           await new Promise((ok, no) => {
-            el.hidden = false; el.className = 'away';
             const made = new YT.Player('tvp', { host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: t.now.id, playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, origin: location.origin }, events: { ...events, onReady: () => { p = made; ok(); } } });
             setTimeout(no, 6000);
           });
-        } else if (!t.unlocked) p.cueVideoById(t.now.id);
+        } else p.cueVideoById(t.now.id);
+        while (blocked.has(t.now.id) || !await settled()) { if (performance.now() > ends || !step()) throw new Error('nothing will play'); p.cueVideoById(t.now.id); }
+        if (main.includes(t.now)) list = main;
         t.on = true;
       } catch { el.hidden = true; }
       return t.on;
@@ -100,8 +122,14 @@
     t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
-    t.play = v => { t.now = v; p.loadVideoById(v.id); check(); label(); };
-    t.next = () => { step(); t.play(t.now); };
+    // quiet: background music, so if it will not play nobody needs telling.
+    t.play = (v, quiet) => {
+      if (!free(v)) { if (!quiet) only(v); return; }
+      untell();
+      back = t.now && t.now.id !== v.id && free(t.now) ? { v: t.now, at: p.getCurrentTime?.() || 0, quiet } : null;
+      t.now = v; load(v);
+    };
+    t.next = () => { back = null; if (step()) load(t.now); };
     t.mute = m => { if (p) m ? p.mute() : p.unMute(); };
     let was = false;
     document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was) { p.playVideo(); check(); } });
@@ -549,7 +577,7 @@
       };
       const present = i => {
         if (busy) return;
-        const t = all[i], v = t.video, on = tv.on && v.embed !== false;
+        const t = all[i], v = t.video, on = tv.on && !tv.wont(v);
         h.textContent = 'and the winner is…'; say.textContent = '…';
         for (let k = 0; k < 22; k++) sfx.clapSoft(k * .045);
         scene(() => {
@@ -560,7 +588,7 @@
             <p class="to"><b>${esc(clip(v.song.toLowerCase(), 46))}</b><small>${esc(t.line)}</small></p>`;
         }, 620, () => {
           sfx.good(); sfx.applause(1.8); confetti($('.conf', el), 90);
-          if (on) tv.play(v); // walk-on music
+          if (on) tv.play(v, true); // walk-on music
           say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'finish' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
           $('button', say).onclick = back;
         });
@@ -663,7 +691,7 @@
       for (let i = 0; i < 2600; i++) { const k = rand(50) - 25; c.fillStyle = `rgba(${R + k},${G + k},${B + k},.5)`; c.beginPath(); c.arc(rand(480), rand(cv.height), Math.random() * (q > 60 ? 4 : 2.4), 0, 7); c.fill(); }
       c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = 74;
       let last, moves = 0;
-      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing && v.embed !== false) roll(); }, 650); };
+      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing && (tv.on || !tv.wont(v))) roll(); }, 650); };
       box.onclick = () => { finish(); if (!box.classList.contains('playing')) roll(); };
       const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 480, (e.clientY - b.top) / b.height * cv.height]; };
       cv.onpointerdown = e => { last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch { /* fine without it */ } };
