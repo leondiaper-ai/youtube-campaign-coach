@@ -200,8 +200,8 @@
   const LUCKY = ['@gorillaz', '@arcticmonkeys', '@LittleSimz', '@officialcharlixcx', '@fontainesdc', '@thevaccinesuk', '@ezracollective', '@wetlegband'];
   const WAIT = ['warming up the telly', 'counting your views. there are a few', 'reading the comments so you don’t have to', 'finding your biggest fan', 'asking the algorithm nicely', 'dusting the shelves'];
   const OOPS = {
-    handle: 'that doesn’t look like an @. try one like @gorillaz',
-    missing: 'no channel at that @. check the spelling?',
+    handle: 'can’t read that one. try the artist’s name?',
+    missing: 'couldn’t find that one. got their @?',
     empty: 'found you! but no public videos yet. a blank canvas. lovely.',
     slow: 'steady on. give it an hour, then surf some more.',
     full: 'so many people surfing today. back tomorrow!',
@@ -212,7 +212,7 @@
   const busy = on => {
     form.classList.toggle('busy', on); $('#tune').disabled = on; at.readOnly = on;
     clearInterval(snowing); clearInterval(chatter);
-    $('#tonight').textContent = on ? 'one sec…' : 'any youtube @ will do.';
+    $('#tonight').textContent = on ? 'one sec…' : 'type an artist, or drop an @.';
     if (!on) return;
     snow($('#snow'), 246);
     if (!calm) snowing = setInterval(() => snow($('#snow'), 246), 70);
@@ -223,20 +223,20 @@
   // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
   const standby = d => {
     pending = d; form.classList.toggle('standby', !!d); form.classList.toggle('video', !!d && tv.on);
-    $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'your telly’s warm.' : 'any youtube @ will do.';
+    $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'your telly’s warm.' : 'type an artist, or drop an @.';
     $('#tonight').style.setProperty('--n', $('#tonight').textContent.length || 1);
     $('#tune span').textContent = d ? 'switch on' : 'tune in';
-    $('#lucky').textContent = d ? 'or drop your own @' : 'no @? surprise me';
-    $('#intro h1').textContent = d ? 'channel surf' : 'drop your @';
+    $('#lucky').textContent = d ? 'or pick your own artist' : 'no idea? surprise me';
+    $('#intro h1').textContent = d ? 'channel surf' : 'who’s on?';
     status.style.setProperty('--n', d ? Math.max(7, ...clip(d.channel.name, 30).split(/\s+/).map(w => w.length)) : 7);
     status.innerHTML = d ? `<span><small>tonight</small>${esc(clip(d.channel.name.toLowerCase(), 30))}</span>` : '';
     if (d && tv.on) tv.inGlass();
   };
   const launch = () => { const d = pending; standby(null); show(d); zap(); };
-  const home = () => { stopDrums(); stopVideo(); tv.away(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'drop your @'; };
+  const home = () => { stopDrums(); stopVideo(); tv.away(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'who’s on?'; };
   const tune = async (who, isDemo = false, arriving = false) => {
     who = who.trim();
-    if (!who) { status.textContent = 'pop an @ in first'; at.focus(); return; }
+    if (!who) { status.textContent = 'pop a name in first'; at.focus(); return; }
     if (form.classList.contains('busy')) return;
     busy(true); sfx.zap(); $('#maybe').innerHTML = '';
     let d, maybe = [], why = 'broke';
@@ -248,11 +248,11 @@
     const music = !!d && await tv.load(d);
     busy(false);
     // A random artist is only the welcome. If it will not load, go straight to the question.
-    if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'drop your @'; return; }
+    if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'who’s on?'; return; }
     if (!d) {
       sfx.nope();
-      $('#intro h1').textContent = 'drop your @';
-      status.textContent = maybe.length ? 'not quite. one of these?' : OOPS[why] || OOPS.broke;
+      $('#intro h1').textContent = 'who’s on?';
+      status.textContent = maybe.length ? (why === 'which' ? 'ooh, which one?' : 'not quite. one of these?') : OOPS[why] || OOPS.broke;
       $('#maybe').innerHTML = maybe.map(m => `<button class="pill" type="button" data-at="${esc(m.handle)}">${esc(m.name.toLowerCase())} <small>${short(m.subs)}</small></button>`).join('');
       $$('#maybe button').forEach(b => { b.onclick = () => { at.value = b.dataset.at; tune(b.dataset.at); }; });
       return;
@@ -479,8 +479,8 @@
   function yours(d) {
     return slide('ad break', '#7fd0ff', 'var(--ink)', `
       <h2>wait. you’re not ${esc(clip(d.channel.name.toLowerCase(), 24))}?</h2>
-      <div class="stage"><form class="swap"><label class="say" for="swap">pop your own @ in and we’ll change the channel.</label>
-      <input id="swap" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="@artist" maxlength="200"><button class="pill" type="submit">do mine</button></form></div>
+      <div class="stage"><form class="swap"><label class="say" for="swap">type a name or an @ and we’ll change the channel.</label>
+      <input id="swap" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="artist" maxlength="200"><button class="pill" type="submit">do mine</button></form></div>
       <p class="say">or keep surfing. more ${esc(clip(d.channel.name.toLowerCase(), 24))} after this.</p>`, el => {
       $('form', el).onsubmit = e => { e.preventDefault(); const v = $('input', el).value.trim(); if (!v) return $('input', el).focus(); home(); at.value = v; tune(v); };
       $('input', el).oninput = () => tone(pick(scale), .06, 'square', .07);
@@ -794,7 +794,7 @@
     const c = d.channel, link = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.handle || c.id)}`;
     const s = slide('that’s you', 'var(--lilac)', 'var(--ink)', `
       <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name} is ${d.type.name}: ${d.type.line}`)}"></canvas>
-      <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">${demo ? 'now do mine' : 'surf another @'}</button></div>
+      <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">${demo ? 'now do mine' : 'surf another'}</button></div>
       <small>public numbers from youtube, ${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper</small></div></div>`, el => {
       const cv = $('canvas', el), x = cv.getContext('2d');
       const font = n => `800 ${n}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { WISHES, isWish, buildSurf, commentScore, formatOf, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -22,12 +22,31 @@ test('reads handles, names and links', () => {
   assert.equal(parseChannelInput('<script>'), null);
 });
 
+test('reads plain names as names, and leaves @s and links alone', () => {
+  assert.equal(parseArtistName('  the   vaccines '), 'the vaccines');
+  assert.equal(parseArtistName('AC/DC'), 'AC/DC');
+  for (const no of ['@thevaccinesuk', 'https://youtube.com/@x', channel.id, '', '!!!', '<b>x']) assert.equal(parseArtistName(no), null, no);
+});
+
+test('goes straight to a clear match, and asks when it is not sure', () => {
+  const ch = (id: string, name: string, subs: number, over: Partial<Found> = {}): Found => ({ id, name, handle: '@' + id, subs, uploads: 10, music: true, ...over });
+  assert.equal(chooseChannel('vaccines', [ch('a', 'The Vaccines', 141_000), ch('b', 'Vaccines', 900, { music: false })]).go?.id, 'a');
+  assert.equal(chooseChannel('sigur ros', [ch('a', 'Sigur Rós', 900_000)]).go?.id, 'a');
+  assert.equal(chooseChannel('thevaccinesuk', [ch('thevaccinesuk', 'The Vaccines', 141_000)]).go?.id, 'thevaccinesuk');
+  const two = chooseChannel('Bush', [ch('a', 'Bush', 500_000), ch('b', 'BUSH', 300_000), ch('c', 'Kate Bush', 900_000), ch('d', 'Something Else', 5e6)]);
+  assert.equal(two.go, null);
+  assert.deepEqual(two.maybe.map(m => m.id), ['a', 'b', 'c']);
+  assert.equal(chooseChannel('nobody at all', [ch('d', 'Something Else', 5e6)]).maybe.length, 0);
+  assert.equal(chooseChannel('raye', [ch('x', 'Raye', 40, { music: false })]).go, null);
+});
+
 test('finds the song inside a video title', () => {
   assert.equal(songName('Test Band - Big Song (Official Video)', 'Test Band'), 'Big Song');
   assert.equal(songName('Big Song [Lyric Video]', 'Test Band'), 'Big Song');
   assert.equal(songName('Test Band - Big Song (feat. Someone)', 'TestBandVEVO'), 'Big Song (feat. Someone)');
   assert.equal(songName('Arctic Monkeys - R U Mine? (Official Video)', 'Official Arctic Monkeys'), 'R U Mine?');
   assert.equal(songName('Test Band - Big Song (Good Remix - Extended Mix)', 'Test Band'), 'Big Song (Good Remix)');
+  assert.equal(songName('\u200b#bigsong #testband', 'Test Band'), 'bigsong testband');
   assert.equal(songName('Studio diary', 'Test Band'), 'Studio diary');
 });
 

@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  artistName, buildSurf, parseChannelInput, parseIsoDuration, pickComments, songName,
-  type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
+  artistName, buildSurf, chooseChannel, nameKey, parseArtistName, parseChannelInput, parseIsoDuration, pickComments, songName,
+  type Found, type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
 } from '@/lib/surf';
 
 /**
- * GET /api/surf?c=@handle
+ * GET /api/surf?c=@handle, or an artist's name
  *
  * One public channel, read straight from the YouTube Data API, for Channel Surf.
  * The site itself is a separate Vercel project built from /channel-surf, which calls this route from its own server.
@@ -142,6 +142,39 @@ async function readChannel(who: { handle?: string; id?: string }) {
   return buildSurf(channel, recent, popular, pickComments(raw, new Map(listen.map(v => [v.id, v.song]))), Date.now());
 }
 
+/** Wikidata lists official YouTube channels for most known artists, and is free to use. Only ever a hint: YouTube has the last word. */
+async function wikidataChannels(name: string): Promise<string[]> {
+  const ask = async (params: Record<string, string>) => {
+    const r = await fetch(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: 'json', ...params })}`, {
+      headers: { 'User-Agent': 'ChannelSurf/1.0 (https://channel-surf.vercel.app)' }, signal: AbortSignal.timeout(5000),
+    });
+    return r.ok ? r.json() : null;
+  };
+  try {
+    // Punctuation can be read as a search instruction, so only words go through.
+    const words = name.replace(/[":~*?\\/!|()[\]{}<>+&-]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!words) return [];
+    const hits = await ask({ action: 'query', list: 'search', srlimit: '4', srprop: '', srsearch: `${words} haswbstatement:P2397` });
+    const claims = await Promise.all((hits?.query?.search ?? []).map((x: any) => ask({ action: 'wbgetclaims', entity: x.title, property: 'P2397' }).catch(() => null)));
+    const ids = claims.flatMap(c => (c?.claims?.P2397 ?? []).map((x: any) => x.mainsnak?.datavalue?.value));
+    return Array.from(new Set(ids.filter((x: unknown): x is string => typeof x === 'string' && /^UC[\w-]{22}$/.test(x)))).slice(0, 12);
+  } catch { return []; }
+}
+
+/** About 6 units, against 100 for YouTube's own search. */
+async function findByName(name: string) {
+  const h = nameKey(name), part = 'snippet,statistics,topicDetails';
+  const tries = Array.from(new Set([h, `the${h}`, `${h}official`, `official${h}`, `${h}music`]));
+  const [known, ...guesses] = await Promise.all([
+    wikidataChannels(name).then(ids => (ids.length ? optional(yt('channels', { part, id: ids.join(',') }), { items: [] }) : { items: [] })),
+    ...tries.map(x => optional(yt('channels', { part, forHandle: '@' + x }), { items: [] })),
+  ]);
+  return chooseChannel(name, [known, ...guesses].flatMap(f => f.items ?? []).map((c: any): Found => ({
+    id: c.id, name: c.snippet.title, handle: c.snippet.customUrl ?? '', subs: Number(c.statistics.subscriberCount ?? 0), uploads: Number(c.statistics.videoCount ?? 0),
+    music: (c.topicDetails?.topicCategories ?? []).some((t: string) => /music/i.test(t)),
+  })));
+}
+
 /** The @ was close but not right. Try the usual endings and offer any that look like a real artist. */
 async function closeHandles(handle: string) {
   const h = handle.toLowerCase().replace(/^the(?=.{4})/, '');
@@ -160,16 +193,22 @@ const say = (status: number, error: string) =>
 
 export async function GET(req: NextRequest) {
   if (!KEY) return say(503, 'off');
-  const who = parseChannelInput(req.nextUrl.searchParams.get('c') ?? '');
-  if (!who) return say(400, 'handle');
+  const typed = req.nextUrl.searchParams.get('c') ?? '';
+  const name = parseArtistName(typed);
+  let who = name ? null : parseChannelInput(typed);
+  if (!who && !name) return say(400, 'handle');
 
-  const keep = `surf:v6:${(who.id ?? who.handle!.toLowerCase())}`;
+  const keepKey = (w: { handle?: string; id?: string }) => `surf:v6:${w.id ?? w.handle!.toLowerCase()}`;
+  const send = (body: unknown) => NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=600' } });
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
   try {
-    const saved = await store.get(keep);
-    if (saved) return NextResponse.json(saved, { headers: { 'Cache-Control': 'public, max-age=600' } });
+    const nameAt = name && `surf:name:${name.toLowerCase()}`;
+    const knownId = nameAt ? await store.get<string>(nameAt) : null;
+    if (knownId) who = { id: knownId };
+    const saved = who && await store.get(keepKey(who));
+    if (saved) return send(saved);
 
     const now = new Date();
     // Channel Surf calls from its own server, so it passes the visitor along. Only used to share turns fairly.
@@ -181,13 +220,22 @@ export async function GET(req: NextRequest) {
     if (mine > HOURLY_PER_VISITOR) return say(429, 'slow');
     if (today > DAILY_LOOKUPS) return say(429, 'full');
 
+    if (!who) {
+      const { go, maybe } = await findByName(name!);
+      if (!go) return NextResponse.json({ error: maybe.length ? 'which' : 'missing', maybe: maybe.map(m => ({ name: m.name, handle: m.handle || m.id, subs: m.subs })) }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      who = { id: go.id };
+      await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
+      const ready = await store.get(keepKey(who));
+      if (ready) return send(ready);
+    }
+
     const result = await readChannel(who);
     if (!result?.hits.length) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
-    await Promise.all([store.set(keep, result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id)]);
-    return NextResponse.json(result, { headers: { 'Cache-Control': 'public, max-age=600' } });
+    await Promise.all([store.set(keepKey(who), result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id)]);
+    return send(result);
   } catch (e) {
     console.error('[surf]', e instanceof Error ? e.message : e);
     return say(e instanceof YouTubeError && /quota|rateLimit/i.test(e.reason) ? 429 : 502, e instanceof YouTubeError && /quota|rateLimit/i.test(e.reason) ? 'full' : 'broke');

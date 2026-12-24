@@ -81,10 +81,38 @@ const squash = (s: string) => s.toLowerCase().replace(/vevo$/i, '').replace(NOT_
 /** "Official Arctic Monkeys", "CHVRCHESVEVO" → the name people actually use. */
 export const artistName = (s: string) => s.replace(/^official\s+|\s+official$|\s*vevo$|\s+-\s+topic$/gi, '').trim() || s;
 
+/** Anything that is not an @, a link or a channel id is read as an artist's name. */
+export function parseArtistName(raw: string): string | null {
+  const s = (raw || '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 60 || /^@|youtu\.?be|[<>]/i.test(s) || /^UC[\w-]{22}$/.test(s)) return null;
+  return squash(s) ? s : null;
+}
+
+/** The same name however it is typed: no accents, spaces, punctuation or leading "the". */
+export const nameKey = (s: string) => squash(artistName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')).replace(/^the(?=.)/, '');
+
+export type Found = { id: string; name: string; handle: string; subs: number; uploads: number; music: boolean };
+
+/** Goes straight to a channel only when one is clearly the artist. Otherwise offers a few to choose from. */
+export function chooseChannel(typed: string, found: Found[]): { go: Found | null; maybe: Found[] } {
+  const want = nameKey(typed);
+  const all = Array.from(new Map(found.filter(f => f.uploads > 0).map(f => [f.id, f] as const)).values())
+    .sort((a, b) => Number(b.music) - Number(a.music) || b.subs - a.subs);
+  const same = all.filter(f => nameKey(f.name) === want);
+  if (same[0]?.music && (!same[1]?.music || same[0].subs >= same[1].subs * 5)) return { go: same[0], maybe: [] };
+  if (!same.length) {
+    const handle = all.find(f => f.handle.toLowerCase() === '@' + typed.toLowerCase());
+    if (handle?.music) return { go: handle, maybe: [] };
+  }
+  const near = all.filter(f => !same.includes(f) && f.music && want.length > 2 && nameKey(f.name).includes(want));
+  return { go: null, maybe: [...same, ...near].slice(0, 4) };
+}
+
 /** "Artist - Song (Official Video) [4K]" → "Song". Falls back to the full title. */
 export function songName(title: string, artist: string): string {
   const tag = /official|video|audio|lyric|visuali[sz]er|4k|\bhd\b|remaster|\bmv\b/i;
   let s = title
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/[([{]([^)\]}]*)[)\]}]/g, (all, inner) => (tag.test(inner) ? ' ' : all))
     .replace(/#\S+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -103,7 +131,8 @@ export function songName(title: string, artist: string): string {
     if (/\([^)]*$/.test(s)) s += ')';
   }
   s = s.replace(/^["'“‘](.+)["'”’]$/, '$1').trim();
-  return s || title.trim();
+  // A title made only of hashtags still says something without the hashes.
+  return s || title.replace(/[#\u200b-\u200f\ufeff]/g, '').trim() || title.trim();
 }
 
 // Only warm or funny comments go on screen. When unsure, leave it out.
