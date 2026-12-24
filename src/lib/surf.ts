@@ -40,6 +40,11 @@ export type SurfChannel = {
   playlists: number;
 };
 
+// Built from strings because the project compiles to a target that rejects the literal `u` flag.
+const HANDLE = new RegExp('^[\\p{L}\\p{N}\\p{M}._·-]{2,60}$', 'u');
+const NOT_WORD = new RegExp('[^\\p{L}\\p{N}]', 'gu');
+const LETTER = new RegExp('\\p{L}', 'gu');
+
 const DAY = 86_400_000;
 export const WEEKS = 16;
 
@@ -53,7 +58,7 @@ export function parseChannelInput(raw: string): { handle?: string; id?: string }
   const id = s.match(/(?:^|channel\/)(UC[\w-]{22})(?:$|[/?#])/);
   if (id) return { id: id[1] };
   s = s.replace(/^(c|user)\//i, '').split(/[/?#]/)[0].replace(/^@/, '').replace(/\s+/g, '');
-  return /^[\p{L}\p{N}\p{M}._·-]{2,60}$/u.test(s) ? { handle: s } : null;
+  return HANDLE.test(s) ? { handle: s } : null;
 }
 
 export function parseIsoDuration(iso?: string): number {
@@ -61,7 +66,7 @@ export function parseIsoDuration(iso?: string): number {
   return m ? +(m[1] ?? 0) * 86400 + +(m[2] ?? 0) * 3600 + +(m[3] ?? 0) * 60 + +(m[4] ?? 0) : 0;
 }
 
-const squash = (s: string) => s.toLowerCase().replace(/vevo$/i, '').replace(/[^\p{L}\p{N}]/gu, '');
+const squash = (s: string) => s.toLowerCase().replace(/vevo$/i, '').replace(NOT_WORD, '');
 
 /** "Artist - Song (Official Video) [4K]" → "Song". Falls back to the full title. */
 export function songName(title: string, artist: string): string {
@@ -105,7 +110,7 @@ export function commentScore(text: string, likes: number): number {
   if (NOT_HERE.test(t) || /https?:|www\.|\d+:\d\d|@\w/.test(t)) return -1;
   if ((t.match(/\n/g) ?? []).length > 4) return -1;
   // Mostly emoji is a nice feeling, not a readable joke.
-  if ((t.match(/\p{L}/gu) ?? []).length < t.length * 0.5) return -1;
+  if ((t.match(LETTER) ?? []).length < t.length * 0.5) return -1;
   let s = Math.log10(Math.max(1, likes)) * 1.2;
   if (/😂|🤣|😭|💀|\blol\b|\blmao\b|haha/i.test(t)) s += 3;
   if (/\b(me|nobody|no one|my (mum|mom|dad|nan|gran\w*|cat|dog|boss|wife|husband|neighbou?rs?|kids?|teacher|therapist))\b/i.test(t)) s += 2.2;
