@@ -64,6 +64,8 @@
       onStateChange: e => {
         if (e.data === 1) { t.unlocked = true; t.nudge = false; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
         if (e.data === 0) t.next();
+        // Paused, but not by us (a call, a tab change, a stray tap): say how to get it going again.
+        if (e.data === 2 && !held && t.on && !pending) check();
       },
       onAutoplayBlocked: () => { t.nudge = true; label(); },
       onError: () => { if (++bad >= Math.min(4, list.length)) t.off(); else if (pending) { step(); p.cueVideoById(t.now.id); } else t.next(); },
@@ -100,7 +102,7 @@
     t.resume = () => { if (t.on && held) { held = false; p.playVideo(); check(); } };
     t.mute = m => { if (p) m ? p.mute() : p.unMute(); };
     let was = false;
-    document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was) p.playVideo(); });
+    document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was) { p.playVideo(); check(); } });
     return t;
   })();
 
@@ -301,7 +303,7 @@
     cur = i;
     const s = slides[i], fresh = s.el.classList.contains('wait');
     s.el.classList.remove('wait'); s.el.classList.add('on');
-    bar.style.setProperty('--bg', s.bg); bar.style.setProperty('--fg', s.fg); $('#tv').style.setProperty('--fg', s.fg);
+    bar.style.setProperty('--bg', s.bg); bar.style.setProperty('--fg', s.fg); $('#tv').style.setProperty('--case', s.bg === 'var(--red)' ? 'var(--ink)' : 'var(--red)'); $('#tv').style.setProperty('--knob', s.bg === 'var(--red)' ? 'var(--cream)' : 'var(--ink)');
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
     $('#chan').textContent = ''; label();
     const end = i === slides.length - 1;

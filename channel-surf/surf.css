@@ -40,18 +40,24 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 #tv{position:fixed;z-index:6;background:#000;transition:left .55s cubic-bezier(.3,1.2,.4,1),top .55s cubic-bezier(.3,1.2,.4,1),width .55s,height .55s}
 #tv iframe,#tvp{display:block;width:100%;height:100%;border:0}
 #tv.away{left:-9999px;top:0;width:300px;height:220px;transition:none}
-#tv.dock{left:20px;top:calc(max(12px,env(safe-area-inset-top)) + 6px);width:var(--tw);height:var(--th);box-shadow:0 0 0 7px var(--fg)}
-.tunes{--tw:200px;--th:200px}
-.tunes .s{padding:calc(max(12px,env(safe-area-inset-top)) + 6px) 14px calc(var(--bar) + env(safe-area-inset-bottom) + 12px);gap:20px}
-.tunes .s>:first-child:not(.stage){margin-left:calc(var(--tw) + 24px);min-height:var(--th);display:flex;align-items:center;font-size:min(8.6vw,42px);line-height:.94;letter-spacing:-.015em;overflow-wrap:anywhere;hyphens:manual;max-width:none}
-.tunes .s>.stage:first-child{margin-top:calc(var(--th) + 18px)}
+#tv.dock{left:19px;top:calc(max(8px,env(safe-area-inset-top)) + var(--sky));width:var(--tw);height:var(--th)}
+/* A small copy of the telly from the front page. The picture itself stays at 200px, the smallest YouTube allows. */
+.aerial,.case,.chin{display:none}
+#tv.dock>.case{display:block;position:absolute;z-index:-1;inset:-7px -7px calc(0px - var(--chin));background:var(--case);border-radius:15px;transition:background .2s}
+#tv.dock>.aerial{display:block;position:absolute;z-index:-1;left:50%;bottom:calc(100% + 5px);width:62px;margin-left:-31px;fill:none;stroke:var(--case);stroke-width:4;stroke-linecap:round;overflow:visible}
+#tv.dock>.chin{display:flex;align-items:center;gap:6px;position:absolute;left:6px;right:6px;top:100%;height:var(--chin)}
+.chin b{width:11px;height:11px;border-radius:50%;background:var(--knob)}.chin u{margin-left:auto;width:64px;height:8px;background:repeating-linear-gradient(90deg,var(--knob) 0 3px,transparent 3px 7px)}
+.tunes{--tw:200px;--th:200px;--chin:21px;--sky:20px;--case:var(--red);--knob:var(--ink)}
+.tunes .s{padding:calc(max(8px,env(safe-area-inset-top)) + var(--sky)) 14px calc(var(--bar) + env(safe-area-inset-bottom) + 12px);gap:14px}
+.tunes .s>:first-child:not(.stage){margin-left:calc(var(--tw) + 24px);min-height:calc(var(--th) + var(--chin));display:flex;align-items:center;font-size:min(8.6vw,42px);line-height:.94;letter-spacing:-.015em;overflow-wrap:anywhere;hyphens:manual;max-width:none}
+.tunes .s>.stage:first-child{margin-top:calc(var(--th) + var(--chin) + 14px)}
 .tunes .bill .tv,.tunes .bill a{display:none}.tunes .bill{min-height:44px}.tunes .bill p{font-size:min(6.4vw,34px)}.tunes .city{gap:4px}
 .tunes .who .disc{width:58px;padding:4px}.tunes .who .say{font-size:min(5vw,26px)}
 .tunes .env .won p{padding:4px 8px 6px}.tunes .env .won small{font-size:min(3.3vw,16px)}
 .tunes .tip{min-height:84px;padding:10px 14px 12px;font-size:min(4.6vw,2.8svh,27px)}
 .tunes .end{gap:10px}.tunes .end canvas{height:min(100%,44svh)}
 .tunes .s:has(.drum)>.say:last-child{display:none}.tunes .tell{gap:9px}.tunes .tell .say{font-size:min(5.2vw,3.4svh,30px)}
-.tunes .pull{padding:8px 0 14px;font-size:min(9vw,5svh,64px)}.tunes .fruit{gap:10px}.tunes .drum{gap:7px}
+.tunes .pull{padding:8px 0 14px;font-size:min(9vw,5svh,64px)}.tunes .fruit{gap:10px}.tunes .reels{gap:7px;padding:10px}.tunes .reels div{font-size:min(6.6vw,3.2svh,50px);line-height:.9;padding:3px 12px 6px}.tunes .drum{gap:7px}
 #chan.song{cursor:pointer}
 #tune{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink);font-size:clamp(17px,4.4vw,26px);line-height:.9;letter-spacing:-.018em}
 #tune i{width:min(100%,92px);aspect-ratio:1;border-radius:50%;background:var(--ink);position:relative;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
@@ -198,7 +204,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 @media (max-width:520px){#mine:not([hidden])~#next span,.bar:has(#mine:not([hidden])) #chan span{display:none}}
 @media (max-height:740px) and (max-width:799px){.s:has(.bill .playing) h2{display:none}}
 @media (max-width:799px){
-  .tunes .acts{position:absolute;left:calc(var(--tw) + 26px);right:0;top:calc(0px - var(--th) - 18px);height:var(--th);flex-direction:column;flex-wrap:nowrap;align-items:stretch}.tunes .acts .pill{text-align:center;padding:11px 8px 13px}
+  .tunes .acts{position:absolute;left:calc(var(--tw) + 26px);right:0;top:calc(0px - var(--th) - var(--chin) - 14px);height:var(--th);flex-direction:column;flex-wrap:nowrap;align-items:stretch}.tunes .acts .pill{text-align:center;padding:11px 8px 13px}
   .tunes .end canvas{height:auto;flex:1;min-height:0;max-height:none}
 }
 @media (max-width:360px){#next span{display:none}}
@@ -217,11 +223,11 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 }
 @media (min-width:800px) and (min-aspect-ratio:1/1){
   .tunes{--tw:min(30vw,420px);--th:max(200px,calc(var(--tw)*.5625))}
-  .tunes .s{padding:34px 44px calc(var(--bar) + 22px)}#tv.dock{left:44px;top:34px}
+  .tunes .s{padding:34px 44px calc(var(--bar) + 22px)}#tv.dock{left:51px;top:34px}
   .tunes .s>:first-child:not(.stage){margin-left:calc(var(--tw) + 40px);font-size:min(6vw,11svh)}
   .tunes .s>.say:first-child{font-size:min(4vw,7svh)}
   .tunes .s>.stage:first-child{margin-top:0;margin-left:calc(var(--tw) + 40px)}.tunes .end canvas{height:min(100%,66svh)}
-  .tunes .bill{width:auto;max-width:26%}.tunes .frame{width:min(100%,calc((100svh - var(--th) - 290px)*1.6))}
+  .tunes .bill{width:auto;max-width:26%}.tunes .reels div{font-size:min(3.4vw,54px)}.tunes .frame{width:min(100%,calc((100svh - var(--th) - 310px)*1.6))}
   .asks{grid-template:1fr 1fr/repeat(4,1fr);gap:16px}.asks button{padding:12px 20px 16px;font-size:min(2.5vw,38px);align-items:flex-end}.tell{flex-direction:row;align-items:center;gap:24px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
