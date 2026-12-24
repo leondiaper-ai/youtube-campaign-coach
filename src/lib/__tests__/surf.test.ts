@@ -122,6 +122,24 @@ test('names a format only when the title does', () => {
   assert.equal(f('Big Song live', { kind: 'short' }), null);
 });
 
+test('sorts what BTS really post, without mistaking their name for behind the scenes', () => {
+  const f = (title: string) => formatOf(vid('x', { title }), 'BTS');
+  assert.equal(f('3 DAYS IN LA l V’s VLOG'), 'vlog');
+  assert.equal(f("BTS WORLD TOUR ‘ARIRANG’ IN BUSAN Sketch"), 'bts');
+  assert.equal(f("BTS (방탄소년단) 'SWIM' Stage CAM @ iHeartRadio Music Festival 2026"), 'live');
+  assert.equal(f("[CHOREOGRAPHY] BTS (방탄소년단) 'Butter' Special Performance Video"), 'dance');
+  assert.equal(f("BTS (방탄소년단) ‘Merry Go Round’ Official MV"), 'omv');
+  assert.equal(f("BTS WORLD TOUR 'ARIRANG' LIVE VIEWING FROM JAKARTA - Teaser"), null);
+  assert.equal(f('BTS in Toronto EP. 2'), null);
+  assert.equal(formatOf(vid('x', { title: 'Test Band - Making the album (BTS)' }), 'Test Band'), 'bts');
+});
+
+test('names a regular series the way the artist does', () => {
+  const set = (tag: string, likes: number) => [1, 2, 3].map(i => vid(`${tag}${i}`, { title: `[${tag}] Day ${i}`, likes }));
+  const r = buildSurf(channel, [], [...set('BANGTAN BOMB', 60), ...set('Live at Home', 20), ...set('PREVIEW', 90)], [], NOW);
+  assert.deepEqual(r.love.rows.map(x => [x.key, x.label, x.per1000]), [['series', 'bangtan bomb', 60], ['live', undefined, 20]]);
+});
+
 test('ranks formats by likes per view, without music videos, Shorts or one-hit formats', () => {
   const set = (name: string, tag: string, likes: number[], over: Partial<SurfVideo> = {}) =>
     likes.map((n, i) => vid(`${name}${i}`, { title: `Test Band - Song ${i} (${tag})`, likes: n, ...over }));

@@ -551,23 +551,24 @@
 
   /* the clapometer: which format gets the most likes per view, once the music videos are out of the running */
   function clapometer(d) {
-    const NAMES = { live: 'live videos', lyric: 'lyric videos', visualiser: 'visualisers', acoustic: 'acoustic videos', bts: 'behind the scenes videos', documentary: 'documentaries', interview: 'interviews', audio: 'just the music', tour: 'tour videos' };
+    const NAMES = { live: 'live videos', lyric: 'lyric videos', visualiser: 'visualisers', acoustic: 'acoustic videos', bts: 'behind the scenes videos', documentary: 'documentaries', interview: 'interviews', audio: 'just the music', tour: 'tour videos', vlog: 'vlogs', dance: 'dance videos', cover: 'covers', reaction: 'reaction videos' };
+    const called = r => (r.key === 'series' ? `“${r.label}” videos` : NAMES[r.key]);
     // Words, not numbers: nobody should need to know what a like rate is. The needle is still to scale, with the favourite at the top.
     const ZONES = [['like', '#c9f53a'], ['love', '#ffb81f'], ['adore', '#ff5a4a']];
-    const rows = d.love.rows.filter(r => NAMES[r.key]), turn = r => -84 + 158 * r.per1000 / rows[0].per1000, zone = r => (turn(r) < -30 ? 0 : turn(r) < 30 ? 1 : 2);
+    const rows = d.love.rows.filter(called), turn = r => -84 + 158 * r.per1000 / rows[0].per1000, zone = r => (turn(r) < -30 ? 0 : turn(r) < 30 ? 1 : 2);
     const at = (r, t) => `${(150 + r * Math.cos(t)).toFixed(1)} ${(152 - r * Math.sin(t)).toFixed(1)}`;
     return slide('what fans love', '#7fd0ff', 'var(--ink)', `
       <h2>apart from music videos, what do fans love?</h2>
-      <div class="stage"><div class="clap"><svg viewBox="-4 6 308 164" role="img" aria-label="${esc(rows.map(r => `${NAMES[r.key]}: ${ZONES[zone(r)][0]}`).join('. '))}">
+      <div class="stage"><div class="clap"><svg viewBox="-4 6 308 164" role="img" aria-label="${esc(rows.map(r => `${called(r)}: ${ZONES[zone(r)][0]}`).join('. '))}">
         ${ZONES.map(([word, c], i) => { const a = Math.PI * (1 - i / 3), b = Math.PI * (1 - (i + 1) / 3); return `<g class="zone" style="--on:${c}"><path stroke="#111" stroke-width="5" stroke-linejoin="round" d="M${at(140, a)}A140 140 0 0 1 ${at(140, b)}L${at(84, b)}A84 84 0 0 0 ${at(84, a)}Z"/><path id="arc${i}" fill="none" d="M${at(103, a)}A103 103 0 0 1 ${at(103, b)}"/><text text-anchor="middle"><textPath href="#arc${i}" startOffset="50%">${word}</textPath></text></g>`; }).join('')}
         <g class="needle"><path d="M142 152L150 74L158 152Z" fill="#111"/></g><circle cx="150" cy="152" r="15" fill="#111"/></svg>
-      <div class="acts4">${rows.map((r, i) => `<button type="button" data-i="${i}">${NAMES[r.key]}</button>`).join('')}</div></div></div>
+      <div class="acts4">${rows.map((r, i) => `<button type="button" data-i="${i}">${esc(called(r))}</button>`).join('')}</div></div></div>
       <p class="say" aria-live="polite">let’s find out…</p>`, el => {
       const needle = $('.needle', el), btns = $$('.acts4 button', el), zones = $$('.zone', el), say = $('.say', el);
       const swing = i => { needle.style.transform = `rotate(${turn(rows[i])}deg)`; btns.forEach((b, k) => b.classList.toggle('sel', k === i)); zones.forEach((z, k) => z.classList.toggle('on', k === zone(rows[i]))); };
       const show = i => {
         const r = rows[i], z = zone(r); swing(i);
-        $('h2', el).textContent = `fans ${ZONES[z][0]} ${NAMES[r.key]}.`;
+        $('h2', el).textContent = `fans ${ZONES[z][0]} ${called(r)}.`;
         say.textContent = i ? 'we worked it out from the likes.' : `their favourite, going by the likes.${rows.length > 1 ? ' tap another to see.' : ''}`;
         sfx.applause(.5 + 1.4 * r.per1000 / rows[0].per1000);
       };

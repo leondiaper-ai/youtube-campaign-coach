@@ -27,7 +27,9 @@ export type SurfVideo = {
 export type SurfComment = { text: string; likes: number; videoId: string; song: string };
 export type RawComment = { text: string; likes: number; videoId: string; byOwner: boolean };
 export type Trophy = { key: string; name: string; line: string; video: SurfVideo };
-export type FormatLove = { key: UploadFormat; count: number; per1000: number; best: SurfVideo };
+/** What fans would call a kind of video. `series` is an artist's own regular show, named in `label`. */
+export type FanFormat = UploadFormat | 'vlog' | 'dance' | 'cover' | 'reaction' | 'series';
+export type FormatLove = { key: FanFormat; label?: string; count: number; per1000: number; best: SurfVideo };
 export type Sticker = { key: string; name: string; got: boolean; line: string; guide: string };
 
 export type SurfChannel = {
@@ -59,7 +61,7 @@ export const isWish = (x: unknown): x is Wish => typeof x === 'string' && (WISHE
 export const TAPS = {
   wish: WISHES,
   idea: ['words', 'live', 'lyric', 'demo', 'remix', 'reply', 'birthday', 'fans', 'party', 'making', 'hello'],
-  format: ['live', 'lyric', 'visualiser', 'acoustic', 'bts', 'documentary', 'interview', 'audio', 'tour'],
+  format: ['live', 'lyric', 'visualiser', 'acoustic', 'bts', 'documentary', 'interview', 'audio', 'tour', 'vlog', 'dance', 'cover', 'reaction', 'series'],
 } as const;
 export function isTap(ask: unknown, pick: unknown): boolean {
   return typeof ask === 'string' && typeof pick === 'string' && Object.prototype.hasOwnProperty.call(TAPS, ask)
@@ -255,28 +257,48 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
  * Reads the format from the title alone: descriptions list tour dates and "live" links that would mislabel a video.
  * Anything the title does not name is left out rather than guessed.
  */
-export function formatOf(v: SurfVideo): UploadFormat | null {
+export function formatOf(v: SurfVideo, artist = ''): FanFormat | null {
   if (v.kind === 'short') return null;
+  // The name comes out first. "BTS" also means behind the scenes, and there is a band called Live.
+  const name = artist.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const title = name ? v.title.replace(new RegExp(`(^|[^\\w])${name}(?!\\w)`, 'gi'), '$1') : v.title;
+  if (/\b(teaser|trailer|preview|coming soon)\b/i.test(title)) return null; // an advert for a video, not the video
+  if (/\bvlogs?\b/i.test(title)) return 'vlog';
+  if (/\b(dance practice|choreography|dance (performance|video|break|cover))\b/i.test(title)) return 'dance';
+  if (/\b(stage ?cam|fan ?cam)\b/i.test(title)) return 'live';
+  if (/\bsketch\b/i.test(title)) return 'bts'; // K-pop's word for a film of the day behind the scenes
+  if (/\breact(s|ing|ions?)?\b/i.test(title)) return 'reaction';
+  if (/\bofficial m\/?v\b/i.test(title)) return 'omv';
   // A length over 90 seconds is passed on purpose: Shorts are already known from YouTube's own list.
-  const f = classifyUploadFormat({ id: v.id, title: v.title, publishedAt: v.at, viewCount: v.views, durationSec: Math.max(91, v.dur) } as Parameters<typeof classifyUploadFormat>[0]);
-  if (f === 'longform') return v.kind === 'live' ? 'live' : null;
-  return f === 'short' ? null : f;
+  const f = classifyUploadFormat({ id: v.id, title, publishedAt: v.at, viewCount: v.views, durationSec: Math.max(91, v.dur) } as Parameters<typeof classifyUploadFormat>[0]);
+  if (f !== 'longform' && f !== 'short') return f;
+  if (/[([][^)\]]*\bcover\b[^)\]]*[)\]]|\bcovers\b/i.test(title)) return 'cover';
+  return v.kind === 'live' ? 'live' : null;
 }
+
+/** "[BANGTAN BOMB] ..." The tag an artist puts at the front of a regular show. */
+const seriesTag = (title: string) => (title.match(/^\s*\[([^\]]{3,24})\]/)?.[1] ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 /**
  * Which formats get the most likes per view. The middle video of each format counts, so one hit cannot carry it.
  * Shorts stay out: YouTube counts their views differently, so the rates do not compare.
  */
-function formatLove(all: SurfVideo[]) {
-  const groups = new Map<UploadFormat, SurfVideo[]>();
+function formatLove(all: SurfVideo[], artist: string) {
+  const groups = new Map<string, SurfVideo[]>();
   for (const v of all) {
-    const f = v.likes && v.views >= 500 ? formatOf(v) : null;
-    if (f) groups.set(f, [...(groups.get(f) ?? []), v]);
+    if (!v.likes || v.views < 500 || v.kind === 'short') continue;
+    const f = formatOf(v, artist), tag = f ? '' : seriesTag(v.title);
+    const key = f ?? (tag && !/\b(teaser|trailer|preview|official|notice)\b|^(eng|sub|mv|m\/v|4k)/.test(tag) ? `series:${tag}` : '');
+    if (key) groups.set(key, [...(groups.get(key) ?? []), v]);
   }
   const per = (v: SurfVideo) => (v.likes ?? 0) / v.views * 1000;
-  const rows: FormatLove[] = Array.from(groups.entries()).filter(([, vs]) => vs.length >= 3).map(([key, vs]) => {
+  const rows: FormatLove[] = Array.from(groups.entries()).filter(([, vs]) => vs.length >= 3).map(([group, vs]) => {
     const r = vs.map(per).sort((a, b) => a - b), m = r.length >> 1;
-    return { key, count: vs.length, per1000: r.length % 2 ? r[m] : (r[m - 1] + r[m]) / 2, best: [...vs].sort((a, b) => b.views - a.views)[0] };
+    const own = group.startsWith('series:');
+    return {
+      key: (own ? 'series' : group) as FanFormat, ...(own ? { label: group.slice(7) } : {}),
+      count: vs.length, per1000: r.length % 2 ? r[m] : (r[m - 1] + r[m]) / 2, best: [...vs].sort((a, b) => b.views - a.views)[0],
+    };
   }).sort((a, b) => b.per1000 - a.per1000);
   return { rows: rows.filter(r => r.key !== 'omv').slice(0, 4), video: rows.find(r => r.key === 'omv')?.per1000 ?? null };
 }
@@ -357,7 +379,7 @@ export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVid
     hits,
     share,
     trophies: trophies(all, hits, now),
-    love: formatLove(all),
+    love: formatLove(all, ch.name),
     shorts: {
       top: ranked.filter(v => v.kind === 'short').slice(0, 5),
       month: ordered.filter(v => v.kind === 'short' && now - Date.parse(v.at) <= 28 * DAY).length,

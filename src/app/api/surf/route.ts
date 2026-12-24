@@ -81,18 +81,19 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
   const c = found.items?.[0];
   if (!c) return null;
 
-  // YouTube keeps ready-made lists per channel: UU all uploads, UUSH Shorts, UULP popular videos, UUPS popular Shorts.
+  // YouTube keeps ready-made lists per channel: UU all uploads, UUSH Shorts, UULP popular videos, UUPS popular Shorts, UULF full-length videos.
   const key = (c.id as string).slice(2);
   const uploads = c.contentDetails?.relatedPlaylists?.uploads ?? 'UU' + key;
-  const [recentIds, shortIds, popularIds, popularShortIds, playlists] = await Promise.all([
+  const [recentIds, shortIds, popularIds, popularShortIds, longIds, playlists] = await Promise.all([
     optional(playlistIds(uploads, 2), []),
     optional(playlistIds('UUSH' + key, 2), []),
     optional(playlistIds('UULP' + key, 1), []),
     optional(playlistIds('UUPS' + key, 1), []),
+    optional(playlistIds('UULF' + key, 1), []), // someone who posts lots of Shorts still needs enough full videos to compare
     optional(yt('playlists', { part: 'id', channelId: c.id, maxResults: '50' }), { items: [] }),
   ]);
   const shorts = new Set([...shortIds, ...popularShortIds]);
-  const wanted = Array.from(new Set([...recentIds, ...popularIds, ...popularShortIds.slice(0, 10)]));
+  const wanted = Array.from(new Set([...recentIds, ...popularIds, ...longIds, ...popularShortIds.slice(0, 10)]));
   const batches: string[][] = [];
   for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));
   const details = await Promise.all(batches.map(ids =>
@@ -116,7 +117,7 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
   }
   const pick = (ids: string[]) => ids.map(id => videos.get(id)).filter((v): v is SurfVideo => !!v);
   const recent = pick(recentIds);
-  const popular = pick([...popularIds, ...popularShortIds]);
+  const popular = pick([...popularIds, ...longIds, ...popularShortIds]);
 
   const ranked = Array.from(videos.values()).filter(v => v.comments).sort((a, b) => b.views - a.views);
   const listen = Array.from(new Set([...ranked.slice(0, 5), ...recent.filter(v => (v.comments ?? 0) > 20).slice(0, 2)]));
@@ -219,7 +220,7 @@ export async function GET(req: NextRequest) {
   let who = name ? null : parseChannelInput(typed);
   if (!who && !name) return say(400, 'handle');
 
-  const keepKey = (w: { handle?: string; id?: string }) => `surf:v8:${w.id ?? w.handle!.toLowerCase()}`;
+  const keepKey = (w: { handle?: string; id?: string }) => `surf:v9:${w.id ?? w.handle!.toLowerCase()}`;
   const send = (body: unknown) => NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=600' } });
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
