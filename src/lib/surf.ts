@@ -88,8 +88,8 @@ export function parseArtistName(raw: string): string | null {
   return squash(s) ? s : null;
 }
 
-/** The same name however it is typed: no accents, spaces, punctuation or leading "the". */
-export const nameKey = (s: string) => squash(artistName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '')).replace(/^the(?=.)/, '');
+/** The same name however it is typed: no accents, spaces, punctuation, "and" or leading "the". */
+export const nameKey = (s: string) => squash(artistName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\sand\s/gi, ' ')).replace(/^the(?=.)/, '');
 
 export type Found = { id: string; name: string; handle: string; subs: number; uploads: number; music: boolean };
 
@@ -98,13 +98,16 @@ export function chooseChannel(typed: string, found: Found[]): { go: Found | null
   const want = nameKey(typed);
   const all = Array.from(new Map(found.filter(f => f.uploads > 0).map(f => [f.id, f] as const)).values())
     .sort((a, b) => Number(b.music) - Number(a.music) || b.subs - a.subs);
-  const same = all.filter(f => nameKey(f.name) === want);
+  const named = all.filter(f => nameKey(f.name) === want);
+  // A Vevo channel is the same artist's second home, so it is not a rival.
+  const own = named.filter(f => !/vevo$/i.test(f.name));
+  const same = own.length ? own : named;
   if (same[0]?.music && (!same[1]?.music || same[0].subs >= same[1].subs * 5)) return { go: same[0], maybe: [] };
   if (!same.length) {
     const handle = all.find(f => f.handle.toLowerCase() === '@' + typed.toLowerCase());
     if (handle?.music) return { go: handle, maybe: [] };
   }
-  const near = all.filter(f => !same.includes(f) && f.music && want.length > 2 && nameKey(f.name).includes(want));
+  const near = all.filter(f => !named.includes(f) && f.music && want.length > 2 && nameKey(f.name).includes(want));
   return { go: null, maybe: [...same, ...near].slice(0, 4) };
 }
 

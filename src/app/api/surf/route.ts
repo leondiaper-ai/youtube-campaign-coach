@@ -161,18 +161,24 @@ async function wikidataChannels(name: string): Promise<string[]> {
   } catch { return []; }
 }
 
-/** About 6 units, against 100 for YouTube's own search. */
+/** 6 to 12 units, against 100 for YouTube's own search. */
 async function findByName(name: string) {
   const h = nameKey(name), part = 'snippet,statistics,topicDetails';
-  const tries = Array.from(new Set([h, `the${h}`, `${h}official`, `official${h}`, `${h}music`]));
-  const [known, ...guesses] = await Promise.all([
-    wikidataChannels(name).then(ids => (ids.length ? optional(yt('channels', { part, id: ids.join(',') }), { items: [] }) : { items: [] })),
-    ...tries.map(x => optional(yt('channels', { part, forHandle: '@' + x }), { items: [] })),
-  ]);
-  return chooseChannel(name, [known, ...guesses].flatMap(f => f.items ?? []).map((c: any): Found => ({
+  const tidy = (items: any[]) => items.map((c): Found => ({
     id: c.id, name: c.snippet.title, handle: c.snippet.customUrl ?? '', subs: Number(c.statistics.subscriberCount ?? 0), uploads: Number(c.statistics.videoCount ?? 0),
     music: (c.topicDetails?.topicCategories ?? []).some((t: string) => /music/i.test(t)),
-  })));
+  }));
+  const guess = (handles: string[]) => Promise.all(handles.map(x => optional(yt('channels', { part, forHandle: '@' + x }), { items: [] })));
+  const [known, first] = await Promise.all([
+    wikidataChannels(name).then(ids => (ids.length ? optional(yt('channels', { part, id: ids.join(',') }), { items: [] }) : { items: [] })),
+    guess([h, `the${h}`, `${h}official`, `official${h}`, `${h}music`]),
+  ]);
+  const found = tidy([known, ...first].flatMap(f => f.items ?? []));
+  const best = chooseChannel(name, found);
+  if (best.go || best.maybe.length) return best;
+  // Smaller artists are often under one of these.
+  const more = await guess([`${h}band`, `the${h}band`, `${h}uk`, `the${h}uk`, `weare${h}`, `${h}tv`]);
+  return chooseChannel(name, [...found, ...tidy(more.flatMap(f => f.items ?? []))]);
 }
 
 /** The @ was close but not right. Try the usual endings and offer any that look like a real artist. */
