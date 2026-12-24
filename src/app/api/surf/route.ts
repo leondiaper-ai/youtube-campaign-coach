@@ -11,7 +11,7 @@ import {
  * The site itself is a separate Vercel project built from /channel-surf, which calls this route from its own server.
  *
  * The API key and its daily quota are shared with the daily channel sync, so this route is
- * careful: about 20 units per new channel, results kept for 12 hours, a limit per visitor,
+ * careful: about 20 units per new channel, results reused for 12 hours, a limit per visitor,
  * and a daily ceiling well below the full quota. It never calls search.list (100 units).
  */
 export const maxDuration = 60;
@@ -19,7 +19,9 @@ export const dynamic = 'force-dynamic';
 
 const KEY = process.env.YOUTUBE_API_KEY;
 const API = 'https://www.googleapis.com/youtube/v3/';
-const KEEP_SECONDS = 12 * 3600;
+const FRESH_MS = 12 * 3600_000;
+/** Older results are kept a little longer, so a busy day shows yesterday's numbers instead of a closed door. */
+const KEEP_SECONDS = 4 * 86_400;
 const DAILY_LOOKUPS = 150;
 const HOURLY_PER_VISITOR = 20;
 
@@ -219,8 +221,10 @@ export async function GET(req: NextRequest) {
     const nameAt = name && `surf:name:${name.toLowerCase()}`;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
-    const saved = who && await store.get(keepKey(who));
-    if (saved) return send(saved);
+    type Saved = { at: string; channel: { id: string; name: string } };
+    const fresh = (x: Saved | null) => !!x && Date.now() - Date.parse(x.at) < FRESH_MS;
+    let saved = who && await store.get<Saved>(keepKey(who));
+    if (fresh(saved)) return send(saved);
 
     const now = new Date();
     // Channel Surf calls from its own server, so it passes the visitor along. Only used to share turns fairly.
@@ -229,16 +233,17 @@ export async function GET(req: NextRequest) {
     const dayKey = `surf:day:${now.toISOString().slice(0, 10)}`;
     const [mine, today] = await Promise.all([store.incr(hourKey), store.incr(dayKey)]);
     await Promise.all([store.expire(hourKey, 3600), store.expire(dayKey, 172_800)]);
-    if (mine > HOURLY_PER_VISITOR) return say(429, 'slow');
-    if (today > DAILY_LOOKUPS) return say(429, 'full');
+    if (mine > HOURLY_PER_VISITOR || today > DAILY_LOOKUPS) {
+      return saved ? send(saved) : say(429, mine > HOURLY_PER_VISITOR ? 'slow' : 'full');
+    }
 
     if (!who) {
       const { go, maybe } = await findByName(name!);
       if (!go) return NextResponse.json({ error: maybe.length ? 'which' : 'missing', maybe: maybe.map(m => ({ name: m.name, handle: m.handle || m.id, subs: m.subs })) }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
       who = { id: go.id };
       await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
-      const ready = await store.get(keepKey(who));
-      if (ready) return send(ready);
+      saved = await store.get<Saved>(keepKey(who));
+      if (fresh(saved)) return send(saved);
     }
 
     const result = await readChannel(who);
@@ -246,7 +251,7 @@ export async function GET(req: NextRequest) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
-    await Promise.all([store.set(keepKey(who), result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id)]);
+    await Promise.all([store.set(keepKey(who), result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id), store.hset('fans:names', { [result.channel.id]: result.channel.name })]);
     return send(result);
   } catch (e) {
     console.error('[surf]', e instanceof Error ? e.message : e);

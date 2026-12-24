@@ -55,6 +55,17 @@ export const WISHES = ['live', 'like', 'back', 'new', 'tour', 'bts', 'shorts', '
 export type Wish = (typeof WISHES)[number];
 export const isWish = (x: unknown): x is Wish => typeof x === 'string' && (WISHES as readonly string[]).includes(x);
 
+/** Everything a fan can tap that is worth remembering. The key is the question, the list is the answers allowed. */
+export const TAPS = {
+  wish: WISHES,
+  warm: ['video', 'short', 'live'],
+  format: ['live', 'lyric', 'visualiser', 'acoustic', 'bts', 'documentary', 'interview', 'audio', 'tour'],
+} as const;
+export function isTap(ask: unknown, pick: unknown): boolean {
+  return typeof ask === 'string' && typeof pick === 'string' && Object.prototype.hasOwnProperty.call(TAPS, ask)
+    && (TAPS[ask as keyof typeof TAPS] as readonly string[]).includes(pick);
+}
+
 const DAY = 86_400_000;
 export const WEEKS = 16;
 

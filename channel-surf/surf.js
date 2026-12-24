@@ -289,7 +289,7 @@
 
   function show(d) {
     D = d; stopDrums(); stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love && (d.love.rows.length > 1 || (d.love.rows.length && d.love.video)) && clapometer, d.shorts && washing, drums, d.last && dust, d.comments.length && talk, requests, stickers, slot, card].filter(Boolean).map(f => f(d));
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love && (d.love.rows.length > 1 || (d.love.rows.length && d.love.video)) && clapometer, d.shorts && washing, drums, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
     $('#mine').hidden = !demo;
@@ -345,6 +345,9 @@
     if (h > H) sizes = each ? sizes.map(s => Math.min(s, H / lines.length / tall)) : sizes.map(s => s * H / h);
     lines.forEach((l, i) => { l.style.fontSize = sizes[i] + 'px'; });
   }
+
+  /** Counts a tap towards what fans want from this artist. Nothing on screen waits for it. */
+  const bank = (ask, wish) => { fetch('/api/wish', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: D.channel.id, ask, wish }) }).catch(() => {}); };
 
   /* 1. name in lights */
   function title(d) {
@@ -574,7 +577,7 @@
         if (!i) $('h2', el).textContent = NAMES[r.key][1];
         sfx.applause(.5 + 1.4 * r.per1000 / top);
       };
-      btns.forEach((b, i) => { b.onclick = () => { clearTimeout(el.roll); show(i); if (tv.on && rows[i].best.embed !== false) tv.play(rows[i].best); }; });
+      btns.forEach((b, i) => { b.onclick = () => { clearTimeout(el.roll); show(i); bank('format', rows[i].key); if (tv.on && rows[i].best.embed !== false) tv.play(rows[i].best); }; });
       return fresh => {
         if (!fresh) return;
         // Warm up through the others, then land on the winner.
@@ -629,7 +632,7 @@
         step = (step + 1) % 16;
       };
       btn.onclick = () => { if (timer) return stop(); step = 0; btn.textContent = 'stop'; tv.hold(); root.classList.add('beat'); beat(); timer = setInterval(beat, 210); stopDrums = stop; };
-      pads.forEach(p => { p.onclick = () => { if (!p.classList.contains('hit')) p.classList.toggle('mine'); $(`.ice[data-k=${p.dataset.k}]`, el)?.classList.add('melt'); sfx[rows.find(r => r[0] === p.dataset.k)[3]](); }; });
+      pads.forEach(p => { p.onclick = () => { if (!p.classList.contains('hit')) p.classList.toggle('mine'); const ice = $(`.ice[data-k=${p.dataset.k}]:not(.melt)`, el); if (ice) { ice.classList.add('melt'); bank('warm', p.dataset.k); } sfx[rows.find(r => r[0] === p.dataset.k)[3]](); }; });
       return fresh => { if (fresh && !calm) setTimeout(() => { if (slides[cur]?.el === el && !timer) btn.onclick(); }, 700); };
     });
   }
@@ -736,19 +739,6 @@
         try { await copied; say.textContent = 'copied! paste it in the comments under their video.'; } catch { say.textContent = `leave this under their video: “${text}”`; }
       };
       return fresh => { if (fresh) call().then(paint).catch(() => {}); };
-    });
-  }
-
-  /* 9. best practice, as stickers */
-  function stickers(d) {
-    const cols = ['#ff3b2f', '#c9f53a', '#b9a0ff', '#ffb81f', '#ff9fce', '#7fd0ff', '#ff7b1c', '#6fe0a5'], got = d.stickers.filter(s => s.got).length, n = d.stickers.length;
-    return slide('sticker book', 'var(--cream)', 'var(--ink)', `
-      <h2>${got === n ? 'full set. show-off.' : got ? `${got} stickers earned already.` : 'a whole sheet to collect.'}</h2>
-      <div class="stage"><div class="sheet"><div class="stk">${d.stickers.map((s, i) => `<button type="button" class="${s.got ? 'got' : 'todo'}" style="--c:${cols[i]};--r:${[-4, 3, 2, -3, -2, 4, 3, -3][i]}deg" aria-label="${s.name}, ${s.got ? 'earned' : 'up for grabs'}">${s.name}</button>`).join('')}</div>
-      <div class="tip" aria-live="polite">${got === n ? 'straight from youtube’s artist guide. tap one to see what it’s for.' : 'straight from youtube’s artist guide. dotted ones are up for grabs, tap to see how.'}</div></div></div>`, el => {
-      $$('.stk button', el).forEach((b, i) => {
-        b.onclick = () => { $$('.stk button', el).forEach(x => x.classList.toggle('sel', x === b)); $('.tip', el).innerHTML = `<span>${esc(d.stickers[i].line)} <a href="${esc(d.stickers[i].guide)}" target="_blank" rel="noopener">how to ↗</a></span>`; d.stickers[i].got ? sfx.good() : sfx.pop(); };
-      });
     });
   }
 

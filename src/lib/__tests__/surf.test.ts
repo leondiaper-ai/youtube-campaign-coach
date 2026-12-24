@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -58,6 +58,12 @@ test('the request line only takes wishes from the list, and the site offers exac
   for (const bad of ['', 'LIVE', '__proto__', '<b>', null, 3]) assert.equal(isWish(bad), false);
   const site = fs.readFileSync('channel-surf/surf.js', 'utf8').match(/const WISHES = \[([\s\S]*?)\n    \];/)?.[1] ?? '';
   assert.deepEqual(Array.from(site.matchAll(/^      \['(\w+)'/gm), m => m[1]), [...WISHES]);
+});
+
+test('only banks taps from the known lists', () => {
+  assert.equal(isTap('wish', 'live'), true);
+  assert.equal(isTap('warm', 'video'), true);
+  for (const [ask, pick] of [['warm', 'tour'], ['nope', 'live'], ['__proto__', 'live'], ['constructor', 'name'], ['format', '<b>'], [null, 'live']]) assert.equal(isTap(ask, pick), false);
 });
 
 test('reads durations', () => {
