@@ -45,6 +45,8 @@ export type SurfChannel = {
   hasAbout: boolean;
   hasBanner: boolean;
   playlists: number;
+  /** No longer making music, or no longer with us. Changes what we ask fans, never announced on screen. */
+  past?: boolean;
 };
 
 // Built from strings because the project compiles to a target that rejects the literal `u` flag.
@@ -101,6 +103,16 @@ export function parseArtistName(raw: string): string | null {
   return squash(s) ? s : null;
 }
 
+/**
+ * True when an artist has died, or stopped and has not started again. Years come from Wikidata.
+ * A band that got back together has a later start than its last end, so it counts as going.
+ */
+export function isPast(y: { died: number[]; ended: number[]; started: number[] }, thisYear: number): boolean {
+  if (y.died.length) return true;
+  const end = Math.max(0, ...y.ended);
+  return end > 0 && end <= thisYear && Math.max(0, ...y.started) <= end;
+}
+
 /** The same name however it is typed: no accents, spaces, punctuation, "and" or leading "the". */
 export const nameKey = (s: string) => squash(artistName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\sand\s/gi, ' ')).replace(/^the(?=.)/, '');
 
@@ -137,6 +149,8 @@ export function songName(title: string, artist: string): string {
     .replace(/\s+/g, ' ')
     .trim();
   // "Artist 'Song' Special Video" is how much of K-pop titles its videos.
+  const japanese = s.match(/[「『]([^」』]{2,60})[」』]/);
+  if (japanese) return japanese[1].trim();
   const quoted = s.match(/^((?:[^'‘"“]|\S['‘"“])*?)(?:^|[\s(])['‘"“](.{2,60}?)['’"”](?=[\s,.!?)\]|]|$)/);
   if (quoted && !/\s[-–—|]\s/.test(quoted[1])) return quoted[2].trim();
   const parts = s.split(/\s+[-–—|:]\s+/);
@@ -238,12 +252,10 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
   const age = (v: SurfVideo) => (now - Date.parse(v.at)) / DAY;
 
   give('big', 'most watched', () => 'the most views on their channel', hits);
-  give('loved', 'most loved', v => `${Math.round(rate(v.likes, v) * 1000)} likes for every 1,000 views`,
+  give('loved', 'most loved', () => 'the one people are most likely to like',
     real.filter(v => v.likes).sort((a, b) => rate(b.likes, b) - rate(a.likes, a)));
-  give('chat', 'most talked about', v => {
-    const per = rate(v.comments, v) * 1000;
-    return `${per >= 10 ? Math.round(per) : per.toFixed(1)} comments for every 1,000 views`;
-  }, real.filter(v => v.comments).sort((a, b) => rate(b.comments, b) - rate(a.comments, a)));
+  give('chat', 'most talked about', () => 'the one people are most likely to comment on',
+    real.filter(v => v.comments).sort((a, b) => rate(b.comments, b) - rate(a.comments, a)));
   give('short', 'top short', () => 'their most watched short video',
     all.filter(v => v.kind === 'short').sort((a, b) => b.views - a.views));
   give('new', 'best new video', () => 'most views from the last 12 months',
@@ -345,7 +357,8 @@ function stickers(ch: SurfChannel, recent: SurfVideo[], now: number): Sticker[] 
   ];
 }
 
-function archetype(d: { hits: SurfVideo[]; share: number | null; quiet: number | null; weeks: ReturnType<typeof weeklyPattern>; topShort: number; now: number }) {
+function archetype(d: { hits: SurfVideo[]; share: number | null; quiet: number | null; weeks: ReturnType<typeof weeklyPattern>; topShort: number; now: number; past?: boolean }) {
+  if (d.past) return { name: 'a legend', line: 'still being played, all these years later' };
   const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
   const total = sum(d.weeks.video) + sum(d.weeks.short) + sum(d.weeks.live);
   const top = d.hits[0];
@@ -389,7 +402,7 @@ export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVid
     quiet,
     comments,
     stickers: stickers(ch, ordered, now),
-    type: archetype({ hits, share, quiet, weeks, topShort, now }),
+    type: archetype({ past: ch.past, hits, share, quiet, weeks, topShort, now }),
     at: new Date(now).toISOString(),
   };
 }
