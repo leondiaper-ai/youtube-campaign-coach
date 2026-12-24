@@ -357,6 +357,7 @@
   /* Who this is for: fans, not music people. Every heading says plainly what you are looking at, in a second.
      The artist is always "they". Jokes go in the small line, never in the way. */
   const named = d => clip(d.channel.name.toLowerCase(), 24);
+  const theNamed = d => named(d).replace(/^(the )?/, 'the ');
 
   /** Counts a tap towards what fans want from this artist. Nothing on screen waits for it. */
   const bank = (ask, wish) => { fetch('/api/wish', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: D.channel.id, ask, wish }) }).catch(() => {}); };
@@ -496,7 +497,7 @@
       <h2>who’s your favourite?</h2>
       <div class="stage"><form class="swap"><label class="say" for="swap">type any singer or band.</label>
       <input id="swap" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="artist name" maxlength="200"><button class="pill" type="submit">go</button></form></div>
-      <p class="say">or keep going for more ${esc(named(d))}.</p>`, el => {
+      <p class="say">or keep going for more from ${esc(named(d))}.</p>`, el => {
       $('form', el).onsubmit = e => { e.preventDefault(); const v = $('input', el).value.trim(); if (!v) return $('input', el).focus(); home(); at.value = v; tune(v); };
       $('input', el).oninput = () => tone(pick(scale), .06, 'square', .07);
     });
@@ -506,7 +507,7 @@
   function awards(d) {
     const all = d.trophies, asked = 'tap an award to see which video won.';
     return slide('the awards', 'var(--forest)', 'var(--cream)', `
-      <h2>the ${esc(named(d))} video awards.</h2>
+      <h2>${esc(theNamed(d))} video awards.</h2>
       <div class="stage gala shut"><div class="env">${all.map(t => `<button type="button" aria-label="open: ${esc(t.name)}"><span class="flap"></span><span class="lab">${esc(t.name)}</span>
         <span class="won"><i>${still(t.video.id)}</i><p><b>${esc(t.video.song.toLowerCase())}</b><small>${esc(t.name)}</small></p></span></button>`).join('')}</div>
         <div class="podium" hidden></div><canvas class="conf" aria-hidden="true"></canvas><i class="curt l" aria-hidden="true"></i><i class="curt r" aria-hidden="true"></i></div>
@@ -519,7 +520,7 @@
       const back = () => {
         if (busy) return;
         const sweep = won.size === all.length;
-        scene(() => { pod.hidden = true; env.hidden = false; h.textContent = sweep ? 'that’s all of them!' : `the ${named(d)} video awards.`; }, 120, () => {
+        scene(() => { pod.hidden = true; env.hidden = false; h.textContent = sweep ? 'that’s all of them!' : `${theNamed(d)} video awards.`; }, 120, () => {
           say.textContent = sweep ? `${all.length} awards. they’ll need a bigger shelf.` : `${all.length - won.size} to go. tap another.`;
           if (sweep) { sfx.applause(2.6); confetti($('.conf', el), 160); }
         });
