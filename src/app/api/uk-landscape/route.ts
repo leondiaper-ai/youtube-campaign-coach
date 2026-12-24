@@ -7,11 +7,14 @@
  */
 import { NextResponse } from 'next/server';
 import { buildLandscape } from '@/lib/uk-landscape/build';
+import { refuseWhileHidden } from '@/lib/uk-landscape/visibility';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 export async function GET() {
+  const refused = refuseWhileHidden();
+  if (refused) return refused;
   try {
     return NextResponse.json(await buildLandscape(), { status: 200 });
   } catch (e) {

@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { buildLandscape } from '@/lib/uk-landscape/build';
+import { refuseWhileHidden } from '@/lib/uk-landscape/visibility';
 import { buildXlsx, isLink, type Sheet, type Cell } from '@/lib/uk-landscape/xlsx';
 import type { LandscapeRow } from '@/lib/uk-landscape/types';
 
@@ -88,6 +89,8 @@ const csvOf = (s: Sheet) =>
 /* ── route ────────────────────────────────────────────────────── */
 
 export async function GET(req: NextRequest) {
+  const refused = refuseWhileHidden();
+  if (refused) return refused;
   const url = new URL(req.url);
   const format = (url.searchParams.get('format') ?? 'xlsx').toLowerCase();
   const view = (url.searchParams.get('view') ?? 'all').toLowerCase();
