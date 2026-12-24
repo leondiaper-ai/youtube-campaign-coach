@@ -23,9 +23,14 @@ const API = 'https://www.googleapis.com/youtube/v3/';
 const FRESH_MS = 12 * 3600_000;
 /** Older results are kept a little longer, so a busy day shows yesterday's numbers instead of a closed door. */
 const KEEP_SECONDS = 4 * 86_400;
-const DAILY_LOOKUPS = 150;
-const HOURLY_PER_VISITOR = 20;
+/** About 6,000 of the 10,000 daily units. The channel sync needs about 1,100, and it runs at the end of YouTube's day. */
+const DAILY_LOOKUPS = 300;
+/** Phones on one network can share an address, so this is roomy. */
+const HOURLY_PER_VISITOR = 40;
 const DAILY_SEARCHES = 60;
+
+/** YouTube's allowance starts again at midnight in California, so days are counted there. */
+const quotaDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 
 class YouTubeError extends Error {
   constructor(public status: number, public reason: string) { super(`YouTube ${status} ${reason}`); }
@@ -249,11 +254,12 @@ export async function GET(req: NextRequest) {
     let saved = who && await store.get<Saved>(keepKey(who));
     if (fresh(saved)) return send(saved);
 
-    const now = new Date();
+    const now = new Date(), dayKey = `surf:day:${quotaDay(now)}`;
+    // On a busy day, turns are kept for artists nobody has looked up yet.
+    if (saved && Number(await store.get(dayKey) ?? 0) > DAILY_LOOKUPS / 2) return send(saved);
     // Channel Surf calls from its own server, so it passes the visitor along. Only used to share turns fairly.
     const visitor = (req.headers.get('x-surf-visitor') ?? req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 45);
     const hourKey = `surf:hour:${now.toISOString().slice(0, 13)}:${visitor}`;
-    const dayKey = `surf:day:${now.toISOString().slice(0, 10)}`;
     const [mine, today] = await Promise.all([store.incr(hourKey), store.incr(dayKey)]);
     await Promise.all([store.expire(hourKey, 3600), store.expire(dayKey, 172_800)]);
     if (mine > HOURLY_PER_VISITOR || today > DAILY_LOOKUPS) {
@@ -262,7 +268,7 @@ export async function GET(req: NextRequest) {
 
     if (!who) {
       const { go, maybe } = await findByName(name!, async () => {
-        const searches = `surf:search:${now.toISOString().slice(0, 10)}`;
+        const searches = `surf:search:${quotaDay(now)}`;
         const n = await store.incr(searches);
         await store.expire(searches, 172_800);
         return n <= DAILY_SEARCHES;

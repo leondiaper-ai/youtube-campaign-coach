@@ -371,10 +371,30 @@
     const letters = w => (window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(w)].map(x => x.segment) : [...w]).map(l => `<b>${l === ' ' ? '&nbsp;' : esc(l)}</b>`).join('');
     const s = slide('tonight', 'var(--red)', 'var(--ink)', `
       <p class="say">tonight’s artist</p>
-      <div class="stage"><div class="name" role="img" aria-label="${esc(c.name)}">${words.map(w => `<div>${letters(w)}</div>`).join('')}</div></div>
+      <div class="stage"><div class="name" role="img" aria-label="${esc(c.name)}">${words.map(w => `<div><span>${letters(w)}</span></div>`).join('')}</div></div>
       <div class="who">${c.avatar ? `<div class="disc"><img alt="" src="${esc(c.avatar)}"></div>` : ''}<p class="say">${c.subs !== null ? `${short(c.subs)} subscribers.<br>` : ''}on youtube since ${c.since.slice(0, 4)}.<br>tap the letters. they make noises.</p></div>`, el => {
       const box = $('.name', el), hop = (b, n, hush) => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); if (!hush) tone(scale[n % scale.length], .3, 'triangle', .35); };
-      s.fit = () => fit(box, $$('.name>div', el), true, .86);
+      const spans = $$('.name span', el);
+      // One word per line on a phone. On a wide screen, whichever way of breaking the name fills the most of it.
+      const breaks = () => {
+        const each = spans.map(w => [w]), W = box.clientWidth, H = box.clientHeight;
+        if (spans.length < 2 || W < H * 1.8) return each;
+        box.style.fontSize = '100px'; const wide = spans.map(w => w.offsetWidth); box.style.fontSize = '';
+        let best = each, most = 0;
+        for (let m = 0; m < 1 << (spans.length - 1); m++) {
+          const rows = [[0]]; for (let i = 1; i < spans.length; i++) m >> (i - 1) & 1 ? rows.push([i]) : rows[rows.length - 1].push(i);
+          let ink = 0, across = 0; // big letters, but reaching the far side counts most
+          rows.forEach(r => { const w = r.reduce((x, i) => x + wide[i], 22 * (r.length - 1)), size = Math.min(100 * W / w, H / rows.length / .86); ink += size * size * w; across += size * w / 100 / W / rows.length; });
+          const score = ink * across * across;
+          if (score > most) { most = score; best = rows.map(r => r.map(i => spans[i])); }
+        }
+        return best;
+      };
+      s.fit = () => {
+        $$('.name>div', el).forEach(l => { l.style.fontSize = 'inherit'; });
+        box.replaceChildren(...breaks().map(row => { const l = document.createElement('div'); l.append(...row); return l; }));
+        fit(box, [...box.children], true, .86);
+      };
       s.fit();
       const bs = $$('b', box);
       box.addEventListener('pointermove', e => { const b = e.target.closest('b'); if (b && b !== box.last) { box.last = b; hop(b, bs.indexOf(b)); } });
