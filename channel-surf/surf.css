@@ -57,6 +57,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .tunes{--tw:200px;--th:200px;--chin:21px;--sky:20px;--case:var(--red);--knob:var(--ink)}
 .tunes .s{padding:calc(max(8px,env(safe-area-inset-top)) + var(--sky)) 14px calc(var(--bar) + env(safe-area-inset-bottom) + 12px);gap:14px}
 .tunes .s>:first-child:not(.stage){margin-left:calc(var(--tw) + 24px);min-height:calc(var(--th) + var(--chin));display:flex;align-items:center;font-size:min(8.6vw,42px);line-height:.94;letter-spacing:-.015em;overflow-wrap:anywhere;hyphens:manual;max-width:none}
+.tunes .s:has(.clap)>h2{height:calc(var(--th) + var(--chin));margin-bottom:0}
 .tunes .s>.stage:first-child{margin-top:calc(var(--th) + var(--chin) + 14px)}
 .tunes .bill .tv,.tunes .bill a{display:none}.tunes .bill{min-height:44px}.tunes .bill p{font-size:min(6.4vw,34px)}.tunes .city{gap:4px}
 .tunes .who .disc{width:58px;padding:4px}.tunes .who .say{font-size:min(5vw,26px)}
@@ -173,7 +174,9 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .why:has(.pill){display:flex;align-items:center;gap:14px}.why .pill{flex:none}
 /* clapometer */
 .clap{height:100%;display:flex;flex-direction:column;gap:14px}
-.clap svg{flex:1;min-height:0;width:100%;display:block;overflow:visible}
+/* The words below change length. Two lines are always kept for them, so the meter never moves: iPhones leave a ghost of it behind when it does. */
+.s:has(.clap)>.say:last-child{min-height:2.1em;min-height:2lh}
+.clap svg{flex:1;min-height:0;width:100%;display:block;overflow:hidden;transform:translateZ(0)}
 .zone>path:first-child{fill:var(--cream);transition:fill .25s}.zone.on>path:first-child{fill:var(--on)}.zone text{font-size:30px;font-weight:800;letter-spacing:-.01em;fill:#111}
 .needle{transform-origin:150px 152px;transform:rotate(-84deg);transition:transform .7s cubic-bezier(.3,1.9,.5,1)}
 .acts4{display:grid;grid-template-columns:1fr 1fr;gap:9px}.acts4>:last-child:nth-child(odd){grid-column:1/-1}
