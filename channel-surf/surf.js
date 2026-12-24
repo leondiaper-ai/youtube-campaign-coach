@@ -193,7 +193,9 @@
 
   /* ---------- intro ---------- */
   const form = $('#form'), at = $('#at'), status = $('#status');
-  const LUCKY = ['@gorillaz', '@arcticmonkeys', '@LittleSimz', '@officialcharlixcx', '@fontainesdc', '@thevaccinesuk', '@ezracollective', '@wetlegband'];
+  // Something for everyone. Each was checked first: right channel, music plays, reads well.
+  const LUCKY = ['@gorillaz', '@arcticmonkeys', '@fontainesdc', '@oasisinetofficial', '@ezracollective', '@LittleSimz', '@officialcharlixcx', '@dualipa', '@rayeofficial', '@oliviadean',
+    '@centralcee', '@santandave', '@stormzy', '@dblockeuropetv', '@bts', '@blackpink', '@burnaboy'];
   const WAIT = ['warming up the telly', 'counting the views', 'reading the comments', 'finding the best bits', 'untangling the cables', 'nearly there'];
   const OOPS = {
     handle: 'can’t read that one. try the artist’s name.',
