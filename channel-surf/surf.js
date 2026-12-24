@@ -166,6 +166,14 @@
     return t;
   })();
 
+  /* ---------- how much room there really is ---------- */
+  const room = document.createElement('div'); room.className = 'room'; document.body.append(room);
+  const measure = () => {
+    const s = getComputedStyle(room), h = room.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+    if (h > 0) root.style.setProperty('--v', h / 100 + 'px');
+  };
+  measure(); addEventListener('resize', measure);
+
   /* ---------- sound, all made on the spot ---------- */
   let ac, out, loud = true, justWoke = false;
   const wake = () => {
@@ -774,9 +782,11 @@
       const box = $('.talk', el); let k = 0;
       const next = () => {
         const c = d.comments[k % d.comments.length], n = c.text.length, size = n < 45 ? 13 : n < 80 ? 10.5 : n < 120 ? 8.6 : 7.4;
-        box.innerHTML = `<span class="bub" style="--c:${cols[k % cols.length]};--r:${[-2, 1.5, -1, 2][k % 4]}deg;font-size:min(${size}vw,${size * (innerWidth > innerHeight ? 1 : .6)}svh,${size * 8}px)"></span><small></small>`;
-        $('.bub', box).textContent = c.text;
+        box.innerHTML = `<span class="bub" style="--c:${cols[k % cols.length]};--r:${[-2, 1.5, -1, 2][k % 4]}deg;font-size:min(${size}vw,calc(var(--v,1svh)*${size * (innerWidth > innerHeight ? 1 : .6)}),${size * 8}px)"></span><small></small>`;
+        const bub = $('.bub', box); bub.textContent = c.text;
         $('small', box).textContent = `${c.likes ? plural(c.likes, 'like') + ', on ' : 'on '}${clip(c.song.toLowerCase(), 44)}`;
+        // A long one on a short screen: bring it down until it fits.
+        for (let f = parseFloat(getComputedStyle(bub).fontSize); f > 15 && box.clientHeight && bub.offsetHeight + $('small', box).offsetHeight + 14 > box.clientHeight; f--) bub.style.fontSize = f - 1 + 'px';
         k++;
       };
       next();
