@@ -1,0 +1,21 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>what plays?</title>
+<style>body{margin:0;padding:20px;background:#111;color:#f6efe0;font:700 18px/1.3 system-ui}h1{font-size:28px;margin:0 0 4px}#o div{padding:7px 0;border-bottom:1px solid #444}#o small{display:block;font-weight:500;opacity:.75}#p{display:flex;flex-wrap:wrap;margin-top:16px}.g{color:#c9f53a}.b{color:#ff8b80}</style>
+<h1 id="h">checking… 1 minute</h1><p id="s">leave this open. no need to tap anything.</p><div id="o"></div><div id="p"></div>
+<script>
+const names=[['raye','@rayeofficial'],['sabrina carpenter','@sabrinacarpenter'],['nirvana','@nirvana'],['amy winehouse','@amywinehousevideo'],['wet leg','@wetlegband'],['the vaccines','@thevaccinesuk'],['olivia dean','@oliviadean'],['dua lipa','@dualipa'],['charli xcx','@officialcharlixcx']];
+const o=document.getElementById('o'),p=document.getElementById('p'),esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+window.onYouTubeIframeAPIReady=async()=>{
+ for(const [name,at] of names){
+  const row=document.createElement('div');row.textContent=name+'…';o.append(row);
+  const r=await fetch('/api/surf?c='+encodeURIComponent(at)).then(r=>r.json()).catch(()=>null);
+  if(!r||!r.hits){row.textContent=name+': could not load';continue}
+  const top=r.hits.slice(0,6),bad=new Map();
+  await Promise.all(top.map(v=>new Promise(done=>{const d=document.createElement('div');p.append(d);const t=setTimeout(done,12000);
+   new YT.Player(d,{host:'https://www.youtube-nocookie.com',width:200,height:200,videoId:v.id,playerVars:{playsinline:1,origin:location.origin},events:{onReady:()=>setTimeout(()=>{clearTimeout(t);done()},2500),onError:e=>bad.set(v.song,e.data)}})})));
+  p.innerHTML='';const ok=top.length-bad.size;
+  row.innerHTML='<span class="'+(ok>bad.size?'g':'b')+'">'+name+': '+ok+' of '+top.length+' play</span>'+(bad.size?'<small>no: '+[...bad].map(([s,c])=>esc(s.slice(0,22))+' ('+c+')').join(', ')+'</small>':'');
+ }
+ document.getElementById('h').textContent='done! screenshot this';document.getElementById('s').textContent=location.host;
+};
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
+</script></html>
