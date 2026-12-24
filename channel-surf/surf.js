@@ -174,6 +174,7 @@
     good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'square', .13, i * .07)),
     nope: () => { tone(330, .16, 'triangle', .3); tone(262, .26, 'triangle', .3, .14); },
     zap: () => hiss(.13, 1400, .16),
+    stamp: () => { tone(170, .13, 'sine', .9, 0, 60); hiss(.05, 1200, .35, 0, 'bandpass'); },
     pop: () => tone(260, .09, 'sine', .4, 0, 760),
   };
 
@@ -686,76 +687,85 @@
     ];
     // The latest video that takes comments is where a message is most likely to be seen.
     const post = [d.last, ...d.hits].find(v => v && v.comments !== null) || d.hits[0], picked = new Set();
-    return slide('fan requests', 'var(--red)', 'var(--ink)', `
-      <h2>${d.channel.past ? 'what would you love to see?' : 'what do you want more of?'}</h2>
-      <div class="stage"><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false"><span>${esc(t)}</span><b></b></button>`).join('')}</div></div>
-      <div class="tell"><button class="pill" type="button">tell them on youtube ↗</button><p class="say" aria-live="polite">tap as many as you like.</p></div>`, el => {
+    return slide('vote', 'var(--red)', 'var(--ink)', `
+      <h2>vote! what ${d.channel.past ? 'would you love to see' : 'do you want more of'}?</h2>
+      <div class="stage"><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false" aria-label="vote for: ${esc(t)}"><i aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M5 16l7 8L26 4"/></svg></i><span>${esc(t)}</span><b></b></button>`).join('')}</div></div>
+      <div class="tell"><p class="say" aria-live="polite">tick a box to vote. <br>tick as many as you like.</p><button class="pill" type="button" hidden>tell them on youtube ↗</button></div>`, el => {
       const btns = $$('.asks button', el), say = $('.say', el);
+      const box = $('.asks', el), tellBtn = $('.pill', el);
+      // Like any poll: vote first, then see how everyone else voted.
       const paint = w => {
-        const max = Math.max(1, ...Object.values(w)), sum = Object.values(w).reduce((a, b) => a + b, 0);
-        btns.forEach(b => { const n = w[b.dataset.k] || 0; b.style.setProperty('--w', n / max * 100 + '%'); $('b', b).textContent = n ? short(n) : ''; });
-        if (sum) say.textContent = `${plural(sum, 'request')} from fans so far.`;
+        const sum = Object.values(w).reduce((a, b) => a + b, 0);
+        btns.forEach(b => { const pc = sum ? Math.round((w[b.dataset.k] || 0) / sum * 100) : 0; b.style.setProperty('--w', pc + '%'); $('b', b).textContent = pc + '%'; });
+        box.classList.add('voted'); tellBtn.hidden = false;
+        say.textContent = sum > 1 ? `you voted! ${plural(sum, 'vote')} so far.` : 'you voted! and you’re the first.';
       };
-      const call = async opts => { const r = await fetch('/api/wish' + (opts ? '' : '?id=' + encodeURIComponent(d.channel.id)), opts); if (!r.ok) throw new Error(); return (await r.json()).wishes; };
+      const call = async opts => { const r = await fetch('/api/wish', opts); if (!r.ok) throw new Error(); return (await r.json()).wishes; };
       btns.forEach((b, i) => {
         b.onclick = async () => {
-          tone(scale[i + 1], .3, 'triangle', .4); tone(scale[i + 1] * 1.5, .3, 'triangle', .25, .09);
           if (picked.has(b.dataset.k)) return;
+          sfx.stamp(); tone(scale[i + 1], .3, 'triangle', .4, .08); tone(scale[i + 1] * 1.5, .3, 'triangle', .25, .17);
           picked.add(b.dataset.k); b.setAttribute('aria-pressed', 'true');
           try { paint(await call({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: d.channel.id, wish: b.dataset.k }) })); }
-          catch { picked.delete(b.dataset.k); b.setAttribute('aria-pressed', 'false'); say.textContent = 'that didn’t go through. tap it again?'; }
+          catch { picked.delete(b.dataset.k); b.setAttribute('aria-pressed', 'false'); say.textContent = 'that vote didn’t go through. try again?'; }
         };
       });
       $('.pill', el).onclick = async () => {
         const want = WISHES.filter(w => picked.has(w[0])).map(w => w[2]);
-        if (!want.length) { say.textContent = 'tap one first, then we’ll write it for you.'; sfx.nope(); return; }
         const text = `${want.join('. ')}. ❤️`;
         // Opened before copying finishes, because browsers only allow a new tab straight after a tap.
         const copied = navigator.clipboard?.writeText(text);
         open(watch(post.id), '_blank', 'noopener');
         try { await copied; say.textContent = 'copied! paste it in the comments under their video.'; } catch { say.textContent = `leave this under their video: “${text}”`; }
       };
-      return fresh => { if (fresh) call().then(paint).catch(() => {}); };
+      return fresh => { if (fresh) box.classList.add('hint'); };
     });
   }
 
   /* 10. ideas */
   function slot(d) {
     const songs = d.hits.map(v => clip(v.song.toLowerCase(), 34)), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
-    const S = () => pick(songs);
-    // Each is something YouTube's artist guide recommends, put the way a fan would ask for it. The first item is how a vote is saved.
+    const S = w => () => `${w} “${pick(songs)}”`;
+    // Reads as one sentence down the three boxes. Each is something YouTube's artist guide recommends, put the way a fan would dream it. The first item is how a vote is saved.
     const ideas = d.channel.past ? [
-      ['live', 'a whole concert', () => 'start to finish', 'cleaned up and loud', 'front row, at last.'],
-      ['lyric', 'the first lyrics', S, 'in their own handwriting', 'crossings-out and all.'],
-      ['demo', 'the first demo', S, 'rough bits and all', 'before it was famous.'],
-      ['making', 'how they made it', S, 'from the people in the room', 'who came up with that bit?'],
-      ['fans', 'a fan video', S, 'your stories about it', '“i was there.”'],
-      ['party', 'a watch party', () => 'for an old concert', 'fans in the chat', 'everyone shouting at once.'],
-      ['words', 'a short', S, 'with the words on screen', 'one for the new fans.'],
+      ['live', 'a whole concert', () => 'from the vaults', 'cleaned up and loud'],
+      ['lyric', 'the first lyrics', S('to'), 'crossings-out and all'],
+      ['demo', 'the very first demo', S('of'), 'rough bits and all'],
+      ['making', 'the story', S('of'), 'by the people in the room'],
+      ['fans', 'a fan video', S('for'), 'full of your stories'],
+      ['party', 'a watch party', () => 'for an old concert', 'with fans in the chat'],
+      ['words', 'a sing-along', S('to'), 'with the words on screen'],
     ] : [
-      ['words', 'a short', S, 'with the words on screen', 'singing along on the bus. sorted.'],
-      ['live', 'a live version', S, 'one room, one mic', 'goosebumps, basically.'],
-      ['lyric', 'a lyric video', S, 'in their own handwriting', 'no more singing the wrong words.'],
-      ['demo', 'the first demo', S, 'rough bits and all', 'before it was famous.'],
-      ['remix', 'a silly remix', S, 'sped up. or very slow', 'someone has to.'],
-      ['reply', 'a video reply', () => 'to a fan’s comment', 'funniest one wins', 'it could be yours.'],
-      ['birthday', 'a birthday video', () => clip(old.song.toLowerCase(), 34), `on youtube since ${old.at.slice(0, 4)}`, 'there should be cake.'],
-      ['fans', 'a fan video', S, 'made from your clips', 'wave to your mum.'],
-      ['party', 'a watch party', () => 'for the next video', 'with them in the chat', 'everyone shouting at once.'],
-      ['making', 'how they made it', S, 'start to finish', 'who came up with that bit?'],
+      ['words', 'a sing-along', S('to'), 'with the words on screen'],
+      ['live', 'a live version', S('of'), 'in one take'],
+      ['lyric', 'a lyric video', S('for'), 'in their own handwriting'],
+      ['demo', 'the very first demo', S('of'), 'rough bits and all'],
+      ['remix', 'a silly remix', S('of'), 'way too fast'],
+      ['reply', 'a video reply', () => 'to a fan’s comment', 'and it could be yours'],
+      ['birthday', 'a birthday video', () => `for “${clip(old.song.toLowerCase(), 30)}”`, 'with actual cake'],
+      ['fans', 'a fan video', S('for'), 'made from your clips'],
+      ['party', 'a watch party', () => 'for the next video', 'with them in the chat'],
+      ['making', 'the story', S('of'), 'from first idea to finished'],
     ];
-    if (d.quiet > 60 && !d.channel.past) ideas.push(['hello', 'a quick hello', () => 'no song needed', '“remember us?”', 'ten seconds would do.']);
-    return slide('video ideas', 'var(--orange)', 'var(--ink)', `
-      <h2>${d.channel.past ? 'what should we get next?' : 'what should they make next?'}</h2>
-      <div class="stage"><div class="fruit"><div class="reels" aria-live="polite"><div>a video</div><div>of a song</div><div>with a twist</div></div><button class="pull" type="button">pull</button></div></div>
-      <p class="say why" aria-live="polite">pull for a video idea.</p>`, el => {
+    if (d.quiet > 60 && !d.channel.past) ideas.push(['hello', 'a quick hello', () => 'from the sofa', 'just because']);
+    return slide('dream video', '#ffb9dd', 'var(--ink)', `
+      <h2>dream up ${d.channel.past ? 'the' : 'their'} next video.</h2>
+      <div class="stage"><div class="fruit"><div class="dream"><svg viewBox="0 0 400 220" preserveAspectRatio="none" aria-hidden="true"><path d="M58 186C20 190 2 160 14 134C-6 108 12 72 44 70C44 34 88 14 118 32C140 2 194 0 216 24C244 2 298 6 310 36C348 26 382 52 374 86C402 104 402 150 372 160C366 192 326 204 302 190C280 216 232 218 210 198C186 220 132 218 114 196C94 208 68 204 58 186Z"/></svg><div class="reels" aria-live="polite"><div></div><div>zzz…</div><div></div></div></div><span class="puffs" aria-hidden="true"><i></i><i></i><i></i></span><button class="pull" type="button">dream one up</button></div></div>
+      <p class="say why" aria-live="polite">tap the button to dream up a video.</p>`, el => {
       const rs = $$('.reels div', el), btn = $('.pull', el), why = $('.why', el); let bag = [], rolling = false;
       btn.onclick = () => {
-        if (rolling) return; rolling = true;
+        if (rolling) return; rolling = true; btn.classList.add('used');
         if (!bag.length) bag = mix(ideas);
-        const [key, a, b, c, w] = bag.pop(), final = [a, b(), c]; why.textContent = '…'; hiss(.2, 600, .3, 0, 'bandpass');
-        const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[1], S(), x[3]][i]; if (!i) sfx.tick(); }, 70); });
-        rs.forEach((r, i) => setTimeout(() => { clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .2, 'square', .16); if (i === 2) { why.innerHTML = `<span>${esc(w)}</span><button class="pill" type="button">i’d watch that</button>`; $('button', why).onclick = () => { bank('idea', key); sfx.good(); why.textContent = 'us too. pull again?'; }; rolling = false; sfx.good(); } }, calm ? 0 : 600 + i * 450));
+        const [key, a, b, c] = bag.pop(), final = [a, b(), c]; why.textContent = 'dreaming…'; $('.fruit', el).classList.add('asleep');
+        const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[1], x[2](), x[3]][i]; if (!i) tone(pick(scale) * 2, .3, 'sine', .13); }, 90); });
+        rs.forEach((r, i) => setTimeout(() => {
+          clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .5, 'sine', .4); tone(scale[i * 2 + 2] * 2, .6, 'sine', .15, .06);
+          if (i < 2) return;
+          $('.fruit', el).classList.remove('asleep');
+          why.innerHTML = '<span>would you watch it?</span><button class="pill" type="button">yes! vote for it</button>';
+          $('button', why).onclick = () => { bank('idea', key); sfx.stamp(); sfx.good(); why.textContent = 'you voted! dream up another?'; };
+          btn.textContent = 'dream up another'; rolling = false; sfx.good();
+        }, calm ? 0 : 600 + i * 450));
       };
     });
   }
