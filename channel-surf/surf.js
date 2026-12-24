@@ -633,8 +633,8 @@
     // [saved as, on the button, in the comment]
     const WISHES = [
       ['live', 'more live', 'more live please'],
-      ['like', `more like ${cut(d.hits[0].song)}`, `more like ${d.hits[0].song} please`],
-      ['back', `bring back ${cut(old.song)}`, `bring back ${old.song}`],
+      ['like', `more like “${cut(d.hits[0].song)}”`, `more like “${d.hits[0].song}” please`],
+      ['back', `bring back “${cut(old.song)}”`, `bring back “${old.song}”`],
       ['new', 'new music. now.', 'new music please'],
       ['tour', 'come to my town', 'come and play my town'],
       ['bts', 'behind the scenes', 'more behind the scenes'],
