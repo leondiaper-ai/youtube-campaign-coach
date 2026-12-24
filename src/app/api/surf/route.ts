@@ -163,7 +163,7 @@ export async function GET(req: NextRequest) {
   const who = parseChannelInput(req.nextUrl.searchParams.get('c') ?? '');
   if (!who) return say(400, 'handle');
 
-  const keep = `surf:v5:${(who.id ?? who.handle!.toLowerCase())}`;
+  const keep = `surf:v6:${(who.id ?? who.handle!.toLowerCase())}`;
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');

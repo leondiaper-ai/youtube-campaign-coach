@@ -5,6 +5,8 @@
  * Fetching, caching and limits live in src/app/api/surf/route.ts.
  */
 
+import { classifyUploadFormat, type UploadFormat } from './formatClassifier';
+
 export type SurfKind = 'video' | 'short' | 'live';
 
 export type SurfVideo = {
@@ -25,6 +27,7 @@ export type SurfVideo = {
 export type SurfComment = { text: string; likes: number; videoId: string; song: string };
 export type RawComment = { text: string; likes: number; videoId: string; byOwner: boolean };
 export type Trophy = { key: string; name: string; line: string; video: SurfVideo };
+export type FormatLove = { key: UploadFormat; count: number; per1000: number; best: SurfVideo };
 export type Sticker = { key: string; name: string; got: boolean; line: string; guide: string };
 
 export type SurfChannel = {
@@ -200,6 +203,36 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
 }
 
 /**
+ * Reads the format from the title alone: descriptions list tour dates and "live" links that would mislabel a video.
+ * Anything the title does not name is left out rather than guessed.
+ */
+export function formatOf(v: SurfVideo): UploadFormat | null {
+  if (v.kind === 'short') return null;
+  // A length over 90 seconds is passed on purpose: Shorts are already known from YouTube's own list.
+  const f = classifyUploadFormat({ id: v.id, title: v.title, publishedAt: v.at, viewCount: v.views, durationSec: Math.max(91, v.dur) } as Parameters<typeof classifyUploadFormat>[0]);
+  if (f === 'longform') return v.kind === 'live' ? 'live' : null;
+  return f === 'short' ? null : f;
+}
+
+/**
+ * Which formats get the most likes per view. The middle video of each format counts, so one hit cannot carry it.
+ * Shorts stay out: YouTube counts their views differently, so the rates do not compare.
+ */
+function formatLove(all: SurfVideo[]) {
+  const groups = new Map<UploadFormat, SurfVideo[]>();
+  for (const v of all) {
+    const f = v.likes && v.views >= 500 ? formatOf(v) : null;
+    if (f) groups.set(f, [...(groups.get(f) ?? []), v]);
+  }
+  const per = (v: SurfVideo) => (v.likes ?? 0) / v.views * 1000;
+  const rows: FormatLove[] = Array.from(groups.entries()).filter(([, vs]) => vs.length >= 3).map(([key, vs]) => {
+    const r = vs.map(per).sort((a, b) => a - b), m = r.length >> 1;
+    return { key, count: vs.length, per1000: r.length % 2 ? r[m] : (r[m - 1] + r[m]) / 2, best: [...vs].sort((a, b) => b.views - a.views)[0] };
+  }).sort((a, b) => b.per1000 - a.per1000);
+  return { rows: rows.filter(r => r.key !== 'omv').slice(0, 4), video: rows.find(r => r.key === 'omv')?.per1000 ?? null };
+}
+
+/**
  * Best practice from YouTube's own artist guide at artists.youtube/resources, read December 2026.
  * Each sticker is something the guide recommends and the public API can actually show.
  */
@@ -275,6 +308,11 @@ export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVid
     hits,
     share,
     trophies: trophies(all, hits, now),
+    love: formatLove(all),
+    shorts: {
+      top: ranked.filter(v => v.kind === 'short').slice(0, 5),
+      month: ordered.filter(v => v.kind === 'short' && now - Date.parse(v.at) <= 28 * DAY).length,
+    },
     weeks,
     last,
     quiet,

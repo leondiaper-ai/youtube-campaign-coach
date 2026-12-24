@@ -25,6 +25,8 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .busy .glass input{opacity:0}
 #status{position:absolute;inset:auto 6% 7%;text-align:center;font-size:clamp(15px,3.6vw,21px);line-height:1.05;letter-spacing:-.02em}
 .busy #status{inset:0;display:grid;place-items:center;padding:8%;font-size:clamp(24px,6.4vw,42px);letter-spacing:-.022em;line-height:.95}
+#tune{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink);font-size:clamp(17px,4.4vw,26px);line-height:.9;letter-spacing:-.018em}
+#tune i{width:min(100%,92px);aspect-ratio:1;border-radius:50%;background:var(--ink);position:relative;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
 /* loaded and waiting for the tap that lets phones play sound */
 .standby .glass{background:var(--ink);cursor:pointer}.standby .glass input{display:none}
 .standby #status{inset:0;display:grid;place-items:center;padding:8%;color:var(--lime);font-size:min(10vw,64px,calc(96vw/var(--n)),calc(740px/var(--n)));line-height:.88;letter-spacing:-.02em;overflow-wrap:anywhere}
@@ -32,10 +34,14 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .standby #tune i{animation:nudge 1.5s cubic-bezier(.3,1.6,.5,1) infinite}
 @keyframes nudge{0%,55%,100%{transform:rotate(0)}70%{transform:rotate(42deg)}}
 /* with music: the glass holds the real player, so it needs the full width of the set */
-#tonight{font-size:min(6.4vw,30px);line-height:1;letter-spacing:-.015em;color:var(--lime);text-align:center}#tonight:empty{display:none}
-.video .set{grid-template-columns:1fr;gap:16px}.video .glass{background:#000}.video #status{display:none}
-.video #tune{flex-direction:row;font-size:26px}.video #tune i{width:58px}
-.video .ears{margin-bottom:-4px;width:40%}.telly.video{width:min(86vw,46svh,460px)}
+#tonight{font-size:min(6.4vw,30px,calc(205vw/var(--n,1)));height:32px;line-height:32px;white-space:nowrap;letter-spacing:-.015em;color:var(--lime);text-align:center}
+.video .glass{background:#000}.video #status{display:none}
+/* The set keeps one shape from warming up to playing, so nothing jumps when the video arrives. */
+@media (min-height:600px){
+  .set{grid-template-columns:1fr;gap:16px}.telly{width:min(86vw,46svh,460px)}.ears{width:40%}
+  #tune{flex-direction:row;font-size:26px}#tune i{width:58px;flex:none}#tune span{min-width:3.6em;text-align:left}
+  .glass{border-radius:0}.glass input{font-size:clamp(26px,8vw,46px)}
+}
 /* the little telly */
 #tv{position:fixed;z-index:6;background:#000;transition:left .55s cubic-bezier(.3,1.2,.4,1),top .55s cubic-bezier(.3,1.2,.4,1),width .55s,height .55s}
 #tv iframe,#tvp{display:block;width:100%;height:100%;border:0}
@@ -56,11 +62,9 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .tunes .env .won p{padding:4px 8px 6px}.tunes .env .won small{font-size:min(3.3vw,16px)}
 .tunes .tip{min-height:84px;padding:10px 14px 12px;font-size:min(4.6vw,2.8svh,27px)}
 .tunes .end{gap:10px}.tunes .end canvas{height:min(100%,44svh)}
-.tunes .s:has(.drum)>.say:last-child{display:none}.tunes .tell{gap:9px}.tunes .tell .say{font-size:min(5.2vw,3.4svh,30px)}
+.tunes .tell{gap:9px}.tunes .tell .say{font-size:min(5.2vw,3.4svh,30px)}
 .tunes .pull{padding:8px 0 14px;font-size:min(9vw,5svh,64px)}.tunes .fruit{gap:10px}.tunes .reels{gap:7px;padding:10px}.tunes .reels div{font-size:min(6.6vw,3.2svh,50px);line-height:.9;padding:3px 12px 6px}.tunes .drum{gap:7px}
 #chan.song{cursor:pointer}
-#tune{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink);font-size:clamp(17px,4.4vw,26px);line-height:.9;letter-spacing:-.018em}
-#tune i{width:min(100%,92px);aspect-ratio:1;border-radius:50%;background:var(--ink);position:relative;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
 #tune i::after{content:"";position:absolute;left:46%;top:9%;width:8%;height:38%;background:var(--cream);border-radius:4px}
 #tune:hover i{transform:rotate(50deg)}
 .busy #tune i{animation:spin 1s steps(8) infinite}
@@ -175,6 +179,35 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .pads .hit{background:var(--c)}.pads .mine{background:repeating-linear-gradient(45deg,var(--c) 0 7px,#2c2c2c 7px 12px)}
 .pads .now{box-shadow:inset 0 0 0 3px #fff}.pads .now.hit,.pads .now.mine{transform:scale(1.05);background:#fff}
 .drumfoot{display:flex;gap:14px;align-items:center}
+/* a column with nothing in it freezes over. It sits on top of its pads without blocking taps. */
+.pads{position:relative}
+.ice{position:absolute;inset:0;grid-area:1/var(--at)/-1/var(--to);pointer-events:none;border-radius:7px;overflow:hidden;background:linear-gradient(#e9f7ff,#a9dcf6);color:#0b3a55;display:grid;place-items:center;padding:34px 6px 8px;text-align:center;transition:clip-path .9s cubic-bezier(.5,0,.8,.5),opacity .9s .3s;clip-path:inset(0)}
+.ice::before{content:"";position:absolute;inset:0 0 auto;height:34px;background:#fff;clip-path:polygon(0 0,100% 0,100% 30%,95% 78%,89% 32%,81% 30%,74% 100%,66% 34%,58% 30%,52% 62%,46% 30%,37% 34%,29% 92%,21% 32%,14% 30%,8% 66%,0 34%)}
+.ice::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 0 2.2px,transparent 2.8px) 0 0/34px 52px,radial-gradient(circle,#fff 0 1.6px,transparent 2.2px) 17px 26px/34px 52px;animation:snow 5s linear infinite}
+@keyframes snow{to{background-position:0 52px,17px 78px}}
+.ice span{position:relative;z-index:1;font-size:min(6.4vw,3.4svh,30px);line-height:.95;letter-spacing:-.015em;text-wrap:balance;animation:shiver 2.6s infinite}
+@keyframes shiver{0%,78%,100%{transform:none}80%,86%,92%{transform:translateX(-2px)}83%,89%,95%{transform:translateX(2px)}}
+.ice.melt{clip-path:inset(100% 0 0);opacity:0}
+.drumfoot .say{font-size:min(5.2vw,2.9svh,30px)}.drumfoot .pill{flex:none}.drumfoot small{display:block;font-size:.72em;font-weight:600;opacity:.7;margin-top:4px;letter-spacing:-.01em}
+/* clapometer */
+.clap{height:100%;display:flex;flex-direction:column;gap:14px}
+.clap svg{flex:1;min-height:0;width:100%;display:block;overflow:visible}
+.needle{transform-origin:150px 152px;transform:rotate(-84deg);transition:transform .7s cubic-bezier(.3,1.9,.5,1)}
+.acts4{display:grid;grid-template-columns:1fr 1fr;gap:9px}.acts4>:last-child:nth-child(odd){grid-column:1/-1}
+.acts4 button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--cream);border-radius:16px;padding:9px 13px 12px;font-size:min(5.2vw,2.8svh,30px);line-height:.95;letter-spacing:-.015em;transition:transform .15s}
+.acts4 b{font-weight:800;font-size:1.3em}.acts4 .sel{background:var(--ink);color:var(--lime)}.acts4 button:active{transform:scale(.95)}
+/* washing line */
+.wash{height:100%;display:grid;grid-auto-rows:1fr;gap:6px}
+.wash>div{position:relative;min-height:0;display:flex;justify-content:center;gap:4%;container-type:size}
+.wash>div::before{content:"";position:absolute;left:-60px;right:-60px;top:9px;height:4px;background:var(--ink)}
+.wash button,.bare{position:relative;height:100%;width:min(30cqw,82cqh);display:flex;flex-direction:column;align-items:center;transform-origin:50% 9px;animation:sway 3.2s ease-in-out var(--d,0s) infinite alternate}
+@keyframes sway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.wash button::before,.wash button::after,.bare::before,.bare::after{content:"";position:absolute;top:0;width:8px;height:24px;border-radius:3px;background:var(--red);z-index:1;left:26%}.wash button::after,.bare::after{left:auto;right:26%}
+.wash i{display:block;margin-top:12px;width:calc(100%*var(--k));aspect-ratio:1/.98;max-height:calc(100% - 44px);overflow:hidden;clip-path:polygon(13% 0,87% 0,100% 94%,60% 100%,50% 46%,40% 100%,0 94%);background:#111;position:relative}
+.wash i::after{content:"";position:absolute;inset:0 0 auto;height:13%;background:var(--red);border-bottom:3px solid var(--ink)}
+.wash img{transform:scale(1.42)}
+.wash b{font-weight:800;font-size:min(5.8vw,30px);line-height:1;margin-top:5px;letter-spacing:-.015em}.bare svg{margin-top:12px;width:100%;max-height:calc(100% - 20px);fill:none;stroke:var(--ink);stroke-width:3;stroke-dasharray:8 7;stroke-linejoin:round}
+.wash .sel b{background:var(--ink);color:var(--gold);border-radius:8px;padding:1px 8px 4px}
 /* 7 dust */
 .wipe{height:100%;display:grid;place-items:center}
 .frame{position:relative;width:min(100%,calc((100svh - 390px)*1.2),900px);aspect-ratio:1.12;background:var(--fg);padding:14px;border-radius:26px}
@@ -232,6 +265,9 @@ img{display:block;width:100%;height:100%;object-fit:cover}
   .city{flex-direction:row;gap:34px}.bill{flex-direction:column;align-items:flex-start;width:34%;justify-content:flex-end}.bill .tv{width:100%}.row{gap:14px}
   .env{grid-template-columns:repeat(3,1fr)}.env .won small{font-size:18px}.env .won p{font-size:25px}.env .lab{font-size:min(3vw,38px)}
   .drum{display:grid;grid-template:1fr auto/auto 1fr;gap:16px}.keys{grid-template:repeat(3,1fr)/auto;align-items:center;font-size:30px}
+  .ice{grid-area:var(--at)/1/var(--to)/-1;padding:8px 20px}.ice::before{height:20px}.ice span{font-size:30px}
+  .clap{flex-direction:row;align-items:stretch;gap:40px}.acts4{width:38%;grid-template-columns:1fr;grid-auto-rows:1fr}.acts4 button{padding:10px 22px 14px;font-size:min(2.6vw,38px)}
+  .wash:has(div+div){grid-template-columns:3fr 2fr;gap:0}.wash>div{gap:3%}.wash button{width:min(31cqw,82cqh)}.wash>div+div button{width:min(46cqw,82cqh)}.wash b{font-size:34px}
   .pads{grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(3,1fr);grid-auto-flow:column;gap:9px}.drumfoot{grid-column:1/-1}
   .frame{width:min(100%,calc((100svh - 330px)*1.5));aspect-ratio:1.6}
   .stk{grid-template:1fr 1fr/repeat(4,1fr);gap:20px}.tip{min-height:92px;font-size:28px}
