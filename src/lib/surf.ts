@@ -5,6 +5,8 @@
  * Fetching, caching and limits live in src/app/api/surf/route.ts.
  */
 
+import { classifyUploadFormat, type UploadFormat } from './formatClassifier';
+
 export type SurfKind = 'video' | 'short' | 'live';
 
 export type SurfVideo = {
@@ -25,6 +27,7 @@ export type SurfVideo = {
 export type SurfComment = { text: string; likes: number; videoId: string; song: string };
 export type RawComment = { text: string; likes: number; videoId: string; byOwner: boolean };
 export type Trophy = { key: string; name: string; line: string; video: SurfVideo };
+export type FormatLove = { key: UploadFormat; count: number; per1000: number; best: SurfVideo };
 export type Sticker = { key: string; name: string; got: boolean; line: string; guide: string };
 
 export type SurfChannel = {
@@ -78,10 +81,41 @@ const squash = (s: string) => s.toLowerCase().replace(/vevo$/i, '').replace(NOT_
 /** "Official Arctic Monkeys", "CHVRCHESVEVO" → the name people actually use. */
 export const artistName = (s: string) => s.replace(/^official\s+|\s+official$|\s*vevo$|\s+-\s+topic$/gi, '').trim() || s;
 
+/** Anything that is not an @, a link or a channel id is read as an artist's name. */
+export function parseArtistName(raw: string): string | null {
+  const s = (raw || '').replace(/\s+/g, ' ').trim();
+  if (!s || s.length > 60 || /^@|youtu\.?be|[<>]/i.test(s) || /^UC[\w-]{22}$/.test(s)) return null;
+  return squash(s) ? s : null;
+}
+
+/** The same name however it is typed: no accents, spaces, punctuation, "and" or leading "the". */
+export const nameKey = (s: string) => squash(artistName(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\sand\s/gi, ' ')).replace(/^the(?=.)/, '');
+
+export type Found = { id: string; name: string; handle: string; subs: number; uploads: number; music: boolean; /** The artist's name on Wikidata, when it lists this channel. */ aka?: string };
+
+/** Goes straight to a channel only when one is clearly the artist. Otherwise offers a few to choose from. */
+export function chooseChannel(typed: string, found: Found[]): { go: Found | null; maybe: Found[] } {
+  const want = nameKey(typed);
+  const all = Array.from(new Map(found.filter(f => f.uploads > 0 && !/- topic$/i.test(f.name)).map(f => [f.id, f] as const)).values())
+    .sort((a, b) => Number(b.music) - Number(a.music) || b.subs - a.subs);
+  const named = all.filter(f => nameKey(f.name) === want || (!!f.aka && nameKey(f.aka) === want));
+  // A Vevo channel is the same artist's second home, so it is not a rival.
+  const own = named.filter(f => !/vevo$/i.test(f.name));
+  const same = own.length ? own : named;
+  if (same[0]?.music && (!same[1]?.music || same[0].subs >= same[1].subs * 5)) return { go: same[0], maybe: [] };
+  if (!same.length) {
+    const handle = all.find(f => f.handle.toLowerCase() === '@' + typed.toLowerCase());
+    if (handle?.music) return { go: handle, maybe: [] };
+  }
+  const near = all.filter(f => !named.includes(f) && f.music && want.length > 2 && nameKey(f.name).includes(want));
+  return { go: null, maybe: [...same, ...near].slice(0, 4) };
+}
+
 /** "Artist - Song (Official Video) [4K]" → "Song". Falls back to the full title. */
 export function songName(title: string, artist: string): string {
   const tag = /official|video|audio|lyric|visuali[sz]er|4k|\bhd\b|remaster|\bmv\b/i;
   let s = title
+    .replace(/[\u200b-\u200f\ufeff]/g, '')
     .replace(/[([{]([^)\]}]*)[)\]}]/g, (all, inner) => (tag.test(inner) ? ' ' : all))
     .replace(/#\S+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -100,7 +134,8 @@ export function songName(title: string, artist: string): string {
     if (/\([^)]*$/.test(s)) s += ')';
   }
   s = s.replace(/^["'“‘](.+)["'”’]$/, '$1').trim();
-  return s || title.trim();
+  // A title made only of hashtags still says something without the hashes.
+  return s || title.replace(/[#\u200b-\u200f\ufeff]/g, '').trim() || title.trim();
 }
 
 // Only warm or funny comments go on screen. When unsure, leave it out.
@@ -200,6 +235,36 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
 }
 
 /**
+ * Reads the format from the title alone: descriptions list tour dates and "live" links that would mislabel a video.
+ * Anything the title does not name is left out rather than guessed.
+ */
+export function formatOf(v: SurfVideo): UploadFormat | null {
+  if (v.kind === 'short') return null;
+  // A length over 90 seconds is passed on purpose: Shorts are already known from YouTube's own list.
+  const f = classifyUploadFormat({ id: v.id, title: v.title, publishedAt: v.at, viewCount: v.views, durationSec: Math.max(91, v.dur) } as Parameters<typeof classifyUploadFormat>[0]);
+  if (f === 'longform') return v.kind === 'live' ? 'live' : null;
+  return f === 'short' ? null : f;
+}
+
+/**
+ * Which formats get the most likes per view. The middle video of each format counts, so one hit cannot carry it.
+ * Shorts stay out: YouTube counts their views differently, so the rates do not compare.
+ */
+function formatLove(all: SurfVideo[]) {
+  const groups = new Map<UploadFormat, SurfVideo[]>();
+  for (const v of all) {
+    const f = v.likes && v.views >= 500 ? formatOf(v) : null;
+    if (f) groups.set(f, [...(groups.get(f) ?? []), v]);
+  }
+  const per = (v: SurfVideo) => (v.likes ?? 0) / v.views * 1000;
+  const rows: FormatLove[] = Array.from(groups.entries()).filter(([, vs]) => vs.length >= 3).map(([key, vs]) => {
+    const r = vs.map(per).sort((a, b) => a - b), m = r.length >> 1;
+    return { key, count: vs.length, per1000: r.length % 2 ? r[m] : (r[m - 1] + r[m]) / 2, best: [...vs].sort((a, b) => b.views - a.views)[0] };
+  }).sort((a, b) => b.per1000 - a.per1000);
+  return { rows: rows.filter(r => r.key !== 'omv').slice(0, 4), video: rows.find(r => r.key === 'omv')?.per1000 ?? null };
+}
+
+/**
  * Best practice from YouTube's own artist guide at artists.youtube/resources, read December 2026.
  * Each sticker is something the guide recommends and the public API can actually show.
  */
@@ -275,6 +340,11 @@ export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVid
     hits,
     share,
     trophies: trophies(all, hits, now),
+    love: formatLove(all),
+    shorts: {
+      top: ranked.filter(v => v.kind === 'short').slice(0, 5),
+      month: ordered.filter(v => v.kind === 'short' && now - Date.parse(v.at) <= 28 * DAY).length,
+    },
     weeks,
     last,
     quiet,

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { WISHES, isWish, buildSurf, commentScore, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -22,12 +22,34 @@ test('reads handles, names and links', () => {
   assert.equal(parseChannelInput('<script>'), null);
 });
 
+test('reads plain names as names, and leaves @s and links alone', () => {
+  assert.equal(parseArtistName('  the   vaccines '), 'the vaccines');
+  assert.equal(parseArtistName('AC/DC'), 'AC/DC');
+  for (const no of ['@thevaccinesuk', 'https://youtube.com/@x', channel.id, '', '!!!', '<b>x']) assert.equal(parseArtistName(no), null, no);
+});
+
+test('goes straight to a clear match, and asks when it is not sure', () => {
+  const ch = (id: string, name: string, subs: number, over: Partial<Found> = {}): Found => ({ id, name, handle: '@' + id, subs, uploads: 10, music: true, ...over });
+  assert.equal(chooseChannel('vaccines', [ch('a', 'The Vaccines', 141_000), ch('b', 'Vaccines', 900, { music: false })]).go?.id, 'a');
+  assert.equal(chooseChannel('sigur ros', [ch('a', 'Sigur Rós', 900_000)]).go?.id, 'a');
+  assert.equal(chooseChannel('thevaccinesuk', [ch('thevaccinesuk', 'The Vaccines', 141_000)]).go?.id, 'thevaccinesuk');
+  assert.equal(chooseChannel('the vaccines', [ch('a', 'The Vaccines', 141_000), ch('v', 'TheVaccinesVEVO', 88_400)]).go?.id, 'a');
+  assert.equal(chooseChannel('florence and the machine', [ch('a', 'Florence + The Machine', 3e6)]).go?.id, 'a');
+  assert.equal(chooseChannel('florence and the machine', [ch('a', 'florencemachine', 3e6, { aka: 'Florence + the Machine' }), ch('t', 'Florence + The Machine - Topic', 2e6)]).go?.id, 'a');
+  const two = chooseChannel('Bush', [ch('a', 'Bush', 500_000), ch('b', 'BUSH', 300_000), ch('c', 'Kate Bush', 900_000), ch('d', 'Something Else', 5e6)]);
+  assert.equal(two.go, null);
+  assert.deepEqual(two.maybe.map(m => m.id), ['a', 'b', 'c']);
+  assert.equal(chooseChannel('nobody at all', [ch('d', 'Something Else', 5e6)]).maybe.length, 0);
+  assert.equal(chooseChannel('raye', [ch('x', 'Raye', 40, { music: false })]).go, null);
+});
+
 test('finds the song inside a video title', () => {
   assert.equal(songName('Test Band - Big Song (Official Video)', 'Test Band'), 'Big Song');
   assert.equal(songName('Big Song [Lyric Video]', 'Test Band'), 'Big Song');
   assert.equal(songName('Test Band - Big Song (feat. Someone)', 'TestBandVEVO'), 'Big Song (feat. Someone)');
   assert.equal(songName('Arctic Monkeys - R U Mine? (Official Video)', 'Official Arctic Monkeys'), 'R U Mine?');
   assert.equal(songName('Test Band - Big Song (Good Remix - Extended Mix)', 'Test Band'), 'Big Song (Good Remix)');
+  assert.equal(songName('\u200b#bigsong #testband', 'Test Band'), 'bigsong testband');
   assert.equal(songName('Studio diary', 'Test Band'), 'Studio diary');
 });
 
@@ -74,6 +96,32 @@ test('builds a full result, and never claims a share above 100%', () => {
   assert.equal(new Set(r.trophies.map(t => t.video.id)).size, r.trophies.length);
   assert.equal(r.stickers.find(s => s.key === 'trailer')?.got, false);
   assert.equal(buildSurf({ ...channel, views: 10 }, recent, popular, [], NOW).share, null);
+});
+
+test('names a format only when the title does', () => {
+  const f = (title: string, over: Partial<SurfVideo> = {}) => formatOf(vid('x', { title, ...over }));
+  assert.equal(f('Test Band - Big Song (Official Video)'), 'omv');
+  assert.equal(f('Test Band - Live Forever (Official Video)', { kind: 'live' }), 'omv');
+  assert.equal(f('Test Band - Big Song (Live on KEXP)', { kind: 'live' }), 'live');
+  assert.equal(f('Test Band - Big Song (Official Lyric Video)'), 'lyric');
+  assert.equal(f('Test Band - Big Song (Visualiser)', { dur: 40 }), 'visualiser');
+  assert.equal(f('Test Band - Big Song'), null);
+  assert.equal(f('Big Song live', { kind: 'short' }), null);
+});
+
+test('ranks formats by likes per view, without music videos, Shorts or one-hit formats', () => {
+  const set = (name: string, tag: string, likes: number[], over: Partial<SurfVideo> = {}) =>
+    likes.map((n, i) => vid(`${name}${i}`, { title: `Test Band - Song ${i} (${tag})`, likes: n, ...over }));
+  const r = buildSurf(channel, [], [
+    ...set('omv', 'Official Video', [90, 90, 90]),
+    ...set('live', 'Live at Home', [40, 50, 60], { kind: 'live' }),
+    ...set('lyric', 'Lyric Video', [10, 20, 400]),
+    ...set('bts', 'Behind The Scenes', [500, 500]),
+    ...set('s', 'Live at Home', [300, 300, 300], { kind: 'short' }),
+  ], [], NOW);
+  assert.deepEqual(r.love.rows.map(x => [x.key, x.per1000]), [['live', 50], ['lyric', 20]]);
+  assert.equal(r.love.video, 90);
+  assert.equal(r.shorts.top.length, 3);
 });
 
 test('copes with a channel that has been away for years', () => {

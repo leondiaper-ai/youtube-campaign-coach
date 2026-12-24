@@ -1,4 +1,4 @@
-/* channel surf: one YouTube channel, eleven screens. Data comes from /api/surf. */
+/* channel surf: one YouTube channel, one screen at a time. Data comes from /api/surf. */
 (() => {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -97,7 +97,7 @@
     const spot = r => { ['left', 'top', 'width', 'height'].forEach(k => { el.style[k] = r ? r[k] + 'px' : ''; }); };
     t.inGlass = () => { el.hidden = false; el.className = ''; spot($('.glass').getBoundingClientRect()); };
     t.dock = () => { share(true); el.hidden = false; root.classList.add('tunes'); el.className = 'dock'; spot(null); };
-    t.away = () => { root.classList.remove('tunes'); el.className = 'away'; clearTimeout(timer); held = false; p?.pauseVideo?.(); };
+    t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); clearTimeout(timer); held = false; p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
     t.play = v => { t.now = v; held = false; p.loadVideoById(v.id); check(); label(); };
@@ -200,8 +200,8 @@
   const LUCKY = ['@gorillaz', '@arcticmonkeys', '@LittleSimz', '@officialcharlixcx', '@fontainesdc', '@thevaccinesuk', '@ezracollective', '@wetlegband'];
   const WAIT = ['warming up the telly', 'counting your views. there are a few', 'reading the comments so you don’t have to', 'finding your biggest fan', 'asking the algorithm nicely', 'dusting the shelves'];
   const OOPS = {
-    handle: 'that doesn’t look like an @. try one like @gorillaz',
-    missing: 'no channel at that @. check the spelling?',
+    handle: 'can’t read that one. try the artist’s name?',
+    missing: 'couldn’t find that one. got their @?',
     empty: 'found you! but no public videos yet. a blank canvas. lovely.',
     slow: 'steady on. give it an hour, then surf some more.',
     full: 'so many people surfing today. back tomorrow!',
@@ -212,6 +212,7 @@
   const busy = on => {
     form.classList.toggle('busy', on); $('#tune').disabled = on; at.readOnly = on;
     clearInterval(snowing); clearInterval(chatter);
+    $('#tonight').textContent = on ? 'one sec…' : 'type an artist, or drop an @.';
     if (!on) return;
     snow($('#snow'), 246);
     if (!calm) snowing = setInterval(() => snow($('#snow'), 246), 70);
@@ -222,19 +223,20 @@
   // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
   const standby = d => {
     pending = d; form.classList.toggle('standby', !!d); form.classList.toggle('video', !!d && tv.on);
-    $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : '';
+    $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'your telly’s warm.' : 'type an artist, or drop an @.';
+    $('#tonight').style.setProperty('--n', $('#tonight').textContent.length || 1);
     $('#tune span').textContent = d ? 'switch on' : 'tune in';
-    $('#lucky').textContent = d ? 'or drop your own @' : 'no @? surprise me';
-    $('#intro h1').textContent = d ? 'channel surf' : 'drop your @';
+    $('#lucky').textContent = d ? 'or pick your own artist' : 'no idea? surprise me';
+    $('#intro h1').textContent = d ? 'channel surf' : 'who’s on?';
     status.style.setProperty('--n', d ? Math.max(7, ...clip(d.channel.name, 30).split(/\s+/).map(w => w.length)) : 7);
     status.innerHTML = d ? `<span><small>tonight</small>${esc(clip(d.channel.name.toLowerCase(), 30))}</span>` : '';
     if (d && tv.on) tv.inGlass();
   };
   const launch = () => { const d = pending; standby(null); show(d); zap(); };
-  const home = () => { stopDrums(); stopVideo(); tv.away(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'drop your @'; };
+  const home = () => { stopDrums(); stopVideo(); tv.away(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'who’s on?'; };
   const tune = async (who, isDemo = false, arriving = false) => {
     who = who.trim();
-    if (!who) { status.textContent = 'pop an @ in first'; at.focus(); return; }
+    if (!who) { status.textContent = 'pop a name in first'; at.focus(); return; }
     if (form.classList.contains('busy')) return;
     busy(true); sfx.zap(); $('#maybe').innerHTML = '';
     let d, maybe = [], why = 'broke';
@@ -246,11 +248,11 @@
     const music = !!d && await tv.load(d);
     busy(false);
     // A random artist is only the welcome. If it will not load, go straight to the question.
-    if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'drop your @'; return; }
+    if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'who’s on?'; return; }
     if (!d) {
       sfx.nope();
-      $('#intro h1').textContent = 'drop your @';
-      status.textContent = maybe.length ? 'not quite. one of these?' : OOPS[why] || OOPS.broke;
+      $('#intro h1').textContent = 'who’s on?';
+      status.textContent = maybe.length ? (why === 'which' ? 'ooh, which one?' : 'not quite. one of these?') : OOPS[why] || OOPS.broke;
       $('#maybe').innerHTML = maybe.map(m => `<button class="pill" type="button" data-at="${esc(m.handle)}">${esc(m.name.toLowerCase())} <small>${short(m.subs)}</small></button>`).join('');
       $$('#maybe button').forEach(b => { b.onclick = () => { at.value = b.dataset.at; tune(b.dataset.at); }; });
       return;
@@ -287,7 +289,7 @@
 
   function show(d) {
     D = d; stopDrums(); stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, drums, d.last && dust, d.comments.length && talk, requests, stickers, slot, card].filter(Boolean).map(f => f(d));
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love && (d.love.rows.length > 1 || (d.love.rows.length && d.love.video)) && clapometer, d.shorts && washing, drums, d.last && dust, d.comments.length && talk, requests, stickers, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
     $('#mine').hidden = !demo;
@@ -477,8 +479,8 @@
   function yours(d) {
     return slide('ad break', '#7fd0ff', 'var(--ink)', `
       <h2>wait. you’re not ${esc(clip(d.channel.name.toLowerCase(), 24))}?</h2>
-      <div class="stage"><form class="swap"><label class="say" for="swap">pop your own @ in and we’ll change the channel.</label>
-      <input id="swap" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="@artist" maxlength="200"><button class="pill" type="submit">do mine</button></form></div>
+      <div class="stage"><form class="swap"><label class="say" for="swap">type a name or an @ and we’ll change the channel.</label>
+      <input id="swap" type="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="artist" maxlength="200"><button class="pill" type="submit">do mine</button></form></div>
       <p class="say">or keep surfing. more ${esc(clip(d.channel.name.toLowerCase(), 24))} after this.</p>`, el => {
       $('form', el).onsubmit = e => { e.preventDefault(); const v = $('input', el).value.trim(); if (!v) return $('input', el).focus(); home(); at.value = v; tune(v); };
       $('input', el).oninput = () => tone(pick(scale), .06, 'square', .07);
@@ -545,17 +547,78 @@
   }
   sfx.clapSoft = at => hiss(.05, 1800, .22, at, 'bandpass');
 
+  /* the clapometer: which format gets the most likes per view, once the music videos are out of the running */
+  function clapometer(d) {
+    const NAMES = {
+      live: ['live', 'they love you live.', 'live ones'], lyric: ['lyric videos', 'they love a singalong.', 'lyric videos'],
+      visualiser: ['visualisers', 'they love a visualiser.', 'visualisers'], acoustic: ['acoustic', 'they love you unplugged.', 'acoustic ones'],
+      bts: ['behind the scenes', 'they love a nose around.', 'peeks behind the curtain'], documentary: ['documentaries', 'they love a good story.', 'documentaries'],
+      interview: ['interviews', 'they love hearing you talk.', 'interviews'], audio: ['just the audio', 'they love just the song.', 'audio ones'], tour: ['tour films', 'they love you on tour.', 'tour films'],
+    };
+    const rows = d.love.rows.filter(r => NAMES[r.key]), mv = d.love.video, top = Math.max(rows[0].per1000, mv || 0), turn = n => -84 + 168 * .94 * n / top, num = n => (n >= 10 ? Math.round(n) : +n.toFixed(1));
+    const close = rows[1] && rows[1].per1000 > rows[0].per1000 * .93;
+    return slide('the clapometer', '#7fd0ff', 'var(--ink)', `
+      <h2>music videos aside, what do fans love?</h2>
+      <div class="stage"><div class="clap"><svg viewBox="-10 -16 320 186" role="img" aria-label="${rows.map(r => `${NAMES[r.key][0]}: ${num(r.per1000)} likes for every 1,000 views`).join('. ')}">
+        ${['#f6efe0', '#c9f53a', '#ffb81f', '#ff7b1c', '#ff3b2f'].map((c, i) => { const a = Math.PI * (1 - i / 5), b = Math.PI * (1 - (i + 1) / 5), p = (r, t) => `${(150 + r * Math.cos(t)).toFixed(1)} ${(152 - r * Math.sin(t)).toFixed(1)}`; return `<path fill="${c}" stroke="#111" stroke-width="5" stroke-linejoin="round" d="M${p(140, a)}A140 140 0 0 1 ${p(140, b)}L${p(78, b)}A78 78 0 0 0 ${p(78, a)}Z"/>`; }).join('')}
+        ${mv ? `<g transform="rotate(${turn(mv).toFixed(1)} 150 152)"><path d="M139 -14h22l-11 20z" fill="#111"/></g>` : ''}
+        <g class="needle"><path d="M143 152L150 26L157 152Z" fill="#111"/></g><circle cx="150" cy="152" r="15" fill="#111"/></svg>
+      <div class="acts4">${rows.map((r, i) => `<button type="button" data-i="${i}"><span>${NAMES[r.key][0]}</span><b>${num(r.per1000)}</b></button>`).join('')}</div></div></div>
+      <p class="say" aria-live="polite">hands ready…</p>`, el => {
+      const needle = $('.needle', el), btns = $$('.acts4 button', el), say = $('.say', el);
+      const swing = i => { needle.style.transform = `rotate(${turn(rows[i].per1000)}deg)`; btns.forEach((b, k) => b.classList.toggle('sel', k === i)); };
+      const show = i => {
+        const r = rows[i]; swing(i);
+        const vs = mv ? (r.per1000 > mv ? ` that beats the music videos, on ${num(mv)}.` : ` the little arrow is music videos.`) : '';
+        say.textContent = i ? `${NAMES[r.key][0]}: ${num(r.per1000)} likes for every 1,000 views. very respectable.` : `${num(r.per1000)} likes for every 1,000 views${close ? ', by a whisker' : ''}.${vs} more ${NAMES[r.key][2]}, please.`;
+        if (!i) $('h2', el).textContent = NAMES[r.key][1];
+        sfx.applause(.5 + 1.4 * r.per1000 / top);
+      };
+      btns.forEach((b, i) => { b.onclick = () => { clearTimeout(el.roll); show(i); if (tv.on && rows[i].best.embed !== false) tv.play(rows[i].best); }; });
+      return fresh => {
+        if (!fresh) return;
+        // Warm up through the others, then land on the winner.
+        const order = calm ? [0] : [...rows.keys()].reverse(); let n = 0;
+        const step = () => { const i = order[n++]; if (i) { swing(i); sfx.applause(.35); el.roll = setTimeout(step, 750); } else show(0); };
+        el.roll = setTimeout(step, 600);
+      };
+    });
+  }
+
+  /* washing day: their most-viewed shorts, pegged out as actual shorts */
+  function washing(d) {
+    const top = d.shorts.top, n = d.shorts.month, peak = top[0]?.views || 1;
+    const more = n ? `${plural(n, 'fresh pair')} this month. keep the washing coming.` : 'line’s been quiet this month. peg another one up?';
+    const pair = (v, i) => `<button type="button" data-i="${i}" style="--k:${(.72 + .28 * Math.sqrt(v.views / peak)).toFixed(2)};--d:${-i * .7}s" aria-label="play the short ${esc(v.song)}, ${full(v.views)} views"><i>${still(v.id)}</i><b>${short(v.views)}</b></button>`;
+    const bare = '<span class="bare"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 3H86L97 91L61 97L50 48L39 97L3 91ZM13 15H87"/></svg></span>';
+    return slide('washing day', 'var(--gold)', 'var(--ink)', `
+      <h2>${top.length ? 'nice shorts.' : 'not a pair of shorts in sight.'}</h2>
+      <div class="stage"><div class="wash${top.length > 3 || !top.length ? '' : ' one'}"><div>${top.length ? top.slice(0, 3).map(pair).join('') : bare.repeat(3)}</div>${top.length > 3 ? `<div>${top.slice(3).map((v, i) => pair(v, i + 3)).join('')}</div>` : ''}</div></div>
+      <p class="say" aria-live="polite">${top.length ? `your most-watched, on the line. tap a pair to play it. ${more}` : 'fifteen seconds of anything will do. peg one up and see who stops to look.'}</p>`, el => {
+      $$('.wash button', el).forEach((b, i) => {
+        b.onclick = () => {
+          const v = top[i]; sfx.pop(); $$('.wash button', el).forEach(x => x.classList.toggle('sel', x === b));
+          $('.say', el).innerHTML = `“${esc(clip(v.song.toLowerCase(), 44))}”. ${full(v.views)} views. ${tv.on && v.embed !== false ? esc(more) : `<a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+          if (tv.on && v.embed !== false) tv.play(v);
+        };
+      });
+      return fresh => { if (fresh) top.forEach((_, i) => setTimeout(() => sfx.pop(), 250 + i * 110)); };
+    });
+  }
+
   /* 6. the last 16 weeks of uploads, as a drum loop */
   function drums(d) {
     const rows = [['video', 'videos', 'var(--red)', 'kick'], ['short', 'shorts', 'var(--lime)', 'clap'], ['live', 'live bits', 'var(--lilac)', 'hat']];
     const total = rows.reduce((a, [k]) => a + d.weeks[k].reduce((x, y) => x + y, 0), 0);
-    const line = total === 0 ? 'very minimal techno. tap some beats in. that’s a release plan.' : total < 8 ? 'nice and spacious. tap the gaps to add a beat. that’s next month sorted.' : total < 40 ? 'that’s got a groove. tap the gaps to fill it out.' : 'absolute rave. somebody get this person a glass of water.';
+    // Nothing in 16 weeks: that part of the machine has frozen over. A tap warms it up.
+    const COLD = { video: ['brrr. put a video on.', 'a video'], short: ['shorts? in this weather?', 'a short'], live: ['snowed in. play us one live?', 'a live one'] };
+    const cold = rows.filter(([k]) => !d.weeks[k].some(Boolean)).map(r => r[0]);
+    const nudge = !total ? 'one upload and the heating’s back on.' : cold.length ? `we’d love ${cold.map(k => COLD[k][1]).join(' or ')}. it’s cold out here.` : total < 40 ? 'more of this, please. tap the gaps to fill it out.' : 'absolute rave. get this person a glass of water.';
     return slide('the drum machine', 'var(--ink)', 'var(--cream)', `
-      <h2>your uploads are a beat.</h2>
+      <h2>${total ? 'your uploads are a beat.' : 'is it cold in here?'}</h2>
       <div class="stage"><div class="drum"><div class="keys">${rows.map(r => `<b style="color:${r[2]}">${r[1]}</b>`).join('')}</div>
-      <div class="pads">${Array.from({ length: 16 }, (_, w) => rows.map(([k, label, c]) => { const n = d.weeks[k][w], ago = 15 - w; return `<button type="button" data-w="${w}" data-k="${k}" style="--c:${c}" class="${n ? 'hit' : ''}" aria-label="${ago ? plural(ago, 'week') + ' ago' : 'this week'}, ${label}: ${n}">${n > 1 ? n : ''}</button>`; }).join('')).join('')}</div>
-      <div class="drumfoot"><button class="pill play" type="button">play it</button><p class="say">16 weeks. newest last.</p></div></div></div>
-      <p class="say">${line}</p>`, el => {
+      <div class="pads">${Array.from({ length: 16 }, (_, w) => rows.map(([k, label, c]) => { const n = d.weeks[k][w], ago = 15 - w; return `<button type="button" data-w="${w}" data-k="${k}" style="--c:${c}" class="${n ? 'hit' : ''}" aria-label="${ago ? plural(ago, 'week') + ' ago' : 'this week'}, ${label}: ${n}">${n > 1 ? n : ''}</button>`; }).join('')).join('')}${cold.map(k => `<div class="ice" data-k="${k}" style="--at:${rows.findIndex(r => r[0] === k) + 1};--to:${rows.findIndex(r => r[0] === k) + 2}"><span>${COLD[k][0]}</span></div>`).join('')}</div>
+      <div class="drumfoot"><button class="pill play" type="button">play it</button><p class="say">${nudge}<small>16 weeks, newest last.</small></p></div></div></div>`, el => {
       const btn = $('.play', el), pads = $$('.pads button', el); let timer, step = 0;
       const stop = () => { clearInterval(timer); timer = 0; btn.textContent = 'play it'; pads.forEach(p => p.classList.remove('now')); root.classList.remove('beat'); tv.resume(); };
       const beat = () => {
@@ -566,7 +629,7 @@
         step = (step + 1) % 16;
       };
       btn.onclick = () => { if (timer) return stop(); step = 0; btn.textContent = 'stop'; tv.hold(); root.classList.add('beat'); beat(); timer = setInterval(beat, 210); stopDrums = stop; };
-      pads.forEach(p => { p.onclick = () => { if (!p.classList.contains('hit')) p.classList.toggle('mine'); sfx[rows.find(r => r[0] === p.dataset.k)[3]](); }; });
+      pads.forEach(p => { p.onclick = () => { if (!p.classList.contains('hit')) p.classList.toggle('mine'); $(`.ice[data-k=${p.dataset.k}]`, el)?.classList.add('melt'); sfx[rows.find(r => r[0] === p.dataset.k)[3]](); }; });
       return fresh => { if (fresh && !calm) setTimeout(() => { if (slides[cur]?.el === el && !timer) btn.onclick(); }, 700); };
     });
   }
@@ -731,7 +794,7 @@
     const c = d.channel, link = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.handle || c.id)}`;
     const s = slide('that’s you', 'var(--lilac)', 'var(--ink)', `
       <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name} is ${d.type.name}: ${d.type.line}`)}"></canvas>
-      <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">${demo ? 'now do mine' : 'surf another @'}</button></div>
+      <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">${demo ? 'now do mine' : 'surf another'}</button></div>
       <small>public numbers from youtube, ${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper</small></div></div>`, el => {
       const cv = $('canvas', el), x = cv.getContext('2d');
       const font = n => `800 ${n}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`;
