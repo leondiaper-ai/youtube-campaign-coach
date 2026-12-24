@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -50,6 +50,13 @@ test('finds the song inside a video title', () => {
   assert.equal(songName('Arctic Monkeys - R U Mine? (Official Video)', 'Official Arctic Monkeys'), 'R U Mine?');
   assert.equal(songName('Test Band - Big Song (Good Remix - Extended Mix)', 'Test Band'), 'Big Song (Good Remix)');
   assert.equal(songName('\u200b#bigsong #testband', 'Test Band'), 'bigsong testband');
+  assert.equal(songName("[CHOREOGRAPHY] BTS (방탄소년단) 'Butter' Special Performance Video", 'BTS'), 'Butter');
+  assert.equal(songName("BTS (방탄소년단) 'Savage Love' (Laxed – Siren Beat) [BTS Remix]", 'BTS'), 'Savage Love');
+  assert.equal(songName("RM's NORMAL LOG", 'BTS'), "RM's NORMAL LOG");
+  assert.equal(songName("Let's just have fun, it's Friday", 'BTS'), "Let's just have fun, it's Friday");
+  assert.equal(songName("Test Band - Rockin' (Live at 'The Venue')", 'Test Band'), "Rockin' (Live at 'The Venue')");
+  assert.equal(songName('Test Band - "Big Song" (Official Video)', 'Test Band'), 'Big Song');
+  assert.equal(songName('Join my #BigChallenge and share #shorts #testband', 'Test Band'), 'Join my BigChallenge and share');
   assert.equal(songName('Studio diary', 'Test Band'), 'Studio diary');
 });
 
@@ -58,6 +65,12 @@ test('the request line only takes wishes from the list, and the site offers exac
   for (const bad of ['', 'LIVE', '__proto__', '<b>', null, 3]) assert.equal(isWish(bad), false);
   const site = fs.readFileSync('channel-surf/surf.js', 'utf8').match(/const WISHES = \[([\s\S]*?)\n    \];/)?.[1] ?? '';
   assert.deepEqual(Array.from(site.matchAll(/^      \['(\w+)'/gm), m => m[1]), [...WISHES]);
+});
+
+test('only banks taps from the known lists', () => {
+  assert.equal(isTap('wish', 'live'), true);
+  assert.equal(isTap('idea', 'demo'), true);
+  for (const [ask, pick] of [['idea', 'tour'], ['nope', 'live'], ['__proto__', 'live'], ['constructor', 'name'], ['format', '<b>'], [null, 'live']]) assert.equal(isTap(ask, pick), false);
 });
 
 test('reads durations', () => {
@@ -127,5 +140,5 @@ test('ranks formats by likes per view, without music videos, Shorts or one-hit f
 test('copes with a channel that has been away for years', () => {
   const r = buildSurf(channel, [vid('old', { at: daysAgo(900) })], [], [], NOW);
   assert.equal(r.quiet, 900);
-  assert.equal(r.type.name, 'the sleeping giant');
+  assert.equal(r.type.name, 'due a comeback');
 });

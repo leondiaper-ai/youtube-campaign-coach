@@ -7,10 +7,10 @@ module.exports = async (req, res) => {
   const headers = { 'x-surf-visitor': visitor, 'content-type': 'application/json' };
   try {
     const post = req.method === 'POST';
-    const { id, wish } = (post ? req.body : req.query) || {};
+    const { id, ask, wish } = (post ? req.body : req.query) || {};
     const r = await fetch(post ? SOURCE : `${SOURCE}?id=${encodeURIComponent(String(id || '').slice(0, 40))}`, {
       method: post ? 'POST' : 'GET', headers, signal: AbortSignal.timeout(15000),
-      ...(post && { body: JSON.stringify({ id: String(id || '').slice(0, 40), wish: String(wish || '').slice(0, 20) }) }),
+      ...(post && { body: JSON.stringify({ id: String(id || '').slice(0, 40), ask: String(ask || 'wish').slice(0, 20), wish: String(wish || '').slice(0, 20) }) }),
     });
     res.status(r.status).json(await r.json());
   } catch {

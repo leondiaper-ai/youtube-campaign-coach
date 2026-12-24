@@ -4,9 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>channel surf</title>
-<meta name="description" content="pick an artist. flip through their channel.">
+<meta name="description" content="pick an artist. flip through their youtube channel like it’s a telly. with sound.">
 <meta property="og:title" content="channel surf">
-<meta property="og:description" content="pick an artist. flip through their channel.">
+<meta property="og:description" content="pick an artist. flip through their youtube channel like it’s a telly. with sound.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://channel-surf.vercel.app/">
+<meta property="og:image" content="https://channel-surf.vercel.app/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="a red telly warming up, under the words channel surf">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#111111">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 2l7 7 7-7' stroke='%23ff3b2f' stroke-width='3' fill='none'/%3E%3Crect x='2' y='8' width='28' height='21' rx='5' fill='%23ff3b2f'/%3E%3Crect x='6' y='12' width='16' height='13' rx='2' fill='%23f6efe0'/%3E%3C/svg%3E">
@@ -17,7 +24,7 @@
 </head>
 <body>
 <main id="intro" class="intro">
-  <h1>who’s on?</h1>
+  <h1>pick an artist</h1>
   <p id="tonight">one sec…</p>
   <form id="form" class="telly" autocomplete="off">
     <svg class="ears" viewBox="0 0 200 70" aria-hidden="true"><path class="ear l" d="M100 70L42 6"/><path class="ear r" d="M100 70L158 6"/></svg>
@@ -28,7 +35,7 @@
         <input id="at" name="c" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="artist name" maxlength="200">
         <p id="status" role="status" aria-live="polite"></p>
       </div>
-      <button id="tune" type="submit"><i aria-hidden="true"></i><span>tune in</span></button>
+      <button id="tune" type="submit"><i aria-hidden="true"></i><span>go</span></button>
     </div>
     <div class="feet" aria-hidden="true"><b></b><b></b></div>
   </form>
@@ -36,12 +43,12 @@
   <p class="tiny"><button id="lucky" type="button">no idea? surprise me</button></p>
   <p class="by">there’s sound. made by leon diaper</p>
 </main>
-<main id="feed" class="feed" hidden tabindex="-1" aria-label="your channel, one screen at a time"></main>
+<main id="feed" class="feed" hidden tabindex="-1" aria-label="the channel, one screen at a time"></main>
 <nav id="bar" class="bar" hidden aria-label="remote control">
   <button id="sound" type="button" aria-pressed="true" aria-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5.5 6 0 12"/></svg></button>
   <button id="chan" type="button"></button>
-  <button id="mine" type="button">your turn</button>
-  <button id="next" type="button"><span>next channel</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
+  <button id="mine" type="button">search</button>
+  <button id="next" type="button"><span>next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
 </nav>
 <aside id="tv" aria-label="the telly" hidden><svg class="aerial" viewBox="0 0 80 20" aria-hidden="true"><path d="M40 20L22 3M40 20L58 3"/></svg><i class="case" aria-hidden="true"></i><div id="tvp"></div><span class="chin" aria-hidden="true"><b></b><b></b><u></u></span></aside>
 <canvas id="zap" width="72" height="128" aria-hidden="true"></canvas>

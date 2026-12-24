@@ -11,17 +11,21 @@ import {
  * The site itself is a separate Vercel project built from /channel-surf, which calls this route from its own server.
  *
  * The API key and its daily quota are shared with the daily channel sync, so this route is
- * careful: about 20 units per new channel, results kept for 12 hours, a limit per visitor,
- * and a daily ceiling well below the full quota. It never calls search.list (100 units).
+ * careful: about 20 units per new channel, results reused for 12 hours, a limit per visitor,
+ * and a daily ceiling well below the full quota. YouTube's own search is a last resort for names:
+ * it has a separate allowance of 100 calls a day, and this route stops at 60.
  */
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
 const KEY = process.env.YOUTUBE_API_KEY;
 const API = 'https://www.googleapis.com/youtube/v3/';
-const KEEP_SECONDS = 12 * 3600;
+const FRESH_MS = 12 * 3600_000;
+/** Older results are kept a little longer, so a busy day shows yesterday's numbers instead of a closed door. */
+const KEEP_SECONDS = 4 * 86_400;
 const DAILY_LOOKUPS = 150;
 const HOURLY_PER_VISITOR = 20;
+const DAILY_SEARCHES = 60;
 
 class YouTubeError extends Error {
   constructor(public status: number, public reason: string) { super(`YouTube ${status} ${reason}`); }
@@ -68,7 +72,8 @@ async function playlistIds(playlistId: string, pages: number): Promise<string[]>
   return ids;
 }
 
-async function readChannel(who: { handle?: string; id?: string }) {
+/** `called` gives the name fans use when the channel goes by something else, such as BTS for BANGTANTV. */
+async function readChannel(who: { handle?: string; id?: string }, called: (id: string) => Promise<string | null>) {
   const found = await yt('channels', {
     part: 'snippet,statistics,contentDetails,brandingSettings',
     ...(who.id ? { id: who.id } : { forHandle: '@' + who.handle }),
@@ -93,7 +98,7 @@ async function readChannel(who: { handle?: string; id?: string }) {
   const details = await Promise.all(batches.map(ids =>
     yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails,status', id: ids.join(',') })));
 
-  const name = artistName(c.snippet.title as string);
+  const name = (await called(c.id)) || artistName(c.snippet.title as string);
   const videos = new Map<string, SurfVideo>();
   for (const v of details.flatMap(d => d.items ?? [])) {
     if (v.snippet.liveBroadcastContent !== 'none' || v.statistics?.viewCount == null) continue;
@@ -167,8 +172,8 @@ async function wikidataChannels(name: string): Promise<Map<string, string>> {
   return out;
 }
 
-/** 6 to 12 units, against 100 for YouTube's own search. */
-async function findByName(name: string) {
+/** Known channels and likely @s first. YouTube's own search only when those find nothing. */
+async function findByName(name: string, maySearch: () => Promise<boolean>) {
   const h = nameKey(name), part = 'snippet,statistics,topicDetails';
   const tidy = (items: any[]) => items.map((c): Found => ({
     id: c.id, name: c.snippet.title, handle: c.snippet.customUrl ?? '', subs: Number(c.statistics.subscriberCount ?? 0), uploads: Number(c.statistics.videoCount ?? 0),
@@ -182,9 +187,13 @@ async function findByName(name: string) {
   const found = tidy([known, ...first].flatMap(f => f.items ?? [])).map(f => ({ ...f, aka: aka.get(f.id) }));
   const best = chooseChannel(name, found);
   if (best.go || best.maybe.length) return best;
-  // Smaller artists are often under one of these.
-  const more = await guess([`${h}band`, `the${h}band`, `${h}uk`, `the${h}uk`, `weare${h}`, `${h}tv`]);
-  return chooseChannel(name, [...found, ...tidy(more.flatMap(f => f.items ?? []))]);
+  if (!await maySearch()) return best;
+  // If the search allowance has run out, that is no reason to turn everyone else away.
+  const hits = await yt('search', { part: 'id', type: 'channel', maxResults: '8', q: name }).catch(() => ({ items: [] }));
+  const ids = (hits.items ?? []).map((x: any) => x.id?.channelId).filter(Boolean);
+  if (!ids.length) return best;
+  const more = await optional(yt('channels', { part, id: ids.join(',') }), { items: [] });
+  return chooseChannel(name, [...found, ...tidy(more.items ?? [])]);
 }
 
 /** The @ was close but not right. Try the usual endings and offer any that look like a real artist. */
@@ -210,17 +219,19 @@ export async function GET(req: NextRequest) {
   let who = name ? null : parseChannelInput(typed);
   if (!who && !name) return say(400, 'handle');
 
-  const keepKey = (w: { handle?: string; id?: string }) => `surf:v6:${w.id ?? w.handle!.toLowerCase()}`;
+  const keepKey = (w: { handle?: string; id?: string }) => `surf:v8:${w.id ?? w.handle!.toLowerCase()}`;
   const send = (body: unknown) => NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=600' } });
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
   try {
-    const nameAt = name && `surf:name:${name.toLowerCase()}`;
+    const nameAt = name && `surf:find:${name.toLowerCase()}`;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
-    const saved = who && await store.get(keepKey(who));
-    if (saved) return send(saved);
+    type Saved = { at: string; channel: { id: string; name: string } };
+    const fresh = (x: Saved | null) => !!x && Date.now() - Date.parse(x.at) < FRESH_MS;
+    let saved = who && await store.get<Saved>(keepKey(who));
+    if (fresh(saved)) return send(saved);
 
     const now = new Date();
     // Channel Surf calls from its own server, so it passes the visitor along. Only used to share turns fairly.
@@ -229,24 +240,31 @@ export async function GET(req: NextRequest) {
     const dayKey = `surf:day:${now.toISOString().slice(0, 10)}`;
     const [mine, today] = await Promise.all([store.incr(hourKey), store.incr(dayKey)]);
     await Promise.all([store.expire(hourKey, 3600), store.expire(dayKey, 172_800)]);
-    if (mine > HOURLY_PER_VISITOR) return say(429, 'slow');
-    if (today > DAILY_LOOKUPS) return say(429, 'full');
-
-    if (!who) {
-      const { go, maybe } = await findByName(name!);
-      if (!go) return NextResponse.json({ error: maybe.length ? 'which' : 'missing', maybe: maybe.map(m => ({ name: m.name, handle: m.handle || m.id, subs: m.subs })) }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
-      who = { id: go.id };
-      await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
-      const ready = await store.get(keepKey(who));
-      if (ready) return send(ready);
+    if (mine > HOURLY_PER_VISITOR || today > DAILY_LOOKUPS) {
+      return saved ? send(saved) : say(429, mine > HOURLY_PER_VISITOR ? 'slow' : 'full');
     }
 
-    const result = await readChannel(who);
+    if (!who) {
+      const { go, maybe } = await findByName(name!, async () => {
+        const searches = `surf:search:${now.toISOString().slice(0, 10)}`;
+        const n = await store.incr(searches);
+        await store.expire(searches, 172_800);
+        return n <= DAILY_SEARCHES;
+      });
+      if (!go) return NextResponse.json({ error: maybe.length ? 'which' : 'missing', maybe: maybe.map(m => ({ name: m.name, handle: m.handle || m.id, subs: m.subs })) }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      who = { id: go.id };
+      if (go.aka && nameKey(go.aka) !== nameKey(go.name)) await store.hset('surf:called', { [go.id]: go.aka });
+      await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
+      saved = await store.get<Saved>(keepKey(who));
+      if (fresh(saved)) return send(saved);
+    }
+
+    const result = await readChannel(who, id => store.hget<string>('surf:called', id));
     if (!result?.hits.length) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
-    await Promise.all([store.set(keepKey(who), result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id)]);
+    await Promise.all([store.set(keepKey(who), result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id), store.hset('fans:names', { [result.channel.id]: result.channel.name })]);
     return send(result);
   } catch (e) {
     console.error('[surf]', e instanceof Error ? e.message : e);
