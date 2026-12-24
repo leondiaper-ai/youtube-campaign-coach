@@ -246,7 +246,8 @@ export async function GET(req: NextRequest) {
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
   try {
-    const nameAt = name && `surf:find:${name.toLowerCase()}`;
+    // Names and handles both point at the channel, so an artist is looked up once however people ask for them.
+    const nameAt = name ? `surf:find:${name.toLowerCase()}` : who?.handle ? `surf:find:@${who.handle.toLowerCase()}` : null;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
     type Saved = { at: string; channel: { id: string; name: string } };
@@ -278,7 +279,7 @@ export async function GET(req: NextRequest) {
       if (go.aka && nameKey(go.aka) !== nameKey(go.name)) await store.hset('surf:called', { [go.id]: go.aka });
       await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
       saved = await store.get<Saved>(keepKey(who));
-      if (fresh(saved)) return send(saved);
+      if (fresh(saved)) { await store.decr(dayKey); return send(saved); }
     }
 
     const result = await readChannel(who, id => store.hget<string>('surf:called', id));
@@ -286,7 +287,8 @@ export async function GET(req: NextRequest) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
-    await Promise.all([store.set(keepKey(who), result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id), store.hset('fans:names', { [result.channel.id]: result.channel.name })]);
+    const at = [nameAt, result.channel.handle && `surf:find:${result.channel.handle.toLowerCase()}`].filter((x): x is string => !!x);
+    await Promise.all([store.set(keepKey({ id: result.channel.id }), result, { ex: KEEP_SECONDS }), ...at.map(x => store.set(x, result.channel.id, { ex: 30 * 86_400 })), store.sadd('surf:known', result.channel.id), store.hset('fans:names', { [result.channel.id]: result.channel.name })]);
     return send(result);
   } catch (e) {
     console.error('[surf]', e instanceof Error ? e.message : e);

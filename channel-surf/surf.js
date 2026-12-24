@@ -223,14 +223,14 @@
   const form = $('#form'), at = $('#at'), status = $('#status');
   // Something for everyone. Each was checked first: right channel, music plays, reads well.
   const LUCKY = ['@gorillaz', '@arcticmonkeys', '@fontainesdc', '@oasisinetofficial', '@ezracollective', '@LittleSimz', '@officialcharlixcx', '@dualipa', '@rayeofficial', '@oliviadean',
-    '@centralcee', '@santandave', '@stormzy', '@dblockeuropetv', '@bts', '@blackpink', '@burnaboy'];
+    '@centralcee', '@santandave', '@stormzy', '@dblockeuropetv', '@bts', '@blackpink', '@burnaboy', '@sabrinacarpenter', '@nirvana', '@amywinehousevideo', '@thevaccinesuk'];
   const WAIT = ['warming up the telly', 'counting the views', 'reading the comments', 'finding the best bits', 'untangling the cables', 'nearly there'];
   const OOPS = {
     handle: 'can’t read that one. try the artist’s name.',
     missing: 'can’t find them. check the spelling?',
     empty: 'found them! but there are no videos yet.',
     slow: 'that’s a lot of searching! try again in an hour.',
-    full: 'so many people here today! back tomorrow.',
+    full: 'so many people here today! try “surprise me” below.',
     off: 'the telly’s unplugged right now. try again later.',
     broke: 'lost the signal for a second. try again?',
   };
