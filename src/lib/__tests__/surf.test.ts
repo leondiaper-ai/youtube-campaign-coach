@@ -73,7 +73,10 @@ test('the request line only takes wishes from the list, and the site offers exac
   assert.deepEqual(lists('WISHES'), [[...WISHES], [...WISHES]]);
   const ideas = lists('ideas');
   assert.equal(ideas.length, 2);
-  for (const key of ideas[0].concat(ideas[1])) assert.equal(isTap('idea', key), true, key);
+  // The ones built from what an artist's fans like most sit in a block of their own.
+  const loved = Array.from((code.match(/const more = \{([\s\S]*?)const best =/)?.[1] ?? '').matchAll(/\['([a-z]+)', ['`]/g), m => m[1]);
+  assert.ok(loved.length > 15);
+  for (const key of ideas[0].concat(ideas[1], loved)) assert.equal(isTap('idea', key), true, key);
 });
 
 test('only banks taps from the known lists', () => {

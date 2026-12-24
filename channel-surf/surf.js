@@ -585,10 +585,12 @@
   }
   sfx.clapSoft = at => hiss(.05, 1800, .22, at, 'bandpass');
 
+  /* What each type of video is called, in words a fan would use */
+  const NAMES = { omv: 'music videos', live: 'live videos', lyric: 'lyric videos', visualiser: 'visualisers', acoustic: 'acoustic videos', bts: 'behind the scenes videos', documentary: 'documentaries', interview: 'interviews', audio: 'just the music', tour: 'tour videos', vlog: 'vlogs', dance: 'dance videos', cover: 'covers', reaction: 'reaction videos' };
+  const called = r => (r.key === 'series' ? `“${r.label}” videos` : NAMES[r.key]);
+
   /* the clapometer: which format gets the most likes per view. Music videos only run when there is just one other type */
   function clapometer(d) {
-    const NAMES = { omv: 'music videos', live: 'live videos', lyric: 'lyric videos', visualiser: 'visualisers', acoustic: 'acoustic videos', bts: 'behind the scenes videos', documentary: 'documentaries', interview: 'interviews', audio: 'just the music', tour: 'tour videos', vlog: 'vlogs', dance: 'dance videos', cover: 'covers', reaction: 'reaction videos' };
-    const called = r => (r.key === 'series' ? `“${r.label}” videos` : NAMES[r.key]);
     // Words, not numbers: nobody should need to know what a like rate is. The needle is still to scale, with the favourite at the top.
     const ZONES = [['like', '#c9f53a'], ['love', '#ffb81f'], ['adore', '#ff5a4a']];
     const rows = d.love.rows.filter(called), turn = r => -84 + 158 * r.per1000 / rows[0].per1000, zone = r => (turn(r) < -30 ? 0 : turn(r) < 30 ? 1 : 2);
@@ -759,7 +761,9 @@
 
   /* 10. ideas */
   function slot(d) {
-    const songs = d.hits.map(v => clip(v.song.toLowerCase(), 34)), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
+    // Their most watched songs, without the "(live at...)" on the end: nobody dreams of a live version of a live version.
+    const tidy = v => clip(v.song.toLowerCase().replace(/\s*[([][^)\]]*\b(live|lyrics?|video|audio|version|acoustic|unplugged|remix|mix|edit|cut|unedited)\b[^)\]]*[)\]]/g, '').replace(/\s*[([]?\b(ft|feat|featuring)\b\.?\s.*$/, '').trim() || v.song.toLowerCase(), 34);
+    const songs = [...new Set(d.hits.map(tidy))].slice(0, 7), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
     const S = w => () => `${w} “${pick(songs)}”`;
     // Reads as one sentence down the three boxes. Each is something YouTube's artist guide recommends, put the way a fan would dream it. The first item is how a vote is saved.
     const ideas = d.channel.past ? [
@@ -782,6 +786,29 @@
       ['party', 'a watch party', () => 'for the next video', 'with them in the chat'],
       ['making', 'the story', S('of'), 'from first idea to finished'],
     ];
+    // What this artist's fans already like most, turned into something new. These come first.
+    const more = {
+      live: [['live', 'a live version', S('of'), 'in one take'], ['live', 'a tiny gig', () => 'in a fan’s kitchen', 'neighbours invited']],
+      acoustic: [['acoustic', 'an acoustic version', S('of'), 'by candlelight']],
+      lyric: [['lyric', 'a lyric video', S('for'), 'in their own handwriting'], ['words', 'a sing-along', S('to'), 'with the words on screen']],
+      visualiser: [['visual', 'a dreamy visualiser', S('for'), 'to get lost in']],
+      bts: [['making', 'the making', S('of'), 'bloopers and all'], ['making', 'a day behind the scenes', () => 'from breakfast to bedtime', 'nothing cut out']],
+      documentary: [['making', 'a proper film', S('about'), 'popcorn ready']],
+      interview: [['chat', 'a long chat', S('about'), 'with fans asking the questions']],
+      audio: [['audio', 'a stripped-back version', S('of'), 'headphones on']],
+      tour: [['making', 'a tour diary', () => 'city by city', 'snacks included']],
+      vlog: [['vlog', 'a vlog', () => 'from the studio', 'snacks included'], ['vlog', 'a vlog', S('about making'), 'start to finish']],
+      dance: [['dance', 'a dance video', S('for'), 'filmed in one go'], ['dance', 'a dance lesson', S('for'), 'nice and slow']],
+      cover: [['cover', 'a surprise cover', () => 'of a song fans pick', 'no clues']],
+      reaction: [['react', 'a reaction video', () => 'to fans singing along', 'tissues ready']],
+    };
+    const then = { live: 'live', acoustic: 'live', lyric: 'words', audio: 'demo', bts: 'making', documentary: 'making', interview: 'making', tour: 'making' };
+    const loved = d.love.rows.filter(r => r.key !== 'omv' && called(r) && (!d.channel.past || then[r.key]) && r.per1000 >= d.love.rows[0].per1000 / 2).slice(0, 3).map((r, i) => {
+      const x = r.key === 'series' ? ['series', `a new “${r.label}”`, () => 'extra long', 'just for fans'] : d.channel.past ? ideas.find(x => x[0] === then[r.key]) : pick(more[r.key]);
+      return [...x, `fans ${i ? 'love' : 'adore'} ${called(r)}, so…`];
+    });
+    const watched = d.channel.past ? ['live', 'a lost performance', () => `of “${songs[0]}”`, 'never seen before', `“${songs[0]}” is their most watched, so…`] : ['next', 'part two', () => `of “${songs[0]}”`, 'what happens next?', `“${songs[0]}” is their most watched, so…`];
+    const best = [loved[0], watched, ...loved.slice(1)].filter(Boolean).filter((x, i, a) => a.findIndex(y => y[1] === x[1]) === i);
     if (d.quiet > 60 && !d.channel.past) ideas.push(['hello', 'a quick hello', () => 'from the sofa', 'just because']);
     return slide('dream video', '#ffb9dd', 'var(--ink)', `
       <h2>dream up ${d.channel.past ? 'the' : 'their'} next video.</h2>
@@ -790,8 +817,8 @@
       const rs = $$('.reels div', el), btn = $('.pull', el), why = $('.why', el); let bag = [], rolling = false;
       btn.onclick = () => {
         if (rolling) return; rolling = true; btn.classList.add('used');
-        if (!bag.length) bag = mix(ideas);
-        const [key, a, b, c] = bag.pop(), final = [a, b(), c]; why.textContent = 'dreaming…'; $('.fruit', el).classList.add('asleep');
+        if (!bag.length) bag = [...best, ...mix(ideas.filter(x => !best.some(y => y[1] === x[1])))];
+        const [key, a, b, c, because] = bag.shift(), final = [a, b(), c]; why.textContent = because || 'dreaming…'; $('.fruit', el).classList.add('asleep');
         const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[1], x[2](), x[3]][i]; if (!i) tone(pick(scale) * 2, .3, 'sine', .13); }, 90); });
         rs.forEach((r, i) => setTimeout(() => {
           clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .5, 'sine', .4); tone(scale[i * 2 + 2] * 2, .6, 'sine', .15, .06);
@@ -800,7 +827,7 @@
           why.innerHTML = '<span>would you watch it?</span><button class="pill" type="button">yes! vote for it</button>';
           $('button', why).onclick = () => { bank('idea', key); sfx.stamp(); sfx.good(); why.textContent = 'you voted! dream up another?'; };
           btn.textContent = 'dream up another'; rolling = false; sfx.good();
-        }, calm ? 0 : 600 + i * 450));
+        }, calm ? 0 : (because ? 1000 : 600) + i * 450));
       };
     });
   }
