@@ -11,7 +11,7 @@ import {
  * The site itself is a separate Vercel project built from /channel-surf, which calls this route from its own server.
  *
  * The API key and its daily quota are shared with the daily channel sync, so this route is
- * careful: about 20 units per new channel, results reused for 12 hours, a limit per visitor,
+ * careful: about 20 units per new channel, results reused for a day, a limit per visitor,
  * and a daily ceiling well below the full quota. YouTube's own search is a last resort for names:
  * it has a separate allowance of 100 calls a day, and this route stops at 60.
  */
@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic';
 
 const KEY = process.env.YOUTUBE_API_KEY;
 const API = 'https://www.googleapis.com/youtube/v3/';
-const FRESH_MS = 12 * 3600_000;
+const FRESH_MS = 24 * 3600_000;
 /** Older results are kept a little longer, so a busy day shows yesterday's numbers instead of a closed door. */
 const KEEP_SECONDS = 4 * 86_400;
 /** About 6,000 of the 10,000 daily units. The channel sync needs about 1,100, and it runs at the end of YouTube's day. */
@@ -90,8 +90,20 @@ async function hasStopped(channelId: string): Promise<boolean> {
   } catch { return false; }
 }
 
+/** Uploads come newest first and there is no way to ask for the oldest, so read to the end once and remember. Very long lists are skipped. */
+async function oldestIds(uploads: string): Promise<string[]> {
+  let pageToken = '', end: string[] = [];
+  for (let i = 0; i < 30; i++) {
+    const j = await yt('playlistItems', { part: 'contentDetails', maxResults: '50', playlistId: uploads, ...(pageToken && { pageToken }) });
+    end = [...end, ...(j.items ?? []).map((x: any) => x.contentDetails.videoId as string)].slice(-5);
+    pageToken = j.nextPageToken ?? '';
+    if (!pageToken) return end;
+  }
+  return [];
+}
+
 /** `called` gives the name fans use when the channel goes by something else, such as BTS for BANGTANTV. */
-async function readChannel(who: { handle?: string; id?: string }, called: (id: string) => Promise<string | null>) {
+async function readChannel(who: { handle?: string; id?: string }, called: (id: string) => Promise<string | null>, remember: (id: string, find: () => Promise<string[]>) => Promise<string[]>) {
   const found = await yt('channels', {
     part: 'snippet,statistics,contentDetails,brandingSettings',
     ...(who.id ? { id: who.id } : { forHandle: '@' + who.handle }),
@@ -102,7 +114,7 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
   // YouTube keeps ready-made lists per channel: UU all uploads, UUSH Shorts, UULP popular videos, UUPS popular Shorts, UULF full-length videos.
   const key = (c.id as string).slice(2);
   const uploads = c.contentDetails?.relatedPlaylists?.uploads ?? 'UU' + key;
-  const [recentIds, shortIds, popularIds, popularShortIds, longIds, playlists, past] = await Promise.all([
+  const [recentIds, shortIds, popularIds, popularShortIds, longIds, playlists, past, firstIds] = await Promise.all([
     optional(playlistIds(uploads, 2), []),
     optional(playlistIds('UUSH' + key, 2), []),
     optional(playlistIds('UULP' + key, 1), []),
@@ -110,9 +122,10 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
     optional(playlistIds('UULF' + key, 1), []), // someone who posts lots of Shorts still needs enough full videos to compare
     optional(yt('playlists', { part: 'id', channelId: c.id, maxResults: '50' }), { items: [] }),
     hasStopped(c.id),
+    optional(remember(c.id, () => oldestIds(uploads)), []),
   ]);
   const shorts = new Set([...shortIds, ...popularShortIds]);
-  const wanted = Array.from(new Set([...recentIds, ...popularIds, ...longIds, ...popularShortIds.slice(0, 10)]));
+  const wanted = Array.from(new Set([...recentIds, ...popularIds, ...longIds, ...popularShortIds.slice(0, 10), ...firstIds]));
   const batches: string[][] = [];
   for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));
   const details = await Promise.all(batches.map(ids =>
@@ -164,7 +177,8 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
     hasBanner: !!brand.image?.bannerExternalUrl,
     playlists: playlists.items?.length ?? 0, past,
   };
-  return buildSurf(channel, recent, popular, pickComments(raw, new Map(listen.map(v => [v.id, v.song]))), Date.now());
+  return buildSurf(channel, recent, popular, pickComments(raw, new Map(listen.map(v => [v.id, v.song]))), Date.now(),
+    pick(firstIds).sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0] ?? null);
 }
 
 async function wikidata(params: Record<string, string>) {
@@ -207,7 +221,7 @@ async function findByName(name: string, maySearch: () => Promise<boolean>) {
   ]);
   const found = tidy([known, ...first].flatMap(f => f.items ?? [])).map(f => ({ ...f, aka: aka.get(f.id) }));
   const best = chooseChannel(name, found);
-  if (best.go || best.maybe.length) return best;
+  if (best.go || best.maybe.some(m => m.subs >= 1000)) return best;
   if (!await maySearch()) return best;
   // If the search allowance has run out, that is no reason to turn everyone else away.
   const hits = await yt('search', { part: 'id', type: 'channel', maxResults: '8', q: name }).catch(() => ({ items: [] }));
@@ -247,11 +261,11 @@ export async function GET(req: NextRequest) {
   if (!store) return say(503, 'off');
   try {
     // Names and handles both point at the channel, so an artist is looked up once however people ask for them.
-    const nameAt = name ? `surf:find:${name.toLowerCase()}` : who?.handle ? `surf:find:@${who.handle.toLowerCase()}` : null;
+    const nameAt = name ? `surf:name:${name.toLowerCase()}` : who?.handle ? `surf:find:@${who.handle.toLowerCase()}` : null;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
     type Saved = { at: string; channel: { id: string; name: string } };
-    const fresh = (x: Saved | null) => !!x && Date.now() - Date.parse(x.at) < FRESH_MS;
+    const fresh = (x: Saved | null) => !!x && 'first' in x && Date.now() - Date.parse(x.at) < FRESH_MS;
     let saved = who && await store.get<Saved>(keepKey(who));
     if (fresh(saved)) return send(saved);
 
@@ -282,7 +296,13 @@ export async function GET(req: NextRequest) {
       if (fresh(saved)) { await store.decr(dayKey); return send(saved); }
     }
 
-    const result = await readChannel(who, id => store.hget<string>('surf:called', id));
+    const result = await readChannel(who, id => store.hget<string>('surf:called', id), async (id, find) => {
+      const key = `surf:first:${id}`, had = await store.get<string[]>(key);
+      if (had) return had;
+      const ids = await find();
+      await store.set(key, ids, { ex: 90 * 86_400 });
+      return ids;
+    });
     if (!result?.hits.length) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });

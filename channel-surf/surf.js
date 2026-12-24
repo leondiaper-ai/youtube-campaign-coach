@@ -80,7 +80,7 @@
         if (settle) return settle(false);
         if (!t.on) return;
         // Asked for by name: never pass another song off as it. Say where it plays, and carry on with what was on.
-        if (b) { t.now = b.v; load(b.v, b.at); if (no && !b.quiet) only(v); }
+        if (b) { t.now = b.v; load(b.v, b.at); if (no) { zap(); only(v, b.tell); } }
         else if ((!no && ++bad > 3) || !step()) t.off();
         else if (pending) p.cueVideoById(t.now.id);
         else load(t.now);
@@ -89,8 +89,34 @@
     const step = () => { const i = list.findIndex(v => v.id === t.now?.id); return t.now = [...list.slice(i + 1), ...list.slice(0, i + 1)].find(free) || null; };
     const load = (v, at = 0) => { p.loadVideoById(v.id, at); check(); label(); };
     let told = null;
-    const untell = () => { if (told && told.s.innerHTML === told.now) told.s.innerHTML = told.was; told = null; };
-    const only = v => setTimeout(() => { const s = $$('.say', slides[cur]?.el || root).pop(); if (!s) return; untell(); const was = s.innerHTML; s.innerHTML = `“${esc(clip(v.song.toLowerCase(), 30))}” only plays on youtube. <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`; told = { s, was, now: s.innerHTML }; }, 60);
+    const untell = t.untell = () => { told?.remove(); told = null; };
+    // It is the label's choice and nobody's fault, so make it a compliment, with a small cartoon to match. The link always says where to go.
+    // Each is the line, the part of the drawing to show, and the drawing.
+    const box = (x, y, k, face, more = '') => `<g transform="translate(${x} ${y}) scale(${k})" stroke="#111" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M50 8L32-14M50 8L68-14" fill="none" stroke="#ff3b2f" stroke-width="6"/><rect y="8" width="100" height="80" rx="17" fill="#ff3b2f"/><rect x="12" y="20" width="76" height="48" rx="8" fill="#f6efe0"/><g fill="#111" stroke="none"><circle cx="24" cy="78" r="4"/><circle cx="38" cy="78" r="4"/></g>${face}${more}</g>`;
+    const eyes = '<g fill="#111" stroke="none"><circle cx="38" cy="38" r="5"/><circle cx="62" cy="38" r="5"/></g>';
+    const flash = (x, y, k, d) => `<path class="gtwk" style="--d:${d}s" transform="translate(${x} ${y}) scale(${k})" d="M0-16L4-4L16 0L4 4L0 16L-4 4L-16 0L-4-4Z" fill="#fff" stroke="#111" stroke-width="2.5"/>`;
+    const GAGS = [
+      // sunglasses, a red carpet and the press
+      [s => `${s} is too famous for our little telly.`, '76 16 168 168', () => `<path d="M112 200L136 142H184L208 200Z" fill="#ff3b2f" stroke="#111" stroke-width="5"/>${box(105, 40, 1.1, '', '<path d="M22 33H78M26 33q0 17 11 17t11-17M52 33q0 17 11 17t11-17" fill="#111"/><path d="M42 59q8 5 16 0" fill="none"/>')}${flash(96, 52, 1.1, 0)}${flash(228, 44, 1.2, .5)}${flash(224, 104, .7, .9)}`],
+      // our telly, dressed for the occasion
+      [s => `our telly’s not posh enough for ${s}.`, '71 4 178 178', () => box(102, 62, 1.16, eyes, '<g class="gtip"><path d="M28 6V-34H72V6Z" fill="#111"/><path d="M28-6H72" stroke="#ffb81f" stroke-width="7"/><path d="M16 7H84" stroke-width="9"/></g><circle cx="62" cy="38" r="12" fill="none" stroke="#ffb81f" stroke-width="4"/><path d="M73 44q10 14 4 30" fill="none" stroke="#ffb81f" stroke-width="3"/><path d="M50 53q-8-8-18 1q9 7 18 2q9 5 18-2q-10-9-18-1Z" fill="#111" stroke="none"/><path d="M50 92L30 82V102ZM50 92L70 82V102Z" fill="#2546ff"/>')],
+      // the star's own door
+      [s => `${s} has its own dressing room.`, '63 2 194 194', t => `<path d="M0 186H320" stroke="#111" stroke-width="5"/><g stroke="#111" stroke-width="5" stroke-linejoin="round"><rect x="92" y="10" width="136" height="176" rx="6" fill="#f6efe0"/><rect x="104" y="22" width="112" height="164" fill="#ff3b2f"/><path class="gtwk" style="--d:0s" d="M160 32l9 19 21 3-15 15 4 21-19-10-19 10 4-21-15-15 21-3Z" fill="#ffb81f"/><rect x="112" y="102" width="96" height="30" rx="5" fill="#f6efe0"/><circle cx="202" cy="150" r="6" fill="#ffb81f"/></g><text x="160" y="122" text-anchor="middle" font-size="15" textLength="${t.length > 9 ? 84 : ''}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text><path d="M108 186H212" stroke="#fff3b0" stroke-width="6"/>`],
+      // it does not fit
+      [s => `${s} is too big for this screen.`, '64 0 192 192', t => `${box(82, 34, 1.56, '')}<text x="160" y="112" text-anchor="middle" textLength="186" lengthAdjust="spacingAndGlyphs" font-size="${Math.max(42, Math.min(92, Math.round(400 / t.split(' ')[0].length)))}" stroke="#fff" stroke-width="10" paint-order="stroke" stroke-linejoin="round">${esc(t.split(' ')[0])}</text>`],
+      // a very polite letter
+      [s => `${s} sent its apologies.`, '64 6 192 192', t => `<g stroke="#111" stroke-width="5" stroke-linejoin="round"><path d="M70 92L160 26L250 92V188H70Z" fill="#e2d6bb"/><g class="gpop"><rect x="88" y="16" width="144" height="130" rx="5" fill="#fff"/><g stroke="none" text-anchor="middle"><text x="160" y="58" font-size="30">so sorry!</text><text x="160" y="82" font-size="${Math.min(16, 230 / (t.length + 8)).toFixed(1)}">love, ${esc(t)} x</text></g></g><path d="M70 92L160 146L250 92V188H70Z" fill="#f6efe0"/><path d="M70 188L138 133M250 188L182 133" fill="none"/><path d="M160 162c-22-16-14-30-4-28q4 1 4 6q0-5 4-6c10-2 18 12-4 28Z" fill="#ff3b2f"/></g>`],
+    ];
+    let gags = [];
+    const only = (v, tell) => setTimeout(() => {
+      if (tell) return tell();
+      const on = slides[cur]?.el; if (!on) return;
+      untell(); if (!gags.length) gags = mix(GAGS);
+      const [line, view, art] = gags.pop(), name = v.song.toLowerCase().replace(/\s*[([].*$/, '').replace(/[.!]+$/, '') || v.song.toLowerCase();
+      told = document.createElement('div'); told.className = 'gag'; told.setAttribute('role', 'status');
+      told.innerHTML = `<svg viewBox="${view}" aria-hidden="true">${art(clip(name, 18))}</svg><p>${esc(line(`“${clip(name, 24)}”`))} you can still <a href="${watch(v.id)}" target="_blank" rel="noopener">watch on youtube ↗</a></p>`;
+      on.append(told);
+    }, 60);
     // Some labels, Vevo above all, only let their videos play on YouTube itself. There is no way to ask first, so each one is
     // cued before anyone sees it, and the telly opens on the first that will play.
     const settled = () => new Promise(ok => { const wait = setTimeout(() => settle(true), 900); settle = fine => { clearTimeout(wait); settle = null; ok(fine); }; });
@@ -122,11 +148,11 @@
     t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
-    // quiet: background music, so if it will not play nobody needs telling.
-    t.play = (v, quiet) => {
-      if (!free(v)) { if (!quiet) only(v); return; }
+    // tell: how this screen breaks the news that a video will not play, if not with a cartoon.
+    t.play = (v, tell) => {
+      if (!free(v)) { only(v, tell); return; }
       untell();
-      back = t.now && t.now.id !== v.id && free(t.now) ? { v: t.now, at: p.getCurrentTime?.() || 0, quiet } : null;
+      back = t.now && t.now.id !== v.id && free(t.now) ? { v: t.now, at: p.getCurrentTime?.() || 0, tell } : null;
       t.now = v; load(v);
     };
     t.next = () => { back = null; if (step()) load(t.now); };
@@ -315,7 +341,7 @@
 
   function show(d) {
     D = d; stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.first && machine, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
     $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0;
@@ -345,7 +371,7 @@
   bar.addEventListener('touchend', e => { const dy = e.changedTouches[0].clientY - from; if (Math.abs(dy) < 18) return; e.preventDefault(); go(cur + (dy < 0 ? 1 : -1)); });
   function enter(i) {
     if (i === cur || !slides[i]) return;
-    stopVideo();
+    stopVideo(); tv.untell();
     if (cur >= 0) { sfx.zap(); zap(); }
     cur = i;
     const s = slides[i], fresh = s.el.classList.contains('wait');
@@ -577,7 +603,7 @@
       };
       const present = i => {
         if (busy) return;
-        const t = all[i], v = t.video, on = tv.on && !tv.wont(v);
+        const t = all[i], v = t.video, on = tv.on && v.embed !== false;
         h.textContent = 'and the winner is…'; say.textContent = '…';
         for (let k = 0; k < 22; k++) sfx.clapSoft(k * .045);
         scene(() => {
@@ -588,9 +614,10 @@
             <p class="to"><b>${esc(clip(v.song.toLowerCase(), 46))}</b><small>${esc(t.line)}</small></p>`;
         }, 620, () => {
           sfx.good(); sfx.applause(1.8); confetti($('.conf', el), 90);
-          if (on) tv.play(v, true); // walk-on music
           say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'finish' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
           $('button', say).onclick = back;
+          // Walk-on music. If the winner will not play here, say so on the plinth: silence with another song on looks like a mistake.
+          if (on) tv.play(v, () => { if (pod.hidden) return; $('.to small', pod).insertAdjacentHTML('afterend', '<em>accepting its award on youtube</em>'); say.insertAdjacentHTML('beforeend', ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`); });
         });
       };
       $$('.env>button', el).forEach((b, i) => { b.onclick = () => present(i); });
@@ -704,6 +731,33 @@
       cv.onpointerup = cv.onpointercancel = () => { last = null; };
     });
     return s;
+  }
+
+  /* 7b. the time machine: back to the oldest video on the channel */
+  function machine(d) {
+    const v = d.first, year = +v.at.slice(0, 4), today = +d.at.slice(0, 4), days = Math.floor((Date.parse(d.at) - Date.parse(v.at)) / 864e5);
+    const ticks = Array.from({ length: 12 }, (_, i) => `<path d="M0-${i % 3 ? 78 : 72}V-86" transform="rotate(${i * 30})"/>`).join('');
+    return slide('time machine', '#4b2bb0', 'var(--cream)', `
+      <h2>fancy a trip back in time?</h2>
+      <div class="stage"><div class="when"><svg viewBox="-190 -112 380 312" role="img" aria-label="a clock, set to ${today}"><circle r="100" fill="var(--cream)" stroke="#111" stroke-width="9"/><g stroke="#111" stroke-width="6" stroke-linecap="round">${ticks}</g><g class="hand slow"><path d="M0 12V-44" stroke="#111" stroke-width="13" stroke-linecap="round"/></g><g class="hand"><path d="M0 16V-70" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/></g><circle r="10" fill="#111"/><text y="193" text-anchor="middle">${today}</text></svg><button class="pull" type="button">take me back</button></div></div>
+      <p class="say" aria-live="polite">to the oldest video on their channel.</p>`, el => {
+      const face = $('text', el), hands = $$('.hand', el), btn = $('.pull', el), say = $('.say', el), h = $('h2', el); let going = false;
+      const set = k => { face.textContent = Math.round(today + (year - today) * k); hands.forEach((x, i) => { x.style.transform = `rotate(${(-360 * (i ? 5 : 1) - (i ? 60 : 0)) * k}deg)`; }); };
+      btn.onclick = () => {
+        if (going) return; going = true; btn.classList.add('used');
+        const t0 = performance.now(), long = calm ? 0 : 1900; let shown = today;
+        say.textContent = 'hold on to something…'; hiss(.5, 500, .25, 0, 'bandpass');
+        const go = now => {
+          const p = long ? Math.min(1, (now - t0) / long) : 1, k = 1 - (1 - p) ** 3;
+          set(k); const y = +face.textContent; if (y !== shown) { shown = y; tone(900 - 500 * k, .05, 'square', .09); }
+          if (p < 1) return requestAnimationFrame(go);
+          h.textContent = `it’s ${year}!`; sfx.good(); going = false; btn.textContent = 'again!';
+          say.innerHTML = `“${esc(clip(v.song.toLowerCase(), 34))}”. ${full(days)} days ago.${tv.on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+          if (tv.on) tv.play(v);
+        };
+        requestAnimationFrame(go);
+      };
+    });
   }
 
   /* 8. comments */
