@@ -149,6 +149,23 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .env .won p b{display:block;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}
 .env .won small{display:block;font-size:min(3.6vw,16px);line-height:1.08;font-weight:600;letter-spacing:-.015em;margin-top:3px}
 .env .open .flap{transform:scaleY(-1)}.env .open .won{transform:none}
+/* the surfies */
+.gala{overflow:hidden;border-radius:16px;background:#083a2d;padding:12px max(18px,4.6%)}
+.gala .env [class=won] small{font-weight:600}
+.curt{position:absolute;top:0;bottom:0;width:51%;background:repeating-linear-gradient(90deg,#d92a20 0 9px,#ff3b2f 9px 22px,#b81f17 22px 28px);transition:transform .6s cubic-bezier(.6,0,.25,1);z-index:3;border-bottom:9px solid var(--gold)}
+.curt.l{left:0;transform:translateX(-93%)}.curt.r{right:0;transform:translateX(93%)}.shut .curt{transform:none;transition-duration:.4s}
+.conf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.podium{position:absolute;inset:0;container-type:size;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqh;cursor:pointer;text-align:center}
+.beam{position:absolute;left:50%;top:-6%;width:130cqh;height:112%;margin-left:-65cqh;background:linear-gradient(#ffe9a855,#ffe9a812);clip-path:polygon(46% 0,54% 0,88% 100%,12% 100%)}
+.prize{position:relative;height:64cqh;width:62cqh;display:flex;flex-direction:column;align-items:center;animation:rise2 .7s cubic-bezier(.2,1.5,.4,1) .15s backwards}
+@keyframes rise2{from{transform:translateY(60%) scale(.7) rotate(-6deg)}}
+.prize svg{width:24cqh;flex:none;margin-bottom:-1px;fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;overflow:visible}
+.gold{flex:1;min-height:0;width:100%;background:linear-gradient(115deg,#ffd876 0 22%,var(--gold) 22% 64%,#ffcb4d 64% 72%,var(--gold) 72%);border-radius:3.4cqh;padding:2.2cqh 2.2cqh 0;display:flex;flex-direction:column}
+.gold img{flex:1;min-height:0;border-radius:1.6cqh;background:#111}.gold span{display:flex;gap:1.6cqh;padding:1.5cqh .6cqh}.gold b{width:2.6cqh;height:2.6cqh;border-radius:50%;background:#9a6200}
+.neck{width:13cqh;height:3cqh;background:#d98f00;flex:none}
+.plinth{flex:none;min-width:46cqh;background:var(--ink);color:var(--gold);border-radius:1.4cqh 1.4cqh 0 0;padding:1.4cqh 3cqh 2.2cqh;font-size:max(15px,6cqh);line-height:1;white-space:nowrap}
+.to{position:relative;padding:0 10px;font-size:max(20px,min(9.5cqh,7.4cqw));line-height:.95}.to b{display:block;font-weight:800;color:var(--gold)}.to small{display:block;font-size:.62em;font-weight:600;letter-spacing:-.01em;margin-top:5px;line-height:1.05}
+.say a{margin-left:8px}
 /* 6 drums */
 .drum{height:100%;display:flex;flex-direction:column;gap:9px}
 .keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:min(5.4vw,24px);line-height:1}

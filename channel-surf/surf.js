@@ -52,7 +52,7 @@
   const root = document.documentElement;
   const tv = (() => {
     const el = $('#tv'), t = { on: false, unlocked: false, now: null, nudge: false };
-    let p, list = [], bad = 0, held = false, timer, api;
+    let p, list = [], bad = 0, held = false, nudged = 0, timer, api;
     const getApi = () => api ||= new Promise((ok, no) => {
       window.onYouTubeIframeAPIReady = ok;
       const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s);
@@ -65,7 +65,11 @@
         if (e.data === 1) { t.unlocked = true; t.nudge = false; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
         if (e.data === 0) t.next();
         // Paused, but not by us (a call, a tab change, a stray tap): say how to get it going again.
-        if (e.data === 2 && !held && t.on && !pending) check();
+        if (e.data === 2 && !held && t.on && !pending) {
+          // A pause straight after a tap on our own page is a sound effect cutting in, not the viewer. Carry on, once.
+          if (performance.now() - tapped < 1200 && nudged !== tapped) { nudged = tapped; setTimeout(() => p.playVideo(), 250); }
+          check();
+        }
       },
       onAutoplayBlocked: () => { t.nudge = true; label(); },
       onError: () => { if (++bad >= Math.min(4, list.length)) t.off(); else if (pending) { step(); p.cueVideoById(t.now.id); } else t.next(); },
@@ -92,14 +96,14 @@
     };
     const spot = r => { ['left', 'top', 'width', 'height'].forEach(k => { el.style[k] = r ? r[k] + 'px' : ''; }); };
     t.inGlass = () => { el.hidden = false; el.className = ''; spot($('.glass').getBoundingClientRect()); };
-    t.dock = () => { el.hidden = false; root.classList.add('tunes'); el.className = 'dock'; spot(null); };
+    t.dock = () => { share(true); el.hidden = false; root.classList.add('tunes'); el.className = 'dock'; spot(null); };
     t.away = () => { root.classList.remove('tunes'); el.className = 'away'; clearTimeout(timer); held = false; p?.pauseVideo?.(); };
-    t.off = () => { t.on = false; t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
+    t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
     t.play = v => { t.now = v; held = false; p.loadVideoById(v.id); check(); label(); };
     t.next = () => { step(); t.play(t.now); };
-    t.hold = () => { if (t.on && !held) { held = true; clearTimeout(timer); p.pauseVideo(); } };
-    t.resume = () => { if (t.on && held) { held = false; p.playVideo(); check(); } };
+    t.hold = () => { if (t.on && !held) { held = true; clearTimeout(timer); p.pauseVideo(); share(false); } };
+    t.resume = () => { if (t.on && held) { held = false; share(true); p.playVideo(); check(); } };
     t.mute = m => { if (p) m ? p.mute() : p.unMute(); };
     let was = false;
     document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was) { p.playVideo(); check(); } });
@@ -111,7 +115,7 @@
   const wake = () => {
     if (!ac) {
       // An iPhone on silent mutes website sound unless the page says it is playing media.
-      if (navigator.audioSession) { try { navigator.audioSession.type = 'playback'; } catch { /* not supported */ } }
+      if (navigator.audioSession) share(tv.on);
       else if (/iP(hone|ad|od)/.test(navigator.userAgent)) hush = new Audio(silence());
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return;
@@ -121,11 +125,15 @@
       out.connect(lim).connect(ac.destination);
       ac.addEventListener('statechange', woken);
     }
-    if (hush?.paused && loud) { hush.loop = true; hush.play().catch(() => {}); }
+    if (hush?.paused && loud && !tv.on) { hush.loop = true; hush.play().catch(() => {}); }
     if (ac.state !== 'running') ac.resume().then(woken).catch(() => {});
     woken();
   };
   let awake = false, hush = null;
+  // iPhones give one sound source priority. While a video plays, our effects have to mix in quietly or they stop it.
+  const share = mix => { hush?.pause(); if (navigator.audioSession) { try { navigator.audioSession.type = mix ? 'ambient' : 'playback'; } catch { /* not supported */ } } };
+  let tapped = 0;
+  addEventListener('pointerup', () => { tapped = performance.now(); }, true);
   // Older iPhones have no setting for it, but a silent looping track has the same effect.
   const silence = () => {
     const n = 8000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
@@ -477,23 +485,63 @@
     });
   }
 
-  /* 5. awards */
+  /* 5. the surfies: a small awards show. The trophy is our own telly, in gold. */
   function awards(d) {
-    return slide('the awards', 'var(--forest)', 'var(--cream)', `
-      <h2>and the award goes to…</h2>
-      <div class="stage"><div class="env">${d.trophies.map(t => `<button type="button" aria-label="open: ${esc(t.name)}"><span class="flap"></span><span class="lab">${esc(t.name)}</span>
-        <span class="won"><i>${still(t.video.id)}</i><p><b>${esc(t.video.song.toLowerCase())}</b><small>${esc(t.name)}. ${esc(t.line)}</small></p></span></button>`).join('')}</div></div>
-      <p class="say" aria-live="polite">you’re up for all of them. open the envelopes.</p>`, el => {
-      let n = 0;
-      $$('.env>button', el).forEach((b, i) => {
-        b.onclick = () => {
-          if (b.classList.contains('open')) { const v = d.trophies[i].video; if (tv.on && v.embed !== false) return tv.play(v); open(watch(d.trophies[i].video.id), '_blank', 'noopener'); return; }
-          for (let k = 0; k < 7; k++) sfx.clapSoft(k * .045);
-          setTimeout(() => { b.classList.add('open'); b.setAttribute('aria-label', `${d.trophies[i].name}: ${d.trophies[i].video.song}. watch`); sfx.good(); }, calm ? 0 : 320);
-          if (++n === d.trophies.length) setTimeout(() => { $('.say', el).textContent = tv.on ? 'clean sweep. tap a winner to play it.' : 'clean sweep. tap a winner to watch it.'; }, 500);
-        };
-      });
+    const all = d.trophies, asked = `you’re up for ${all.length === 2 ? 'both' : 'all of them'}. pick an envelope.`;
+    return slide('the surfies', 'var(--forest)', 'var(--cream)', `
+      <h2>welcome to the surfies.</h2>
+      <div class="stage gala shut"><div class="env">${all.map(t => `<button type="button" aria-label="open: ${esc(t.name)}"><span class="flap"></span><span class="lab">${esc(t.name)}</span>
+        <span class="won"><i>${still(t.video.id)}</i><p><b>${esc(t.video.song.toLowerCase())}</b><small>${esc(t.name)}</small></p></span></button>`).join('')}</div>
+        <div class="podium" hidden></div><canvas class="conf" aria-hidden="true"></canvas><i class="curt l" aria-hidden="true"></i><i class="curt r" aria-hidden="true"></i></div>
+      <p class="say" aria-live="polite">${asked}</p>`, el => {
+      const st = $('.stage', el), env = $('.env', el), pod = $('.podium', el), say = $('.say', el), h = $('h2', el), won = new Set();
+      let busy = false;
+      const ms = n => (calm ? 0 : n);
+      // Curtains close, the scene changes behind them, curtains open.
+      const scene = (change, hold, then) => { busy = true; st.classList.add('shut'); setTimeout(() => { change(); setTimeout(() => { st.classList.remove('shut'); busy = false; then?.(); }, ms(hold)); }, ms(420)); };
+      const back = () => {
+        if (busy) return;
+        const sweep = won.size === all.length;
+        scene(() => { pod.hidden = true; env.hidden = false; h.textContent = sweep ? 'a clean sweep. take a bow.' : 'and the next award…'; }, 120, () => {
+          say.textContent = sweep ? `${all.length} surfies. you’re going to need a bigger shelf.` : `${all.length - won.size} to go. pick an envelope.`;
+          if (sweep) { sfx.applause(2.6); confetti($('.conf', el), 160); }
+        });
+      };
+      const present = i => {
+        if (busy) return;
+        const t = all[i], v = t.video, on = tv.on && v.embed !== false;
+        h.textContent = 'and the award goes to…'; say.textContent = '…';
+        for (let k = 0; k < 22; k++) sfx.clapSoft(k * .045);
+        scene(() => {
+          won.add(i);
+          const b = env.children[i]; b.classList.add('open'); b.setAttribute('aria-label', `${t.name}: ${v.song}. see it again`);
+          env.hidden = true; pod.hidden = false;
+          pod.innerHTML = `<i class="beam"></i><div class="prize"><svg viewBox="0 0 80 22" aria-hidden="true"><path d="M40 22L20 3M40 22L60 3"/></svg><div class="gold">${still(v.id)}<span><b></b><b></b></span></div><i class="neck"></i><div class="plinth">${esc(t.name)}</div></div>
+            <p class="to"><b>${esc(clip(v.song.toLowerCase(), 46))}</b><small>${esc(t.line)}</small></p>`;
+        }, 620, () => {
+          sfx.good(); sfx.applause(1.8); confetti($('.conf', el), 90);
+          if (on) tv.play(v); // walk-on music
+          say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'take a bow' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+          $('button', say).onclick = back;
+        });
+      };
+      $$('.env>button', el).forEach((b, i) => { b.onclick = () => present(i); });
+      pod.onclick = back;
+      return fresh => { if (fresh) setTimeout(() => { st.classList.remove('shut'); sfx.applause(1); }, ms(550)); };
     });
+  }
+  sfx.applause = secs => { for (let k = 0; k < secs * 26; k++) sfx.clapSoft(Math.random() * secs); };
+  function confetti(cv, n) {
+    if (calm) return;
+    const W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight, c = cv.getContext('2d'), cols = ['#ffb81f', '#ff3b2f', '#c9f53a', '#ff9fce', '#7fd0ff', '#f6efe0'];
+    const bits = Array.from({ length: n }, () => ({ x: W / 2, y: H * .45, vx: (Math.random() - .5) * W / 34, vy: -Math.random() * H / 26 - 2, s: 5 + rand(7), r: Math.random() * 6, c: pick(cols) }));
+    const t0 = performance.now(); let last = t0;
+    const go = t => {
+      const k = Math.min(3, (t - last) / 16.7); last = t; c.clearRect(0, 0, W, H);
+      bits.forEach(b => { b.vy += .26 * k; b.vx *= .985; b.x += b.vx * k; b.y += b.vy * k; b.r += .14 * k; c.save(); c.translate(b.x, b.y); c.rotate(b.r); c.fillStyle = b.c; c.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); c.restore(); });
+      if (t - t0 < 2600) requestAnimationFrame(go); else c.clearRect(0, 0, W, H);
+    };
+    requestAnimationFrame(go);
   }
   sfx.clapSoft = at => hiss(.05, 1800, .22, at, 'bandpass');
 
