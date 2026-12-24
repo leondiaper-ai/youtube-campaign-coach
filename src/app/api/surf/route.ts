@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   artistName, buildSurf, chooseChannel, nameKey, parseArtistName, parseChannelInput, parseIsoDuration, pickComments, songName,
-  type Found, type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
+  isPast, type Found, type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
 } from '@/lib/surf';
 
 /**
@@ -72,6 +72,19 @@ async function playlistIds(playlistId: string, pages: number): Promise<string[]>
   return ids;
 }
 
+/** Asking for new music from someone who has died is no fun, so check first. Any doubt means no. */
+async function hasStopped(channelId: string): Promise<boolean> {
+  try {
+    const entity = (await wikidata({ action: 'query', list: 'search', srlimit: '1', srprop: '', srsearch: `haswbstatement:P2397=${channelId}` }))?.query?.search?.[0]?.title;
+    if (!entity) return false;
+    // Died, dissolved, last active, founded, first active.
+    const [died, dissolved, last, founded, first] = await Promise.all(['P570', 'P576', 'P2032', 'P571', 'P2031'].map(async property =>
+      ((await wikidata({ action: 'wbgetclaims', entity, property }))?.claims?.[property] ?? [])
+        .map((x: any) => parseInt(x.mainsnak?.datavalue?.value?.time ?? '', 10)).filter((n: number) => n > 0) as number[]));
+    return isPast({ died, ended: [...dissolved, ...last], started: [...founded, ...first] }, new Date().getFullYear());
+  } catch { return false; }
+}
+
 /** `called` gives the name fans use when the channel goes by something else, such as BTS for BANGTANTV. */
 async function readChannel(who: { handle?: string; id?: string }, called: (id: string) => Promise<string | null>) {
   const found = await yt('channels', {
@@ -81,18 +94,20 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
   const c = found.items?.[0];
   if (!c) return null;
 
-  // YouTube keeps ready-made lists per channel: UU all uploads, UUSH Shorts, UULP popular videos, UUPS popular Shorts.
+  // YouTube keeps ready-made lists per channel: UU all uploads, UUSH Shorts, UULP popular videos, UUPS popular Shorts, UULF full-length videos.
   const key = (c.id as string).slice(2);
   const uploads = c.contentDetails?.relatedPlaylists?.uploads ?? 'UU' + key;
-  const [recentIds, shortIds, popularIds, popularShortIds, playlists] = await Promise.all([
+  const [recentIds, shortIds, popularIds, popularShortIds, longIds, playlists, past] = await Promise.all([
     optional(playlistIds(uploads, 2), []),
     optional(playlistIds('UUSH' + key, 2), []),
     optional(playlistIds('UULP' + key, 1), []),
     optional(playlistIds('UUPS' + key, 1), []),
+    optional(playlistIds('UULF' + key, 1), []), // someone who posts lots of Shorts still needs enough full videos to compare
     optional(yt('playlists', { part: 'id', channelId: c.id, maxResults: '50' }), { items: [] }),
+    hasStopped(c.id),
   ]);
   const shorts = new Set([...shortIds, ...popularShortIds]);
-  const wanted = Array.from(new Set([...recentIds, ...popularIds, ...popularShortIds.slice(0, 10)]));
+  const wanted = Array.from(new Set([...recentIds, ...popularIds, ...longIds, ...popularShortIds.slice(0, 10)]));
   const batches: string[][] = [];
   for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));
   const details = await Promise.all(batches.map(ids =>
@@ -116,7 +131,7 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
   }
   const pick = (ids: string[]) => ids.map(id => videos.get(id)).filter((v): v is SurfVideo => !!v);
   const recent = pick(recentIds);
-  const popular = pick([...popularIds, ...popularShortIds]);
+  const popular = pick([...popularIds, ...longIds, ...popularShortIds]);
 
   const ranked = Array.from(videos.values()).filter(v => v.comments).sort((a, b) => b.views - a.views);
   const listen = Array.from(new Set([...ranked.slice(0, 5), ...recent.filter(v => (v.comments ?? 0) > 20).slice(0, 2)]));
@@ -142,27 +157,28 @@ async function readChannel(who: { handle?: string; id?: string }, called: (id: s
     hasTrailer: !!brand.channel?.unsubscribedTrailer,
     hasAbout: (c.snippet.description ?? '').trim().length >= 80,
     hasBanner: !!brand.image?.bannerExternalUrl,
-    playlists: playlists.items?.length ?? 0,
+    playlists: playlists.items?.length ?? 0, past,
   };
   return buildSurf(channel, recent, popular, pickComments(raw, new Map(listen.map(v => [v.id, v.song]))), Date.now());
+}
+
+async function wikidata(params: Record<string, string>) {
+  const r = await fetch(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: 'json', ...params })}`, {
+    headers: { 'User-Agent': 'ChannelSurf/1.0 (https://channel-surf.vercel.app)' }, signal: AbortSignal.timeout(5000),
+  });
+  return r.ok ? r.json() : null;
 }
 
 /** Wikidata lists official YouTube channels for most known artists, and is free to use. Only ever a hint: YouTube has the last word. */
 async function wikidataChannels(name: string): Promise<Map<string, string>> {
   const out = new Map<string, string>();
-  const ask = async (params: Record<string, string>) => {
-    const r = await fetch(`https://www.wikidata.org/w/api.php?${new URLSearchParams({ format: 'json', ...params })}`, {
-      headers: { 'User-Agent': 'ChannelSurf/1.0 (https://channel-surf.vercel.app)' }, signal: AbortSignal.timeout(5000),
-    });
-    return r.ok ? r.json() : null;
-  };
   try {
     // Punctuation can be read as a search instruction, so only words go through.
     const words = name.replace(/[":~*?\\/!|()[\]{}<>+&-]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!words) return out;
-    const hits = await ask({ action: 'query', list: 'search', srlimit: '4', srprop: 'titlesnippet', srsearch: `${words} haswbstatement:P2397` });
+    const hits = await wikidata({ action: 'query', list: 'search', srlimit: '4', srprop: 'titlesnippet', srsearch: `${words} haswbstatement:P2397` });
     await Promise.all((hits?.query?.search ?? []).map(async (x: any) => {
-      const c = await ask({ action: 'wbgetclaims', entity: x.title, property: 'P2397' }).catch(() => null);
+      const c = await wikidata({ action: 'wbgetclaims', entity: x.title, property: 'P2397' }).catch(() => null);
       for (const claim of c?.claims?.P2397 ?? []) {
         const id = claim.mainsnak?.datavalue?.value;
         if (/^UC[\w-]{22}$/.test(id) && out.size < 20) out.set(id, String(x.titlesnippet ?? '').replace(/<[^>]+>/g, ''));
@@ -219,7 +235,7 @@ export async function GET(req: NextRequest) {
   let who = name ? null : parseChannelInput(typed);
   if (!who && !name) return say(400, 'handle');
 
-  const keepKey = (w: { handle?: string; id?: string }) => `surf:v8:${w.id ?? w.handle!.toLowerCase()}`;
+  const keepKey = (w: { handle?: string; id?: string }) => `surf:v11:${w.id ?? w.handle!.toLowerCase()}`;
   const send = (body: unknown) => NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=600' } });
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.

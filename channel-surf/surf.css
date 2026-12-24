@@ -174,10 +174,11 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 /* clapometer */
 .clap{height:100%;display:flex;flex-direction:column;gap:14px}
 .clap svg{flex:1;min-height:0;width:100%;display:block;overflow:visible}
+.zone>path:first-child{fill:var(--cream);transition:fill .25s}.zone.on>path:first-child{fill:var(--on)}.zone text{font-size:30px;font-weight:800;letter-spacing:-.01em;fill:#111}
 .needle{transform-origin:150px 152px;transform:rotate(-84deg);transition:transform .7s cubic-bezier(.3,1.9,.5,1)}
 .acts4{display:grid;grid-template-columns:1fr 1fr;gap:9px}.acts4>:last-child:nth-child(odd){grid-column:1/-1}
-.acts4 button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--cream);border-radius:16px;padding:9px 13px 12px;font-size:min(5.2vw,2.8svh,30px);line-height:.95;letter-spacing:-.015em;transition:transform .15s}
-.acts4 b{font-weight:800;font-size:1.3em}.acts4 .sel{background:var(--ink);color:var(--lime)}.acts4 button:active{transform:scale(.95)}
+.acts4 button{text-align:center;background:var(--cream);border-radius:16px;padding:9px 13px 12px;font-size:min(5.2vw,2.8svh,30px);line-height:.95;letter-spacing:-.015em;transition:transform .15s}
+.acts4 .sel{background:var(--ink);color:var(--lime)}.acts4 button:active{transform:scale(.95)}
 /* washing line */
 .wash{height:100%;display:grid;grid-auto-rows:1fr;gap:6px}
 .wash>div{position:relative;min-height:0;display:flex;justify-content:center;gap:4%;container-type:size}

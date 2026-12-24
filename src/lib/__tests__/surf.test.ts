@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isPast, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -57,14 +57,21 @@ test('finds the song inside a video title', () => {
   assert.equal(songName("Test Band - Rockin' (Live at 'The Venue')", 'Test Band'), "Rockin' (Live at 'The Venue')");
   assert.equal(songName('Test Band - "Big Song" (Official Video)', 'Test Band'), 'Big Song');
   assert.equal(songName('Join my #BigChallenge and share #shorts #testband', 'Test Band'), 'Join my BigChallenge and share');
+  assert.equal(songName('【公式和訳MV】Nirvana「Smells Like Teen Spirit」(Official Music Video)', 'Nirvana'), 'Smells Like Teen Spirit');
   assert.equal(songName('Studio diary', 'Test Band'), 'Studio diary');
 });
 
 test('the request line only takes wishes from the list, and the site offers exactly those', () => {
   assert.equal(isWish('live'), true);
   for (const bad of ['', 'LIVE', '__proto__', '<b>', null, 3]) assert.equal(isWish(bad), false);
-  const site = fs.readFileSync('channel-surf/surf.js', 'utf8').match(/const WISHES = \[([\s\S]*?)\n    \];/)?.[1] ?? '';
-  assert.deepEqual(Array.from(site.matchAll(/^      \['(\w+)'/gm), m => m[1]), [...WISHES]);
+  const code = fs.readFileSync('channel-surf/surf.js', 'utf8');
+  const lists = (name: string) => (code.match(new RegExp(`const ${name} = d\\.channel\\.past \\? \\[([\\s\\S]*?)\\n    \\] : \\[([\\s\\S]*?)\\n    \\];`)) ?? []).slice(1)
+    .map(block => Array.from(block.matchAll(/^      \['(\w+)'/gm), m => m[1]));
+  // One list for artists still going, one for those who have stopped. Both save under the same keys.
+  assert.deepEqual(lists('WISHES'), [[...WISHES], [...WISHES]]);
+  const ideas = lists('ideas');
+  assert.equal(ideas.length, 2);
+  for (const key of ideas[0].concat(ideas[1])) assert.equal(isTap('idea', key), true, key);
 });
 
 test('only banks taps from the known lists', () => {
@@ -120,6 +127,32 @@ test('names a format only when the title does', () => {
   assert.equal(f('Test Band - Big Song (Visualiser)', { dur: 40 }), 'visualiser');
   assert.equal(f('Test Band - Big Song'), null);
   assert.equal(f('Big Song live', { kind: 'short' }), null);
+});
+
+test('sorts what BTS really post, without mistaking their name for behind the scenes', () => {
+  const f = (title: string) => formatOf(vid('x', { title }), 'BTS');
+  assert.equal(f('3 DAYS IN LA l V’s VLOG'), 'vlog');
+  assert.equal(f("BTS WORLD TOUR ‘ARIRANG’ IN BUSAN Sketch"), 'bts');
+  assert.equal(f("BTS (방탄소년단) 'SWIM' Stage CAM @ iHeartRadio Music Festival 2026"), 'live');
+  assert.equal(f("[CHOREOGRAPHY] BTS (방탄소년단) 'Butter' Special Performance Video"), 'dance');
+  assert.equal(f("BTS (방탄소년단) ‘Merry Go Round’ Official MV"), 'omv');
+  assert.equal(f("BTS WORLD TOUR 'ARIRANG' LIVE VIEWING FROM JAKARTA - Teaser"), null);
+  assert.equal(f('BTS in Toronto EP. 2'), null);
+  assert.equal(formatOf(vid('x', { title: 'Test Band - Making the album (BTS)' }), 'Test Band'), 'bts');
+});
+
+test('knows who has stopped, and who came back', () => {
+  assert.equal(isPast({ died: [], ended: [1994], started: [1987] }, 2026), true);
+  assert.equal(isPast({ died: [2011], ended: [], started: [2002] }, 2026), true);
+  assert.equal(isPast({ died: [], ended: [2009], started: [1991, 2024] }, 2026), false);
+  assert.equal(isPast({ died: [], ended: [], started: [2010] }, 2026), false);
+  assert.equal(buildSurf({ ...channel, past: true }, [], [vid('a'), vid('b'), vid('c')], [], NOW).type.name, 'a legend');
+});
+
+test('names a regular series the way the artist does', () => {
+  const set = (tag: string, likes: number) => [1, 2, 3].map(i => vid(`${tag}${i}`, { title: `[${tag}] Day ${i}`, likes }));
+  const r = buildSurf(channel, [], [...set('BANGTAN BOMB', 60), ...set('Live at Home', 20), ...set('PREVIEW', 90)], [], NOW);
+  assert.deepEqual(r.love.rows.map(x => [x.key, x.label, x.per1000]), [['series', 'bangtan bomb', 60], ['live', undefined, 20]]);
 });
 
 test('ranks formats by likes per view, without music videos, Shorts or one-hit formats', () => {
