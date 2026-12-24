@@ -271,7 +271,9 @@ function trophies(all: SurfVideo[], hits: SurfVideo[], now: number): Trophy[] {
 
 /** A performance, not a song with "live" in its name, such as "You Only Live Once" or "Live Forever". */
 export function isLive(title: string): boolean {
-  return /[([][^)\]]*\blive\b[^)\]]*[)\]]/i.test(title)
+  // In brackets it has to open or close them: "(Live BRITs Performance)" and "(Tour Live)", but not "(You Only Live Once demo)".
+  return /[([]\s*live\b(?!\s+(forever|your|my|and|like|while|for)\b)/i.test(title)
+    || (/\blive\s*[)\]]/i.test(title) && !/\b(long|i|you|we|they|to|who|and)\s+live\s*[)\]]/i.test(title))
     || /\blive\s+(at|from|@|sessions?|performances?|versions?|sets?|videos?|acoustic|concert|lounge|stream|viewing|show|recording)(?!\w)/i.test(title)
     || /\blive\s+(in|on)\s+(?!(the (moment|dream|edge)|my|me|your|you|a|an|this|it|love|peace|fear|forever)\b)\S/i.test(title)
     || /\b(rooftop|acoustic|tour|performed|performing|performance|playing|plays)\s+live\b/i.test(title)

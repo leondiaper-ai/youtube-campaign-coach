@@ -141,13 +141,13 @@ test('names a format only when the title does', () => {
 
 test('knows a gig from a song with live in its name', () => {
   for (const t of ['The Strokes - You Only Live Once (Official HD Video)', 'Oasis - Live Forever (Official HD Remastered Video)', 'Live and Let Die', 'Live In The Moment', 'Taylor Swift - Long Live',
-    'ZAYN, Taylor Swift - I Don’t Wanna Live Forever (Fifty Shades Darker)', 'Where Do You Live', 'Live Your Life (Official Audio)']) {
+    'ZAYN, Taylor Swift - I Don’t Wanna Live Forever (Fifty Shades Darker)', 'Where Do You Live', 'The Strokes - I\'ll Try Anything Once ("You Only Live Once" demo) (Heart In a Cage B-side)', 'Big Song (Live Forever Demo)', 'Live Your Life (Official Audio)']) {
     assert.equal(isLive(t), false, t);
     assert.notEqual(formatOf(vid('x', { title: t })), 'live', t);
   }
   assert.equal(formatOf(vid('x', { title: 'The Strokes - You Only Live Once (Official HD Video)' }), 'The Strokes'), 'omv');
   for (const t of ['The Strokes - Lonely in the Future (Live from SNL)', 'BUSH - Landslide (Rooftop Live)', 'IDLES live at Le Bataclan in Paris, Dec 2018 (Full Concert)', 'Dua Lipa - Live From Mexico', 'Big Song live',
-    'Fred again.. - Rooftop Live (Arun’s Roof, London)', "K-Trap - Countdown To 'When The Dust Settles' EP - LIVE", 'Big Song live in London', 'Nearly Daffodils live on @kexp', 'Oasis - Live Forever (Live at Knebworth)', 'Little Simz - Flowers (Official Live Video)'])
+    'Fred again.. - Rooftop Live (Arun’s Roof, London)', "K-Trap - Countdown To 'When The Dust Settles' EP - LIVE", 'Big Song live in London', 'Nearly Daffodils live on @kexp', 'Gorillaz - Clint Eastwood (Live BRITs Performance)', 'Florence + The Machine - Sympathy Magic (Everybody Scream Tour Live)', 'Oasis - Live Forever (Live at Knebworth)', 'Little Simz - Flowers (Official Live Video)'])
     assert.equal(isLive(t), true, t);
 });
 
