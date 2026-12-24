@@ -62,7 +62,8 @@ export const isWish = (x: unknown): x is Wish => typeof x === 'string' && (WISHE
 /** Everything a fan can tap that is worth remembering. The key is the question, the list is the answers allowed. */
 export const TAPS = {
   wish: WISHES,
-  idea: ['words', 'live', 'lyric', 'demo', 'remix', 'reply', 'birthday', 'fans', 'party', 'making', 'hello'],
+  idea: ['words', 'live', 'lyric', 'demo', 'remix', 'reply', 'birthday', 'fans', 'party', 'making', 'hello',
+    'next', 'acoustic', 'visual', 'chat', 'audio', 'vlog', 'dance', 'cover', 'react', 'series'],
   format: ['omv', 'live', 'lyric', 'visualiser', 'acoustic', 'bts', 'documentary', 'interview', 'audio', 'tour', 'vlog', 'dance', 'cover', 'reaction', 'series'],
 } as const;
 export function isTap(ask: unknown, pick: unknown): boolean {

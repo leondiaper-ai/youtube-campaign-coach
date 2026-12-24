@@ -40,7 +40,7 @@
   const stopVideo = () => { if (playing) { const p = playing; playing = null; p.box.innerHTML = p.was; p.box.classList.remove('playing'); p.after?.(); } };
   const playVideo = (box, v, after) => {
     stopVideo();
-    if (v.embed === false) { open(watch(v.id), '_blank', 'noopener'); return; }
+    if (tv.wont(v)) { open(watch(v.id), '_blank', 'noopener'); return; }
     playing = { box, was: box.innerHTML, after };
     box.classList.add('playing');
     box.innerHTML = `<iframe title="youtube video" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.id)}?autoplay=1&playsinline=1&rel=0${loud ? '' : '&mute=1'}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
@@ -52,7 +52,9 @@
   const root = document.documentElement;
   const tv = (() => {
     const el = $('#tv'), t = { on: false, unlocked: false, now: null, nudge: false };
-    let p, list = [], bad = 0, nudged = 0, timer, api;
+    let p, list = [], bad = 0, nudged = 0, timer, api, settle = null, back = null;
+    const blocked = new Set(), free = v => v.embed !== false && !blocked.has(v.id);
+    t.wont = v => !free(v);
     const getApi = () => api ||= new Promise((ok, no) => {
       window.onYouTubeIframeAPIReady = ok;
       const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s);
@@ -62,7 +64,7 @@
     const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
     const events = {
       onStateChange: e => {
-        if (e.data === 1) { t.unlocked = true; t.nudge = false; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
+        if (e.data === 1) { t.unlocked = true; t.nudge = false; back = null; bad = 0; clearTimeout(timer); if (pending) launch(); label(); }
         if (e.data === 0) t.next();
         // Paused, but not by us (a call, a tab change, a stray tap): say how to get it going again.
         if (e.data === 2 && t.on && !pending) {
@@ -72,24 +74,44 @@
         }
       },
       onAutoplayBlocked: () => { t.nudge = true; label(); },
-      onError: () => { if (++bad >= Math.min(4, list.length)) t.off(); else if (pending) { step(); p.cueVideoById(t.now.id); } else t.next(); },
+      onError: e => {
+        const v = t.now, b = back, no = [100, 101, 150].includes(e.data); back = null; // those three mean gone, or not allowed off youtube. Anything else is a hiccup.
+        if (v && (no || settle)) blocked.add(v.id);
+        if (settle) return settle(false);
+        if (!t.on) return;
+        // Asked for by name: never pass another song off as it. Say where it plays, and carry on with what was on.
+        if (b) { t.now = b.v; load(b.v, b.at); if (no && !b.quiet) only(v); }
+        else if ((!no && ++bad > 3) || !step()) t.off();
+        else if (pending) p.cueVideoById(t.now.id);
+        else load(t.now);
+      },
     };
-    const step = () => { const i = list.findIndex(v => v.id === t.now?.id); t.now = list[(i + 1) % list.length]; };
+    const step = () => { const i = list.findIndex(v => v.id === t.now?.id); return t.now = [...list.slice(i + 1), ...list.slice(0, i + 1)].find(free) || null; };
+    const load = (v, at = 0) => { p.loadVideoById(v.id, at); check(); label(); };
+    let told = null;
+    const untell = () => { if (told && told.s.innerHTML === told.now) told.s.innerHTML = told.was; told = null; };
+    const only = v => setTimeout(() => { const s = $$('.say', slides[cur]?.el || root).pop(); if (!s) return; untell(); const was = s.innerHTML; s.innerHTML = `“${esc(clip(v.song.toLowerCase(), 30))}” only plays on youtube. <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`; told = { s, was, now: s.innerHTML }; }, 60);
+    // Some labels, Vevo above all, only let their videos play on YouTube itself. There is no way to ask first, so each one is
+    // cued before anyone sees it, and the telly opens on the first that will play.
+    const settled = () => new Promise(ok => { const wait = setTimeout(() => settle(true), 900); settle = fine => { clearTimeout(wait); settle = null; ok(fine); }; });
     t.load = async d => {
-      const seen = new Set();
-      list = d.hits.filter(v => v.embed !== false && !seen.has(v.song) && seen.add(v.song));
-      t.on = false; bad = 0;
+      const seen = new Set(), tunes = [...d.hits, ...d.love.rows.map(r => r.best)], ends = performance.now() + 9000;
+      const each = vs => vs.filter(v => free(v) && !seen.has(v.song) && seen.add(v.song));
+      list = each(tunes); const main = list; list = [...list, ...each(d.shorts?.top || [])];
+      t.on = false; back = null;
       if (!list.length || innerHeight < 600) return false;
       t.now = list[0];
       try {
         await getApi();
+        el.hidden = false; el.className = 'away';
         if (!p) {
           await new Promise((ok, no) => {
-            el.hidden = false; el.className = 'away';
             const made = new YT.Player('tvp', { host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: t.now.id, playerVars: { playsinline: 1, rel: 0, controls: 0, disablekb: 1, fs: 0, origin: location.origin }, events: { ...events, onReady: () => { p = made; ok(); } } });
             setTimeout(no, 6000);
           });
-        } else if (!t.unlocked) p.cueVideoById(t.now.id);
+        } else p.cueVideoById(t.now.id);
+        while (blocked.has(t.now.id) || !await settled()) { if (performance.now() > ends || !step()) throw new Error('nothing will play'); p.cueVideoById(t.now.id); }
+        if (main.includes(t.now)) list = main;
         t.on = true;
       } catch { el.hidden = true; }
       return t.on;
@@ -100,8 +122,14 @@
     t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
-    t.play = v => { t.now = v; p.loadVideoById(v.id); check(); label(); };
-    t.next = () => { step(); t.play(t.now); };
+    // quiet: background music, so if it will not play nobody needs telling.
+    t.play = (v, quiet) => {
+      if (!free(v)) { if (!quiet) only(v); return; }
+      untell();
+      back = t.now && t.now.id !== v.id && free(t.now) ? { v: t.now, at: p.getCurrentTime?.() || 0, quiet } : null;
+      t.now = v; load(v);
+    };
+    t.next = () => { back = null; if (step()) load(t.now); };
     t.mute = m => { if (p) m ? p.mute() : p.unMute(); };
     let was = false;
     document.addEventListener('visibilitychange', () => { if (!t.on) return; if (document.hidden) { was = state() === 1; if (was) p.pauseVideo(); } else if (was) { p.playVideo(); check(); } });
@@ -195,14 +223,14 @@
   const form = $('#form'), at = $('#at'), status = $('#status');
   // Something for everyone. Each was checked first: right channel, music plays, reads well.
   const LUCKY = ['@gorillaz', '@arcticmonkeys', '@fontainesdc', '@oasisinetofficial', '@ezracollective', '@LittleSimz', '@officialcharlixcx', '@dualipa', '@rayeofficial', '@oliviadean',
-    '@centralcee', '@santandave', '@stormzy', '@dblockeuropetv', '@bts', '@blackpink', '@burnaboy'];
+    '@centralcee', '@santandave', '@stormzy', '@dblockeuropetv', '@bts', '@blackpink', '@burnaboy', '@sabrinacarpenter', '@nirvana', '@amywinehousevideo', '@thevaccinesuk'];
   const WAIT = ['warming up the telly', 'counting the views', 'reading the comments', 'finding the best bits', 'untangling the cables', 'nearly there'];
   const OOPS = {
     handle: 'can’t read that one. try the artist’s name.',
     missing: 'can’t find them. check the spelling?',
     empty: 'found them! but there are no videos yet.',
     slow: 'that’s a lot of searching! try again in an hour.',
-    full: 'so many people here today! back tomorrow.',
+    full: 'so many people here today! try “surprise me” below.',
     off: 'the telly’s unplugged right now. try again later.',
     broke: 'lost the signal for a second. try again?',
   };
@@ -371,10 +399,30 @@
     const letters = w => (window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(w)].map(x => x.segment) : [...w]).map(l => `<b>${l === ' ' ? '&nbsp;' : esc(l)}</b>`).join('');
     const s = slide('tonight', 'var(--red)', 'var(--ink)', `
       <p class="say">tonight’s artist</p>
-      <div class="stage"><div class="name" role="img" aria-label="${esc(c.name)}">${words.map(w => `<div>${letters(w)}</div>`).join('')}</div></div>
+      <div class="stage"><div class="name" role="img" aria-label="${esc(c.name)}">${words.map(w => `<div><span>${letters(w)}</span></div>`).join('')}</div></div>
       <div class="who">${c.avatar ? `<div class="disc"><img alt="" src="${esc(c.avatar)}"></div>` : ''}<p class="say">${c.subs !== null ? `${short(c.subs)} subscribers.<br>` : ''}on youtube since ${c.since.slice(0, 4)}.<br>tap the letters. they make noises.</p></div>`, el => {
       const box = $('.name', el), hop = (b, n, hush) => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); if (!hush) tone(scale[n % scale.length], .3, 'triangle', .35); };
-      s.fit = () => fit(box, $$('.name>div', el), true, .86);
+      const spans = $$('.name span', el);
+      // One word per line on a phone. On a wide screen, whichever way of breaking the name fills the most of it.
+      const breaks = () => {
+        const each = spans.map(w => [w]), W = box.clientWidth, H = box.clientHeight;
+        if (spans.length < 2 || W < H * 1.8) return each;
+        box.style.fontSize = '100px'; const wide = spans.map(w => w.offsetWidth); box.style.fontSize = '';
+        let best = each, most = 0;
+        for (let m = 0; m < 1 << (spans.length - 1); m++) {
+          const rows = [[0]]; for (let i = 1; i < spans.length; i++) m >> (i - 1) & 1 ? rows.push([i]) : rows[rows.length - 1].push(i);
+          let ink = 0, across = 0; // big letters, but reaching the far side counts most
+          rows.forEach(r => { const w = r.reduce((x, i) => x + wide[i], 22 * (r.length - 1)), size = Math.min(100 * W / w, H / rows.length / .86); ink += size * size * w; across += size * w / 100 / W / rows.length; });
+          const score = ink * across * across;
+          if (score > most) { most = score; best = rows.map(r => r.map(i => spans[i])); }
+        }
+        return best;
+      };
+      s.fit = () => {
+        $$('.name>div', el).forEach(l => { l.style.fontSize = 'inherit'; });
+        box.replaceChildren(...breaks().map(row => { const l = document.createElement('div'); l.append(...row); return l; }));
+        fit(box, [...box.children], true, .86);
+      };
       s.fit();
       const bs = $$('b', box);
       box.addEventListener('pointermove', e => { const b = e.target.closest('b'); if (b && b !== box.last) { box.last = b; hop(b, bs.indexOf(b)); } });
@@ -529,7 +577,7 @@
       };
       const present = i => {
         if (busy) return;
-        const t = all[i], v = t.video, on = tv.on && v.embed !== false;
+        const t = all[i], v = t.video, on = tv.on && !tv.wont(v);
         h.textContent = 'and the winner is…'; say.textContent = '…';
         for (let k = 0; k < 22; k++) sfx.clapSoft(k * .045);
         scene(() => {
@@ -540,7 +588,7 @@
             <p class="to"><b>${esc(clip(v.song.toLowerCase(), 46))}</b><small>${esc(t.line)}</small></p>`;
         }, 620, () => {
           sfx.good(); sfx.applause(1.8); confetti($('.conf', el), 90);
-          if (on) tv.play(v); // walk-on music
+          if (on) tv.play(v, true); // walk-on music
           say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'finish' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
           $('button', say).onclick = back;
         });
@@ -565,10 +613,12 @@
   }
   sfx.clapSoft = at => hiss(.05, 1800, .22, at, 'bandpass');
 
+  /* What each type of video is called, in words a fan would use */
+  const NAMES = { omv: 'music videos', live: 'live videos', lyric: 'lyric videos', visualiser: 'visualisers', acoustic: 'acoustic videos', bts: 'behind the scenes videos', documentary: 'documentaries', interview: 'interviews', audio: 'just the music', tour: 'tour videos', vlog: 'vlogs', dance: 'dance videos', cover: 'covers', reaction: 'reaction videos' };
+  const called = r => (r.key === 'series' ? `“${r.label}” videos` : NAMES[r.key]);
+
   /* the clapometer: which format gets the most likes per view. Music videos only run when there is just one other type */
   function clapometer(d) {
-    const NAMES = { omv: 'music videos', live: 'live videos', lyric: 'lyric videos', visualiser: 'visualisers', acoustic: 'acoustic videos', bts: 'behind the scenes videos', documentary: 'documentaries', interview: 'interviews', audio: 'just the music', tour: 'tour videos', vlog: 'vlogs', dance: 'dance videos', cover: 'covers', reaction: 'reaction videos' };
-    const called = r => (r.key === 'series' ? `“${r.label}” videos` : NAMES[r.key]);
     // Words, not numbers: nobody should need to know what a like rate is. The needle is still to scale, with the favourite at the top.
     const ZONES = [['like', '#c9f53a'], ['love', '#ffb81f'], ['adore', '#ff5a4a']];
     const rows = d.love.rows.filter(called), turn = r => -84 + 158 * r.per1000 / rows[0].per1000, zone = r => (turn(r) < -30 ? 0 : turn(r) < 30 ? 1 : 2);
@@ -641,7 +691,7 @@
       for (let i = 0; i < 2600; i++) { const k = rand(50) - 25; c.fillStyle = `rgba(${R + k},${G + k},${B + k},.5)`; c.beginPath(); c.arc(rand(480), rand(cv.height), Math.random() * (q > 60 ? 4 : 2.4), 0, 7); c.fill(); }
       c.globalCompositeOperation = 'destination-out'; c.lineCap = 'round'; c.lineWidth = 74;
       let last, moves = 0;
-      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing && v.embed !== false) roll(); }, 650); };
+      const finish = () => { if (fr.classList.contains('clean')) return; fr.classList.add('clean'); $('.say', el).textContent = `${clip(v.song.toLowerCase(), 40)}. ${t.done}`; sfx.good(); setTimeout(() => { if (slides[cur]?.el === el && !playing && (tv.on || !tv.wont(v))) roll(); }, 650); };
       box.onclick = () => { finish(); if (!box.classList.contains('playing')) roll(); };
       const pos = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * 480, (e.clientY - b.top) / b.height * cv.height]; };
       cv.onpointerdown = e => { last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch { /* fine without it */ } };
@@ -739,7 +789,9 @@
 
   /* 10. ideas */
   function slot(d) {
-    const songs = d.hits.map(v => clip(v.song.toLowerCase(), 34)), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
+    // Their most watched songs, without the "(live at...)" on the end: nobody dreams of a live version of a live version.
+    const tidy = v => clip(v.song.toLowerCase().replace(/\s*[([][^)\]]*\b(live|lyrics?|video|audio|version|acoustic|unplugged|remix|mix|edit|cut|unedited)\b[^)\]]*[)\]]/g, '').replace(/\s*[([]?\b(ft|feat|featuring)\b\.?\s.*$/, '').trim() || v.song.toLowerCase(), 34);
+    const songs = [...new Set(d.hits.map(tidy))].slice(0, 7), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
     const S = w => () => `${w} “${pick(songs)}”`;
     // Reads as one sentence down the three boxes. Each is something YouTube's artist guide recommends, put the way a fan would dream it. The first item is how a vote is saved.
     const ideas = d.channel.past ? [
@@ -762,6 +814,29 @@
       ['party', 'a watch party', () => 'for the next video', 'with them in the chat'],
       ['making', 'the story', S('of'), 'from first idea to finished'],
     ];
+    // What this artist's fans already like most, turned into something new. These come first.
+    const more = {
+      live: [['live', 'a live version', S('of'), 'in one take'], ['live', 'a tiny gig', () => 'in a fan’s kitchen', 'neighbours invited']],
+      acoustic: [['acoustic', 'an acoustic version', S('of'), 'by candlelight']],
+      lyric: [['lyric', 'a lyric video', S('for'), 'in their own handwriting'], ['words', 'a sing-along', S('to'), 'with the words on screen']],
+      visualiser: [['visual', 'a dreamy visualiser', S('for'), 'to get lost in']],
+      bts: [['making', 'the making', S('of'), 'bloopers and all'], ['making', 'a day behind the scenes', () => 'from breakfast to bedtime', 'nothing cut out']],
+      documentary: [['making', 'a proper film', S('about'), 'popcorn ready']],
+      interview: [['chat', 'a long chat', S('about'), 'with fans asking the questions']],
+      audio: [['audio', 'a stripped-back version', S('of'), 'headphones on']],
+      tour: [['making', 'a tour diary', () => 'city by city', 'snacks included']],
+      vlog: [['vlog', 'a vlog', () => 'from the studio', 'snacks included'], ['vlog', 'a vlog', S('about making'), 'start to finish']],
+      dance: [['dance', 'a dance video', S('for'), 'filmed in one go'], ['dance', 'a dance lesson', S('for'), 'nice and slow']],
+      cover: [['cover', 'a surprise cover', () => 'of a song fans pick', 'no clues']],
+      reaction: [['react', 'a reaction video', () => 'to fans singing along', 'tissues ready']],
+    };
+    const then = { live: 'live', acoustic: 'live', lyric: 'words', audio: 'demo', bts: 'making', documentary: 'making', interview: 'making', tour: 'making' };
+    const loved = d.love.rows.filter(r => r.key !== 'omv' && called(r) && (!d.channel.past || then[r.key]) && r.per1000 >= d.love.rows[0].per1000 / 2).slice(0, 3).map((r, i) => {
+      const x = r.key === 'series' ? ['series', `a new “${r.label}”`, () => 'extra long', 'just for fans'] : d.channel.past ? ideas.find(x => x[0] === then[r.key]) : pick(more[r.key]);
+      return [...x, `fans ${i ? 'love' : 'adore'} ${called(r)}, so…`];
+    });
+    const watched = d.channel.past ? ['live', 'a lost performance', () => `of “${songs[0]}”`, 'never seen before', `“${songs[0]}” is their most watched, so…`] : ['next', 'part two', () => `of “${songs[0]}”`, 'what happens next?', `“${songs[0]}” is their most watched, so…`];
+    const best = [loved[0], watched, ...loved.slice(1)].filter(Boolean).filter((x, i, a) => a.findIndex(y => y[1] === x[1]) === i);
     if (d.quiet > 60 && !d.channel.past) ideas.push(['hello', 'a quick hello', () => 'from the sofa', 'just because']);
     return slide('dream video', '#ffb9dd', 'var(--ink)', `
       <h2>dream up ${d.channel.past ? 'the' : 'their'} next video.</h2>
@@ -770,8 +845,8 @@
       const rs = $$('.reels div', el), btn = $('.pull', el), why = $('.why', el); let bag = [], rolling = false;
       btn.onclick = () => {
         if (rolling) return; rolling = true; btn.classList.add('used');
-        if (!bag.length) bag = mix(ideas);
-        const [key, a, b, c] = bag.pop(), final = [a, b(), c]; why.textContent = 'dreaming…'; $('.fruit', el).classList.add('asleep');
+        if (!bag.length) bag = [...best, ...mix(ideas.filter(x => !best.some(y => y[1] === x[1])))];
+        const [key, a, b, c, because] = bag.shift(), final = [a, b(), c]; why.textContent = because || 'dreaming…'; $('.fruit', el).classList.add('asleep');
         const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[1], x[2](), x[3]][i]; if (!i) tone(pick(scale) * 2, .3, 'sine', .13); }, 90); });
         rs.forEach((r, i) => setTimeout(() => {
           clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .5, 'sine', .4); tone(scale[i * 2 + 2] * 2, .6, 'sine', .15, .06);
@@ -780,7 +855,7 @@
           why.innerHTML = '<span>would you watch it?</span><button class="pill" type="button">yes! vote for it</button>';
           $('button', why).onclick = () => { bank('idea', key); sfx.stamp(); sfx.good(); why.textContent = 'you voted! dream up another?'; };
           btn.textContent = 'dream up another'; rolling = false; sfx.good();
-        }, calm ? 0 : 600 + i * 450));
+        }, calm ? 0 : (because ? 1000 : 600) + i * 450));
       };
     });
   }

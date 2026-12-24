@@ -23,9 +23,14 @@ const API = 'https://www.googleapis.com/youtube/v3/';
 const FRESH_MS = 12 * 3600_000;
 /** Older results are kept a little longer, so a busy day shows yesterday's numbers instead of a closed door. */
 const KEEP_SECONDS = 4 * 86_400;
-const DAILY_LOOKUPS = 150;
-const HOURLY_PER_VISITOR = 20;
+/** About 6,000 of the 10,000 daily units. The channel sync needs about 1,100, and it runs at the end of YouTube's day. */
+const DAILY_LOOKUPS = 300;
+/** Phones on one network can share an address, so this is roomy. */
+const HOURLY_PER_VISITOR = 40;
 const DAILY_SEARCHES = 60;
+
+/** YouTube's allowance starts again at midnight in California, so days are counted there. */
+const quotaDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 
 class YouTubeError extends Error {
   constructor(public status: number, public reason: string) { super(`YouTube ${status} ${reason}`); }
@@ -241,7 +246,8 @@ export async function GET(req: NextRequest) {
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
   try {
-    const nameAt = name && `surf:find:${name.toLowerCase()}`;
+    // Names and handles both point at the channel, so an artist is looked up once however people ask for them.
+    const nameAt = name ? `surf:find:${name.toLowerCase()}` : who?.handle ? `surf:find:@${who.handle.toLowerCase()}` : null;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
     type Saved = { at: string; channel: { id: string; name: string } };
@@ -249,11 +255,12 @@ export async function GET(req: NextRequest) {
     let saved = who && await store.get<Saved>(keepKey(who));
     if (fresh(saved)) return send(saved);
 
-    const now = new Date();
+    const now = new Date(), dayKey = `surf:day:${quotaDay(now)}`;
+    // On a busy day, turns are kept for artists nobody has looked up yet.
+    if (saved && Number(await store.get(dayKey) ?? 0) > DAILY_LOOKUPS / 2) return send(saved);
     // Channel Surf calls from its own server, so it passes the visitor along. Only used to share turns fairly.
     const visitor = (req.headers.get('x-surf-visitor') ?? req.headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 45);
     const hourKey = `surf:hour:${now.toISOString().slice(0, 13)}:${visitor}`;
-    const dayKey = `surf:day:${now.toISOString().slice(0, 10)}`;
     const [mine, today] = await Promise.all([store.incr(hourKey), store.incr(dayKey)]);
     await Promise.all([store.expire(hourKey, 3600), store.expire(dayKey, 172_800)]);
     if (mine > HOURLY_PER_VISITOR || today > DAILY_LOOKUPS) {
@@ -262,7 +269,7 @@ export async function GET(req: NextRequest) {
 
     if (!who) {
       const { go, maybe } = await findByName(name!, async () => {
-        const searches = `surf:search:${now.toISOString().slice(0, 10)}`;
+        const searches = `surf:search:${quotaDay(now)}`;
         const n = await store.incr(searches);
         await store.expire(searches, 172_800);
         return n <= DAILY_SEARCHES;
@@ -272,7 +279,7 @@ export async function GET(req: NextRequest) {
       if (go.aka && nameKey(go.aka) !== nameKey(go.name)) await store.hset('surf:called', { [go.id]: go.aka });
       await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
       saved = await store.get<Saved>(keepKey(who));
-      if (fresh(saved)) return send(saved);
+      if (fresh(saved)) { await store.decr(dayKey); return send(saved); }
     }
 
     const result = await readChannel(who, id => store.hget<string>('surf:called', id));
@@ -280,7 +287,8 @@ export async function GET(req: NextRequest) {
       const maybe = who.handle ? await closeHandles(who.handle) : [];
       return NextResponse.json({ error: result ? 'empty' : 'missing', maybe }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
-    await Promise.all([store.set(keepKey(who), result, { ex: KEEP_SECONDS }), store.sadd('surf:known', result.channel.id), store.hset('fans:names', { [result.channel.id]: result.channel.name })]);
+    const at = [nameAt, result.channel.handle && `surf:find:${result.channel.handle.toLowerCase()}`].filter((x): x is string => !!x);
+    await Promise.all([store.set(keepKey({ id: result.channel.id }), result, { ex: KEEP_SECONDS }), ...at.map(x => store.set(x, result.channel.id, { ex: 30 * 86_400 })), store.sadd('surf:known', result.channel.id), store.hset('fans:names', { [result.channel.id]: result.channel.name })]);
     return send(result);
   } catch (e) {
     console.error('[surf]', e instanceof Error ? e.message : e);
