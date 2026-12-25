@@ -72,6 +72,8 @@ RULES
 - Use only the facts on that slide. No new numbers, names, dates, reasons or feelings. The cover may also use their captions.
 - We can't see the banner, the spotlight video, end screens or anything in YouTube Studio. Never say what they show or don't.
 - We don't know why anything did well. Never say what caused it. Say what to look for or try next.
+- The artist will read this. Play with the songs and the record, never with the artist as a person: no dating, flirting or falling for them, nothing about looks, age, body or private life.
+- The idea shows up on the cover, the close and three slides at most. Everywhere else, say the finding straight.
 - Views are not people. Likes are not people. Comments last month are not a trend.
 - "Older videos have more views" is not the same as "views are old". Say precisely what the fact says.
 - Talk like someone in the band's office: short, dry, warm, sure. Song names beat clever words. Say it out loud before you keep it.
@@ -88,13 +90,14 @@ Reply with JSON only, no other words:
 /** The second reader. It never sees the brief, so it isn't won over by a good line. */
 export const PROOF = `You are a fact checker for a presentation about one artist's YouTube channel. You get their own words from the channel, then slides. Each slide has its facts, the plain headline we know is true, and a new headline. Some have a new closing line (punch) or a new title for the job at the bottom (move, next to the_job it stands for). The facts are on the slide next to the headline, so the reader sees both.
 
-Fail a line only if a careful reader would come away believing something false:
+Fail a line only if a careful reader would come away believing something false, or the artist would wince:
 - it changes how many, which, who or when
 - it turns "we didn't find it" into "it doesn't exist"
 - it treats views, likes or comments as a number of people, or as people choosing something
 - it states a reason, a feeling or a trend the facts don't give, or says as fact why a video or Short did well
 - it says what the banner, the front page or the end screens show, which we can't see
 - it is true of one item but says it of all
+- it jokes about the artist as a person, such as dating, flirting with or falling for them, or mentions looks, age, body or private life. Playing with a song or record title is fine
 - a move asks for a different job from the_job
 - it makes no sense even with the slide's facts beside it
 
