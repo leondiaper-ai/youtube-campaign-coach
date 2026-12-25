@@ -77,7 +77,7 @@ function ask() {
   if (q.key === 'look') return looks(q);
   const picked = new Set([].concat(answers[q.key] ?? []));
   // The first screen says what we've already spotted, so the questions feel like a conversation, not a form.
-  const spotted = stepAt === 0 ? `<p class="help">So far: ${esc(brief.found.slice(1).map((x, i) => (i ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(', '))}.</p>` : '';
+  const spotted = stepAt === 0 ? `<p class="help">So far: ${esc(brief.found.slice(1).map((x, i) => (i && !/all over the channel$/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join(', '))}.</p>` : '';
   frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}${spotted}</div><div class="opts">${q.options.map(o => `<button data-v="${esc(o.value)}" aria-pressed="${picked.has(o.value)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);
   const next = () => { stepAt++; ask(); };
   app.querySelectorAll('.opts [data-v]').forEach(b => {

@@ -4,6 +4,7 @@
  */
 import { analyse, cap, day, days, isNews, month, plural, short, words } from './analyse';
 import type { ChannelRead, Clip } from './types';
+import { readWorld } from './world';
 
 export type Option = { value: string; label: string; hint?: string; clip?: string; /** We found the record but not its name, so ask. */ unnamed?: boolean };
 export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[]; /** Only asked when a record is coming. */ album?: boolean };
@@ -14,6 +15,8 @@ export function buildBrief(read: ChannelRead) {
   if (A.eras.length) found.push(`${cap(plural(A.eras.length, 'campaign'))}, back to ${A.eras[0].start.slice(0, 4)}`);
   const st = A.standout && !A.standout.clip.song && isNews(A.standout.clip) ? null : A.standout;
   if (st) found.push(`One ${st.clip.short ? 'Short' : 'video'} that ran ${Math.round(st.times)} times ahead of the rest`);
+  const names = readWorld(read, A).things.filter(q => q.kind !== 'word').slice(0, 2).map(q => q.name);
+  if (names.length) found.push(`${names.join(' and ')}, all over the channel`);
   const old = A.signs.signs.filter(s => s.problem === 'old news' || s.problem === 'wrong artist').length;
   if (old) found.push(`${cap(words(old))} big ${old === 1 ? 'video' : 'videos'} with an out-of-date description`);
   if (A.coming?.other) found.push(`The new ${A.coming.kind} spelt two ways`);

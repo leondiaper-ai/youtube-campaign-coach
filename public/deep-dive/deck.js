@@ -6,7 +6,7 @@ const V = 'https://i.ytimg.com/vi/';
 export function pic(id, clip, alt = '', tall = false) {
   if (!id) return '';
   const n = clip?.frame ?? 0, hd = clip?.hd !== false;
-  const order = clip?.short ? ['oardefault', 'hqdefault'] : hd ? [n ? `maxres${n}` : 'maxresdefault', 'maxresdefault', 'hqdefault'] : [n ? `hq${n}` : 'hqdefault', 'hqdefault'];
+  const order = clip?.short ? (n < 0 ? ['hqdefault'] : ['oardefault', 'hqdefault']) : hd ? [n ? `maxres${n}` : 'maxresdefault', 'maxresdefault', 'hqdefault'] : [n ? `hq${n}` : 'hqdefault', 'hqdefault'];
   const seen = [...new Set(order)];
   return `<span class="ph${tall ? ' tall' : ''}"><img src="${V}${esc(id)}/${seen[0]}.jpg" data-next="${seen.slice(1).join(',')}" class="${/^hq/.test(seen[0]) ? 'bars' : ''}"${clip?.zoom > 1 ? ` style="transform:scale(${Number(clip.zoom)})"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async"></span>`;
 }
@@ -39,9 +39,11 @@ function squash(strip, most) {
 const SCENE = {
   cover(s, d) {
     const x = s.data, from = Date.parse(x.from), span = Date.parse(x.to) - from;
-    let last = -30;
-    const names = x.eras.map(e => ({ n: e.name, at: Math.max(0, (Date.parse(e.from) - from) / span * 100) })).filter(e => { const ok = e.at - last > 16 && e.at < 88; if (ok) last = e.at; return ok; });
-    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="beat">${beat(squash(x.strip, innerWidth < 820 ? 122 : 365))}<div class="names">${names.map(e => `<span${e.at > 72 ? ` class="end" style="right:${100 - e.at}%"` : ` style="left:${e.at}%"`}>${esc(e.n)}</span>`).join('')}</div></div>${body(s.say)}`;
+    const names = x.eras.map(e => ({ n: e.name, at: Math.max(0, (Date.parse(e.from) - from) / span * 100) }));
+    // The newest record gets its name first. An older one is named only where there is room for it.
+    const wide = Math.min(innerWidth, 1300) * 0.9, taken = [];
+    const fits = names.filter(e => e.at < 88).reverse().filter(e => { const w = (e.n.length * 8.5 + 24) / wide * 100, a = e.at > 72 ? e.at - w : e.at, b = a + w; const ok = a >= 0 && b <= 100 && !taken.some(([x, y]) => a < y && b > x); if (ok) taken.push([a, b]); return ok; });
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="beat">${beat(squash(x.strip, innerWidth < 820 ? 122 : 365))}<div class="names">${fits.map(e => `<span${e.at > 72 ? ` class="end" style="right:${100 - e.at}%"` : ` style="left:${e.at}%"`}>${esc(e.n)}</span>`).join('')}</div></div>${body(s.say)}`;
   },
   strengths(s, d) {
     const [a, ...r] = s.data.facts;

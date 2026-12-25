@@ -23,6 +23,8 @@ const GENERIC = new Set(('official video videos audio lyric lyrics visualiser vi
   + 'love loved like really good great best favourite favorite big little night morning time moment moments everyone everybody people band fans youtube channel link bio pre order preorder save stream streaming available everywhere date dates announcement announced announcing uk us usa eu europe world top 2 1 3 4 5 hd 4k mv amp vs him her his she he i me my im ive dont cant were youre lets some any other another make made making behind scenes interview documentary film '
   + 'january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec monday tuesday wednesday thursday friday saturday sunday then than but if as into over about after before right only own special happy ready soon much many way ways thing things say said says tell told know think feel feeling feels want need take took give gave find found look looking head heart life man men woman girl girls boy boys home house room comes coming limited edition premium jackets deluxe available starring family via brings bringing energy pure joy deep cuts access studio ally pally floor hour hours old young long high low hard easy').split(/\s+/));
 const PROMO = /\b(tickets?|on sale|pre-?order|pre-?save|out now|out today|link in|bio|available|stream(ing)?|subscribe|watch the|full (video|version|set|show|song)|listen|announc\w*|tour dates?|dates|vinyl|merch|vote|nominat\w*|competition|win a|sign ?up|tune in|new (single|album|video|song|ep)|album|drops?|teaser|trailer|official|visuali[sz]er|lyric|audio|remix|feat\.?|ft\.?|screening|playlist|podcast|episode|by [A-Z]|recruiting|vacanc\w*|live (on|at|from|in))\b/i;
+/** A slip in a caption is charming on a Short and embarrassing on a slide. */
+const SLIP = /\b(your (never|not|always|welcome|gonna|going|the best)|its (a|been|not|the|time)|(could|would|should) of|teh|alot)\b/i;
 const ROUGH = /\b(fuck\w*|f\*+k?\w*|shit\w*|cunt\w*|cunk\w*|bitch\w*|dick\w*|nigg\w*|fag\w*|suicid\w*|died|death|passing|rip|cancer|gaza|israel\w*|palestin\w*|trump|dildo|sex)\b/i;
 
 /** Titles as people type them, cut where they pause. */
@@ -121,7 +123,7 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
     if (!c.short && c.fmt !== 'other') continue;
     const text = c.title.replace(/\s*#\S+/g, '').replace(/[\u2060-\u206f]/g, '').replace(/\s+/g, ' ').trim();
     const w = text.split(' '), letters = (text.match(LET) ?? []).length;
-    if (w.length < 3 || w.length > 15 || text.length > 84 || letters < text.length * 0.6 || /@|https?:|\d{4}|\s[-–—]\s|\|/.test(text) || PROMO.test(text) || ROUGH.test(text) || nameKey(text).includes(me) && me.length > 4 || /^(live|backstage|bts)\b/i.test(text)) continue;
+    if (w.length < 3 || w.length > 15 || text.length > 84 || letters < text.length * 0.6 || /@|https?:|\d{4}|\s[-–—]\s|\|/.test(text) || PROMO.test(text) || ROUGH.test(text) || SLIP.test(text) || nameKey(text).includes(me) && me.length > 4 || /^(live|backstage|bts)\b/i.test(text)) continue;
     if (c.song && nameKey(text).length < c.song.length + 8) continue;
     // Cut off mid-sentence by whoever scheduled it.
     if (/\b(the|a|an|and|to|of|in|on|at|for|with|have|by|who|is|x)$/i.test(text.replace(/[\s.!?]+$/, ''))) continue;

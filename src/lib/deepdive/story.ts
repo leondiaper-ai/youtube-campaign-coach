@@ -89,7 +89,7 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
         : wrong.length ? `Under ${wrong[0].clip.label}${wrong[0].clip === top ? ', the most-watched video,' : ''} it says “${wrong[0].quote}”.${S.quiet ? ` ${S.quiet === S.checked.length ? 'None of the ten biggest mention' : `${cap(words(S.quiet))} of the ten biggest don’t mention`} ${latest!.name}.` : ''}`
           : nextUp && !A.coming && latest && A.now - t(latest.start) > 300 * DAY ? `Those ten have ${short(S.checked.reduce((n, c) => n + c.views, 0))} views between them, and people still arrive there first.`
           : `${S.quiet === S.checked.length ? 'None of the ten biggest videos mention' : `${cap(words(silent.length))} of the ten biggest videos don’t mention`} ${latest!.name}.`,
-      diary: `New first line on ${list([...big.filter(s => s.problem !== 'two names').slice(0, 2).map(s => s.clip.label), 'the rest of the top ten'])}.`,
+      diary: `New first line on ${list([...Array.from(new Set(big.filter(s => s.problem !== 'two names').map(s => s.clip.label))).slice(0, 2), 'the rest of the top ten'])}.`,
       start: `Start with ${lead.clip.label}.\n${short(lead.clip.views)} views, one line to change.`,
       score: 6 + old.length * 0.5 + (wrong.length ? 3 : 0) + (two ? 3 : 0) + big.length * 0.2,
     });
@@ -326,7 +326,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   /* What you've got */
   const facts: { n: string; label: string; clip?: string }[] = [];
   const top = A.top[0];
-  if (E.alive && E.alive.n >= 5) facts.push({ n: `${E.alive.n}${A.pulse[E.alive.clip.id].last30 === A.pulse[E.alive.clip.id].read ? '+' : ''}`, label: `new comments last month on ${E.alive.clip.label}, a video from ${dateKey(E.alive.clip.at).slice(0, 4)}.`, clip: E.alive.clip.id });
+  if (E.alive && E.alive.n >= 10) facts.push({ n: `${E.alive.n}${A.pulse[E.alive.clip.id].last30 === A.pulse[E.alive.clip.id].read ? '+' : ''}`, label: `new comments last month on ${E.alive.clip.label}, a video from ${dateKey(E.alive.clip.at).slice(0, 4)}.`, clip: E.alive.clip.id });
   if (E.unsung) facts.push({ n: short(E.unsung.clip.views), label: `views on ${E.unsung.song.name}, ${a(verOf(E.unsung.clip))} with no official video behind it.`, clip: E.unsung.clip.id });
   const over = A.long.filter(c => c.views >= 1_000_000).length, overK = A.long.filter(c => c.views >= 100_000).length;
   if (over >= 3) facts.push({ n: String(over), label: `videos past a million views, from ${dateKey(A.long.filter(c => c.views >= 1e6)[0].at).slice(0, 4)} to ${dateKey(A.long.filter(c => c.views >= 1e6).at(-1)!.at).slice(0, 4)}.`, clip: top.id });
@@ -462,7 +462,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
       },
       data: {
         title: sign.clip.title, views: short(sign.clip.views), was: sign.quote, keep: sign.problem === 'no mention', now: `New: ${to} → [link]`,
-        more: due ? S.checked.filter(c => c !== sign.clip).slice(0, 5).map(c => ({ label: c.label, views: short(c.views), problem: `${short(c.views)} views` })) : S.signs.filter(s => s !== sign).sort((a, b) => Number(b.problem === 'typo') - Number(a.problem === 'typo')).slice(0, 5).map(s => ({ label: s.clip.label, views: short(s.clip.views), problem: s.problem === 'old news' ? `still says pre-order ${s.found}` : s.problem === 'wrong artist' ? `names ${s.found}` : s.problem === 'typo' ? `title says ${s.found}` : s.problem === 'two names' ? `says ${s.found}` : `no mention of ${s.found}` })),
+        more: due ? S.checked.filter(c => c !== sign.clip).slice(0, 5).map(c => ({ label: c.label, views: short(c.views), problem: `${short(c.views)} views` })) : S.signs.filter((s, i, l) => s !== sign && s.clip.label !== sign.clip.label && l.findIndex(q => q.clip.label === s.clip.label) === i).sort((a, b) => Number(b.problem === 'typo') - Number(a.problem === 'typo')).slice(0, 5).map(s => ({ label: s.clip.label, views: short(s.clip.views), problem: s.problem === 'old news' ? `still says pre-order ${s.found}` : s.problem === 'wrong artist' ? `names ${s.found}` : s.problem === 'typo' ? `title says ${s.found}` : s.problem === 'two names' ? `says ${s.found}` : `no mention of ${s.found}` })),
       },
     });
   }
@@ -511,7 +511,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   for (const l of looks) used.add(l.cover);
   // Titles come with typewriter apostrophes. Slides are set in type.
   const slidesSet = JSON.parse(JSON.stringify(slides).replace(/(\w)'(?=\w)/g, '$1’')) as Slide[];
-  const clips = Object.fromEntries(A.clips.filter(c => used.has(c.id)).map(c => [c.id, { title: c.title, label: c.label, views: c.views, at: c.at, short: c.short, hd: c.hd, frame: frames[c.id]?.n ?? 0, zoom: frames[c.id]?.zoom }]));
+  const clips = Object.fromEntries(A.clips.filter(c => used.has(c.id)).map(c => [c.id, { title: c.title, label: c.label, views: c.views, at: c.at, short: c.short, hd: c.hd, frame: frames[c.id]?.n ?? (c.short && Object.keys(frames).length ? -1 : 0), zoom: frames[c.id]?.zoom }]));
   const table = (cs: Clip[]): [string, string][] => cs.map(c => [`${c.title}`, `${short(c.views)} · ${day(c.at, true)}`]);
   return {
     id, made: new Date().toISOString(), readAt: read.at, artist: A.artist, handle: read.channel.handle, channelId: read.channel.id, avatar: read.channel.avatar, look, looks,

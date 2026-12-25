@@ -77,7 +77,7 @@ export function bareSong(title: string, artist: string): string {
   // "Gacked On Anger - Amyl and The Sniffers Official": the name can come last.
   const tail = fixed.split(/ [-–—|] /), last = tail.length === 2 && nameKey(tail[1]).startsWith(me) && me.length > 3 && nameKey(tail[0]) !== me ? tail[0] : fixed;
   return songName(last, artist)
-    .replace(/\s*[([](?:[^)\]]*\b(live|version|remix|session|acoustic|demo|edit|from|remaster\w*|official|video|feat|ft|with|prod|show|songline|sessions?|music)\b[^)\]]*)[)\]]/gi, '')
+    .replace(/\s*[([](?:[^)\]]*\b(live|version|remix|session|acoustic|demo|edit|from|remaster\w*|official|video|feat|ft|with|prod|show|songline|sessions?|music|choreo\w*|dance practice|performance|mix|ver\.?|sped up|slowed|instrumental|explicit|clean|extended)\b[^)\]]*)[)\]]/gi, '')
     .replace(/\s*[([]\s*[)\]]/g, '')
     .replace(/\s*[([]?[♫♪]+[)\]]?/g, '').replace(/[\u200b-\u200f\u2060-\u206f\ufeff]/g, '')
     .replace(/\s+(feat|ft|featuring)\b\.?.*$/i, '')
@@ -501,7 +501,7 @@ export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now:
   // Release week: was it a week, or a day?
   const week = between(anchor - 3 * DAY, anchor + 7.99 * DAY);
   const onDay = week.filter(c => dateKey(c.at) === dateKey(anchor));
-  const after = week.filter(c => t(c.at) > anchor + DAY && !c.short);
+  const after = week.filter(c => t(c.at) > anchor + DAY && !c.short && c.fmt !== 'other');
   const dates = new Set(week.map(c => dateKey(c.at))).size;
   // A full record going up on one day is a complete release day, not a mistake. What matters is what followed it.
   const songsOnDay = new Set(onDay.filter(c => !c.short && c.song).map(c => c.song)).size;

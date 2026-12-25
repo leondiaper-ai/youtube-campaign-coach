@@ -90,7 +90,7 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
     say: {
       kicker: dated ? `${cap(name)} · out ${day(zero, true)}` : `${cap(name)} · set the date and these follow`,
       head: missed === 'shorts' ? 'Same big videos.\nShorts all the way through.' : `Every big video\ngets a second one.`,
-      punch: missed === 'shorts' ? 'The marked row is the new part. There are no Shorts on the channel today.' : f.length >= 2 && quick / f.length <= 0.5 ? `The marked row is the new part. Last time ${quick ? words(quick) : 'none'} of ${words(f.length)} had anything full-length within two weeks.` : 'The marked row is what keeps each song going after its first week.',
+      punch: missed === 'shorts' ? 'The marked row is the new part. There are no Shorts on the channel today.' : f.length >= 2 && quick / f.length <= 0.5 ? `The marked row is the new part. Last time ${!quick && f.length === 2 ? 'neither big video' : `${quick ? words(quick) : 'none'} of the ${words(f.length)} big videos`} had anything full-length within two weeks.` : 'The marked row is what keeps each song going after its first week.',
     },
     data: { cols: moments.map(m => ({ name: m.name, when: m.when, big: m.big })), lanes: lanes.map(([key, label]) => ({ key, label, hot: key === missed, cells: moments.map(m => ev.filter(e => e.lane === key && e.at >= m.from && e.at < m.to).sort((p, q) => p.at - q.at).map(e => ({ when: e.to ? `${say(e.at)} on` : say(e.at), name: e.name, what: e.what }))) })) },
   });
