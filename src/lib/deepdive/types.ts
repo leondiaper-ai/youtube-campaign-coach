@@ -67,8 +67,8 @@ export type Frame = { n: 0 | 1 | 2 | 3; colours: string[]; light: number; /** Ho
 
 /** What to do about the thing on this slide. Every finding has one. */
 export type Next = { key: string; title: string; do: string; why: string; effort: Move['effort']; practice: string; guide: string; link: string; clips: string[]; score: number; start: string; /** Weeks from now, or before the next release. */ when: number | 'release' };
-export type Say = { kicker: string; head: string; body?: string; punch?: string; /** The next move's title, when the writer has put it better. */ move?: string };
-export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown>; next?: Next; /** How this compares with other channels we've read. */ beside?: string; /** Colours from the video this slide is about, one set per look. */ tint?: Record<Look['style'], Paint> };
+export type Say = { kicker: string; head: string; body?: string; punch?: string; };
+export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown>; next?: Next; /** Colours from the video this slide is about, one set per look. */ tint?: Record<Look['style'], Paint> };
 export type Deck = {
   id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; look: Look; looks: Look[];
   title: string; slides: Slide[];

@@ -108,6 +108,9 @@ export function properName(name: string, uploads: { title: string }[]): string {
 
 export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string, Song> } {
   const artist = read.channel.name;
+  // The Lottery Winners also post as "Lottery Winners" and "Lottery Winners ft. Boy George". Neither of those is a song.
+  const bareName = artist.replace(/^the\s+/i, ''), lead = new RegExp(`^(?:the\\s+)?${bareName.replace(/[^\w ]/g, '.')}(?:\\s+(?:ft|feat|featuring|with|&|x)\\b\\.?[^-–—]*)?(?=\\s+[-–—:|]\\s)`, 'i');
+  read = { ...read, uploads: read.uploads.map(u => (lead.test(u.title) ? { ...u, title: u.title.replace(lead, artist) } : u)) };
   const long = read.uploads.filter(u => !u.short);
   const byDay = new Map<string, Upload[]>();
   for (const u of long) byDay.set(dateKey(u.at), [...(byDay.get(dateKey(u.at)) ?? []), u]);

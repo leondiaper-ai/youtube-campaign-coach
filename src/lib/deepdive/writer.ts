@@ -9,7 +9,7 @@ import { LESSONS } from './intel';
 import { PAST, pastFor, type Past } from './library';
 import type { ChannelRead, Deck, Say, Slide } from './types';
 
-export type Lines = Record<string, { head?: string; body?: string; punch?: string; move?: string }>;
+export type Lines = Record<string, { head?: string; punch?: string }>;
 export type Dropped = { id: string; line: string; why: string };
 
 /** Lines from other people's decks. */
@@ -17,15 +17,14 @@ const USED = () => PAST.flatMap(p => p.lines.map(l => [p.artist, bare(l)] as con
 
 /** What the last few dozen decks said, so this one doesn't. */
 export type Said = { artist: string; lines: string[] };
-export const linesOf = (d: Deck): string[] => d.slides.filter(s => d.plain?.say[s.id]).flatMap(s => [s.say.head, s.say.punch !== d.plain!.say[s.id].punch ? s.say.punch : undefined, s.say.move]).filter((l): l is string => !!l);
+export const linesOf = (d: Deck): string[] => d.slides.filter(s => d.plain?.say[s.id]).flatMap(s => [s.say.head, s.say.punch !== d.plain!.say[s.id].punch ? s.say.punch : undefined]).filter((l): l is string => !!l);
 
 /** Their own words, straight off the channel, and slides where the wording is the product. */
-const LEAVE = new Set(['voice']);
-/** One word fills this slide, so the line has to be tiny. */
-const TINY: Record<string, number> = { power: 12 };
+const LEAVE = new Set(['roll', 'three', 'check']);
+const left = (s: Slide) => LEAVE.has(s.scene) || s.id === 'plan';
 
-/** Slides that go by another name in the library. */
-const OPENER: Record<string, string> = { power: 'live' };
+/** Which of our past decks had the same problem. */
+const LIKE: Record<string, string> = { nolive: 'live', winner: 'unsung', unsung: 'unsung', onefmt: 'alone', quiet: 'gaps', old: 'catalogue', busy: 'busy', build: 'release' };
 const flat = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\u2011/g, '-');
 const bare = (s: string) => ` ${flat(s).replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
@@ -37,8 +36,8 @@ export function factSheet(deck: Deck, read: ChannelRead, said: Said[] = []): { s
     artist: deck.artist, records: A.eras.filter(e => e.named).map(e => e.name),
     songs: Array.from(A.songs.values()).map(s => s.name).slice(0, 60),
     captions: Array.from(new Set(caption)).filter(s => s.length > 5).slice(0, 60),
-    past: pastFor(deck.slides.map(s => OPENER[s.id] ?? s.id), deck.slides.some(s => s.id === 'map'), deck.artist),
-    slides: deck.slides.filter(s => !LEAVE.has(s.scene)).map(s => ({ id: s.id, ...s.say, ...(s.next ? { move: s.next.title, do: s.next.do } : {}), facts: slim(s) })),
+    past: pastFor([...deck.slides.filter(s => s.scene === 'idea').map(s => LIKE[String(s.data?.key)] ?? ''), ...deck.slides.map(s => s.id)], deck.slides.some(s => s.id === 'check'), deck.artist),
+    slides: deck.slides.filter(s => !left(s)).map(s => ({ id: s.id, ...s.say, facts: slim(s) })),
   };
 }
 /** What the slide shows, without the ids and measurements that only the page needs. */
@@ -49,46 +48,37 @@ function slim(s: Slide): unknown {
 }
 
 /** The brief. Everything the writer needs to work the way we do, with nobody there to ask. */
-export const BRIEF = `You write the headlines for a deep dive on one artist's YouTube channel. It goes to people who work in music: the artist, managers, label teams, YouTube. It walks through the channel like a visitor would: arrive, the last record, the big videos, what to make without a budget, what's missing, the Shorts, the fans, then the moves. Every stop shows something, says what it means, and gives a next move. The research is finished and correct. You are not adding to it. You are making it sound like it could only be about this artist.
+export const BRIEF = `You write the headlines for a deep dive on one artist's YouTube channel. It goes to people who work in music: the artist, managers, label teams, YouTube. They are busy. They should get each page in two seconds and know what to do. The research is finished and correct. You are not adding to it. You are saying it straighter, and making it sound like it could only be about this artist.
 
-HOW WE THINK
-- Every deep dive has one idea. Not a summary, an idea: something true about this artist that makes the rest fall into place.
-- The best ideas are already on the channel. Read the captions first. Look for a greeting, a running joke, a character, a phrase they repeat, a mission, a world they've named. If you find one, that's the cover. It has to land for someone who has never seen the channel. If a borrowed phrase would need explaining, it isn't the idea. Be on the artist's side: no digs.
-- If the captions give you nothing, the idea is in the facts: the odd number, the song nobody expected, the gap.
-- Say what's strong before what's missing. What's missing is always an easy next step, never a failing.
-- Every plain line you're given is our house wording. Other artists get the same one. Your job is to replace it with something that could only be on this deck.
-- YouTube works in five stages: Build (warm people up), Hero (the main video), Extend (a second version while people still care), Release week, Always on. The advice nearly always comes back to Extend.
+HOW THE DECK WORKS
+- One or two big ideas (idea1, idea2) run through the whole thing. Every other page proves them or acts on them.
+- The big ideas say what's happening, why it matters and what to do. The what and the do are already written. You write the headline and, if you can beat it, the why ("punch").
+- The picture on each page does the explaining: a pattern of what went out, songs with holes where a version is missing, formats set in type as big as their views. The headline says what the picture means. Nothing more.
 
 WHAT TO DO
-1. Pick the idea. Write it in one plain sentence as "idea".
-2. The cover says it. Two or three slides come back to it lightly. The last slide finishes it. The other slides just say their own finding well. Never force the idea onto a slide.
-3. For each stop, write "head", and where you can add real insight, "punch" and "move".
-   - "punch" is the thinking: one or two short sentences on what this means for this artist. Use WHAT WE'VE LEARNED as the reasoning, but say it about their songs and their channel. Don't repeat a number the slide already shows, and don't restate the headline. Say the bit they haven't thought of.
-   - "move" is the title of the next move, 48 characters at most, starting with a verb and naming their song or thing where it can. It must mean exactly the same job as the plain one.
-4. Write each headline as two short lines split by \\n. The first sets up, the second turns or lands. Under 44 characters a line. The cover is 60 characters at most in total.
+1. The cover carries the big idea, in this artist's own language if there is some. Read the captions: a phrase they repeat, a joke, a world. A song or record title can do it too. It has to land for someone who has never seen the channel. If a phrase would need explaining, don't use it. Be on the artist's side: no digs.
+2. Every other headline is plain and blunt. Say the thing. "Five songs. One video each." beats anything clever. The plain line you're given is often already right: leave it out of your reply if yours isn't better.
+3. "punch" is one sentence, 100 characters at most, on why it matters for this artist. Only for slides that have one already.
 
 RULES
+- Two short lines split by \\n, 34 characters a line at most. The cover is 56 characters at most in total. Shorter is better.
 - Each slide keeps its meaning exactly. If the plain line says one of five, yours can't suggest none.
-- Use only the facts on that slide. No new numbers, names, dates, reasons or feelings. The cover may also use their captions.
+- Use only the facts on that slide. No new numbers, names, dates, reasons or feelings.
+- We don't know why anything did well. Never say what caused it.
 - We can't see the banner, the spotlight video, end screens or anything in YouTube Studio. Never say what they show or don't.
-- We don't know why anything did well. Never say what caused it. Say what to look for or try next.
+- Views are not people. Likes are not people.
+- A live version is a moment in a campaign, not a box to tick on every single. Never suggest live for everything.
 - The artist will read this. Play with the songs and the record, never with the artist as a person: no dating, flirting or falling for them, nothing about looks, age, body or private life.
-- The idea shows up on the cover, the close and three slides at most. Everywhere else, say the finding straight.
-- Views are not people. Likes are not people. Comments last month are not a trend.
-- "Older videos have more views" is not the same as "views are old". Say precisely what the fact says.
-- Talk like someone in the band's office: short, dry, warm, sure. Song names beat clever words. Say it out loud before you keep it.
-- Leave alone: journey, unlock, elevate, leverage, storytelling, content, engagement, algorithm, moments that matter, "not just X but Y", rows of three adjectives, and the word "door".
+- Talk like someone sure of their ground: short, warm, grown-up. No metaphors except on the cover. No puns after the cover.
+- Leave alone: journey, unlock, elevate, leverage, storytelling, content, engagement, algorithm, moments that matter, "not just X but Y", and the word "door".
 - No hedging and no small print. If it needs a caveat, choose a plainer line.
-- Don't repeat a joke or a sentence shape. Read all your headlines in a row as if they were a poem.
-- Rewrite nearly every stop. Leave one out only if you'd be making it worse.
-- ALREADY SAID is what other artists' decks say. Don't reuse a line, a joke or a sentence shape from it.
-- The slide "power" gets one or two words, 12 characters at most.
+- ALREADY SAID is what other artists' decks say. Don't reuse a line or a sentence shape from it.
 
 Reply with JSON only, no other words:
-{"idea":"...","lines":{"slideId":{"head":"line one\\nline two","punch":"...","move":"..."}}}`;
+{"idea":"the big idea in one plain sentence","lines":{"slideId":{"head":"line one\\nline two","punch":"..."}}}`;
 
 /** The second reader. It never sees the brief, so it isn't won over by a good line. */
-export const PROOF = `You are a fact checker for a presentation about one artist's YouTube channel. You get their own words from the channel, then slides. Each slide has its facts, the plain headline we know is true, and a new headline. Some have a new closing line (punch) or a new title for the job at the bottom (move, next to the_job it stands for). The facts are on the slide next to the headline, so the reader sees both.
+export const PROOF = `You are a fact checker for a presentation about one artist's YouTube channel. You get their own words from the channel, then slides. Each slide has its facts, the plain headline we know is true, and a new headline. Some have a new closing line (punch). The facts are on the slide next to the headline, so the reader sees both.
 
 Fail a line only if a careful reader would come away believing something false, or the artist would wince:
 - it changes how many, which, who or when
@@ -98,7 +88,6 @@ Fail a line only if a careful reader would come away believing something false, 
 - it says what the banner, the front page or the end screens show, which we can't see
 - it is true of one item but says it of all
 - it jokes about the artist as a person, such as dating, flirting with or falling for them, or mentions looks, age, body or private life. Playing with a song or record title is fine
-- a move asks for a different job from the_job
 - it makes no sense even with the slide's facts beside it
 
 These are fine: a metaphor, a joke, a short instruction, general advice or experience about how music channels work, and any phrase or character from their own words, even a strange one. They named it, so using it claims nothing.
@@ -113,12 +102,12 @@ export function readJson(s: string): Record<string, any> | null {
 
 export type Ask = (system: string, user: string, kind: 'write' | 'check') => Promise<string>;
 type Sheet = ReturnType<typeof factSheet>;
-const clean = (v: unknown): Lines => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).map(([id, l]) => [id, Object.fromEntries(Object.entries(l && typeof l === 'object' ? l : {}).filter(([k, x]) => ['head', 'body', 'punch', 'move'].includes(k) && typeof x === 'string'))]));
+const clean = (v: unknown): Lines => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).map(([id, l]) => [id, Object.fromEntries(Object.entries(l && typeof l === 'object' ? l : {}).filter(([k, x]) => ['head', 'punch'].includes(k) && typeof x === 'string'))]));
 
 export const writePrompt = (sheet: Sheet) => `PAST DEEP DIVES, for how to think. Never reuse their words.\n${sheet.past.map(p => `${p.artist}. ${p.idea}\n${p.lines.map(l => `  “${l}”`).join('\n')}`).join('\n')}\n\nWHAT WE'VE LEARNED, across about thirty channels\n${LESSONS.map(l => `- ${l.think}`).join('\n')}\n\nALREADY SAID\n${sheet.said.slice(-12).map(q => `${q.artist}: ${q.lines.slice(0, 9).map(l => l.replace('\n', ' / ')).join(' | ')}`).join('\n') || '(nothing yet)'}\n\nTHIS ARTIST\n${JSON.stringify({ ...sheet, past: undefined, said: undefined })}`;
 export const checkPrompt = (before: Deck, after: Deck, sheet: Sheet, only?: string[]) => JSON.stringify({
   their_own_words: sheet.captions,
-  slides: after.slides.filter(s => after.plain?.say[s.id] && (!only || only.includes(s.id))).map(s => { const plain = before.slides.find(q => q.id === s.id)!.say; return { id: s.id, facts: slim(s), plain, new: { head: s.say.head, ...(s.say.punch !== plain.punch ? { punch: s.say.punch } : {}), ...(s.say.move ? { move: s.say.move } : {}) }, ...(s.say.move ? { the_job: `${s.next?.title}. ${s.next?.do}` } : {}) }; }),
+  slides: after.slides.filter(s => after.plain?.say[s.id] && (!only || only.includes(s.id))).map(s => { const plain = before.slides.find(q => q.id === s.id)!.say; return { id: s.id, facts: slim(s), plain, new: { head: s.say.head, ...(s.say.punch !== plain.punch ? { punch: s.say.punch } : {}) } }; }),
 });
 
 /** Write, check, fix once, check again. Anything still in doubt goes back to the plain line. */
@@ -168,8 +157,8 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
   const words = bare([sheet.artist, ...sheet.records, ...sheet.songs, ...sheet.captions, JSON.stringify(sheet.slides), ...deck.slides.map(s => s.say.head)].join(' '));
   const heads = new Set<string>();
   const slides = deck.slides.map(s => {
-    const want = lines[s.id]; if (!want || LEAVE.has(s.scene)) return { ...s };
-    const facts = [JSON.stringify(slim(s)), s.say.kicker, s.say.head, s.say.body, s.say.punch, s.beside, s.next?.title, s.next?.do].filter(Boolean).join(' '), told = bare(facts);
+    const want = lines[s.id]; if (!want || left(s)) return { ...s };
+    const facts = [JSON.stringify(slim(s)), s.say.kicker, s.say.head, s.say.body, s.say.punch, s.next?.title, s.next?.do].filter(Boolean).join(' '), told = bare(facts);
     const has = (name: string) => { const n = name.replace(/[’']s$/i, ''), m = MONTHS.find(k => k === n.toLowerCase()); return m ? told.includes(` ${m.slice(0, 3)} `) || told.includes(` ${m} `) : words.includes(bare(n)) || words.includes(bare(name)); };
     // The slide's own figures, and how many things are on it: a list of three can be called three.
     const known = new Set(figures(facts)); for (const v of Object.values(s.data ?? {})) if (Array.isArray(v)) known.add(String(v.length));
@@ -193,29 +182,19 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
       return '';
     };
     const say = { ...s.say }; let used = false;
-    const take = (k: 'head' | 'body' | 'punch' | 'move', max: number) => {
+    const take = (k: 'head' | 'punch', max: number) => {
       const line = want[k]?.trim(); if (!line || line === s.say[k]) return;
       const parts = line.split('\n');
-      const bad = k === 'head' && (parts.length > 2 || parts.some(p => p.length > 50)) ? 'too long' : k === 'head' && heads.has(bare(line)) ? 'said already' : wrong(line, max);
+      const bad = k === 'head' && (parts.length > 2 || parts.some(p => p.length > 38)) ? 'too long' : k === 'head' && heads.has(bare(line)) ? 'said already' : wrong(line, max);
       if (bad) { dropped.push({ id: s.id, line, why: bad }); return; }
       if (k === 'head') heads.add(bare(line));
       say[k] = line; used = true;
     };
-    take('head', TINY[s.scene] ?? (s.id === 'cover' ? 66 : 92)); take('body', 170); take('punch', 190); if (s.next) take('move', 56);
+    take('head', s.id === 'cover' ? 62 : 74); if (s.say.punch) take('punch', 120);
     if (!used) return { ...s };
     plain[s.id] = s.say;
     return { ...s, say };
   });
-  // The plan repeats each move's title, so it has to repeat the new one.
-  const titles = new Map(slides.filter(s => s.next && s.say.move).map(s => [s.next!.title, s.say.move!] as const));
-  for (const s of slides) {
-    const d = s.data as { moves?: { title: string }[]; then?: string[] } | undefined;
-    if (d?.moves) s.data = { ...s.data, moves: d.moves.map(m => ({ ...m, title: titles.get(m.title) ?? m.title })) };
-    if (d?.then) s.data = { ...s.data, then: d.then.map(x => titles.get(x) ?? x) };
-  }
-  // If a headline has already used their line, don't show the same line again as its own slide.
-  const said = bare(slides.filter(s => s.scene !== 'voice').map(s => s.say.head).join(' '));
-  const kept = slides.filter(s => s.scene !== 'voice' || !said.includes(bare(s.say.head)));
-  const cover = kept.find(s => s.id === 'cover');
-  return { deck: { ...deck, title: cover ? cover.say.head.replace('\n', ' ') : deck.title, slides: kept, plain: Object.keys(plain).length ? { say: plain, slides: deck.slides.map(s => s.id), cut: slides.filter(s => !kept.includes(s)) } : undefined }, dropped };
+  const cover = slides.find(s => s.id === 'cover');
+  return { deck: { ...deck, title: cover ? cover.say.head.replace('\n', ' ') : deck.title, slides, plain: Object.keys(plain).length ? { say: plain, slides: deck.slides.map(s => s.id), cut: [] } : undefined }, dropped };
 }
