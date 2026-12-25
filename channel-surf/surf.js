@@ -355,7 +355,7 @@
 
   function show(d) {
     D = d; stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.first && machine, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, bell, card].filter(Boolean).map(f => f(d));
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.first && machine, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
     $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0;
@@ -930,27 +930,13 @@
     });
   }
 
-  /* 11. subscribe, which happens on YouTube itself */
-  function bell(d) {
-    const c = d.channel;
-    return slide('subscribe', '#ffb81f', 'var(--ink)', `
-      <h2>${c.past ? 'keep the music close.' : 'don’t miss the next one.'}</h2>
-      <div class="stage"><div class="when"><button class="ding" type="button" aria-label="ring the bell"><svg viewBox="-110 -104 220 214" aria-hidden="true"><g class="swing"><path d="M0-94V-74" stroke="#111" stroke-width="16" stroke-linecap="round"/><g class="clap2"><circle cy="74" r="20" fill="#111"/></g><path d="M-82 58C-60 34-62 8-58-20C-52-60-30-78 0-78S52-60 58-20C62 8 60 34 82 58Z" fill="var(--red)" stroke="#111" stroke-width="10" stroke-linejoin="round"/><path d="M-34-18C-31-38-22-49-8-54" fill="none" stroke="var(--cream)" stroke-width="10" stroke-linecap="round"/></g></svg></button><a class="pull" href="${join(c.id)}" target="_blank" rel="noopener">subscribe ↗</a></div></div>
-      <p class="say" aria-live="polite">to ${esc(clip(c.name.toLowerCase(), 22))} on youtube.<br>${c.subs ? `free! you’d be number ${full(c.subs + 1)}ish.` : 'it’s free!'}</p>`, el => {
-      const b = $('.ding', el), go = $('.pull', el);
-      const ring = () => { b.classList.remove('rung'); void b.offsetWidth; b.classList.add('rung'); [0, .22, .44].forEach(t => { tone(1568, .5, 'sine', .28, t); tone(2349, .35, 'sine', .1, t); }); };
-      b.onclick = ring;
-      go.onclick = () => { go.classList.add('used'); bank('go', 'subscribe'); };
-      return fresh => { if (fresh) ring(); };
-    });
-  }
-
-  /* 12. the card */
+  /* 11. the card, and a way to subscribe, which happens on YouTube itself. It leaves the site, so it waits for the end */
   function card(d) {
     const c = d.channel, link = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.handle || c.id)}`;
     const s = slide('share it', 'var(--lilac)', 'var(--ink)', `
       <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name} is ${d.type.name}: ${d.type.line}`)}"></canvas>
       <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">pick another artist</button></div>
+      <a class="pill join" href="${join(c.id)}" target="_blank" rel="noopener"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-84 52C-62 30-62 6-58-20C-52-60-30-80 0-80S52-60 58-20C62 6 62 30 84 52Z"/><circle cy="70" r="22"/></svg>subscribe to ${esc(clip(c.name.toLowerCase(), 18))} ↗</a>
       <small>public numbers from youtube, ${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper</small></div></div>`, el => {
       const cv = $('canvas', el), x = cv.getContext('2d');
       const font = n => `800 ${n}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`;
@@ -976,6 +962,7 @@
       const flash = (b, t) => { const o = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = o; }, 1600); };
       const save = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = `${(c.handle || c.name).replace(/[^\w.-]/g, '')}-channel-surf.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
       $('.save', el).onclick = save;
+      $('.join', el).onclick = () => bank('go', 'subscribe');
       $('.share', el).onclick = async e => {
         const b = e.currentTarget, file = new File([await blob()], 'channel-surf.png', { type: 'image/png' });
         const data = { text: `${c.name} is ${d.type.name}`, url: link };
