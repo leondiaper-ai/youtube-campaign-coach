@@ -9,6 +9,7 @@ const { buildLooks, coloursOf, contrast } = require('../look');
 const { cleanAnswers } = require('../answers');
 const { barsIn } = require('../youtube');
 const { factSheet, rewrite, write } = require('../writer');
+const { askClaude } = require('../claude');
 
 /** A made-up artist: one album in June 2025 with two official videos, then silence, then a run of live Shorts. */
 function channel(change = {}) {
@@ -219,4 +220,17 @@ test('nobody else’s line can be reused, and an artist never sees their own dec
   const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
   assert.match(rewrite(deck, { playbook: { head: 'The channel isn’t quiet.\nIt’s busy without a job.' } }, sheet).dropped[0].why, /already said about Palaye Royale/);
   assert.ok(!factSheet({ ...deck, artist: 'IDLES' }, read).past.some(p => p.artist === 'IDLES'));
+});
+
+test('the writer can be paid for by a Claude account or by Vercel credit', async () => {
+  const was = { fetch: globalThis.fetch, key: process.env.ANTHROPIC_API_KEY }, seen = [];
+  globalThis.fetch = async (url, o) => { seen.push([String(url), o.headers]); return { ok: true, json: async () => (String(url).includes('anthropic.com') ? { content: [{ type: 'thinking' }, { type: 'text', text: 'a' }] } : { choices: [{ message: { content: 'b' } }] }) }; };
+  try {
+    delete process.env.ANTHROPIC_API_KEY;
+    assert.equal(await askClaude(new Headers({ 'x-vercel-oidc-token': 't' }))('s', 'u', 'write'), 'b');
+    process.env.ANTHROPIC_API_KEY = 'k';
+    assert.equal(await askClaude(new Headers())('s', 'u', 'check'), 'a');
+    assert.match(seen[0][0], /ai-gateway\.vercel\.sh/); assert.equal(seen[0][1].Authorization, 'Bearer t');
+    assert.match(seen[1][0], /api\.anthropic\.com/); assert.equal(seen[1][1]['x-api-key'], 'k');
+  } finally { globalThis.fetch = was.fetch; if (was.key === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = was.key; }
 });
