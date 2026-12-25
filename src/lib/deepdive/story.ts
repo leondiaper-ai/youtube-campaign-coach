@@ -60,6 +60,9 @@ export function extras(A: Analysis, era: Era) {
 
 const countOf = (missing: number, of: number) => (missing === of ? `None of the ${words(of)} biggest videos has the newer one` : `Only ${words(of - missing)} of the ${words(of)} biggest videos ${of - missing === 1 ? 'has' : 'have'} the newer one`);
 
+/** A video that has had far less time to collect views isn't beaten yet. */
+const fair = (older: Clip, newer: Clip, now: number) => t(newer.at) - t(older.at) < 45 * DAY || now - t(newer.at) > 240 * DAY;
+
 /* ── Moves: what to do, and why this channel ─────────────────────── */
 
 export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[], ans: Answers): Move[] {
@@ -111,7 +114,7 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
       key: 'unsung', title: `Give ${u.song.name} another turn`, clips: [c.id, ...(later ? [later.id] : [])], practice: 'formats',
       effort: later?.fmt === 'live' ? 'Nothing new to film' : has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
       do: later?.fmt === 'live' ? `The live version is already up. Cut three Shorts from it, one a week, and link each one to it.` : `${has('live') ? `Put up ${u.song.name} live, as its own video` : has('phone') ? `Film ${u.song.name} in one take: a room, a phone, the song` : later ? `Cut two or three Shorts from the ${verOf(later)} and link each one to it` : `Make a second version: live, acoustic or a simple one-take film`}. ${has('live') || has('phone') ? 'Cut two Shorts from it and link them back.' : ''}`.trim(),
-      why: `Its ${verOf(c)} has ${short(c.views)} views${c.views >= hero.views * 1.15 ? `, more than the official video for ${hero.label}` : `, ${c.views >= hero.views * 0.8 ? 'close to' : 'against'} ${short(hero.views)} for the official video for ${hero.label}`}. It never had an official video of its own.${later ? ` The ${later.fmt === 'live' ? 'live version' : verOf(later)} added ${short(later.views)}.` : ''}`,
+      why: `Its ${verOf(c)} has ${short(c.views)} views${!fair(c, hero, A.now) ? '' : c.views >= hero.views * 1.15 ? `, more than the official video for ${hero.label}` : `, ${c.views >= hero.views * 0.8 ? 'close to' : 'against'} ${short(hero.views)} for the official video for ${hero.label}`}. It never had an official video of its own.${later ? ` The ${later.fmt === 'live' ? 'live version' : verOf(later)} added ${short(later.views)}.` : ''}`,
       tag: later?.fmt === 'live' ? 'Shorts + link' : undefined,
       diary: later?.fmt === 'live' ? 'First of three Shorts from the live version, linked to it.' : `${has('live') ? 'The live version' : 'A one-take version'}, as its own video. Two Shorts from it.`,
       start: `Start with ${u.song.name}.\nPeople already picked it.`,
@@ -378,7 +381,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
       id: 'worked', scene: 'showcase', art: shown[0].id,
       say: {
         kicker: `${cap(era.name)} · what people went for`,
-        head: u ? `${u.song.name} had no video.\n${u.clip.views >= low.views * 1.15 ? `It still beat ${low.label}.` : u.clip.views >= low.views * 0.85 ? 'It kept up with the ones that did.' : `${short(u.clip.views)} views anyway.`}` : shown[0].views >= shown[1].views * 2.5 ? `${shown[0].label}\ndid most of the work.` : shown[0].views >= shown[1].views * 1.4 ? `${shown[0].label}\nwas the one.` : `No single hit.\nThey all pulled their weight.`,
+        head: u ? `${u.song.name} had no video.\n${!fair(u.clip, low, A.now) ? `${short(u.clip.views)} views anyway.` : u.clip.views >= low.views * 1.15 ? `It still beat ${low.label}.` : u.clip.views >= low.views * 0.85 ? 'It kept up with the ones that did.' : `${short(u.clip.views)} views anyway.`}` : shown[0].views >= shown[1].views * 2.5 ? `${shown[0].label}\ndid most of the work.` : shown[0].views >= shown[1].views * 1.4 ? `${shown[0].label}\nwas the one.` : `No single hit.\nThey all pulled their weight.`,
         body: u ? `Just ${a(verOf(u.clip))}. That’s people choosing the song for themselves.` : shown[0].views >= shown[1].views * 1.4 ? `${short(shown[0].views)} views, against ${short(shown[1].views)} for ${shown[1].label}.` : `From ${short(shown[shown.length - 1].views)} to ${short(shown[0].views)} across the ${words(shown.length)}.`,
       },
       data: { clips: shown.map(c => ({ id: c.id, label: c.label, what: verOf(c), views: short(c.views), share: c.views / shown[0].views, mark: c.id === u?.clip.id })) },
