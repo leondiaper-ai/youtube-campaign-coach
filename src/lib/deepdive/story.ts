@@ -105,7 +105,7 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
     add({
       key: 'unsung', title: `Give ${u.song.name} another turn`, clips: [c.id, ...(later ? [later.id] : [])], practice: 'formats',
       effort: later?.fmt === 'live' ? 'Nothing new to film' : has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
-      do: later?.fmt === 'live' ? `The live version is already up. Cut three Shorts from it, one a week, and link each one to it.` : `${has('live') ? `Put up ${u.song.name} live, as its own video` : has('phone') ? `Film ${u.song.name} in one take: a room, a phone, the song` : later ? `Cut two or three Shorts from the ${later.fmt === 'live' ? 'live version' : verOf(later)} and link each one to it` : `Make a second version: live, acoustic or a simple one-take film`}. ${has('live') || has('phone') ? 'Cut two Shorts from it and link them back.' : ''}`.trim(),
+      do: later?.fmt === 'live' ? `The live version is already up. Cut three Shorts from it, one a week, and link each one to it.` : `${has('live') ? `Put up ${u.song.name} live, as its own video` : has('phone') ? `Film ${u.song.name} in one take: a room, a phone, the song` : later ? `Cut two or three Shorts from the ${verOf(later)} and link each one to it` : `Make a second version: live, acoustic or a simple one-take film`}. ${has('live') || has('phone') ? 'Cut two Shorts from it and link them back.' : ''}`.trim(),
       why: `Its ${verOf(c)} has ${short(c.views)} views${c.views >= hero.views ? `, more than the official video for ${hero.label}` : `, ${c.views >= hero.views * 0.8 ? 'close to' : 'against'} ${short(hero.views)} for the official video for ${hero.label}`}. It never had an official video of its own.${later ? ` The ${later.fmt === 'live' ? 'live version' : verOf(later)} added ${short(later.views)}.` : ''}`,
       tag: later?.fmt === 'live' ? 'Shorts + link' : undefined,
       diary: later?.fmt === 'live' ? 'First of three Shorts from the live version, linked to it.' : `${has('live') ? 'The live version' : 'A one-take version'}, as its own video. Two Shorts from it.`,
@@ -244,7 +244,7 @@ export function buildPlan(A: Analysis, era: Era, E: Extras, moves: Move[], ans: 
   if (long[0]) push(2, { title: long[0].title, what: long[0].diary, clip: long[0].clips[0], tag: long[0].tag ?? 'Full-length' });
   const rest = long[1];
   const second = rest?.key === 'fullsongs' && picks[0] ? { title: `${picks[0]}, the full song`, what: `The longest live cut you have. The Short is already up, so link it across.`, clip: E.own.find(c => c.label === picks[0])?.id }
-    : { title: E.single[0] ? `A second version of ${E.single[0].label}` : 'The next song', what: 'Same idea, next song. Two Shorts from it, linked back.', clip: E.single[0]?.id ?? E.heroes[1]?.id };
+    : { title: E.single[0] ? `A second version of ${E.single[0].label}` : 'The next song', what: 'The next song people picked: live, acoustic or one take. Two Shorts from it, linked back.', clip: E.single[0]?.id ?? E.heroes[1]?.id };
   push(5, { ...second, tag: 'Full-length' });
   push(6, { title: 'Look at what moved', what: typical ? `If the first one passes ${short(typical.mid)} views, about typical for ${a(FORMAT_NAME[typical.fmt][0])} here, make two more like it. If not, switch the format, not the song.` : 'Do more of whichever one people went for.', tag: 'Check' });
   const b = A.birthdays[0];
