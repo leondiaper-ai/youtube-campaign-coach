@@ -46,7 +46,7 @@ function choose(found, typed) {
   app.className = 'mk';
   app.innerHTML = `<div class="top"><button data-back>← Back</button></div>
     <div class="mid"><h1>${one ? 'Is this them?' : 'Which one?'}</h1>${one
-    ? `<button class="hit" data-id="${esc(found[0].id)}">${vinyl(found[0].avatar)}<span class="card"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
+    ? `<button class="hit" data-id="${esc(found[0].id)}">${vinyl(found[0].avatar)}<span class="card${found[0].name.length <= 8 ? ' brief' : ''}"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
     : `<div class="opts">${found.map((f, i) => `<button data-id="${esc(f.id)}" style="${flat(i + 1)}">${f.avatar ? `<img class="face" src="${esc(f.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="txt"><b>${esc(f.name)}</b><small>${line(f)}</small></span></button>`).join('')}</div>`}
     <p class="help">Not here? Go back and paste the link to their YouTube channel.</p></div>`;
   app.querySelector('[data-back]').onclick = () => { start(); const q = app.querySelector('#q'); q.value = typed; };
