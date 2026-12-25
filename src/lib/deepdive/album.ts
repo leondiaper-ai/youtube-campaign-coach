@@ -17,7 +17,7 @@ type Ev = { lane: 'main' | 'second' | 'shorts' | 'channel'; at: number; to?: num
 
 export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, W: World, ans: Answers): Slide[] {
   const slides: Slide[] = [];
-  const name = ans.nextName || 'the album', R = ans.nextDate ? t(`${ans.nextDate}T12:00:00Z`) : null, dated = !!R && R > A.now + 5 * DAY;
+  const name = ans.nextName || 'the next album', R = ans.nextDate ? t(`${ans.nextDate}T12:00:00Z`) : null, dated = !!R && R > A.now + 5 * DAY;
   const has = (k: Answers['have'][number]) => ans.have.includes(k);
 
   /* Last time, song by song. */
@@ -32,11 +32,14 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
     return { song: s.name, top: best(s.versions)?.views ?? 0, cells: cells.map(c => (c ? short(c.views) : null)), n: cells.filter(Boolean).length };
   }).sort((p, q) => q.top - p.top).slice(0, 6);
   const full = rows.filter(r => r.n === 4).length, thin = rows.filter(r => r.n <= 2).length;
+  // A whole column missing says more than a count of gaps.
+  const none = ['official video', 'lyric video or visualiser', 'live version', 'Short'].map((what, i) => ({ what, i })).filter(q => rows.every(r => !r.cells[q.i])), hasAll = ['an official video', 'a lyric video or visualiser', 'a live version', 'a Short'].filter((_, i) => rows.every(r => r.cells[i]));
   if (rows.length >= 3) slides.push({
     id: 'kit', scene: 'kit',
+    art: A.songs.get(inLast.find(k => A.songs.get(k)?.name === rows[0].song) ?? '')?.versions.sort((p, q) => q.views - p.views)[0]?.id,
     say: {
       kicker: `${cap(last.name)} · the biggest songs, and what each one got`,
-      head: full === rows.length ? 'Every big song got the full set.\nDo that again.' : full ? `${cap(words(full))} ${full === 1 ? 'song' : 'songs'} got everything.\n${cap(words(rows.length - full))} had gaps.` : `No song got the full set.\n${thin ? `${cap(words(thin))} had one or two.` : 'Each was missing one.'}`,
+      head: none.length ? `${hasAll.length ? `Every song had ${hasAll[0]}.` : 'Look down the empty column.'}\nNone had a ${none[0].what}.` : full === rows.length ? 'Every big song got the full set.\nDo that again.' : full ? `${cap(words(full))} ${full === 1 ? 'song' : 'songs'} got everything.\n${cap(words(rows.length - full))} had gaps.` : `No song got the full set.\n${thin ? `${cap(words(thin))} had one or two.` : 'Each was missing one.'}`,
       punch: `Pick three songs from ${name} now. Give each one all four.`,
     },
     data: { cols: ['Official video', 'Lyric or visualiser', 'Live or another take', 'Shorts'], rows: rows.map(r => ({ song: r.song, cells: r.cells })) },
@@ -64,6 +67,7 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
   ev.push({ lane: 'second', at: zero + 10 * DAY, name: 'The main song', what: cap(other) });
   ev.push({ lane: 'shorts', at: Math.max(start, zero - 21 * DAY), to: zero + 14 * DAY, name: 'Every few days', what: 'All using the same clip of the song' });
   const film = ans.moment === 'show' ? 'From the launch show' : ans.moment === 'film' ? 'From the film' : has('live') || W.series ? cap(other) : 'Another take';
+  if (ans.moment === 'none') ev.push({ lane: 'main', at: zero + 5 * DAY, name: has('live') || A.formats.some(q => q.fmt === 'live') ? 'A filmed launch show' : 'One room, filmed properly', what: 'Our suggestion. The songs come out one by one after' });
   [31, 52, 73].forEach((d, i) => ev.push({ lane: 'second', at: zero + d * DAY, name: ['An album song', 'Another album song', 'And another'][i], what: film }));
   ev.push({ lane: 'shorts', at: zero + 21 * DAY, to: zero + 84 * DAY, name: 'One a week', what: 'Each linked to a full song' });
   if (ans.moment === 'show' || ans.moment === 'film') ev.push({ lane: 'main', at: zero + 5 * DAY, name: ans.moment === 'show' ? 'Launch show' : 'The film', what: 'In full, for the fans' });
@@ -82,7 +86,7 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
   const missed = !A.shorts.length ? 'shorts' : 'second';
   const lanes: [Ev['lane'], string][] = [['main', 'Main videos'], ['second', 'Second versions'], ['shorts', 'Shorts'], ['channel', 'The channel']];
   slides.push({
-    id: 'map', scene: 'map',
+    id: 'map', scene: 'map', art: (E.heroes[1] ?? E.heroes[0])?.id,
     say: {
       kicker: dated ? `${cap(name)} · out ${day(zero, true)}` : `${cap(name)} · set the date and these follow`,
       head: missed === 'shorts' ? 'Same big videos.\nShorts all the way through.' : `Every big video\ngets a second one.`,
@@ -93,13 +97,13 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
 
   /* What to have in hand. */
   const count = (l: Ev['lane']) => ev.filter(e => e.lane === l).length, before = (d: number) => (dated ? (zero - d * DAY < start + 3 * DAY ? 'Now' : `By ${day(zero - d * DAY)}`) : `${Math.round(d / 7)} weeks before`);
-  const mains = ev.filter(e => e.lane === 'main' && !/show|film/i.test(e.name)).length, seconds = count('second');
+  const mains = ev.filter(e => e.lane === 'main' && !/show|film/i.test(e.name + e.what)).length, seconds = count('second');
   const oneDay = ans.moment === 'show' ? 'Film the launch show properly, once. The full show, the single songs and most of the Shorts all come from it.' : ans.moment === 'film' ? 'Shoot the film so each song stands alone. Then it feeds the whole plan, not one night.' : `One filmed day covers the second versions and most of the Shorts. ${E.places.length || W.places.length ? 'It can be a show you’re already playing.' : 'One room is enough.'}`;
   slides.push({
     id: 'pack', scene: 'pack', art: (A.formats.find(q => q.fmt === 'live')?.best ?? E.heroes[0] ?? A.top[0])?.id,
     say: { kicker: `What to have in hand for ${name}`, head: 'Make it once.\nUse it for months.', punch: oneDay },
     data: { rows: [
-      { n: String(mains), what: `Official ${mains === 1 ? 'video' : 'videos'}`, detail: n ? `${cap(words(n))} ${n === 1 ? 'single' : 'singles'} and the album’s main video` : 'For the song that leads the album', by: before(14) },
+      { n: String(mains), what: `Official ${mains === 1 ? 'video' : 'videos'}`, detail: n ? `${cap(words(n))} ${n === 1 ? 'single' : 'singles'} and the album’s main video` : 'For the song that leads the album', by: n && !dated ? `First: ${say(zero - n * step * WEEK - 14 * DAY)}` : n ? `First by ${day(zero - n * step * WEEK - 14 * DAY)}` : before(14) },
       { n: String(seconds), what: 'Second versions', detail: out.length && !n ? `${list(out.slice(0, 2).map(o => o.s.name))} first, then songs from the album` : 'One per single, then one every three weeks', by: (() => { const f1 = Math.min(...ev.filter(e => e.lane === 'second').map(e => e.at)); return dated ? `First by ${day(f1)}` : `First: ${say(f1)}`; })() },
       { n: '1', what: 'Trailer', detail: '30 to 60 seconds, two weeks before release', by: before(14) },
       { n: '1', what: 'Clip of the song', detail: 'The same few seconds on every teaser Short, so they collect in one place', by: before(28) },
@@ -112,7 +116,7 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
   const lists = read.playlists, had = lists?.some(p => p.title.toLowerCase().includes(last.name.toLowerCase())) ?? null;
   const it = (text: string, seen?: boolean | null) => ({ text, seen: seen ?? null });
   slides.push({
-    id: 'check', scene: 'check',
+    id: 'check', scene: 'check', art: (W.lines[2]?.clip ?? E.heroes[2] ?? A.top[1])?.id,
     say: { kicker: 'YouTube’s release checklist', head: `Before. On the day. After.\nTick these off for ${name}.` },
     data: { cols: [
       { name: 'Before', link: guideLink('tease'), items: [it('Trailer up two weeks out, set as the featured video', trailer), it('Same song clip on every teaser Short, so fans can use it early'), it('Pre-save link and new banner on the channel'), it('Featured artists added as collaborators. YouTube says similar-sized channels saw about 25% more views in the first weeks')] },

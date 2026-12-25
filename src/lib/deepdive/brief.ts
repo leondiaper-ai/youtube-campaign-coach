@@ -2,7 +2,7 @@
  * The questions. Nobody should have to know what to ask, so the options come from their own channel:
  * the campaigns we found, and the things we noticed while reading.
  */
-import { analyse, cap, day, days, month, plural, short, words } from './analyse';
+import { analyse, cap, day, days, isNews, month, plural, short, words } from './analyse';
 import type { ChannelRead, Clip } from './types';
 
 export type Option = { value: string; label: string; hint?: string; clip?: string; /** We found the record but not its name, so ask. */ unnamed?: boolean };
@@ -12,7 +12,8 @@ export function buildBrief(read: ChannelRead) {
   const A = analyse(read);
   const found: string[] = [`${plural(A.long.length, 'full-length video')}${A.shorts.length ? ` and ${plural(A.shorts.length, 'Short')}` : ', and no Shorts'}`];
   if (A.eras.length) found.push(`${cap(plural(A.eras.length, 'campaign'))}, back to ${A.eras[0].start.slice(0, 4)}`);
-  if (A.standout) found.push(`One ${A.standout.clip.short ? 'Short' : 'video'} that ran ${Math.round(A.standout.times)} times ahead of the rest`);
+  const st = A.standout && !A.standout.clip.song && isNews(A.standout.clip) ? null : A.standout;
+  if (st) found.push(`One ${st.clip.short ? 'Short' : 'video'} that ran ${Math.round(st.times)} times ahead of the rest`);
   const old = A.signs.signs.filter(s => s.problem === 'old news' || s.problem === 'wrong artist').length;
   if (old) found.push(`${cap(words(old))} big ${old === 1 ? 'video' : 'videos'} with an out-of-date description`);
   if (A.coming?.other) found.push(`The new ${A.coming.kind} spelt two ways`);
@@ -20,7 +21,6 @@ export function buildBrief(read: ChannelRead) {
 
   const recent = [...A.eras].reverse().slice(0, 4);
   const focus: Option[] = [];
-  const st = A.standout;
   if (st?.clip.short) focus.push({ value: 'standout', label: `${st.clip.label} flew. What now?`, hint: `${short(st.clip.views)} views on one Short`, clip: st.clip.id });
   if ((A.quietLong ?? 0) > 45) focus.push({ value: 'quiet', label: 'It’s gone quiet between records', hint: `Last full-length video: ${days(A.quietLong!)} ago`, clip: A.lastLong?.id });
   if (!A.shorts.length) focus.push({ value: 'shorts', label: 'We’re not doing Shorts', hint: 'None on the channel yet' });

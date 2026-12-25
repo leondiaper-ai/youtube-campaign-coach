@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (!/^UC[\w-]{22}$/.test(id)) return NextResponse.json({ error: 'id' }, { status: 400 });
   try {
     let read = await load<ChannelRead>(`dd:read:${id}`);
-    let frames = await load<Record<string, Frame>>(`dd:stills:${id}`) ?? {};
+    let frames = await load<Record<string, Frame>>(`dd:stills2:${id}`) ?? {};
     if (!read || Date.now() - Date.parse(read.at) > DAY * 1000) {
       if (!await mayRead(visitor(req.headers))) return NextResponse.json({ error: 'slow' }, { status: 429 });
       read = await readChannel(id);
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
     if (need.length) {
       const hd = new Map(read.uploads.map(u => [u.id, u.hd]));
       frames = { ...frames, ...await readFrames(need, v => !!hd.get(v)) };
-      await save(`dd:stills:${id}`, frames, DAY * 2);
+      await save(`dd:stills2:${id}`, frames, DAY * 2);
     }
     const looks = buildLooks(read, frames);
     return NextResponse.json({ ...brief, looks, frames: Object.fromEntries(Object.entries(frames).map(([k, f]) => [k, [f.n, f.zoom ?? 1]])) }, { headers: { 'Cache-Control': 'no-store' } });

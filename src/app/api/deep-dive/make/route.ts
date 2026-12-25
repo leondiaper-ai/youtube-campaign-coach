@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   try {
     const read = await load<ChannelRead>(`dd:read:${body.id}`);
     if (!read) return NextResponse.json({ error: 'stale' }, { status: 409 });
-    let frames = await load<Record<string, Frame>>(`dd:stills:${body.id}`) ?? {};
+    let frames = await load<Record<string, Frame>>(`dd:stills2:${body.id}`) ?? {};
     const looks = buildLooks(read, frames), answers = cleanAnswers(body.answers);
     const slug = `${(read.channel.handle || read.channel.name).replace(/^@/, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'artist'}-${randomBytes(5).toString('hex')}`;
     // First pass says which videos are on show, so only those need a still.
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     const need = Object.entries(draft.clips).filter(([v]) => !frames[v]);
     if (need.length) {
       frames = { ...frames, ...await readFrames(need.map(([v]) => v), v => !!draft.clips[v]?.hd, v => !!draft.clips[v]?.short) };
-      await save(`dd:stills:${body.id}`, frames, DAY * 2);
+      await save(`dd:stills2:${body.id}`, frames, DAY * 2);
     }
     const deck = buildDeck(read, answers, looks, slug, frames);
     await save(`dd:deck:${slug}`, deck, DAY * 365);

@@ -74,7 +74,9 @@ export function bareSong(title: string, artist: string): string {
   // "Kins of Leon - Forever Endeavor" is a typo in the band's name, not a song called Kins of Leon.
   const lead = title.split(/ [-–—] /)[0], me = nameKey(artist), key = nameKey(lead);
   const fixed = lead !== title && me.length > 5 && key !== me && Math.abs(key.length - me.length) <= 2 && alike(key, me) >= 0.85 ? artist + title.slice(lead.length) : title;
-  return songName(fixed, artist)
+  // "Gacked On Anger - Amyl and The Sniffers Official": the name can come last.
+  const tail = fixed.split(/ [-–—|] /), last = tail.length === 2 && nameKey(tail[1]).startsWith(me) && me.length > 3 && nameKey(tail[0]) !== me ? tail[0] : fixed;
+  return songName(last, artist)
     .replace(/\s*[([](?:[^)\]]*\b(live|version|remix|session|acoustic|demo|edit|from|remaster\w*|official|video|feat|ft|with|prod|show|songline|sessions?|music)\b[^)\]]*)[)\]]/gi, '')
     .replace(/\s*[([]\s*[)\]]/g, '')
     .replace(/\s*[([]?[♫♪]+[)\]]?/g, '').replace(/[\u200b-\u200f\u2060-\u206f\ufeff]/g, '')
@@ -376,7 +378,31 @@ export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, c
     run.push(c);
   }
   close();
-  return settleNames(eras.sort((a, b) => t(a.start) - t(b.start)));
+  return withRelease(settleNames(eras.sort((a, b) => t(a.start) - t(b.start))), clips, now);
+}
+
+/**
+ * Not every album arrives as a pile of audio uploads. When the videos name a record but nothing marks the day,
+ * the captions usually do: "Cartoon Darkness out Oct 25". Captions beat descriptions, which get edited later.
+ */
+export function releaseDay(name: string, clips: Clip[], from: number, to: number): number | null {
+  const key = name.replace(/[^\w\s]/g, '.').replace(/\s+/g, '\\s+'), near = clips.filter(c => t(c.at) >= from && t(c.at) <= to);
+  for (const c of near) {
+    const text = `${c.title}\n${c.desc.slice(0, 500)}`, m = text.match(new RegExp(`${key}[^\\n]{0,24}?\\b(?:out|released?|arrives?|coming|everywhere|on)\\b([^\\n]{0,30})`, 'i'));
+    const d = m ? readDate(m[1], t(c.at)) : null;
+    if (d && d >= from && d <= to) return d;
+  }
+  const said = near.find(c => new RegExp(`${key}[^\\n]{0,16}\\b(?:out now|is out|out today|out everywhere)\\b`, 'i').test(c.title));
+  return said ? t(said.at) : null;
+}
+function withRelease(eras: Era[], clips: Clip[], now: number): Era[] {
+  return eras.map((e, i) => {
+    if (e.drop || !e.named) return e;
+    const next = eras[i + 1] ? t(eras[i + 1].start) - DAY : Infinity, d = releaseDay(e.name, clips, t(e.start) + DAY, Math.min(now, next, t(e.start) + 330 * DAY));
+    if (!d) return e;
+    const until = Math.min(now, d + 90 * DAY, next), inside = clips.filter(c => t(c.at) >= t(e.start) && t(c.at) <= Math.max(until, t(e.end) < next ? t(e.end) : until));
+    return { ...e, drop: new Date(d).toISOString(), kind: 'album' as const, end: new Date(until).toISOString(), clips: inside };
+  });
 }
 
 /* ── The shape of a stretch of time ──────────────────────────────── */
@@ -503,6 +529,9 @@ export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now:
     if (!next || i > 400) break;
     from = to;
   }
+  // We know the record by name but not the day it came out, so don't mark a release week we can't see.
+  if (era.named && drop == null) Object.assign(release, { verdict: 'partly', line: 'We can’t see the release day.', proof: `Nothing on the channel gives a date for ${era.name}. Check this one yourselves.` });
+
   const always: StageCheck = {
     key: 'always', name: 'Always on', job: 'Keep going once the record is out', practice: 'longform',
     verdict: tooSoon ? 'partly' : rank(silent <= 21 && tail.long >= 2, silent <= 60 && tail.long > 0),

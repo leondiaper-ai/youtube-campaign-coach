@@ -124,6 +124,12 @@ export function barsIn(px: Uint8Array | Buffer, w: number, h: number): number {
   const n = Math.min(top, bottom);
   return n && Math.abs(top - bottom) <= 2 && n < h / 4 ? n / h : 0;
 }
+/** The same down the sides, for older videos shot narrower than the frame. */
+export function sidesIn(px: Uint8Array | Buffer, w: number, h: number): number {
+  const turned = new Uint8Array(w * h * 3);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) turned[(x * h + y) * 3 + k] = px[(y * w + x) * 3 + k];
+  return barsIn(turned, h, w);
+}
 /** How much fine edge there is. Motion blur has almost none. */
 export function crispness(g: Uint8Array | Buffer, w: number, h: number): number {
   let s = 0, n = 0;
@@ -145,7 +151,7 @@ export async function readFrames(videoIds: string[], hd: (id: string) => boolean
       if (!r.ok) return null;
       const file2 = sharp(Buffer.from(await r.arrayBuffer()));
       const small = await file2.clone().resize(96, 54, { fit: 'cover' }).removeAlpha().raw().toBuffer();
-      const bars = barsIn(small, 96, 54), zoom = Math.min(1.5, Math.max(1, 1 / (1 - 2 * bars)));
+      const bars = barsIn(small, 96, 54), sides = n || isShort(id) ? sidesIn(small, 96, 54) : 0, zoom = Math.min(1.5, Math.max(1, 1 / (1 - 2 * Math.max(bars, sides))));
       const kept = small.subarray(Math.round(54 * bars) * 96 * 3, (54 - Math.round(54 * bars)) * 96 * 3);
       const c = coloursOf(kept, 3);
       const grey = await file2.clone().resize(320, 180, { fit: 'cover' }).greyscale().raw().toBuffer();

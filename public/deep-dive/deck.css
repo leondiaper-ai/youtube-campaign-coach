@@ -24,7 +24,7 @@
 .sleeve.s-cover .bleed{position:relative;inset:auto;z-index:0;grid-column:2;grid-row:1/4;aspect-ratio:1;align-self:center;max-height:70vh;width:100%}
 .sleeve.s-cover .bleed::after{display:none}
 .sleeve.s-cover>*:not(.bleed){grid-column:1}.sleeve.s-cover .beat{grid-column:1/-1}.sleeve.s-cover h2{align-self:center;font-size:clamp(2.6rem,min(6.4vw,12vh),7rem)}.sleeve.s-cover .kick{grid-row:1}
-.screen.s-cover .bleed{left:34%}.screen.s-cover .bleed::after{background:linear-gradient(90deg,var(--bg) 0,color-mix(in srgb,var(--bg) 30%,transparent) 42%,transparent)}
+.screen.s-cover .bleed{left:34%}.screen.s-cover .bleed::after{background:linear-gradient(90deg,var(--bg) 0,color-mix(in srgb,var(--bg) 66%,transparent) 46%,color-mix(in srgb,var(--bg) 34%,transparent) 80%,color-mix(in srgb,var(--bg) 16%,transparent)),linear-gradient(0deg,color-mix(in srgb,var(--bg) 70%,transparent),transparent 34%)}
 
 /* the beat: one tick per day */
 .beat{display:grid;gap:8px;width:100%}
@@ -164,7 +164,7 @@
 /* their words */
 .s-voice .body{display:grid;grid-template-columns:1.5fr 1fr;gap:clamp(26px,5vw,96px);align-items:center}.s-voice .body.v{grid-template-columns:1fr minmax(180px,min(30vw,44vh))}
 .s-voice .slide h2,.s-voice h2{font-size:clamp(3rem,min(9.6vw,17vh),10.5rem);max-width:none;text-transform:none;line-height:.94;margin-top:18px}.s-voice h2.long{font-size:clamp(2.2rem,min(6vw,11vh),6.4rem);line-height:1}
-.s-voice .ph:not(.tall){aspect-ratio:16/10}.s-voice .kick{color:var(--ink)}.s-voice h2{font-size:calc(min(var(--vs)*1vw,var(--vs)*1.7vh)*var(--wide,.94))}
+.s-voice .ph:not(.tall){aspect-ratio:16/10}.s-voice .kick{color:var(--ink)}.s-voice h2{font-size:calc(min(var(--vs)*1vw,var(--vs)*1.7vh)*var(--wide,.94)*var(--up,1))}
 /* only here */
 .things{display:grid;gap:clamp(10px,1.2vw,20px);grid-template-columns:repeat(12,1fr);grid-auto-rows:clamp(150px,27vh,300px)}
 .things figure{position:relative;margin:0;overflow:hidden;color:#fff;grid-column:span 6}.things.n3 figure:first-child,.things.n4 figure:first-child{grid-column:span 7;grid-row:span 2}.things.n3 figure:not(:first-child){grid-column:span 5}.things.n4 figure:nth-child(2){grid-column:span 5}.things.n4 figure:nth-child(3){grid-column:span 3}.things.n4 figure:nth-child(4){grid-column:span 2}.things.n2{grid-auto-rows:clamp(240px,48vh,520px)}

@@ -92,7 +92,9 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
   for (const x of found.sort((a, b) => b.clips.length * (b.n > 1 ? 2 : 1) - a.clips.length * (a.n > 1 ? 2 : 1))) {
     if (things.some(q => alike(nameKey(q.name), x.k) > 0.7 || nameKey(q.name).includes(x.k) || x.k.includes(nameKey(q.name)))) continue;
     // A name on several full-length videos is a series. In captions only, it's just how they talk.
-    const kind: Thing['kind'] = x.n > 1 && x.long >= 3 ? 'series' : x.n > 1 ? 'phrase' : 'word';
+    // "Live from El Coyote" is where it was filmed. A series has its name in front.
+    const fronts = x.clips.filter(c => !c.short && !new RegExp(`\\b(?:from|at|in)\\s+(?:the\\s+)?${x.form.replace(/[^\w\s]/g, '.')}`, 'i').test(c.title)).length;
+    const kind: Thing['kind'] = x.n > 1 && x.long >= 3 && fronts >= 3 ? 'series' : x.n > 1 ? 'phrase' : 'word';
     things.push({ name: x.form, kind, clips: by(x.clips), note: '' });
   }
 

@@ -87,6 +87,7 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
       do: `${two ? `Settle on one name for the ${A.coming!.kind} and use it everywhere. ` : ''}Rewrite the first line on the ${words(S.checked.length)} most-watched videos, starting with ${lead.clip.label}. Say what’s new and link to it. Then pin a comment that says the same.`,
       why: two ? `The channel calls the new ${A.coming!.kind} ${A.coming!.name} in some places and ${two.found} in others.${S.quiet ? ` ${countOf(S.quiet, S.checked.length)}.` : ''}` : old.length >= 2 ? `${cap(words(old.length))} of the ten biggest videos still say pre-order ${old[0].found}, which came out in ${month(A.eras.find(e => e.name === old[0].found)?.drop ?? A.now)}.`
         : wrong.length ? `Under ${wrong[0].clip.label}${wrong[0].clip === top ? ', the most-watched video,' : ''} it says “${wrong[0].quote}”.${S.quiet ? ` ${S.quiet === S.checked.length ? 'None of the ten biggest mention' : `${cap(words(S.quiet))} of the ten biggest don’t mention`} ${latest!.name}.` : ''}`
+          : nextUp && !A.coming && latest && A.now - t(latest.start) > 300 * DAY ? `Those ten have ${short(S.checked.reduce((n, c) => n + c.views, 0))} views between them, and people still arrive there first.`
           : `${S.quiet === S.checked.length ? 'None of the ten biggest videos mention' : `${cap(words(silent.length))} of the ten biggest videos don’t mention`} ${latest!.name}.`,
       diary: `New first line on ${list([...big.filter(s => s.problem !== 'two names').slice(0, 2).map(s => s.clip.label), 'the rest of the top ten'])}.`,
       start: `Start with ${lead.clip.label}.\n${short(lead.clip.views)} views, one line to change.`,
@@ -445,21 +446,23 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   }
 
   /* Signposts: the actual words on the biggest videos */
-  const S = A.signs, sign = S.signs.find(s => s.problem === 'two names') ?? S.signs.find(s => s.problem === 'wrong artist') ?? S.signs.find(s => s.problem === 'old news') ?? S.signs[0];
+  const S = A.signs, sign = S.signs.find(s => s.problem === 'two names') ?? S.signs.find(s => s.problem === 'wrong artist') ?? (S.signs.filter(s => s.problem === 'old news').length >= 2 ? S.signs.find(s => s.problem === 'old news') : undefined) ?? S.signs.find(s => s.problem === 'no mention') ?? S.signs[0];
   if (sign && (S.latest || sign.problem !== 'no mention')) {
     const old = S.signs.filter(s => s.problem === 'old news').length;
-    const to = ans.next !== 'none' && ans.nextName ? ans.nextName : S.latest?.name ?? 'what’s out now';
+    // A record from years ago isn't news. What matters is where these point next.
+    const due = sign.problem === 'no mention' && ans.next !== 'none' && !A.coming && A.now - t(S.latest!.start) > 300 * DAY, sum = S.checked.reduce((n, c) => n + c.views, 0);
+    const to = ans.next !== 'none' && ans.nextName ? ans.nextName : due ? `the ${ans.next}, coming soon` : S.latest?.name ?? 'what’s out now';
     slides.push({
       id: 'signs', scene: 'signs', art: sign.clip.id,
       say: {
         kicker: 'The easy win',
-        head: sign.problem === 'two names' ? `The new ${A.coming!.kind} has\ntwo names on the channel.` : sign.problem === 'typo' ? `One title spells\nthe name wrong.` : sign.problem === 'wrong artist' ? `${sign.clip === S.checked[0] ? 'The biggest video' : sign.clip.label}\nnames the wrong artist.` : old >= 2 ? `${cap(words(old))} of the top ten\nstill say pre‑order ${sign.found}.` : `The biggest videos\ndon’t mention ${S.latest!.name}.`,
-        body: sign.problem === 'two names' ? `It’s ${A.coming!.name} on the newest videos, and ${sign.found} on ${words(A.coming!.other!.clips.length)} others, including ${sign.clip.label}.` : sign.problem === 'typo' ? `${sign.clip.label} went up as “${sign.quote}”.` : `${sign.clip.label} has ${short(sign.clip.views)} views. This is ${sign.where <= 3 ? 'near the top of' : 'in'} its description today.`,
+        head: due ? `${short(sum)} views on ten videos.\nPoint them at what’s next.` : sign.problem === 'two names' ? `The new ${A.coming!.kind} has\ntwo names on the channel.` : sign.problem === 'typo' ? `One title spells\nthe name wrong.` : sign.problem === 'wrong artist' ? `${sign.clip === S.checked[0] ? 'The biggest video' : sign.clip.label}\nnames the wrong artist.` : old >= 2 ? `${cap(words(old))} of the top ten\nstill say pre‑order ${sign.found}.` : sign.problem === 'old news' ? `${sign.clip.label}\nstill says pre‑order ${sign.found}.` : `The biggest videos\ndon’t mention ${S.latest!.name}.`,
+        body: due ? `This is near the top of ${sign.clip.label}’s description today. People still arrive here first.` : sign.problem === 'two names' ? `It’s ${A.coming!.name} on the newest videos, and ${sign.found} on ${words(A.coming!.other!.clips.length)} others, including ${sign.clip.label}.` : sign.problem === 'typo' ? `${sign.clip.label} went up as “${sign.quote}”.` : `${sign.clip.label} has ${short(sign.clip.views)} views. This is ${sign.where <= 3 ? 'near the top of' : 'in'} its description today.`,
         punch: 'No filming. An afternoon to fix.',
       },
       data: {
         title: sign.clip.title, views: short(sign.clip.views), was: sign.quote, keep: sign.problem === 'no mention', now: `New: ${to} → [link]`,
-        more: S.signs.filter(s => s !== sign).sort((a, b) => Number(b.problem === 'typo') - Number(a.problem === 'typo')).slice(0, 5).map(s => ({ label: s.clip.label, views: short(s.clip.views), problem: s.problem === 'old news' ? `still says pre-order ${s.found}` : s.problem === 'wrong artist' ? `names ${s.found}` : s.problem === 'typo' ? `title says ${s.found}` : s.problem === 'two names' ? `says ${s.found}` : `no mention of ${s.found}` })),
+        more: due ? S.checked.filter(c => c !== sign.clip).slice(0, 5).map(c => ({ label: c.label, views: short(c.views), problem: `${short(c.views)} views` })) : S.signs.filter(s => s !== sign).sort((a, b) => Number(b.problem === 'typo') - Number(a.problem === 'typo')).slice(0, 5).map(s => ({ label: s.clip.label, views: short(s.clip.views), problem: s.problem === 'old news' ? `still says pre-order ${s.found}` : s.problem === 'wrong artist' ? `names ${s.found}` : s.problem === 'typo' ? `title says ${s.found}` : s.problem === 'two names' ? `says ${s.found}` : `no mention of ${s.found}` })),
       },
     });
   }
@@ -486,7 +489,8 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
 
   /* The order. The angle opens it, their own words break it up, and a record gets its own act. */
   const by = (id: string) => slides.find(s => s.id === id) ?? null;
-  const second = angles.find(q => q !== angle && !(q.key === 'live' && angle?.key === 'world' && !W.lines.length))?.slide ?? null;
+  const missedIt = album ? angles.find(q => q.key === 'gaps' && q !== angle)?.slide : null;
+  const second = missedIt ?? angles.find(q => q !== angle && !(q.key === 'live' && angle?.key === 'world' && !W.lines.length))?.slide ?? null;
   const plainVersus = /as last time\.$/.test(by('versus')?.say.head ?? '');
   const opener = loud ? by('standout') ?? by('noshorts') : angle?.slide ?? null;
   const ids = new Set<string>();
