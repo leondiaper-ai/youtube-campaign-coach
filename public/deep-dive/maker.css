@@ -68,8 +68,25 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 @media(max-width:760px){.looks{grid-template-columns:1fr;max-width:520px}.looks>button{grid-template-columns:1fr}.looks .mini{aspect-ratio:16/9}}
 
 .making{display:grid;gap:26px;align-content:center}
-.making ol{list-style:none;padding:0;display:grid;gap:10px;font-size:clamp(1.2rem,2.8vw,1.9rem);font-weight:600;letter-spacing:-.012em;line-height:1.2}
-.making li{opacity:0;transform:translateY(8px);transition:.5s}.making li.on{opacity:1;transform:none}
+
+/* While it's being made: one big number at a time, over their pictures. */
+.watch{cursor:pointer;user-select:none;-webkit-user-select:none;height:100svh}
+.shots,.shots>div,.shots .ph{position:absolute;inset:0;overflow:hidden}.shots{z-index:-1;background:var(--bg)}
+.shots>div{opacity:0;transition:opacity .8s}.shots>div.on{opacity:1}
+.shots .ph{display:block;aspect-ratio:auto;background:none}.shots .ph img{width:100%;height:100%;object-fit:cover}
+.shots .on .ph{animation:push 9s ease-out both}@keyframes push{from{transform:scale(1)}to{transform:scale(1.07)}}
+.shots::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 14%,color-mix(in srgb,var(--bg) 80%,transparent) 40%,color-mix(in srgb,var(--bg) 16%,transparent) 70%,color-mix(in srgb,var(--bg) 48%,transparent))}
+.fact{align-self:end;padding:24px 0 clamp(18px,4vh,44px);min-width:0;background:none!important}
+.fact p{animation:rise .55s cubic-bezier(.2,.9,.25,1) both}.fact .l{animation-delay:.12s}.fact .x{animation-delay:.9s}@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+.fact .n,.fact .w{font-family:var(--font),Archivo,sans-serif;font-weight:var(--fw,800);color:var(--acc);text-transform:var(--case,none)}
+.fact .n{font-size:min(23vw,38vh);line-height:.9;letter-spacing:-.025em;white-space:nowrap;font-variant-numeric:tabular-nums;width:max-content}
+.fact .w{font-size:clamp(2.6rem,min(8.4vw,13vh),8.4rem);line-height:.98;max-width:15ch;text-wrap:balance}
+.fact.quote .w{font-size:clamp(1.7rem,min(4.6vw,7.4vh),4.6rem);line-height:1.1;max-width:26ch;text-transform:none}
+.fact .k{font-weight:700;font-size:clamp(1rem,1.5vw,1.3rem);margin-bottom:12px}
+.fact .l{font-size:clamp(1.45rem,3.3vw,3rem);line-height:1.12;font-weight:700;letter-spacing:-.018em;margin-top:.35em;text-wrap:balance}
+.fact.quote .l{font-size:clamp(1rem,1.5vw,1.3rem);font-weight:600}
+.fact .x{font-size:clamp(1.05rem,1.6vw,1.45rem);margin-top:.5em;color:color-mix(in srgb,var(--ink) 84%,var(--bg))}
+.foot{display:grid;gap:12px}.foot p{font-weight:600}
 @media(max-width:600px){.ask form{flex-wrap:wrap}.ask input{flex:1 0 100%}.ask .go{width:100%;order:3}.ticks{gap:2px}.found button{grid-template-columns:56px 1fr;gap:14px}.found img{width:56px;height:56px}.found em{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* The little covers always show the wide version, even on a phone. */

@@ -41,10 +41,9 @@ const nextUp = s => (s.next ? `<aside class="next"><span class="nk">Do this<em>$
 const SCENE = {
   /** Arriving. The size of it, what's on the shelves, and whether anyone's in. */
   today(s, d) {
-    const x = s.data;
-    return `<div class="body v${x.v}"><div class="lead"><p class="kick">${esc(s.say.kicker)}</p><p class="huge">${esc(x.views)}</p><p class="of">views since ${esc(x.since)}</p><dl>${x.stats.map(q => `<div><dt>${esc(q.n)}</dt><dd>${esc(q.label)}</dd></div>`).join('')}</dl></div>
-      <figure class="shelf" aria-label="${esc(x.note)}">${x.wall.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${c.short ? 'sh' : 'lo'}" aria-label="${esc(d.clips[c.id]?.title)}, ${esc(c.when)}">${pic(c.id, d.clips[c.id])}</a>`).join('')}<figcaption>${esc(x.note)}</figcaption></figure></div>
-      <div class="feel">${head(s.say.head)}<div>${body(s.say)}${punch(s.say)}</div></div>`;
+    const x = s.data, n = x.wall.length, cols = n >= 24 ? 6 : n >= 15 ? 5 : n >= 12 ? 4 : 3, wall = x.wall.slice(0, n - n % cols);
+    return `<div class="sheetwall" style="--c:${cols}">${wall.map((c, k) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" style="--k:${k}" aria-label="${esc(d.clips[c.id]?.title)}, ${esc(c.when)}">${pic(c.id, d.clips[c.id])}</a>`).join('')}</div>
+      <div class="arrive"><div><p class="kick">${esc(s.say.kicker)}</p>${head(s.say.head)}</div><div class="total"><p class="huge">${esc(x.views)}</p><p class="of">views since ${esc(x.since)}</p></div><dl>${x.stats.map(q => `<div><dt>${esc(q.n)}</dt><dd>${esc(q.label)}</dd></div>`).join('')}</dl></div>`;
   },
 /** One idea, one picture, one number. What's happening, why, what to do. */
   idea(s, d) {
@@ -65,13 +64,19 @@ const SCENE = {
   },
   /** The biggest songs and every way in to them. A missing version is a hole you can see. */
   holes(s, d) {
-    const x = s.data, no = ['No video', 'No words', 'No live', 'No Shorts'];
-    return `${top(s.say)}<div class="holes"><div class="hh"><span></span>${x.cols.map((c, i) => `<span class="${i === x.hole ? 'hot' : ''}">${esc(c)}</span>`).join('')}</div>${x.rows.map((r, k) => `<div class="hr" style="--k:${k}"><b>${esc(r.song)}</b>${r.slots.map((c, i) => (c ? `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id], '')}<em>${esc(c.views)}</em></a>` : `<div class="gone${i === x.hole ? ' hot' : ''}"><span>${no[i]}</span></div>`)).join('')}</div>`).join('')}</div>`;
+    const x = s.data, say = [['Video', 'No video'], ['Lyric', 'No lyric'], ['Live', 'No live'], ['Shorts', 'No Shorts']], want = ['', 'Needs the words', 'Needs a live version', 'Needs Shorts'];
+    return `${top(s.say)}<div class="pans n${x.rows.length}">${x.rows.map((r, k) => { const gone = !r.slots[x.hole]; return `<div class="pan${gone ? ' lacks' : ''}" style="--k:${k}">${pic(r.id, d.clips[r.id], '')}${gone ? `<span class="flag">${want[x.hole]}</span>` : ''}<div class="pm"><b>${esc(r.song)}</b><strong>${esc(r.views)}</strong><div class="ways">${[1, 2, 3].map(i => { const c = r.slots[i]; return c ? `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id], '')}<em>${say[i][0]}</em></a>` : `<span class="${i === x.hole ? 'hot' : ''}"><em>${say[i][1]}</em></span>`; }).join('')}</div></div></div>`; }).join('')}</div>`;
+  },
+  /** The last campaign as pictures on a line: as tall as its views, with the silences left as space. */
+  rise(s, d) {
+    const x = s.data, M = { done: ['✓', 'done'], partly: ['~', 'partly'], missing: ['✕', 'missing'] };
+    return `${top(s.say)}<div class="rise" tabindex="0" aria-label="Every main upload in order. Taller means more views.">${x.steps.map((q, k) => (q.gap ? `<div class="space${q.end ? ' end' : ''}" style="--k:${k}"><span><b>${q.gap}</b> weeks${q.end ? ', no full video' : ' quiet'}</span></div>` : `<a href="${watch(q.id, d.clips[q.id])}" target="_blank" rel="noopener" class="${q.short ? 's' : 'l'}${q.main ? ' main' : ''}" style="--k:${k};--v:${q.v.toFixed(3)}"><strong>${esc(q.views)}</strong><div class="up">${pic(q.id, d.clips[q.id], '')}</div><small><b>${esc(q.when)}</b>${esc(q.fmt)}</small></a>`)).join('')}</div>
+      <ul class="marks">${x.stages.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><b>${esc(q.name)}</b><span>${M[q.verdict][1]}</span></li>`).join('')}</ul>${punch(s.say)}`;
   },
   /** What works, said as loud as it is. */
   loud(s) {
     const x = s.data;
-    return `${top(s.say)}<div class="loud">${x.rows.map((r, k) => `<div class="${r.tone}" style="--z:${Math.max(.2, r.size).toFixed(3)};--k:${k}"><b>${esc(r.name)}</b><span><strong>${esc(r.mid)}</strong><em>${esc(r.tag)}</em></span></div>`).join('')}${x.untried.slice(0, 2).map((n, k) => `<div class="ghost" style="--z:.36;--k:${x.rows.length + k}"><b>${esc(n)}</b><span><em>Not tried yet</em></span></div>`).join('')}</div>`;
+    return `${top(s.say)}<div class="loud">${x.rows.map((r, k) => `<div class="${r.tone}" style="--z:${Math.max(.2, r.size).toFixed(3)};--k:${k}${r.clip ? `;--img:url(${V}${esc(r.clip)}/hqdefault.jpg)` : ''}"><b>${esc(r.name)}</b><span><strong>${esc(r.mid)}</strong><em>${esc(r.tag)}</em></span></div>`).join('')}${x.untried.slice(0, 2).map((n, k) => `<div class="ghost" style="--z:.36;--k:${x.rows.length + k}"><b>${esc(n)}</b><span><em>Not tried yet</em></span></div>`).join('')}</div>`;
   },
   /** One song, from day one to week six. */
   roll(s, d) {
@@ -79,8 +84,8 @@ const SCENE = {
     return `${top(s.say)}<div class="roll">${x.steps.map((q, k) => `<div class="${q.tone === 'new' || q.tone === 'few' ? 'new' : ''}" style="--k:${k}"><span class="rw">${esc(q.when)}</span>${q.clip ? pic(q.clip, d.clips[q.clip]) : `<div class="blank">${esc(q.tag)}</div>`}<h3>${esc(q.name)}</h3><p>${esc(q.how)}</p><em>${esc(q.tag)}${q.views ? `<small>${esc(q.views)}</small>` : ''}</em></div>`).join('')}</div><div class="rf">${punch(s.say)}<p class="yts"><a href="${esc(x.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(x.guide)}</p></div>`;
   },
   /** The page to screenshot. */
-  three(s) {
-    return `${top(s.say)}<ol class="tri">${s.data.moves.map((m, i) => `<li style="--k:${i}"><i>${i + 1}</i><div><span>${esc(m.when)}</span><h3>${esc(m.title)}</h3><p>${esc(m.do)}</p></div><p class="yts"><a href="${esc(m.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(m.guide)}</p></li>`).join('')}</ol>`;
+  three(s, d) {
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<ol class="tri">${s.data.moves.map((m, i) => `<li style="--k:${i}"><i>${i + 1}</i><div><span>${esc(m.when)}</span><h3>${esc(m.title)}</h3><p>${esc(m.do)}</p></div><p class="yts"><a href="${esc(m.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(m.guide)}</p></li>`).join('')}</ol>`;
   },
   shorts(s, d) {
     return `<div class="sh2"><div>${top(s.say)}${body(s.say)}<div class="sky" role="img" aria-label="Recent Shorts, oldest to newest. The tallest are the four best.">${s.data.bars.map((b, k) => `<i class="${b.hit ? 'hit' : ''}" style="--v:${(b.v * 100).toFixed(1)}%;--w:${k}"></i>`).join('')}</div></div><div class="reel">${s.data.clips.map((c, i) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${i ? '' : 'first'}">${pic(c.id, d.clips[c.id], c.label, true)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span></a>`).join('')}</div></div>`;
@@ -124,11 +129,13 @@ export function font(name) {
   const w = { 'Bricolage Grotesque': ':wght@800', 'Familjen Grotesk': ':wght@700', Syne: ':wght@800', Unbounded: ':wght@800', 'Big Shoulders Display': ':wght@900' }[name] ?? '';
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}${w}&display=swap`; document.head.append(l);
 }
-const weight = f => ({ 'Big Shoulders Display': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
+export const weight = f => ({ 'Big Shoulders Display': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
 
+/** Pages that already have a picture filling them. The rest get a glow of theirs. */
+const FULL = new Set(['cover', 'idea', 'fans', 'three', 'today']);
 export function slideHtml(s, d, base) {
-  const flip = s.scene === 'three', look = { ...base, ...(s.tint?.[base.style] ?? {}) }, says = d.casing && d.casing !== 'mixed' ? ` says-${d.casing}` : '';
-  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${SCENE[s.scene]?.(s, d) ?? top(s.say)}${nextUp(s)}</section>`;
+  const flip = false, look = { ...base, ...(s.tint?.[base.style] ?? {}) }, says = d.casing && d.casing !== 'mixed' ? ` says-${d.casing}` : '';
+  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${s.art && !FULL.has(s.scene) ? `<div class="amb" aria-hidden="true">${pic(s.art, d.clips[s.art])}</div>` : ''}${SCENE[s.scene]?.(s, d) ?? top(s.say)}${nextUp(s)}</section>`;
 }
 
 export function showDeck(root, d) {

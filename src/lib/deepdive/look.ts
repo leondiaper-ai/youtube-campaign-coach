@@ -75,9 +75,9 @@ export function paint(style: Look['style'], cs: string[]): Paint {
     return { bg, ink, accent: readable(main, bg, 4.5), second: readable(other, bg, 3) };
   }
   if (style === 'screen') {
-    // The artist's colour fills the slide, deepened until white type sits on it comfortably.
+    // The artist's colour fills the slide, taken down until it's nearly dark, so their pictures are the brightest thing on the page.
     let bg = mix(main, '#000000', 0.35);
-    for (let k = 0.35; k < 0.95 && contrast('#ffffff', bg) < 8; k += 0.05) bg = mix(main, '#000000', k);
+    for (let k = 0.35; k < 0.96 && contrast('#ffffff', bg) < 14.5; k += 0.03) bg = mix(main, '#000000', k);
     return { bg, ink: '#ffffff', accent: readable(mix(main, '#ffffff', 0.55), bg, 5.5), second: readable(other, bg, 4.5) };
   }
   const bg = mix(main, '#070707', 0.93), ink = mix(main, '#ffffff', 0.93);

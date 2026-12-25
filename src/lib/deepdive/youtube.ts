@@ -165,7 +165,7 @@ export async function readFrames(videoIds: string[], hd: (id: string) => boolean
     } catch { return null; }
   };
   const out: Record<string, Frame> = {};
-  await Promise.all(Array.from(new Set(videoIds)).slice(0, 32).map(async id => {
+  await Promise.all(Array.from(new Set(videoIds)).slice(0, 60).map(async id => {
     const tries = await Promise.all(hd(id) && !isShort(id) ? [look(id, 1), look(id, 2), look(id, 3), look(id, 0)] : [look(id, 0)]);
     const ok = tries.filter((f): f is NonNullable<typeof f> => !!f);
     const stills = ok.filter(f => f.n > 0 && f.score > 12).sort((a, b) => b.score - a.score);

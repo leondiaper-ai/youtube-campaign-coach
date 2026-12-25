@@ -1,5 +1,6 @@
 /** The way in: who, a few taps, a look, done. */
 import { dress, esc, font, pic, showDeck, slideHtml } from './deck.js';
+import { reel } from './reel.js';
 
 const app = document.getElementById('app');
 const API = '/api/deep-dive/';
@@ -124,16 +125,12 @@ function looks(q) {
 
 /* ── Make ── */
 async function make() {
-  const w = brief.wall;
-  app.className = 'mk';
-  app.innerHTML = `<div class="wall" aria-hidden="true">${w.slice(0, 6).map(c => still(c.id)).join('')}</div><div class="top"><span class="who"><span>${esc(brief.artist)}</span></span></div><div class="mid making"><h1>Putting it together.</h1><ol>${[...brief.found, ...(brief.writes ? ['Finding the one idea', 'Writing it their way', 'Checking every line against the facts'] : [])].map(f => `<li>${esc(f)}</li>`).join('')}</ol></div>${ticks(60)}`;
-  const li = [...app.querySelectorAll('li')], im = [...app.querySelectorAll('.wall img')]; let n = 0;
-  const show = () => { li[n]?.classList.add('on'); im.forEach((x, i) => x.classList.toggle('on', i === n % im.length)); n++; };
-  show(); const run = setInterval(show, 850);
+  const look = brief.looks.find(l => l.id === answers.look) ?? brief.looks[0], stop = reel(app, brief, look);
   try {
-    const [{ slug }] = await Promise.all([get('make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: brief.id, answers }) }), new Promise(r => setTimeout(r, 850 * Math.min(4, li.length)))]);
-    clearInterval(run); history.pushState({}, '', `/deep-dive/${slug}`); await open(slug);
-  } catch (err) { clearInterval(run); if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' }); start(say[err.message] ?? say.broke); }
+    // Long enough to land one number, even when there's nothing to write.
+    const [{ slug }] = await Promise.all([get('make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: brief.id, answers }) }), new Promise(r => setTimeout(r, 4600))]);
+    stop(); history.pushState({}, '', `/deep-dive/${slug}`); await open(slug);
+  } catch (err) { stop(); if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' }); start(say[err.message] ?? say.broke); }
 }
 
 async function open(slug) {

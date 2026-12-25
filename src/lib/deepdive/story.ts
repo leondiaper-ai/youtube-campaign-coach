@@ -322,7 +322,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const X = { read, A, era, E, W, ans, stages, moves: all };
 
   /* One or two ideas. Everything else in the deck is there to prove them or to act on them. */
-  const songs = bigSongs(A), P = pattern(A, era), ideas = bigIdeas(X, songs, P), has = (...ks: string[]) => ideas.some(i => ks.includes(i.key));
+  const songs = bigSongs(A, 5), P = pattern(A, era), ideas = bigIdeas(X, songs, P), has = (...ks: string[]) => ideas.some(i => ks.includes(i.key));
   const [t1, t2] = ideas[0]?.cover ?? [`${A.artist}`, 'on YouTube.'];
 
   /* Cover: two years of uploads as one strip. */
@@ -354,9 +354,10 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const crops = [...E.heroes, ...A.top].filter((c, i, l) => l.findIndex(q => q.id === c.id) === i).slice(0, 4);
   const noshorts: Slide | null = A.shorts.length ? null : { id: 'noshorts', scene: 'noshorts', say: { kicker: 'Shorts', head: `${A.long.length} videos.\nNo Shorts.`, body: `They’re already in there. Start with ${list(crops.slice(0, 2).map(c => c.label))}.` }, data: { clips: crops.map(c => ({ id: c.id, label: c.label })) } };
 
-  const front = today(X), covered = songsSlide(X, songs, has('nolive', 'onefmt')), works = worksSlide(X, has('winner', 'onefmt'));
+  const front = today(X), covered = songsSlide(X, songs, has('nolive')), works = worksSlide(X, has('winner', 'onefmt'));
   if (world) world.next = next({ key: 'shelf', title: `Give ${String((world.data!.things as { name: string }[])[0].name)} its own shelf`, do: 'One playlist each, near the top. Then make the next one, so people learn to expect it.', effort: 'This week', practice: 'playlists', clips: [], score: 4 });
   const three = threeSlide(ideas, [signs?.next, front.next, covered?.next, works?.next], day(planStart(A.now)));
+  three.slide.art = (E.heroes.find(c => !ideas.some(i => i.art === c.id) && c.id !== look.cover) ?? E.heroes[0])?.id;
   const order = [
     cover, front, world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), lastSlide(X, P, has('quiet', 'build')), covered, signs, works,
     noshorts ?? shortsSlide(X, has('spike', 'stopped', 'busy', 'noshorts')), fansSlide(X, has('nolive')), rolloutSlide(X), planSlide(X, songs), ans.next === 'album' ? checkSlide(read, A, era, E) : null, three.slide,

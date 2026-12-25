@@ -81,7 +81,7 @@ export function today(x: Ctx): Slide {
   ];
   // The front page as it looks right now: newest first.
   // An album landing in one day would fill it with the same sleeve, so two from any day.
-  const perDay = new Map<string, number>(), wall = [...A.clips].reverse().filter(c => { const k = dateKey(c.at), n = (perDay.get(k) ?? 0) + 1; perDay.set(k, n); return n <= 2; }).slice(0, 14);
+  const perDay = new Map<string, number>(), wall = [...A.clips].reverse().filter(c => { const k = dateKey(c.at), n = (perDay.get(k) ?? 0) + 1; perDay.set(k, n); return n <= 2; }).slice(0, 24);
   const front = by(A.long.filter(c => c.id !== A.top[0]?.id && A.now - t(c.at) < 540 * DAY && ['omv', 'live'].includes(c.fmt)))[0] ?? by(era.clips.filter(c => !c.short))[0] ?? A.top[0];
   const name = x.ans.next !== 'none' && x.ans.nextName ? x.ans.nextName : A.coming?.name ?? (era.named ? era.name : front.label);
   return {

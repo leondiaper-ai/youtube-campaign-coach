@@ -5,6 +5,7 @@
 import { eraLabel } from './direct';
 import { analyse, cap, day, days, isNews, month, plural, short, words } from './analyse';
 import type { ChannelRead, Clip } from './types';
+import { buildFacts } from './facts';
 import { readWorld } from './world';
 
 export type Option = { value: string; label: string; hint?: string; clip?: string; /** We found the record but not its name, so ask. */ unnamed?: boolean };
@@ -70,7 +71,7 @@ export function buildBrief(read: ChannelRead) {
   const clip = (c: Clip) => ({ id: c.id, label: c.label, short: c.short, hd: c.hd });
   return {
     coming: A.coming ? { name: A.coming.name, date: A.coming.date, next: A.coming.kind === 'single' ? 'single' : 'album' } : null,
-    artist: A.artist, handle: read.channel.handle, id: read.channel.id, avatar: read.channel.avatar, found, questions,
+    artist: A.artist, handle: read.channel.handle, id: read.channel.id, avatar: read.channel.avatar, found, facts: buildFacts(read, A), questions,
     enough: A.eras.length > 0 && A.long.length >= 5,
     // Real videos make better backdrops than sleeves and lyric cards.
     wall: Array.from(new Map([...A.eras.slice(-2).flatMap(e => e.clips.filter(c => !c.short)), ...A.top.slice(0, 12)].map(c => [c.id, c])).values()).sort((a, b) => Number(b.fmt === 'omv' || b.fmt === 'live') - Number(a.fmt === 'omv' || a.fmt === 'live')).slice(0, 18).map(clip),

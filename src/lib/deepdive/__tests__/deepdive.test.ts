@@ -372,3 +372,10 @@ test('a headline that only reads out the page is dropped', () => {
   const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read), row = deck.slides.find(s => s.id === 'works').data.rows[0];
   assert.equal(rewrite(deck, { works: { head: `Music videos get ${row.mid}.\nThat is typical.` } }, sheet).dropped[0].why, 'reads out the numbers');
 });
+
+test('the wait shows the channel in exact numbers, with YouTube’s advice in between', () => {
+  const facts = buildBrief(channel()).facts, songs = facts.find(f => /^on /.test(f.line));
+  assert.ok(facts.length >= 5, String(facts.length)); assert.ok(facts.some(f => f.kind === 'tip')); assert.notEqual(facts[0].kind, 'tip');
+  assert.equal(songs.line, 'on Harbour'); assert.equal(songs.n, 9_012_000);
+  assert.ok(facts.every(f => f.clip.id && (f.n != null || f.big)));
+});
