@@ -12,6 +12,9 @@ const SLEEVES = [
   ['after', 'How the<br>last one did', '#0c4b3b', '#f6efe0', bars([18, 34, 24, 12, 28, 16], 14.6, 38) + `<g fill="#c9f53a">${[18, 34, 24, 12, 28, 16].map((h, i) => `<rect x="${i * 100 / 6 + .8}" y="40" width="14.6" height="${h * .6}" opacity="${.85 - i * .06}"/>`).join('')}</g>`],
   ['all', 'The full<br>deep dive', '#ffb81f', '#111', [58, 46, 34, 22, 10].map((r, i) => `<circle cx="34" cy="52" r="${r}" fill="${i % 2 ? '#ffb81f' : '#111'}"/>`).join('')],
 ];
+export const FLAT = SLEEVES.map(([, , c, k]) => [c, k]);
+/** The same sleeves, laid flat, once we know who it's about. The small line is what we've already found. */
+export const sleeveHtml = o => { const [job, name, c, k, art] = SLEEVES.find(s => s[0] === o.value); return `<button class="sq j-${job}" data-v="${job}" style="--c:${c};--k:${k}"><b>${name}</b>${o.tag ? `<small>${o.tag.replace(/[&<>"]/g, q => `&#${q.charCodeAt(0)};`)}</small>` : ''}<svg viewBox="0 0 100 60" preserveAspectRatio="${/fix|good|after/.test(job) ? 'none' : 'xMidYMin slice'}" aria-hidden="true" fill="currentColor">${art}</svg></button>`; };
 export const rackHtml = want => `<div class="rack" role="group" aria-label="Or start with what you need">${SLEEVES.map(([job, name, c, k, art], i) => `<button type="button" class="sl${job === (want ?? 'fix') ? ' on' : ''}" data-job="${job}" aria-pressed="${job === want}" style="--c:${c};--k:${k};--i:${i}"><i class="disc"></i><span class="card"><b>${name}</b><svg viewBox="0 0 100 60" aria-hidden="true" fill="currentColor">${art}</svg></span></button>`).join('')}</div>`;
 
 /** Turns one sleeve to face you every few seconds, until someone takes over. */
