@@ -234,3 +234,32 @@ test('the writer can be paid for by a Claude account or by Vercel credit', async
     assert.match(seen[1][0], /api\.anthropic\.com/); assert.equal(seen[1][1]['x-api-key'], 'k');
   } finally { globalThis.fetch = was.fetch; if (was.key === undefined) delete process.env.ANTHROPIC_API_KEY; else process.env.ANTHROPIC_API_KEY = was.key; }
 });
+
+test('an album is found however it was put out, and old songs don’t start new campaigns', () => {
+  const base = channel(), extra = (id, title, at, views, more = {}) => ({ ...base.uploads[0], id, title, at: `${at}T12:00:00Z`, views, desc: '', ...more });
+  const uploads = [...base.uploads,
+    extra('w0000000001', 'Mara Vale - Quarry (Official Video)', '2023-03-01', 2_000_000),
+    extra('w0000000002', 'quarry - my debut album is out now', '2023-05-05', 40_000, { short: true, dur: 30 }),
+    extra('w0000000003', 'Mara Vale - Quarry (Live)', '2023-05-05', 90_000, { desc: 'My debut album, ‘Quarry’, is out now' }),
+    // A new lyric video for a six-year-old song, three weeks before the first single.
+    extra('w0000000004', 'Mara Vale - Harbour (Lyric Video)', '2025-02-08', 80_000),
+    extra('w0000000005', 'Mara Vale - Night Bus Live (uk/eu) !', '2026-07-01', 9_000),
+  ];
+  const A = analyse({ ...base, uploads });
+  assert.deepEqual(A.eras.map(e => [e.name, e.kind, e.lead.label]), [['Quarry', 'album', 'Quarry'], ['Night Bus', 'album', 'Lantern']]);
+  assert.equal(A.clips.find(c => c.id === 'w0000000005').fmt, 'bts');
+});
+
+test('a clip of a song that was already huge isn’t news', () => {
+  const base = channel(), hit = { ...base.uploads[0], id: 'x0000000001', title: 'harbour from the tour', short: true, dur: 30, at: '2026-11-22T12:00:00Z', views: 900_000 };
+  assert.notEqual(analyse({ ...base, uploads: [...base.uploads, hit] }).standout?.clip.id, hit.id);
+});
+
+test('the song people picked for themselves opens the deck', () => {
+  const read = channel();
+  read.uploads.find(u => u.title.includes('Velvet (Official Audio)')).views = 5_000_000;
+  read.uploads = read.uploads.filter(u => !u.title.startsWith('Hounds'));
+  const deck = buildDeck(read, answers(), buildLooks(read, {}), 'x');
+  assert.equal(deck.slides[0].say.head, '5M views.\nNo official video.');
+  assert.equal(deck.slides[1].scene, 'showcase');
+});

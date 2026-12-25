@@ -491,9 +491,9 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   /* The order. The angle opens it, their own words break it up, and a record gets its own act. */
   const by = (id: string) => slides.find(s => s.id === id) ?? null;
   const missedIt = album ? angles.find(q => q.key === 'gaps' && q !== angle)?.slide : null;
-  const second = missedIt ?? angles.find(q => q !== angle && !(q.key === 'live' && angle?.key === 'world' && !W.lines.length))?.slide ?? null;
+  const second = missedIt ?? angles.find(q => q !== angle && q.key !== 'unsung' && !(q.key === 'live' && angle?.key === 'world' && !W.lines.length))?.slide ?? null;
   const plainVersus = /as last time\.$/.test(by('versus')?.say.head ?? '');
-  const opener = loud ? by('standout') ?? by('noshorts') : angle?.slide ?? null;
+  const opener = loud ? by('standout') ?? by('noshorts') : (angle?.key === 'unsung' && !album ? by('worked') : null) ?? angle?.slide ?? null;
   const ids = new Set<string>();
   const order = [
     by('cover'), opener, voiceSlide(W, 0), by('strengths'), album ? null : by('worked'), second,

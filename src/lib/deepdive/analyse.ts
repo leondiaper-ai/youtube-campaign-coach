@@ -119,9 +119,15 @@ export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string
     if (fmt.get(u.id) !== 'other' || u.dur < 80 || u.dur > 720 || !/\s[-–—|:]\s/.test(u.title) || !(lead.includes(nameKey(artist)) || alike(lead, nameKey(artist)) > 0.8)) continue;
     // "Messages of Hope: Lagos" is about a video, and says so.
     if (/\b(?:from the making of|behind the scenes|making of the)\b/i.test(u.desc.slice(0, 160))) { fmt.set(u.id, 'bts'); continue; }
+    // "The Art of Loving Live (uk/eu) !" and "Dive On Tour" are films from the road, not music videos.
+    if (/\b(?:on tour|tour (?:diary|film|recap|vlog)|vlog|diary)\b|\blive\s*(?:[([!|]|$)/i.test(u.title)) { fmt.set(u.id, 'bts'); continue; }
     const batch = (byDay.get(dateKey(u.at)) ?? []).filter(x => x.dur >= 80 && x.dur <= 720).length;
     fmt.set(u.id, batch >= 3 && u.views < typical * 6 + 200_000 ? 'audio' : 'omv');
   }
+
+  // A month on, something with a fiftieth of the usual views wasn't the music video, whatever the title looks like.
+  const videos = long.filter(u => fmt.get(u.id) === 'omv'), usual = median(videos.map(u => u.views));
+  if (videos.length >= 8) for (const u of videos) if (u.views < usual / 50 && t(read.at) - t(u.at) > 30 * DAY && !/official|\bvideo\b/i.test(u.title)) fmt.set(u.id, 'other');
 
   const songs = new Map<string, Song>();
   const clips = new Map<string, Clip>();
@@ -319,6 +325,10 @@ function settleNames(eras: (Era & { names: RecordName[] })[]): Era[] {
  * It starts at the first single leading into it, and runs to 90 days after.
  */
 export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, coming: Coming | null = null): Era[] {
+  // A lyric video for a song that's been out for years isn't the start of an album, and nor is a song for a film.
+  const firstOut = new Map<string, number>();
+  for (const s of Array.from(songs.values())) firstOut.set(s.key, Math.min(...s.versions.map(v => t(v.at))));
+  const fresh = (c: Clip) => !/\bsoundtrack\b|motion picture/i.test(`${c.title}\n${c.desc.slice(0, 500)}`) && t(c.at) - (firstOut.get(c.song!) ?? t(c.at)) < 200 * DAY;
   const releases = clips.filter(c => RELEASE.includes(c.fmt) && c.song);
   const drops: { at: string; songs: number }[] = [];
   for (let i = 0; i < releases.length; i++) {
@@ -336,18 +346,18 @@ export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, c
   }
 
   const eras: (Era & { names: RecordName[] })[] = [];
-  const build = (from: string, drop: string | null, until: number, size: number) => {
+  const build = (from: string, drop: string | null, until: number, size: number, said?: { kind: 'album' | 'EP'; name: string }) => {
     const inside = clips.filter(c => t(c.at) >= t(from) && t(c.at) <= until);
     if (!inside.length) return;
     const own = inside.filter(c => !c.short && c.song);
-    const names = nameRecord(inside.filter(c => !c.short || c.desc.length > 60), songs, coming?.key);
+    const names = said ? [{ name: said.name, key: nameKey(said.name), share: 1, kind: said.kind }] : nameRecord(inside.filter(c => !c.short || c.desc.length > 60), songs, coming?.key);
     const seen = [...(own.length ? own : inside)].sort((a, b) => b.views - a.views);
-    const kind = drop ? (size >= 8 ? 'album' : 'record') : 'singles';
+    const kind = said?.kind ?? (drop ? (size >= 8 ? 'album' : 'record') : 'singles');
     eras.push({
       id: dateKey(drop ?? from), named: false, names,
       name: drop ? (now - t(drop) < 200 * DAY ? `the new ${kind}` : `the ${month(drop)} ${kind}`) : coming && now - until < 60 * DAY ? `${coming.name} singles` : `the ${month(from)} singles`,
       kind, start: from, drop, end: new Date(until).toISOString(), clips: inside,
-      lead: own.find(c => RELEASE.includes(c.fmt)) ?? inside[0], cover: seen[0],
+      lead: own.find(c => RELEASE.includes(c.fmt) && fresh(c)) ?? own.find(c => RELEASE.includes(c.fmt)) ?? inside[0], cover: seen[0],
     });
   };
   drops.forEach((d, i) => {
@@ -355,7 +365,7 @@ export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, c
     let start = t(d.at);
     for (const c of [...releases].reverse()) {
       const at = t(c.at);
-      if (at >= start || at < floor) continue;
+      if (at >= start || at < floor || !fresh(c)) continue;
       if (start - at > 100 * DAY || t(d.at) - at > 280 * DAY) break;
       start = at;
     }
@@ -378,6 +388,24 @@ export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, c
     run.push(c);
   }
   close();
+
+  // Not every record goes up song by song. "messy - my debut album is out now" marks the day just as well.
+  for (const c of clips) {
+    const m = c.title.match(/^(?:(.{2,40}?)\s*[-–—:,]\s*)?(?:my|our|the)\s+(?:\w+\s+){0,2}(album|ep)\b[^.\n]{0,12}?\b(?:out now|out today|out everywhere|is out|is here)\b/i);
+    if (!m || eras.some(e => t(c.at) > t(e.start) - 60 * DAY && t(c.at) < t(e.end) + 60 * DAY)) continue;
+    const near = clips.filter(x => Math.abs(t(x.at) - t(c.at)) < 21 * DAY).map(x => `${x.title}\n${x.desc.slice(0, 600)}`.match(new RegExp(`\\b${KINDS}[,:]?\\s*${QUOTED}`, 'i'))).find(x => x && nameKey(c.title).includes(nameKey(first(x[2], x[3], x[4]))));
+    const name = near ? cleanName(first(near[2], near[3], near[4])) : '';
+    if (!name) continue;
+    let start = t(c.at);
+    for (const x of [...releases].reverse()) {
+      const at = t(x.at);
+      if (at >= start || !fresh(x) || eras.some(e => at >= t(e.start) && at < t(e.end))) continue;
+      if (start - at > 100 * DAY || t(c.at) - at > 280 * DAY) break;
+      start = at;
+    }
+    const later = eras.map(e => t(e.start)).filter(x => x > t(c.at));
+    build(new Date(start).toISOString(), c.at, Math.min(now, t(c.at) + 90 * DAY, ...later), 0, { kind: /^e/i.test(m[2]) ? 'EP' : 'album', name });
+  }
   return withRelease(settleNames(eras.sort((a, b) => t(a.start) - t(b.start))), clips, now);
 }
 
@@ -616,6 +644,9 @@ export function standout(clips: Clip[], songs: Map<string, Song>, now: number): 
     const best = [...kin].sort((x, y) => y.views - x.views)[0];
     const typical = median(kin.filter(c => c !== best).map(c => c.views));
     const times = typical ? best.views / typical : 0;
+    // A clip of a song whose video is already far bigger didn't break anything new. The song was the hit.
+    const full = best.short && best.song ? Math.max(0, ...(songs.get(best.song)?.versions ?? []).map(v => v.views)) : 0;
+    if (full > best.views * 3) continue;
     if (times >= 6 && best.views >= 10_000) out.push({ clip: best, times, typical, hasFull: !!best.song && !!songs.get(best.song)?.versions.some(v => !v.short) });
   }
   return out.sort((x, y) => y.times - x.times)[0] ?? null;

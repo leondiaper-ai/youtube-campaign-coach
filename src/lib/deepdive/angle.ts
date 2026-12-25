@@ -25,7 +25,12 @@ export function findAngles(A: Analysis, era: Era, E: Extras, W: World): Angle[] 
   const out: Angle[] = [];
 
   /* A world of their own. */
-  const named = W.things.filter(q => q.kind !== 'word').slice(0, 3), all = [...named, ...W.people].slice(0, 4);
+  // A venue they played, or a film they wrote a song for, belongs to somebody else.
+  const away = (q: World['things'][number]) => {
+    const name = q.name.replace(/[^\w\s]/g, '.'), gig = new RegExp(`\\b(?:live|at|from|in|@)\\s+(?:the\\s+|london.s\\s+)?${name}`, 'i');
+    return q.clips.filter(c => gig.test(c.title) || /soundtrack|motion picture/i.test(c.desc.slice(0, 500)) || new RegExp(`\\bfor ${name}`, 'i').test(c.title)).length * 2 >= q.clips.length;
+  };
+  const named = W.things.filter(q => q.kind !== 'word' && !(q.kind === 'phrase' && away(q))).slice(0, 3), all = [...named, ...W.people].slice(0, 4);
   if (named.length >= 1 && all.length >= 2) {
     const nm = named.map(q => caps(q.name));
     out.push({
@@ -33,7 +38,7 @@ export function findAngles(A: Analysis, era: Era, E: Extras, W: World): Angle[] 
       title: [`${nm.slice(0, 2).join('. ')}.`, 'It’s already a world.'], lift: ['series', 'fullsongs', 'live'], close: `Keep ${nm[0]} going.`,
       slide: {
         id: 'world', scene: 'world', art: all[0].clips[0].id,
-        say: { kicker: 'Only on this channel', head: `${nm.slice(0, 2).join('. ')}.\nNobody else has these.`, body: 'New fans should be able to walk in from any one of them and find the rest.' },
+        say: { kicker: 'Worth more than one visit', head: `${nm.slice(0, 2).join('. ')}.\nGive each one a way in.`, body: 'New fans should be able to walk in from any one of them and find the rest.' },
         data: { things: all.map(q => { const yrs = Array.from(new Set(q.clips.map(c => dateKey(c.at).slice(0, 4)))).sort(); return { name: caps(q.name), note: q.kind === 'person' ? cap(q.note) : `In ${words(q.clips.length)} titles${yrs.length > 1 ? `, ${yrs[0]} to ${yrs[yrs.length - 1]}` : `, all ${yrs[0]}`}`, clip: (q.clips.find(c => !c.short) ?? q.clips[0]).id }; }) },
       },
     });
@@ -54,6 +59,21 @@ export function findAngles(A: Analysis, era: Era, E: Extras, W: World): Angle[] 
         say: { kicker: 'What this channel does best', head: 'Live.', body: pair ? `One song: ${short(pair.cut.views)}. The whole show: ${short(pair.set.views)}.` : `A typical live video has ${short(L.mid)} views${rest[0] ? `, against ${short(rest[0].mid)} for ${FORMAT_NAME[rest[0].fmt][1]}` : ''}.`, punch: pair ? 'Two different jobs. Full shows for the fans, single songs for everyone else.' : 'It’s already filmed for some songs. It isn’t for most.' },
         data: { clips: pair ? [{ id: pair.cut.id, label: pair.cut.label, note: `One song, ${mins(pair.cut)} minutes, ${dateKey(pair.cut.at).slice(0, 4)}`, views: short(pair.cut.views) }, { id: pair.set.id, label: pair.set.label, note: `Full show, ${mins(pair.set)} minutes, ${dateKey(pair.set.at).slice(0, 4)}`, views: short(pair.set.views) }]
           : [...lives].sort((p, q) => q.views - p.views).slice(0, 3).map(c => ({ id: c.id, label: c.label, note: `Live, ${dateKey(c.at).slice(0, 4)}`, views: short(c.views) })) },
+      },
+    });
+  }
+
+  /* The song people picked for themselves. */
+  const u = E.unsung, beaten = u ? E.heroes.filter(h => h.views * 1.5 < u.clip.views && t(h.at) <= t(u.clip.at) + 45 * DAY) : [];
+  if (u && beaten.length && u.clip.views >= 50_000) {
+    const ratio = u.clip.views / beaten[beaten.length - 1].views;
+    out.push({
+      key: 'unsung', score: 4.6 + Math.min(2.2, Math.log2(ratio) * 0.8) + (beaten.length >= 2 ? 0.8 : 0),
+      title: [`${short(u.clip.views)} views.`, 'No official video.'], lift: ['unsung', 'second', 'live'],
+      slide: {
+        id: 'picked', scene: 'number', art: u.clip.id,
+        say: { kicker: `${cap(era.name)} · the song people picked`, head: `${u.song.name}: ${short(u.clip.views)}.\nNo official video.`, punch: `More than ${list(beaten.slice(-2).map(h => h.label))}, which had one.` },
+        data: { big: short(u.clip.views), rows: [u.clip, ...beaten.slice(0, 4)].map(c => ({ id: c.id, label: c.label, value: short(c.views), share: c.views / u.clip.views })) },
       },
     });
   }
@@ -84,7 +104,7 @@ export function findAngles(A: Analysis, era: Era, E: Extras, W: World): Angle[] 
       title: ['Strong videos.', 'Quiet in between.'], lift: ['second', 'fill', 'live'],
       slide: {
         id: 'gaps', scene: 'number', art: f.sort((p, q) => q.wait - p.wait)[0].clip.id,
-        say: { kicker: `${cap(era.name)} · the two weeks after each big video`, head: `${quick} of ${f.length} got a follow-up\nwhile people were still looking.`, punch: 'That’s the window to fill. The days are how long each one waited for the next full-length video.' },
+        say: { kicker: `${cap(era.name)} · the two weeks after each big video`, head: `${quick} of ${f.length} had something new behind them\nwhile people were still looking.`, punch: 'That’s the window to fill. The days are how long each one waited for the next full-length video.' },
         data: { big: `${quick}/${f.length}`, rows: [...f].sort((p, q) => t(p.clip.at) - t(q.clip.at)).slice(0, 5).map(q => ({ id: q.clip.id, label: q.clip.label, value: q.gap === null ? `${days(q.wait)}, still waiting` : days(q.gap), share: q.wait / most, good: q.gap !== null && q.gap <= 14 })) },
       },
     });

@@ -125,6 +125,8 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
     const w = text.split(' '), letters = (text.match(LET) ?? []).length;
     if (w.length < 3 || w.length > 15 || text.length > 84 || letters < text.length * 0.6 || /@|https?:|\d{4}|\s[-–—]\s|\|/.test(text) || PROMO.test(text) || ROUGH.test(text) || SLIP.test(text) || nameKey(text).includes(me) && me.length > 4 || /^(live|backstage|bts)\b/i.test(text)) continue;
     if (c.song && nameKey(text).length < c.song.length + 8) continue;
+    // "alita and abena!! angels" is a shout-out. Nobody outside the room knows who that is.
+    if (/^\w+ (?:and|&|\+) \w+\s*[!.,]/i.test(text)) continue;
     // Cut off mid-sentence by whoever scheduled it.
     if (/\b(the|a|an|and|to|of|in|on|at|for|with|have|by|who|is|x)$/i.test(text.replace(/[\s.!?]+$/, ''))) continue;
     const own = plain(text).split(' ').filter(k => !GENERIC.has(k.replace(/[^a-z0-9]/g, ''))).length;
