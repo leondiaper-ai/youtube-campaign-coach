@@ -6,7 +6,7 @@ import { askClaude, writerOn } from '@/lib/deepdive/claude';
 import { load, mayWrite, save, visitor } from '@/lib/deepdive/store';
 import { buildDeck } from '@/lib/deepdive/story';
 import type { ChannelRead, Frame } from '@/lib/deepdive/types';
-import { factSheet, write } from '@/lib/deepdive/writer';
+import { factSheet, linesOf, write, type Said } from '@/lib/deepdive/writer';
 import { readFrames } from '@/lib/deepdive/youtube';
 
 export const dynamic = 'force-dynamic';
@@ -35,7 +35,11 @@ export async function POST(req: NextRequest) {
     // The plain deck is finished and true before this starts, so the writing can fail without anyone noticing.
     if (writerOn() && await mayWrite(visitor(req.headers))) {
       try {
-        const w = await write(deck, factSheet(deck, read), askClaude(req.headers));
+        // What the last decks said travels with this one, so no two artists get the same lines.
+        const said = await load<Said[]>('dd:said') ?? [];
+        const w = await write(deck, factSheet(deck, read, said), askClaude(req.headers));
+        const lines = linesOf(w.deck);
+        if (lines.length) await save('dd:said', [...said.filter(q => q.artist !== deck.artist), { artist: deck.artist, lines }].slice(-40), DAY * 365);
         console.log('[deep-dive/write]', slug, JSON.stringify({ idea: w.idea, kept: Object.keys(w.deck.plain?.say ?? {}).length, dropped: w.dropped }));
         // On a test link the two versions can be compared. On the live site only the finished one is kept.
         deck = process.env.VERCEL_ENV === 'preview' ? { ...w.deck, compare: true } : { ...w.deck, plain: undefined };

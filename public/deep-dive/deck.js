@@ -36,7 +36,26 @@ function squash(strip, most) {
   return out;
 }
 
+/** The next move, on every slide that shows something. Same job each time, so people learn where to look. */
+const nextUp = s => (s.next ? `<aside class="next"><span class="nk">Next move<em>${esc(s.next.effort)}</em></span><div><h3>${esc(s.say.move ?? s.next.title)}</h3><p>${esc(s.next.do)}</p></div><p class="yts"><a href="${esc(s.next.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(s.next.guide)}</p></aside>` : '');
+const beside = s => (s.beside ? `<p class="beside">${esc(s.beside)}</p>` : '');
+
 const SCENE = {
+  /** Arriving. The size of it, what's on the shelves, and whether anyone's in. */
+  today(s, d) {
+    const x = s.data;
+    return `<div class="body v${x.v}"><div class="lead"><p class="kick">${esc(s.say.kicker)}</p><p class="huge">${esc(x.views)}</p><p class="of">views since ${esc(x.since)}</p><dl>${x.stats.map(q => `<div><dt>${esc(q.n)}</dt><dd>${esc(q.label)}</dd></div>`).join('')}</dl></div>
+      <figure class="wall" aria-label="${esc(x.note)}">${x.wall.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${c.short ? 'sh' : 'lo'}" aria-label="${esc(d.clips[c.id]?.title)}, ${esc(c.when)}">${pic(c.id, d.clips[c.id])}</a>`).join('')}<figcaption>${esc(x.note)}</figcaption></figure></div>
+      <div class="feel">${head(s.say.head)}<div>${body(s.say)}${punch(s.say)}</div></div>`;
+  },
+  shorts(s, d) {
+    return `${top(s.say)}<div class="reel">${s.data.clips.map((c, i) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${i ? '' : 'first'}">${pic(c.id, d.clips[c.id], c.label, true)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span><span class="w">${esc(c.what)}</span></a>`).join('')}</div>${body(s.say)}${punch(s.say)}`;
+  },
+  /** Every move on one page, by when. */
+  nexts(s) {
+    const groups = [['This week', m => m.when === 'This week'], ['Then', m => m.when.startsWith('From')], ['Before the next release', m => m.when.startsWith('Before')]].map(([n, f]) => [n, s.data.moves.filter(f)]).filter(g => g[1].length);
+    return `${top(s.say)}<div class="nexts n${groups.length}">${groups.map(([n, ms]) => `<section><h3>${esc(n)}</h3><ol>${ms.map(m => `<li><b>${esc(m.title)}</b><span>${esc(m.when.startsWith('From') ? `${m.when}. ${m.effort}` : m.effort === 'This week' || m.when.startsWith('Before') ? '' : m.effort)}</span></li>`).join('')}</ol></section>`).join('')}</div>`;
+  },
   cover(s, d) {
     const x = s.data, from = Date.parse(x.from), span = Date.parse(x.to) - from;
     const names = x.eras.map(e => ({ n: e.name, at: Math.max(0, (Date.parse(e.from) - from) / span * 100) }));
@@ -58,7 +77,7 @@ const SCENE = {
     return `${top(s.say)}<div class="pair">${s.data.rows.map(r => `<div><div class="who"><b>${esc(r.name)}<small>${esc(r.when)}</small></b><p class="st"><span><b>${esc(r.weeks)}</b>weeks active</span><span><b>${r.long}</b>full-length</span><span><b>${r.shorts}</b>Shorts</span></p></div><div class="beat">${beat(squash(r.strip, innerWidth < 820 ? 105 : 400))}<span class="drop" style="left:${r.drop / r.strip.length * 100}%"></span></div></div>`).join('')}</div><div style="display:flex;justify-content:space-between;gap:14px 40px;flex-wrap:wrap;margin-top:18px">${punch(s.say)}${KEY}</div>`;
   },
   showcase(s, d) {
-    return `${top(s.say)}<div class="show">${s.data.clips.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${c.mark ? 'mark' : ''}" style="--g:${Math.max(.34, Math.sqrt(c.share)).toFixed(2)}">${pic(c.id, d.clips[c.id], c.label)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span><span class="w">${esc(c.what)}</span></a>`).join('')}</div>${body(s.say)}`;
+    return `${top(s.say)}<div class="show${s.data.giant ? ' giant' : ''}${s.data.clips.length > 4 ? ' five' : ''}">${s.data.clips.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${c.mark ? 'mark' : ''}" style="--g:${Math.max(.34, Math.sqrt(c.share)).toFixed(2)}">${pic(c.id, d.clips[c.id], c.label)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span><span class="w">${esc(c.what)}</span></a>`).join('')}</div>${body(s.say)}${punch(s.say)}`;
   },
   standout(s, d) {
     const max = Math.max(...s.data.bars.map(b => b.v));
@@ -68,10 +87,10 @@ const SCENE = {
     return `${top(s.say)}<div class="crops">${s.data.clips.map(c => { const p = pic(c.id, d.clips[c.id], c.label); return `<div class="crop">${p.replace('</span>', `<span class="win">${p.match(/<img[^>]+>/)[0]}</span></span>`)}<p>${esc(c.label)}</p></div>`; }).join('')}</div>${body(s.say)}${punch(s.say)}`;
   },
   formats(s, d) {
-    return `${top(s.say)}<div class="fmt">${s.data.rows.map(r => `<div class="${r.lead ? 'lead' : ''}">${pic(r.clip, d.clips[r.clip])}<b>${esc(r.name)}<small>best: ${esc(r.best)}</small></b><span class="b"><i style="--v:${r.share.toFixed(3)}"></i>${esc(r.mid)}</span></div>`).join('')}</div>${body(s.say)}`;
+    return `${top(s.say)}<div class="fmt">${s.data.rows.map(r => `<div class="${r.lead ? 'lead' : ''}">${pic(r.clip, d.clips[r.clip])}<b>${esc(r.name)}<small>best: ${esc(r.best)}</small></b><span class="b"><i style="--v:${r.share.toFixed(3)}"></i>${esc(r.mid)}</span></div>`).join('')}</div><div class="read">${body(s.say)}${punch(s.say)}</div>`;
   },
   fans(s, d) {
-    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="quotes">${s.data.quotes.map(q => `<blockquote>“${esc(q.text)}”<cite>${esc(q.likes)} likes, on ${esc(q.label)}, ${esc(q.year)}</cite></blockquote>`).join('')}</div>`;
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="quotes">${s.data.quotes.map(q => `<blockquote>“${esc(q.text)}”<cite>${esc(q.likes)} likes, on ${esc(q.label)}, ${esc(q.year)}</cite></blockquote>`).join('')}</div>${s.data.themes?.length > 1 ? `<div class="themes"><p>What comes up, in ${esc(s.data.read)} comments</p><ul>${s.data.themes.map(h => `<li style="--v:${h.share.toFixed(3)}"><b>${esc(h.name)}</b><i></i><em>${h.n}</em></li>`).join('')}</ul></div>` : ''}${punch(s.say)}`;
   },
   signs(s, d) {
     const x = s.data;
@@ -95,7 +114,7 @@ const SCENE = {
     return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div><p class="kick">${esc(s.say.kicker)}</p>${head(s.say.head)}<div class="foot"><div>${body(s.say)}${punch(s.say)}</div><div class="cuts">${s.data.clips.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id])}<b>${esc(c.views)}</b><span>${esc(c.label)}</span><small>${esc(c.note)}</small></a>`).join('')}</div></div>`;
   },
   number(s, d) {
-    return `<p class="kick">${esc(s.say.kicker)}</p><div class="body"><div><p class="huge">${esc(s.data.big)}</p>${head(s.say.head.startsWith(s.data.big) ? s.say.head.slice(s.data.big.length).trim() : s.say.head)}</div><div class="bars2">${s.data.rows.map(r => `<div class="${r.good ? 'good' : ''}">${pic(r.id, d.clips[r.id])}<span class="t"><b>${esc(r.label)}</b><i style="--v:${Math.max(.02, r.share).toFixed(3)}"></i></span><em>${esc(r.value)}</em></div>`).join('')}</div></div>${punch(s.say)}`;
+    return `<p class="kick">${esc(s.say.kicker)}</p><div class="body"><div><p class="huge">${esc(s.data.big)}</p>${head(s.say.head.startsWith(s.data.big) ? s.say.head.slice(s.data.big.length).trim() : s.say.head)}${body(s.say)}</div><div class="bars2">${s.data.rows.map(r => `<div class="${r.good ? 'good' : ''}">${pic(r.id, d.clips[r.id])}<span class="t"><b>${esc(r.label)}</b><i style="--v:${Math.max(.02, r.share).toFixed(3)}"></i></span><em>${esc(r.value)}</em></div>`).join('')}</div></div>${punch(s.say)}`;
   },
   kit(s) {
     return `${top(s.say)}<table class="kit"><thead><tr><th></th>${s.data.cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.data.rows.map(r => `<tr><th scope="row">${esc(r.song)}</th>${r.cells.map(c => `<td class="${c ? 'y' : 'n'}">${c ? esc(c) : '<span>Missing</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>${punch(s.say)}`;
@@ -133,8 +152,8 @@ export function font(name) {
 const weight = f => ({ 'Big Shoulders Display': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
 
 export function slideHtml(s, d, base) {
-  const flip = s.scene === 'moves', look = { ...base, ...(s.tint?.[base.style] ?? {}) }, says = d.casing && d.casing !== 'mixed' ? ` says-${d.casing}` : '';
-  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${SCENE[s.scene]?.(s, d) ?? top(s.say)}</section>`;
+  const flip = s.scene === 'moves' || s.scene === 'nexts', look = { ...base, ...(s.tint?.[base.style] ?? {}) }, says = d.casing && d.casing !== 'mixed' ? ` says-${d.casing}` : '';
+  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${SCENE[s.scene]?.(s, d) ?? top(s.say)}${beside(s)}${nextUp(s)}</section>`;
 }
 
 export function showDeck(root, d) {

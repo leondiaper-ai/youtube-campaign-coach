@@ -15,11 +15,8 @@ import type { World } from './world';
 const WEEK = 7 * DAY;
 type Ev = { lane: 'main' | 'second' | 'shorts' | 'channel'; at: number; to?: number; name: string; what: string };
 
-export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, W: World, ans: Answers): Slide[] {
-  const slides: Slide[] = [];
-  const name = ans.nextName || 'the next album', R = ans.nextDate ? t(`${ans.nextDate}T12:00:00Z`) : null, dated = !!R && R > A.now + 5 * DAY;
-  const has = (k: Answers['have'][number]) => ans.have.includes(k);
-
+/** The last record, song by song: which kinds of video each one got, and which it didn't. */
+export function kitSlide(A: Analysis, era: Era, punch: string): { slide: Slide | null; last: Era; full: boolean } {
   /* Last time, song by song. */
   // Only songs that arrived with the record. An old single re-cut that month isn't part of it.
   const newIn = (e: Era) => Array.from(new Set(e.clips.filter(c => c.song).map(c => c.song!))).filter(k => { const vs = A.songs.get(k)?.versions ?? []; return vs.length > 0 && Math.min(...vs.map(v => t(v.at))) >= t(e.start) - 30 * DAY; });
@@ -34,16 +31,26 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
   const full = rows.filter(r => r.n === 4).length, thin = rows.filter(r => r.n <= 2).length;
   // A whole column missing says more than a count of gaps.
   const none = ['official video', 'lyric video or visualiser', 'live version', 'Short'].map((what, i) => ({ what, i })).filter(q => rows.every(r => !r.cells[q.i])), hasAll = ['an official video', 'a lyric video or visualiser', 'a live version', 'a Short'].filter((_, i) => rows.every(r => r.cells[i]));
-  if (rows.length >= 3) slides.push({
+  const slide: Slide | null = rows.length >= 3 ? {
     id: 'kit', scene: 'kit',
     art: A.songs.get(inLast.find(k => A.songs.get(k)?.name === rows[0].song) ?? '')?.versions.sort((p, q) => q.views - p.views)[0]?.id,
     say: {
       kicker: `${cap(last.name)} · the biggest songs, and what each one got`,
       head: none.length ? `${hasAll.length ? `Every song had ${hasAll[0]}.` : 'Look down the empty column.'}\nNone had a ${none[0].what}.` : full === rows.length ? 'Every big song got the full set.\nDo that again.' : full ? `${cap(words(full))} ${full === 1 ? 'song' : 'songs'} got everything.\n${cap(words(rows.length - full))} had gaps.` : `No song got the full set.\n${thin ? `${cap(words(thin))} had one or two.` : 'Each was missing one.'}`,
-      punch: `Pick three songs from ${name} now. Give each one all four.`,
+      punch,
     },
     data: { cols: ['Official video', 'Lyric or visualiser', 'Live or another take', 'Shorts'], rows: rows.map(r => ({ song: r.song, cells: r.cells })) },
-  });
+  } : null;
+  return { slide, last, full: full === rows.length };
+}
+
+export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, W: World, ans: Answers): Slide[] {
+  const slides: Slide[] = [];
+  const name = ans.nextName || 'the next album', R = ans.nextDate ? t(`${ans.nextDate}T12:00:00Z`) : null, dated = !!R && R > A.now + 5 * DAY;
+  const has = (k: Answers['have'][number]) => ans.have.includes(k);
+
+  const { slide, last } = kitSlide(A, era, `Pick three songs from ${name} now. Give each one all four.`);
+  if (slide) slides.push(slide);
 
   /* The release map. */
   const start = planStart(A.now), zero = dated ? R! : A.now + 20 * WEEK, weeks = Math.floor((zero - A.now) / WEEK);

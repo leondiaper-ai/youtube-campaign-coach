@@ -21,6 +21,7 @@ export const PRACTICE = {
   covers: { page: 'post-release-strategy', line: 'Covers are one of the Shorts formats YouTube suggests for artists.' },
   anniversary: { page: 'growing-your-fanbase', line: 'Mark catalogue anniversaries with something new around the old song.' },
   more: { page: 'post-release-strategy', line: 'Do more of what fans respond to most, and keep testing when nothing stands out.' },
+  comments: { page: 'post-release-strategy', line: 'Reply to comments, and pin one that says where to go next.' },
   collab: { page: 'pre-release-strategy', line: 'Add featured artists as collaborators when you upload, so the video reaches both audiences.' },
 } as const;
 

@@ -8,7 +8,8 @@ const { buildDeck } = require('../story');
 const { buildLooks, coloursOf, contrast } = require('../look');
 const { cleanAnswers } = require('../answers');
 const { barsIn } = require('../youtube');
-const { factSheet, rewrite, write } = require('../writer');
+const { factSheet, linesOf, rewrite, write } = require('../writer');
+const { kindOfShort } = require('../chapters');
 const { askClaude } = require('../claude');
 
 /** A made-up artist: one album in June 2025 with two official videos, then silence, then a run of live Shorts. */
@@ -85,10 +86,10 @@ test('a record already announced is picked up, with its date and any second spel
   assert.equal(buildBrief(c).questions.find(q => q.key === 'next').options[0].label, 'The Long Way Around');
 });
 
-test('advice names real videos, stops at three, and never mentions rights or promises growth', () => {
+test('advice names real videos, stays short enough to act on, and never mentions rights or promises growth', () => {
   const deck = buildDeck(channel(), answers(), buildLooks(channel(), {}), 'x'), moves = deck.slides.find(s => s.id === 'moves').data.moves;
-  assert.ok(moves.length >= 1 && moves.length <= 3);
-  assert.ok(moves.every(m => m.clips.length && m.link.startsWith('https://artists.youtube/resources/')));
+  assert.ok(moves.length >= 3 && moves.length <= 8);
+  assert.ok(moves.every(m => m.link.startsWith('https://artists.youtube/resources/')));
   assert.doesNotMatch(text(deck), /\b(cleared?|clearance|rights|licen[cs]e|will grow|guarantee|proven|runway|sustain|activation|funnel)\b/i);
   assert.doesNotMatch(text(deck), /undefined|NaN|\[object|null (views|days)/);
 });
@@ -199,13 +200,13 @@ test('the writer gets one retry, a second reader, and never leaves a doubtful li
   const ask = replies => async (system, user, kind) => { calls.push(kind); const r = replies.shift(); if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); };
   // One good line, one with an invented figure that gets fixed, one the reader doubts twice.
   let out = await write(deck, sheet, ask([
-    { idea: 'i', lines: { playbook: { head: 'Lantern got its video.\nRibbon did too.' }, strengths: { head: '99 million reasons.' }, close: { head: 'Lantern went quiet.\nSad.' } } },
+    { idea: 'i', lines: { playbook: { head: 'Lantern got its video.\nRibbon did too.' }, big: { head: '99 million reasons.' }, close: { head: 'Lantern went quiet.\nSad.' } } },
     { fail: { close: 'a feeling' } },
-    { lines: { strengths: { head: 'Harbour still pulls\nthem in.' }, close: { head: 'Lantern went very quiet.' } } },
+    { lines: { big: { head: 'Harbour still pulls\nthem in.' }, close: { head: 'Lantern went very quiet.' } } },
     { fail: { close: 'still a feeling' } },
   ]));
   assert.equal(now(out.deck, 'playbook'), 'Lantern got its video.\nRibbon did too.');
-  assert.equal(now(out.deck, 'strengths'), 'Harbour still pulls\nthem in.');
+  assert.equal(now(out.deck, 'big'), 'Harbour still pulls\nthem in.');
   assert.equal(now(out.deck, 'close'), plain('close'));
   assert.deepEqual(calls, ['write', 'check', 'write', 'check']);
   // If the reader never answers, nothing changes.
@@ -261,7 +262,7 @@ test('the song people picked for themselves opens the deck', () => {
   read.uploads = read.uploads.filter(u => !u.title.startsWith('Hounds'));
   const deck = buildDeck(read, answers(), buildLooks(read, {}), 'x');
   assert.equal(deck.slides[0].say.head, '5M views.\nNo official video.');
-  assert.equal(deck.slides[1].scene, 'showcase');
+  assert.equal(deck.slides.find(s => s.id === 'worked').next.key, 'unsung');
 });
 
 test('a record’s name is found in the ways labels really write it', () => {
@@ -280,7 +281,38 @@ test('a film score isn’t their last album, and a venue isn’t their world', (
 });
 
 test('how many videos miss the new record is counted, not assumed', () => {
-  const heads = n => { const read = channel(); read.uploads.filter(u => !u.short).sort((a, b) => b.views - a.views).forEach((u, i) => { u.desc = i < n && u.at < '2025' ? 'Follow me' : 'New album ‘Night Bus’ out now'; }); return buildDeck(read, answers(), buildLooks(read, {}), 'x').slides.find(s => s.id === 'signs')?.say.head; };
-  assert.equal(heads(2), 'Two of the top ten\ndon’t mention Night Bus.');
-  assert.equal(heads(1), undefined);
+  const says = n => { const read = channel(); read.uploads.filter(u => !u.short).sort((a, b) => b.views - a.views).forEach((u, i) => { u.desc = i < n && u.at < '2025' ? 'Follow me' : 'New album ‘Night Bus’ out now'; }); return buildDeck(read, answers(), buildLooks(read, {}), 'x').slides.find(s => s.next?.key === 'signs')?.next.why; };
+  assert.equal(says(2), 'Two of the ten biggest videos don’t mention Night Bus.');
+  assert.equal(says(1), undefined);
+});
+
+test('it walks the channel in order, and everything it shows comes with a next move', () => {
+  const read = channel(); read.remarks.forEach(r => { r.at = '2026-11-20'; });
+  const deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), ids = deck.slides.map(s => s.id), at = id => ids.indexOf(id);
+  for (const id of ['cover', 'today', 'playbook', 'big', 'kit', 'shorts', 'fans', 'moves', 'close']) assert.ok(at(id) >= 0, `${id} is missing: ${ids}`);
+  assert.deepEqual(['cover', 'today', 'playbook', 'big', 'kit', 'shorts', 'fans', 'moves', 'close'].map(at), ['cover', 'today', 'playbook', 'big', 'kit', 'shorts', 'fans', 'moves', 'close'].map(at).sort((a, b) => a - b));
+  for (const id of ['today', 'playbook', 'big', 'kit', 'shorts', 'fans']) { const n = deck.slides[at(id)].next; assert.ok(n?.title && n.do && n.guide && n.link.startsWith('https://artists.youtube/resources/'), id); }
+  const keys = deck.slides.map(s => s.next?.key).filter(Boolean); assert.equal(new Set(keys).size, keys.length);
+  // The plan holds the same moves the slides gave, in the same words.
+  const titles = deck.slides.map(s => s.next?.title); for (const m of deck.slides[at('moves')].data.moves) assert.ok(titles.includes(m.title), m.title);
+});
+
+test('Shorts are sorted by what their captions say', () => {
+  const kind = (title, more = {}) => kindOfShort({ title, song: null, ...more }, 'Mara Vale');
+  assert.equal(kind('our cover of @someone love me not'), 'cover');
+  assert.equal(kind('BO PRO. Rock For People // Czech // 12.06.25'), 'live');
+  assert.equal(kind('Tour dates on sale now. Link in bio'), 'news');
+  assert.equal(kind('Ally Pally with the legendary @kano'), 'guest');
+  assert.equal(kind('Lantern for the @bbcradio1 live lounge, out now'), 'live');
+  assert.equal(kind('ever thought about getting to know yourself?'), 'off');
+  assert.equal(kind('Lantern', { song: 'lantern' }), 'song');
+});
+
+test('a line another artist already has can’t be used again, and a better title reaches the plan', () => {
+  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), line = 'Lantern got its video.\nRibbon did too.';
+  assert.match(rewrite(deck, { playbook: { head: line } }, factSheet(deck, read, [{ artist: 'Somebody Else', lines: [line] }])).dropped[0].why, /already said about Somebody Else/);
+  assert.equal(rewrite(deck, { playbook: { head: line } }, factSheet(deck, read, [{ artist: 'Mara Vale', lines: [line] }])).dropped.length, 0);
+  const id = deck.slides.find(s => s.next?.when === 0).id, out = rewrite(deck, { [id]: { move: 'Tidy the shop window' } }, factSheet(deck, read)).deck;
+  assert.ok(out.slides.find(s => s.id === 'moves').data.moves.some(m => m.title === 'Tidy the shop window'));
+  assert.ok(linesOf(out).includes('Tidy the shop window'));
 });
