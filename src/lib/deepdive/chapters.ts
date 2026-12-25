@@ -35,7 +35,7 @@ export function kindOfShort(c: Clip, artist: string): ShortKind {
   if (/\blive (?:at|from|in|room|lounge|session|on)\b/i.test(s)) return 'live';
   if (TELLS.test(s)) return 'news';
   if (/@\w{3,}/.test(s.replace(OUTLET, ' ')) || /\b(?:with|featuring|feat\.?|alongside)\s+(?:the legendary\s+)?[A-Z]\w+/.test(s.replace(/#\S+/g, '').replace(OUTLET, ' '))) return 'guest';
-  if (STAGE.test(s)) return 'live';
+  if (STAGE.test(s) || (c.song && /\bat (?:the )?[a-z]{3,}/i.test(s))) return 'live';
   if (/behind the scenes|\bbts\b|studio|rehears|making of|recording|soundcheck|backstage|on set\b|demo\b/i.test(s)) return 'making';
   return c.song ? 'song' : 'off';
 }
@@ -83,14 +83,15 @@ export function today(x: Ctx): Slide {
     { n: A.quietAll === 0 ? 'Today' : A.quietAll === 1 ? 'Yesterday' : `${A.quietAll} days`, label: A.quietAll! > 1 ? 'since the last upload' : 'the last upload' },
   ];
   // The front page as it looks right now: newest first.
-  const wall = [...A.clips].reverse().slice(0, 14);
+  // An album landing in one day would fill it with the same sleeve, so two from any day.
+  const perDay = new Map<string, number>(), wall = [...A.clips].reverse().filter(c => { const k = dateKey(c.at), n = (perDay.get(k) ?? 0) + 1; perDay.set(k, n); return n <= 2; }).slice(0, 14);
   const front = by(A.long.filter(c => c.id !== A.top[0]?.id && A.now - t(c.at) < 540 * DAY && ['omv', 'live'].includes(c.fmt)))[0] ?? by(era.clips.filter(c => !c.short))[0] ?? A.top[0];
   const name = x.ans.next !== 'none' && x.ans.nextName ? x.ans.nextName : A.coming?.name ?? (era.named ? era.name : front.label);
   const hasList = read.playlists?.some(p => era.named && p.title.toLowerCase().includes(era.name.toLowerCase()));
   return {
     id: 'today', scene: 'today', art: last.id,
     say: { kicker: 'The channel today', head: f.head, body: f.means, punch: (A.quietAll ?? 0) > 30 || (A.quietLong ?? 0) > 60 ? lesson('dark', seed) : undefined },
-    data: { v: seed % 3, views: short(ch.views), since, stats, wall: wall.map(c => ({ id: c.id, short: c.short, when: day(c.at) })), note: `The last ${wall.length} uploads, newest first.` },
+    data: { v: seed % 3, views: short(ch.views), since, stats, wall: wall.map(c => ({ id: c.id, short: c.short, when: day(c.at) })), note: 'Recent uploads, newest first.' },
     next: next({
       key: 'front', title: 'Make the front page say what’s on now', effort: 'This week', practice: 'spotlight', clips: [front.id], score: 3.4,
       do: `${ch.trailer ? `Check the video new visitors see first. If it isn’t ${front.label}, change it` : `Set ${front.label} as the video new visitors see first`}. Put ${name} on the banner${era.named && !hasList ? `, and make a playlist for ${era.name} the first row` : ''}.`,

@@ -306,6 +306,7 @@ test('Shorts are sorted by what their captions say', () => {
   assert.equal(kind('Lantern for the @bbcradio1 live lounge, out now'), 'live');
   assert.equal(kind('ever thought about getting to know yourself?'), 'off');
   assert.equal(kind('Lantern', { song: 'lantern' }), 'song');
+  assert.equal(kind('lantern at bonnaroo', { song: 'lantern' }), 'live');
 });
 
 test('a line another artist already has can’t be used again, and a better title reaches the plan', () => {
