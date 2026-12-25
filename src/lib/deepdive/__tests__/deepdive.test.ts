@@ -38,6 +38,7 @@ const text = deck => JSON.stringify(deck.slides);
 test('songs are the same song however the title dresses them up', () => {
   assert.equal(bareSong('Mara Vale - Only feat. Somebody Else (Official Audio)', 'Mara Vale'), 'Only');
   assert.equal(bareSong('Mara Vale - Only (Live from The Troubadour)', 'Mara Vale'), 'Only');
+  assert.equal(bareSong('Mar Vale - Only (Visualizer)', 'Mara Vale'), 'Only');
   assert.equal(tidyShort('Now, we can start.'), 'Now, we can start');
 });
 

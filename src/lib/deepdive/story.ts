@@ -80,7 +80,7 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
     const lead = big[0].clip === top || !two ? big[0] : big.find(s => s.problem !== 'two names') ?? big[0];
     add({
       key: 'signs', title: `Point the big videos at ${what}`, clips: [lead.clip.id], effort: 'This week', practice: 'refresh',
-      do: `Rewrite the first line on the ${words(S.checked.length)} most-watched videos, starting with ${lead.clip.label}. Say what’s new and link to it. Then pin a comment that says the same.`,
+      do: `${two ? `Settle on one name for the ${A.coming!.kind} and use it everywhere. ` : ''}Rewrite the first line on the ${words(S.checked.length)} most-watched videos, starting with ${lead.clip.label}. Say what’s new and link to it. Then pin a comment that says the same.`,
       why: two ? `The channel calls the new ${A.coming!.kind} ${A.coming!.name} in some places and ${two.found} in others.${S.quiet ? ` ${countOf(S.quiet, S.checked.length)}.` : ''}` : old.length >= 2 ? `${cap(words(old.length))} of the ten biggest videos still say pre-order ${old[0].found}, which came out in ${month(A.eras.find(e => e.name === old[0].found)?.drop ?? A.now)}.`
         : wrong.length ? `Under ${wrong[0].clip.label}${wrong[0].clip === top ? ', the most-watched video,' : ''} it says “${wrong[0].quote}”.${S.quiet ? ` ${S.quiet === S.checked.length ? 'None of the ten biggest mention' : `${cap(words(S.quiet))} of the ten biggest don’t mention`} ${latest!.name}.` : ''}`
           : `${S.quiet === S.checked.length ? 'None of the ten biggest videos mention' : `${cap(words(silent.length))} of the ten biggest videos don’t mention`} ${latest!.name}.`,
@@ -277,7 +277,7 @@ function titleOf(A: Analysis, era: Era, E: Extras, stages: StageCheck[], ans: An
     : !A.shorts.length ? 'Not one Short.'
       : upcoming ? `Let’s set up ${ans.nextName || `the next ${ans.next}`}.`
         : (A.quietLong ?? 0) > 60 ? 'What fills the quiet?'
-          : stage('extend') !== 'done' ? 'Give them a second life.' : 'Here’s where to build next.';
+          : stage('extend') !== 'done' ? (strength.endsWith('its big moments.') ? 'Give them a second life.' : 'Now give the songs a second life.') : 'Here’s where to build next.';
   return [strength, turn];
 }
 
@@ -448,7 +448,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
       },
       data: {
         title: sign.clip.title, views: short(sign.clip.views), was: sign.quote, keep: sign.problem === 'no mention', now: `New: ${to} → [link]`,
-        more: S.signs.filter(s => s !== sign).slice(0, 5).map(s => ({ label: s.clip.label, views: short(s.clip.views), problem: s.problem === 'old news' ? `still says pre-order ${s.found}` : s.problem === 'wrong artist' ? `names ${s.found}` : s.problem === 'typo' ? `title says ${s.found}` : s.problem === 'two names' ? `says ${s.found}` : `no mention of ${s.found}` })),
+        more: S.signs.filter(s => s !== sign).sort((a, b) => Number(b.problem === 'typo') - Number(a.problem === 'typo')).slice(0, 5).map(s => ({ label: s.clip.label, views: short(s.clip.views), problem: s.problem === 'old news' ? `still says pre-order ${s.found}` : s.problem === 'wrong artist' ? `names ${s.found}` : s.problem === 'typo' ? `title says ${s.found}` : s.problem === 'two names' ? `says ${s.found}` : `no mention of ${s.found}` })),
       },
     });
   }

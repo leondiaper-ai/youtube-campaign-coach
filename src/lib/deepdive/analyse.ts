@@ -71,7 +71,10 @@ function rawFormat(u: Upload, artist: string): Format {
 
 /** "Only feat. Lydia Kitto" and "Only (Live at Glastonbury)" are both the song Only. */
 export function bareSong(title: string, artist: string): string {
-  return songName(title, artist)
+  // "Kins of Leon - Forever Endeavor" is a typo in the band's name, not a song called Kins of Leon.
+  const lead = title.split(/ [-–—] /)[0], me = nameKey(artist), key = nameKey(lead);
+  const fixed = lead !== title && me.length > 5 && key !== me && Math.abs(key.length - me.length) <= 2 && alike(key, me) >= 0.85 ? artist + title.slice(lead.length) : title;
+  return songName(fixed, artist)
     .replace(/\s*[([](?:[^)\]]*\b(live|version|remix|session|acoustic|demo|edit|from|remaster\w*|official|video|feat|ft|with|prod|show|songline|sessions?|music)\b[^)\]]*)[)\]]/gi, '')
     .replace(/\s*[([]\s*[)\]]/g, '')
     .replace(/\s+(feat|ft|featuring)\b\.?.*$/i, '')
