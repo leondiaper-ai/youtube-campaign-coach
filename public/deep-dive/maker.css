@@ -6,6 +6,7 @@ body{font:400 17px/1.45 Archivo,system-ui,sans-serif;color:var(--ink);background
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;text-align:left}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px;border-radius:4px}
+.mk,.mk .mid,.ask{grid-template-columns:minmax(0,1fr)}
 .mk{min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding:max(20px,env(safe-area-inset-top)) var(--pad) max(20px,env(safe-area-inset-bottom));position:relative;isolation:isolate;overflow:hidden}
 .mk h1{font-size:clamp(2.3rem,7.4vw,5.6rem);line-height:.96;letter-spacing:-.025em;font-weight:800;font-stretch:112%;text-wrap:balance;max-width:13ch}
 .mk .top{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:44px;font-weight:600}
