@@ -281,5 +281,6 @@ export function showDeck(root, d, make) {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && root.classList.contains('present')) present(false); }, only);
   addEventListener('resize', () => { snug(); if (root.classList.contains('present')) mark(); }, only);
   paint(); snug(); scrollTo(0, 0); watchIn();
+  document.fonts?.load?.(`${weight(look.font)} 100px "${look.font}"`, d.artist).then(() => { if (!off.signal.aborted) snug(); }).catch(() => {}); [600, 1800, 4000].forEach(ms => setTimeout(() => { if (!off.signal.aborted && !root.classList.contains('present')) snug(); }, ms));
 }
 export function toast(t) { document.querySelector('.toast')?.remove(); const n = document.createElement('div'); n.className = 'toast'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 2600); }

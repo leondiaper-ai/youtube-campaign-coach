@@ -1,5 +1,5 @@
 /** The way in: who, a few taps, a look, done. */
-import { dress, esc, fitNames, font, hook, pic, showDeck, slideHtml } from './deck.js';
+import { dress, esc, fitNames, font, hook, pic, showDeck, slideHtml, weight } from './deck.js';
 import { reel } from './reel.js';
 import { FLAT, flick, rackHtml, sleeveHtml } from './rack.js';
 
@@ -148,7 +148,10 @@ function looks(q) {
     const l = brief.looks[i], f = m.firstElementChild, doc = f.contentDocument, d = { artist: brief.artist, avatar: brief.avatar, banner: brief.banner, clips: Object.fromEntries([l.cover, ...(l.ids ?? [])].map(id => [id, shot(id)])) };
     hook(f.contentWindow);
     doc.open(); doc.write(`<!doctype html><html lang="en"><head>${[...document.querySelectorAll('link[rel=stylesheet]')].filter(x => !x.dataset.face || x.dataset.face === l.font).map(x => `<link rel="stylesheet" href="${esc(x.href)}">`).join('')}<style>html,body{margin:0;overflow:hidden}</style></head><body><div class="dd">${slideHtml(s(l), d, l)}</div></body></html>`); doc.close();
-    const fit = () => fitNames(doc); f.onload = fit; doc.fonts?.ready.then(fit); doc.fonts?.addEventListener?.('loadingdone', fit); setTimeout(fit, 60);
+    const fit = () => fitNames(doc); 
+    // Some of these fonts are twice as wide as the stand-in, so the name is measured again once the real one's here.
+    const real = () => { fit(); doc.fonts?.load(`${weight(l.font)} 100px "${l.font}"`, brief.artist).then(fit).catch(() => {}); };
+    f.onload = real; doc.fonts?.addEventListener?.('loadingdone', fit); [60, 500, 1200, 2500, 5000].forEach(ms => setTimeout(real, ms));
     f.fit = fit;
   });
   const size = () => minis.forEach(m => { const f = m.firstElementChild, k = m.clientWidth / 1280; f.style.transform = `scale(${k})`; f.style.height = `${m.clientHeight / k}px`; f.fit?.(); });
