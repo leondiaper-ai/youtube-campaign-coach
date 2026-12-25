@@ -41,7 +41,7 @@ export const LESSONS: Lesson[] = [
   { when: 'busy', chapter: 'shorts', think: 'Lots of Shorts with nothing longer behind them is effort with nowhere to land.' },
   { when: 'ask', chapter: 'fans', think: 'A request with likes on it is free research. Answer it in public.' },
   { when: 'world', chapter: 'world', think: 'Ideas that come back get stronger. An idea used once is just a post.' },
-  { when: 'dark', chapter: 'today', think: 'New people arrive every day from the old songs. The top of the channel is what they see next.', also: ['The old songs keep bringing people in. Right now they arrive to a page that isn’t telling them anything new.', 'A quiet channel still has visitors. The first row is doing the talking.'] },
+  { when: 'dark', chapter: 'today', think: 'New people arrive every day from the old songs. The top of the channel is what they see next.', also: ['The old songs keep bringing people in. The first thing they see should be the new one.', 'A quiet channel still has visitors. The first row is doing the talking.'] },
 ];
 /** The seed is the channel, so one artist always reads the same and two artists rarely do. */
 export const seedOf = (id: string) => id.split('').reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);

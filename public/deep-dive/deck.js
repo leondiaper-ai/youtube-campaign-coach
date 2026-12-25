@@ -45,7 +45,7 @@ const SCENE = {
   today(s, d) {
     const x = s.data;
     return `<div class="body v${x.v}"><div class="lead"><p class="kick">${esc(s.say.kicker)}</p><p class="huge">${esc(x.views)}</p><p class="of">views since ${esc(x.since)}</p><dl>${x.stats.map(q => `<div><dt>${esc(q.n)}</dt><dd>${esc(q.label)}</dd></div>`).join('')}</dl></div>
-      <figure class="wall" aria-label="${esc(x.note)}">${x.wall.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${c.short ? 'sh' : 'lo'}" aria-label="${esc(d.clips[c.id]?.title)}, ${esc(c.when)}">${pic(c.id, d.clips[c.id])}</a>`).join('')}<figcaption>${esc(x.note)}</figcaption></figure></div>
+      <figure class="shelf" aria-label="${esc(x.note)}">${x.wall.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${c.short ? 'sh' : 'lo'}" aria-label="${esc(d.clips[c.id]?.title)}, ${esc(c.when)}">${pic(c.id, d.clips[c.id])}</a>`).join('')}<figcaption>${esc(x.note)}</figcaption></figure></div>
       <div class="feel">${head(s.say.head)}<div>${body(s.say)}${punch(s.say)}</div></div>`;
   },
   shorts(s, d) {

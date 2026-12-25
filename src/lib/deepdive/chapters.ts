@@ -207,7 +207,11 @@ export function shortsSlides(x: Ctx): Slide[] {
   const since = (d: number) => A.shorts.filter(c => A.now - t(c.at) < d * DAY && A.now - t(c.at) > 4 * DAY), xs = since(548).length >= 6 ? since(548) : since(730).length >= 5 ? since(730) : A.shorts;
   if (xs.length < 4) return out;
   const top = by(xs).slice(0, 4), typical = median(xs.map(c => c.views)), times = top[0].views / Math.max(1, typical);
-  const name = (c: Clip) => (c.label.length > 44 ? `${c.label.slice(0, 42).trim()}…` : c.label);
+  // "Olivia Dean - our cover of love me not" is labelled by who it's about, not who posted it.
+  const name = (c: Clip) => {
+    const own = c.label.toLowerCase() === A.artist.toLowerCase() ? c.title.replace(new RegExp(`^${A.artist.replace(/[^\w ]/g, '.')}\\s*[-–—:]*\\s*`, 'i'), '').replace(/[#@]\S+/g, '').replace(/[^\w\s'’&.,!?()-]/g, '').replace(/\s+/g, ' ').trim() : c.label, l = own.length > 3 ? own : c.label;
+    return l.length > 44 ? `${l.slice(0, 42).trim()}…` : l;
+  };
   const st = moves.find(m => m.key === 'standout'), back = moves.find(m => m.key === 'startshorts');
   const full = top[0].song ? A.songs.get(top[0].song)?.versions.find(v => !v.short) : undefined;
   out.push({
@@ -248,7 +252,7 @@ const THEMES: { key: string; name: string; test: RegExp; title: string; do: (s: 
   { key: 'voice', name: 'the voice', test: /\b(voice|vocals?|singing|singer|sings?|her tone|his tone)\b/i, title: 'Take a song down to the voice', do: s => `${s}, one take, almost nothing else in the room. Film it close.`, practice: 'formats', effort: 'Needs a small shoot' },
   { key: 'words', name: 'the words', test: /\b(lyrics?|words|lines?|verse|poet\w*|writing|wrote)\b/i, title: 'Put the words on screen', do: s => `Take the line people quote most from ${s} and make it a Short. If ${s} has no lyric video, that’s next.`, practice: 'formats', effort: 'Nothing new to film' },
   { key: 'video', name: 'the videos', test: /\b(video|visuals?|director|directed|cinematograph\w*|choreograph\w*|danc(?:e|ing|ers?)|outfits?|aesthetic|shot)\b/i, title: 'Show how one was made', do: s => `People notice the work in the videos. Two minutes on how ${s} was made, then link it both ways.`, practice: 'formats', effort: 'Uses what you have' },
-  { key: 'live', name: 'seeing them live', test: /\b(live|concert|gig|tour|saw (?:them|her|him|you)|seen (?:them|her|him|you)|show)\b/i, title: 'Give them the room', do: s => `One song from the last run of shows, with the crowd left in. ${s}, if it was filmed.`, practice: 'tour', effort: 'Uses what you have' },
+  { key: 'live', name: 'the live shows', test: /\b(live|concert|gig|tour|saw (?:them|her|him|you)|seen (?:them|her|him|you)|show)\b/i, title: 'Give them the room', do: s => `One song from the last run of shows, with the crowd left in. ${s}, if it was filmed.`, practice: 'tour', effort: 'Uses what you have' },
   { key: 'band', name: 'the playing', test: /\b(bass ?line|bass|drum\w*|guitar\w*|riff|solo|horns?|beat|production|producer|groove)\b/i, title: 'Point a camera at the part', do: s => `The part people name in ${s}, played on its own, close up. That’s a Short.`, practice: 'more', effort: 'Needs a small shoot' },
   { key: 'time', name: 'their own memories', test: /\b(years ago|remember|memories|nostalg\w*|childhood|teenager?|high school|back in|takes me back|when i was|grew up|still listen\w*|in 20[0-2]\d)\b/i, title: 'Ask for the stories', do: s => `Pin a question under ${s}: where were you when you first heard it? Read out the best answers in a Short.`, practice: 'comments', effort: 'This week' },
   { key: 'found', name: 'how they found the song', test: /\b(brought me here|came here|found (?:this|her|him|them)|discover\w*|heard this (?:on|in)|first time|new fan|shazam\w*|just found)\b/i, title: 'Welcome the new ones', do: s => `Pin a comment under ${s}: “New here? Start with this,” and link a short playlist of five songs.`, practice: 'comments', effort: 'This week' },
@@ -261,7 +265,7 @@ export function fansSlide(x: Ctx): Slide | null {
   const used = new Set<string>(), quotes: { text: string; likes: number; at: string; videoId: string; kind: string }[] = [];
   const put = (q?: { text: string; likes: number; at: string; videoId: string }, kind = 'love') => { if (q && !used.has(q.videoId)) { used.add(q.videoId); quotes.push({ ...q, kind }); } };
   const ask = A.fans.find(f => f.kind === 'ask');
-  const funny = fans.map(r => ({ r, s: commentScore(r.text, r.likes) })).filter(q => q.s >= 5 && !/["“”]|\bwho(?:'s| is|se)? (?:else )?(?:here|watching|listening)|\bviral\b/i.test(q.r.text) && q.r.likes >= 20).sort((p, q) => q.s - p.s).map(q => ({ ...q.r, text: q.r.text.trim().replace(/\s*\n+\s*/g, ' / ') }));
+  const funny = fans.map(r => ({ r, s: commentScore(r.text, r.likes) })).filter(q => q.s >= 5 && !/["“”]|\bwho(?:'s| is|se)? (?:else )?(?:here|watching|listening)|\bhere (?:after|from|because)|\bviral\b/i.test(q.r.text) && q.r.likes >= 20).sort((p, q) => q.s - p.s).map(q => ({ ...q.r, text: q.r.text.trim().replace(/\s*\n+\s*/g, ' / ') }));
   put(ask, 'ask'); put(funny[0], 'funny'); put(funny.find(f => !used.has(f.videoId)), 'funny');
   for (const f of A.fans) if (quotes.length < 3 && !/["“”]/.test(f.text)) put(f, f.kind);
   if (quotes.length < 2) return null;
