@@ -87,6 +87,7 @@ test('the request line only takes wishes from the list, and the site offers exac
 test('only banks taps from the known lists', () => {
   assert.equal(isTap('wish', 'live'), true);
   assert.equal(isTap('idea', 'demo'), true);
+  assert.equal(isTap('go', 'subscribe'), true);
   for (const [ask, pick] of [['idea', 'tour'], ['nope', 'live'], ['__proto__', 'live'], ['constructor', 'name'], ['format', '<b>'], [null, 'live']]) assert.equal(isTap(ask, pick), false);
 });
 
