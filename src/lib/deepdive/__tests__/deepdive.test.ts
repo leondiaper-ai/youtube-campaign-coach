@@ -367,3 +367,8 @@ test('it never says there are no live versions when some songs have one', () => 
   assert.equal(cover(1).dropped[0].why, 'says none, when some do');
   assert.equal(cover(0).dropped.filter(d => /says none/.test(d.why)).length, 0);
 });
+
+test('a headline that only reads out the page is dropped', () => {
+  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read), row = deck.slides.find(s => s.id === 'works').data.rows[0];
+  assert.equal(rewrite(deck, { works: { head: `Music videos get ${row.mid}.\nThat is typical.` } }, sheet).dropped[0].why, 'reads out the numbers');
+});

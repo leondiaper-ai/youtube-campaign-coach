@@ -53,7 +53,7 @@ export const BRIEF = `You write the headlines for a deep dive on one artist's Yo
 HOW THE DECK WORKS
 - One or two big ideas (idea1, idea2) run through the whole thing. Every other page proves them or acts on them.
 - The big ideas say what's happening, why it matters and what to do. The what and the do are already written. You write the headline and, if you can beat it, the why ("punch").
-- The picture on each page does the explaining: a pattern of what went out, songs with holes where a version is missing, formats set in type as big as their views. The headline says what the picture means. Nothing more.
+- The picture on each page does the explaining: a pattern of what went out, songs with holes where a version is missing, formats set in type as big as their views. The headline says what the picture means. Never read out the numbers on the page: people can see them. “A typical video gets 93K. A live one gets 22K.” is a caption, not a headline.
 
 WHAT TO DO
 1. The cover carries the big idea, in this artist's own language if there is some. Read the captions: a phrase they repeat, a joke, a world. A song or record title can do it too. It has to land for someone who has never seen the channel. If a phrase would need explaining, don't use it. Be on the artist's side: no digs.
@@ -179,7 +179,7 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
       const extra = figures(line).find(k => !known.has(k) && !(k === '1' && !/\b1\b/.test(line)));
       if (extra) return `a figure that isn’t on the slide: ${extra}`;
       // In a song title or a caption these words aren't claims.
-      const sure = (line.match(SURE) ?? []).find(w => !told.includes(` ${bare(w).trim()} `) && !(w.toLowerCase() === 'first' && /\bfirst[.\n]/i.test(line)) && !(/^(none|nobody|never|nothing|only|all|every)$/i.test(w) && /\b(none|nobody|never|nothing|no|not|don t|didn t|dont|didnt|only|all|every)\b/.test(told)));
+      const sure = (line.match(SURE) ?? []).find(w => !told.includes(` ${bare(w).trim()} `) && !(w.toLowerCase() === 'first' && /\bfirst[.\n]/i.test(line)) && !(['fans', 'works'].includes(s.id) && /^(first|most)$/i.test(w)) && !(/^(none|nobody|never|nothing|only|all|every)$/i.test(w) && /\b(none|nobody|never|nothing|no|not|don t|didn t|dont|didnt|only|all|every)\b/.test(told)));
       if (sure) return `claims too much: ${sure}`;
       // Names: capitals that aren't opening a sentence have to be on the channel.
       for (const m of Array.from(line.matchAll(/([^\s])?(\s+)([A-Z][\w’']+(?:\s+[A-Z][\w’']+)*)/g) as unknown as RegExpMatchArray[])) if (m[1] && !/[.!?:“"\n]/.test(m[1]) && !m[2].includes('\n') && !has(m[3])) return `a name we don’t have: ${m[3]}`;
@@ -190,7 +190,8 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
     const take = (k: 'head' | 'punch', max: number) => {
       const line = want[k]?.trim(); if (!line || line === s.say[k]) return;
       const parts = line.split('\n');
-      const bad = k === 'head' && (parts.length > 2 || parts.some(p => p.length > 38)) ? 'too long' : k === 'head' && heads.has(bare(line)) ? 'said already' : wrong(line, max);
+      const digits = (x: string) => (x.match(/\d[\d.,]*/g) ?? []).length;
+      const bad = k === 'head' && s.id !== 'cover' && digits(line) > digits(s.say.head) ? 'reads out the numbers' : k === 'head' && (parts.length > 2 || parts.some(p => p.length > 38)) ? 'too long' : k === 'head' && heads.has(bare(line)) ? 'said already' : wrong(line, max);
       if (bad) { dropped.push({ id: s.id, line, why: bad }); return; }
       if (k === 'head') heads.add(bare(line));
       say[k] = line; used = true;

@@ -298,7 +298,7 @@ export function planSlide(x: Ctx, songs: Big[]): Slide {
       const n = s.slots.slice(0, 3).filter(Boolean).length; cards.push({ when: day(start + i * 3 * WEEK), name: s.name, what: `${NAME[f]}. ${short(s.views)} views, ${n === 1 ? 'one version so far' : `no ${f === 'live' ? 'live version' : f === 'lyric' ? 'lyric video' : f === 'bts' ? 'film of it being made' : NAME[f]!.toLowerCase()} yet`}.`, hot: !i });
     });
   }
-  const cells = LANES.map(l => ({ key: l.key, label: l.label, cells: Array.from({ length: weeks }, (_, w) => (l.key === 'shorts' ? (ans.have.includes('none') && w % 2 ? 0 : 1) : ev.filter(e => e.w === w && e.lane === l.key).length)) }));
+  const cells = LANES.map(l => ({ key: l.key, label: l.key === 'extra' ? 'Behind the scenes, remix' : l.label, cells: Array.from({ length: weeks }, (_, w) => (l.key === 'shorts' ? (ans.have.includes('none') && w % 2 ? 0 : 1) : ev.filter(e => e.w === w && e.lane === l.key).length)) }));
   return {
     id: 'plan', scene: 'seq',
     say: { kicker: release ? `Next time: ${ans.nextName || `the next ${ans.next}`}, same picture${dated ? `, out ${day(R!, true)}` : ''}` : `The next ${words(weeks)} weeks, same picture`, head: release ? 'Every format has a job.\nNo long gaps.' : 'New versions of songs\npeople already love.', punch: 'A Short every week. Something full-length every two to three. That’s YouTube’s advice, laid out.' },
