@@ -89,7 +89,7 @@ const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[i
 
 /* ── Ask ── */
 const need = job => (job === 'after' ? { job, next: 'none', out: true } : { job });
-const steps = () => [...brief.questions.filter(q => (!q.for || q.for.includes(answers.job)) && (!q.album || answers.job !== undefined && ['plan', 'all'].includes(answers.job) && answers.next === 'album')), { key: 'look', ask: 'Pick a look.', help: 'You can change it later.' }];
+const steps = () => [...brief.questions.filter(q => (!q.for || q.for.includes(answers.job)) && (!q.album || answers.next === 'album') && (q.release === undefined || q.release === ['album', 'single'].includes(answers.next))), { key: 'look', ask: 'Pick a look.', help: 'You can change it later.' }];
 function frame(inner, at) {
   // Until they've said what they need we don't know how many there are, so it starts at one of four.
   const all = answers.job || at ? steps() : [1, 2, 3, 4];
@@ -105,7 +105,7 @@ function ask() {
   if (q.key === 'name') return called(q);
   const picked = new Set([].concat(answers[q.key] ?? []));
   const card = (o, i) => q.key === 'job' ? sleeveHtml(o) : `<button data-v="${esc(o.value)}" ${q.many ? `aria-pressed="${picked.has(o.value)}"` : ''} style="${flat(i)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`;
-  frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><div class="${q.key === 'job' ? 'opts squares' : `opts${q.many ? ' many' : ''}`}">${q.options.map(card).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);
+  frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><div class="${q.key === 'job' ? 'opts squares' : `opts${q.many ? ' many' : ''}${q.options.length > 6 ? ' two' : ''}`}">${q.options.filter(o => !o.for || o.for.includes(answers.job)).map(card).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);
   const next = () => { stepAt++; ask(); };
   app.querySelectorAll('.opts [data-v]').forEach(b => {
     b.onclick = () => {
@@ -123,7 +123,7 @@ function ask() {
       app.querySelectorAll('.opts [data-v]').forEach(x => x.setAttribute('aria-pressed', picked.has(x.dataset.v)));
     };
   });
-  const go = app.querySelector('.go'); if (go) go.onclick = () => { answers[q.key] = [...picked]; next(); };
+  const go = app.querySelector('.go'); if (go) go.onclick = () => { answers[q.key] = [...picked].filter(v => v !== 'none' || q.key === 'have'); next(); };
 }
 /** We could see a record came out, but not what it's called. */
 function called(q) {
@@ -164,4 +164,10 @@ async function open(slug) {
 addEventListener('popstate', () => location.reload());
 
 const slug = location.pathname.match(/^\/deep-dive\/([a-z0-9]+-[0-9a-f]{10})\/?$/)?.[1];
-slug ? open(slug) : start();
+if (slug) open(slug);
+else {
+  // From the end of a finished campaign: same artist, straight into the next plan.
+  const from = new URLSearchParams(location.search), name = (from.get('artist') ?? '').slice(0, 80), job = from.get('job');
+  if (job === 'plan') want = job;
+  start(); if (name) { app.querySelector('#q').value = name; app.querySelector('form').requestSubmit(); history.replaceState({}, '', '/deep-dive'); }
+}

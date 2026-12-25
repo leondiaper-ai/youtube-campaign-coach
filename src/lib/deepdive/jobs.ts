@@ -14,7 +14,7 @@ export const PAGES: Partial<Record<Job, string[]>> = {
   good: ['cover', 'works', 'faves', 'tools', 'shorts', 'fans', 'rollout', 'moves'],
   fans: ['cover', 'fans', 'faves', 'world', 'shorts', 'noshorts', 'moves'],
   audit: ['cover', 'today', 'audit', 'songs', 'tools', 'signs', 'works', 'noshorts', 'moves'],
-  plan: ['cover', 'last', 'idea1', 'tools', 'rollout', 'plan', 'check', 'moves'],
+  plan: ['cover', 'versus', 'last', 'lessons', 'compare', 'tools', 'rollout', 'plan', 'check', 'moves'],
 };
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
 

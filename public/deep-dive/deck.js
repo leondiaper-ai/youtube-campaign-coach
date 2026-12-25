@@ -77,6 +77,16 @@ const SCENE = {
   tools(s, d) {
     return `${top(s.say)}<div class="tools">${s.data.rows.map((r, k) => `<div style="--k:${k}">${pic(r.clip, d.clips[r.clip], '')}<strong>${esc(r.big)}</strong><div class="ts"><b>${esc(r.tool)}</b><p>${esc(r.says)}</p></div><div class="td"><em>${esc(r.tag)}</em><p>${esc(r.do)}</p><a href="${esc(r.link)}" target="_blank" rel="noopener">YouTube’s guide</a></div></div>`).join('')}</div>`;
   },
+  /** What to do again, and what to do better. */
+  lessons(s, d) {
+    const x = s.data, side = (h, xs, cls, id) => `<div class="${cls}">${pic(id, d.clips[id], '')}<h3>${h}</h3><ol>${xs.map((l, k) => `<li style="--k:${k}"><b>${esc(l.title)}</b><p>${esc(l.proof)}</p></li>`).join('')}</ol></div>`;
+    return `${top(s.say)}<div class="les">${side('Do it again', x.well, 'well', x.art[0])}${side('Do it better', x.better, 'better', x.art[1])}</div>`;
+  },
+  /** The last campaign against this one, one kind of video at a time. */
+  compare(s, d) {
+    const x = s.data;
+    return `${top(s.say)}<div class="cmp"><div class="ch"><span></span><span>${esc(x.last)}</span><span>${esc(x.now)}</span><span></span></div>${x.rows.map((r, k) => `<div class="cr ${r.tone}" style="--k:${k}"><div class="cn">${pic(r.clip, d.clips[r.clip], '')}<b>${esc(r.name)}</b>${r.mid ? `<small>${esc(r.mid)} typical here</small>` : ''}</div><strong>${esc(r.last)}</strong><span class="cp">${r.planned ? '<i class="yes">✓</i>Planned' : '<i></i>Not planned'}</span><div class="cd"><em>${esc(r.tag)}</em><p>${esc(r.do)}</p></div></div>`).join('')}</div>`;
+  },
   /** The songs people react to hardest. */
   faves(s, d) {
     return `${top(s.say)}<div class="pans n${s.data.rows.length} faves">${s.data.rows.map((r, k) => `<a class="pan" href="${watch(r.id, d.clips[r.id])}" target="_blank" rel="noopener" style="--k:${k}">${pic(r.id, d.clips[r.id], '')}<div class="pm"><b>${esc(r.song)}</b><strong>${esc(r.love)}</strong><p>likes for every 100 views<br>${esc(r.views)} views</p></div></a>`).join('')}</div>`;
@@ -93,7 +103,7 @@ const SCENE = {
   },
   /** Last time and this time, half a screen each. */
   versus(s, d) {
-    return `<div class="halves">${s.data.cols.map((c, k) => `<div class="${k ? 'now' : 'then'}">${pic(c.clip, d.clips[c.clip], '')}<div class="hm"><p class="kick">${esc(c.name)} · ${esc(c.year)}</p><strong>${esc(c.views)}</strong><p class="of">${esc(c.of)}</p><dl>${c.facts.map(f => `<div><dt>${esc(f.n)}</dt><dd>${esc(f.label)}</dd></div>`).join('')}</dl></div></div>`).join('')}</div><div class="vh">${top(s.say)}${punch(s.say)}</div>`;
+    return `<div class="halves">${s.data.cols.map((c, k) => `<div class="${k ? 'now' : 'then'}">${pic(c.clip, d.clips[c.clip], '')}<div class="hm"><p class="kick">${esc(c.name)} · ${esc(c.year)}</p><strong>${esc(c.views)}</strong><p class="of">${esc(c.of)}</p>${c.beat ? `<div class="beat" role="img" aria-label="Weeks with something new">${c.beat.map((on, w) => `<i class="${on ? 'on' : ''}${w === c.drop ? ' rel' : ''}"></i>`).join('')}</div>` : ''}<dl>${c.facts.map(f => `<div><dt>${esc(f.n)}</dt><dd>${esc(f.label)}</dd></div>`).join('')}</dl></div></div>`).join('')}</div><div class="vh">${top(s.say)}${punch(s.say)}</div>`;
   },
   /** What the channel has added since the first deck. */
   moved(s, d) {
@@ -171,11 +181,14 @@ export function showDeck(root, d, make) {
   /** The two halves of the cycle. Linked when both exist; until then, the way to make the second one. */
   const OUT = { album: ['The album’s out', 'Come back the week it lands.'], single: ['The single’s out', 'Come back once it’s been up a week or two.'], tour: ['See what changed', 'Come back after the tour.'], none: ['See what changed', 'Come back in a few weeks.'] };
   const pill = d.before || d.after ? `<nav class="cycle" aria-label="Before and after the release"><a href="/deep-dive/${esc(d.before ?? d.id)}"${d.before ? '' : ' aria-current="page"'}>Before</a><a href="/deep-dive/${esc(d.after ?? d.id)}"${d.after ? '' : ' aria-current="page"'}>${d.phase === 'during' ? 'So far' : 'After'}</a></nav>` : '';
+  /** Look back, plan, look back again. Shows where this deck sits. */
+  const loop = (at, last, next) => `<ol class="loop">${[['Last campaign', last], ['New campaign', next], ['How it did', at === 2 ? 'You’re here' : 'One press, once it’s out']].map(([h, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${h}</b><span>${esc(x ?? '')}</span></li>`).join('')}</ol>`;
   const cycle = () => {
+    if (d.phase === 'after' && make) return `<section class="again"><div>${loop(2, d.before ? 'Compared' : 'Looked back at', d.looked)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>`;
     if (d.before || d.after) return '';
     if (!d.mark || d.phase !== 'before' || !make) return '';
     const [b, w] = OUT[d.mark.next] ?? OUT.none;
-    return `<section class="again"><div><h2>${/album|single/.test(d.mark.next) ? 'This is the before.<br>There’s an after too.' : 'Did it work?<br>Come back and find out.'}</h2><p>${w} Press this and we read the channel again, check it against this plan, and tell you what worked and what to do next. No questions.</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
+    return `<section class="again"><div>${/album|single/.test(d.mark.next) ? loop(1, d.looked, d.mark.nextName || 'This plan') : ''}<h2>${/album|single/.test(d.mark.next) ? 'This is the before.<br>There’s an after too.' : 'Did it work?<br>Come back and find out.'}</h2><p>${w} Press this and we read the channel again, check it against this plan, and tell you what worked and what to do next. No questions.</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
   };
   const drawn = l => l.filter(s => SCENE[s.scene]);
   const all = drawn(d.slides);

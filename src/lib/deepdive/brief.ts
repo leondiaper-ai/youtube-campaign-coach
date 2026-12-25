@@ -10,10 +10,11 @@ import { buildLooks } from './look';
 import { buildDeck } from './story';
 import type { ChannelRead, Clip } from './types';
 import { buildFacts } from './facts';
+import { KINDS, lastTime, madeLast } from './compare';
 import { readWorld } from './world';
 
-export type Option = { value: string; label: string; hint?: string; clip?: string; /** Two or three words of what we've already found, for a small card. */ tag?: string; /** On the one we'd start with: the reason. */ why?: string };
-export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[]; /** Only asked when a record is coming. */ album?: boolean; /** Only asked for these jobs. */ for?: string[] };
+export type Option = { value: string; label: string; hint?: string; clip?: string; /** Two or three words of what we've already found, for a small card. */ tag?: string; /** On the one we'd start with: the reason. */ why?: string; /** Its own title on the big card, two lines. */ title?: string; /** Only offered for these jobs. */ for?: string[] };
+export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[]; /** Only asked when a record is coming. */ album?: boolean; /** Only when a record or a single is coming, or only when it isn't. */ release?: boolean; /** Only asked for these jobs. */ for?: string[] };
 
 /** The first big idea in a few words, when it's a problem. */
 const WRONG: Record<string, string> = { nolive: 'Missing live versions', onefmt: 'One version per song', quiet: 'Long gaps', old: 'Out-of-date descriptions', noshorts: 'No Shorts', stopped: 'Shorts have stopped', busy: 'Too few full videos', build: 'No warm-up' };
@@ -56,6 +57,7 @@ export function buildBrief(read: ChannelRead) {
     : ['all', 'What’s working, what’s missing and what to do next.'];
   jobs.sort((a, b) => Number(b.value === lead[0]) - Number(a.value === lead[0]));
   jobs[0].why = lead[1];
+  if (lead[0] === 'after') jobs[0].title = 'How did\nit do?'; if (lead[0] === 'plan') jobs[0].title = 'Plan the\nnext one';
   const live = standing(A, 'live').is === 'best' ? 'Does best on this channel' : firstIdea === 'nolive' ? 'What’s missing most' : undefined;
 
   const questions: Question[] = [
@@ -63,9 +65,9 @@ export function buildBrief(read: ChannelRead) {
     // The deck reads far better with the real title, so this is the one thing we ask them to type.
     ...(last && !last.named && last.drop && last.kind !== 'singles' ? [{ key: 'name', for: ['all', 'after'], ask: `What’s ${eraLabel(last)} called?`, options: [] }] : []),
     {
-      key: 'next', for: ['plan', 'all'], ask: 'What’s coming up?', options: [
+      key: 'next', for: ['plan', 'all'], ask: 'What’s coming next?', options: [
         ...(A.coming ? [{ value: 'found', label: A.coming.name, hint: A.coming.date ? `${A.coming.kind === 'EP' ? 'EP' : cap(A.coming.kind)}, out ${day(A.coming.date, true)}` : 'It’s already in the descriptions' }] : []),
-        { value: 'album', label: 'Album or EP' }, { value: 'single', label: 'Single' }, { value: 'tour', label: 'Tour' }, { value: 'none', label: 'Nothing planned' },
+        { value: 'album', label: 'Album or EP' }, { value: 'single', label: 'Single' }, { value: 'tour', label: 'Tour' }, { value: 'none', label: 'Nothing planned', for: ['all'] },
       ],
     },
     {
@@ -74,7 +76,12 @@ export function buildBrief(read: ChannelRead) {
       ],
     },
     {
-      key: 'have', for: ['fix', 'plan', 'all'], ask: 'What footage have you got?', help: 'Tap any that fit.', many: true, options: [
+      key: 'planned', release: true, for: ['plan', 'all'], ask: 'Which videos are planned?', help: 'Tap any. We’ll check it against last time.', many: true, options: [
+        ...KINDS.map(k => ({ value: k.key, label: k.name, hint: lastTime(madeLast(last, k)) })), { value: 'none', label: 'Nothing yet' },
+      ],
+    },
+    {
+      key: 'have', release: false, for: ['fix', 'plan', 'all'], ask: 'What footage have you got?', help: 'Tap any that fit.', many: true, options: [
         { value: 'live', label: 'Live', ...(live ? { hint: live } : {}) }, { value: 'bts', label: 'Behind the scenes' }, { value: 'archive', label: 'Old, unseen clips' }, { value: 'phone', label: 'Just a phone' }, { value: 'none', label: 'Nothing yet' },
       ],
     },

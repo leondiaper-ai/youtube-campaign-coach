@@ -137,6 +137,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
   .squares .lead{grid-area:auto/span 2;aspect-ratio:1/.52}.squares .lead b{font-size:clamp(2.4rem,11.6vw,3.6rem);margin:4.5% 5% 0}.squares .lead small{margin:9px 5% 0;max-width:19ch}.squares .lead svg{left:auto;right:0;width:42%;height:52%}.squares button:not(.lead) small{display:none}.squares button:not(.lead) svg{height:46%}.or{display:block;grid-column:1/-1;font-weight:700;color:var(--dim);margin:6px 0 0}.squares b{font-size:clamp(1.6rem,7vw,2.4rem)}
   .hit{width:100%;--h:min(66vw,300px)}.hit .card{width:66%}.hit .card:not(.brief) b{font-size:clamp(2.2rem,11vw,3.6rem)}.mk .making{grid-template-columns:minmax(0,1fr);align-self:center}.making .vinyl{width:min(70vw,320px)}
   .many .txt b{font-size:1.75rem}.many{gap:8px}.opts button{min-height:clamp(66px,9.6svh,92px)}.squares button{min-height:0}
+  .two{grid-template-columns:1fr 1fr}.two button{padding:12px 14px;gap:8px;align-items:flex-start;min-height:clamp(84px,12svh,112px)}.two .txt b{font-size:1.5rem}.two small{font-size:.92rem}.two .box{width:26px;height:26px}.two button:last-child{grid-column:1/-1;min-height:60px;align-items:center}
   .end{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:10px 0 max(10px,env(safe-area-inset-bottom));margin-bottom:-12px}.end .go{flex:1}
   .looks{gap:12px}.looks .mini{aspect-ratio:2.2!important}.looks>button b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

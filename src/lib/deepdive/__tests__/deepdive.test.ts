@@ -423,7 +423,28 @@ test('YouTube’s own tools only come up when the channel gives a reason', () =>
 test('the tool says where it would start, and why, before anything else', () => {
   const { questions } = buildBrief(channel()), jobs = questions[0].options;
   assert.ok(jobs[0].why, 'no reason on the first one'); assert.equal(jobs.filter(o => o.why).length, 1);
-  assert.ok(questions.length <= 4, `${questions.length} questions`);
+  // What's planned and what footage there is are the same question, so nobody gets both.
+  assert.equal(questions.find(q => q.key === 'planned').release, true); assert.equal(questions.find(q => q.key === 'have').release, false);
+  assert.ok(questions.length <= 5, `${questions.length} questions`);
   // The record's name is only asked for when the channel doesn't say it.
   assert.equal(questions.some(q => q.key === 'name'), false);
+});
+
+test('the plan is checked against the last campaign, format by format', () => {
+  const read = channel(), deck = planned => buildDeck(read, cleanAnswers({ job: 'plan', next: 'album', planned }), buildLooks(read, {}), 'x');
+  const d = deck(['omv', 'lyric']), s = d.slides.find(q => q.id === 'compare'), row = n => s.data.rows.find(r => r.name === n);
+  const ids = d.slides.map(q => q.id); assert.ok(ids.indexOf('last') < ids.indexOf('compare') && ids.indexOf('compare') < ids.indexOf('plan'), String(ids));
+  assert.equal(row('Official videos').last, 2); assert.equal(row('Official videos').planned, true); assert.equal(row('Shorts').tone, 'add');
+  // The gap in the plan is the first thing to do.
+  assert.match(d.slides.at(-1).data.rows?.[0]?.title ?? JSON.stringify(d.slides.at(-1).data), /Add /);
+  assert.match(deck([]).slides.find(q => q.id === 'compare').say.head, /^Nothing planned yet/);
+  assert.equal(buildDeck(read, cleanAnswers({ job: 'plan', next: 'album' }), buildLooks(read, {}), 'x').slides.some(q => q.id === 'compare'), false);
+});
+
+test('before a new record, the last two campaigns are set side by side', () => {
+  const read = channel(), old = read.uploads.slice(0, 5).map((u, i) => ({ ...u, id: `ol${i}00000000`, title: ['Mara Vale - Quarry (Official Video)', 'Mara Vale - Slate (Official Video)', 'Mara Vale - Chalk (Official Audio)', 'Mara Vale - Flint (Official Audio)', 'Mara Vale - Marl (Official Audio)'][i], at: `2022-0${[2, 4, 6, 6, 6][i]}-03T12:00:00Z`, views: 50_000, desc: 'The new album ‘Bedrock’ out now' }));
+  read.uploads.push(...old);
+  const d = buildDeck(read, cleanAnswers({ job: 'plan', next: 'album', planned: ['omv'] }), buildLooks(read, {}), 'x'), v = d.slides.find(s => s.id === 'versus'), l = d.slides.find(s => s.id === 'lessons');
+  assert.ok(v, d.slides.map(s => s.id).join()); assert.equal(v.data.cols.length, 2); assert.equal(v.data.cols[1].beat.length > 0, true);
+  assert.ok(l.data.well.length && l.data.better.length); assert.match(l.say.head, /Next time: /);
 });

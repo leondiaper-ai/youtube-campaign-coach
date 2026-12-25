@@ -35,7 +35,9 @@ export type Era = {
   clips: Clip[]; lead: Clip; cover: Clip;
 };
 
+export type Planned = 'omv' | 'lyric' | 'visualiser' | 'live' | 'bts' | 'shorts';
 export type Answers = {
+  /** Which videos they already plan to make. Missing when we didn't ask; empty when they said nothing yet. */ planned?: Planned[];
   who: 'artist' | 'manager' | 'label' | 'youtube';
   next: 'album' | 'single' | 'tour' | 'none';
   /** What they came for. Decides which pages are in the deck. */ job?: 'fix' | 'good' | 'fans' | 'audit' | 'plan' | 'after' | 'all';
@@ -77,7 +79,7 @@ export type Deck = {
   title: string; slides: Slide[];
   /** The words before the writing step, so the two can be compared. */ plain?: { say: Record<string, Say>; slides: string[]; cut: Slide[] }; compare?: boolean;
   /** What this deck saw and asked for, so the one after it can check. */ mark?: { id: string; at: string; views: number; subs: number | null; next: Answers['next']; nextName?: string; nextDate?: string; moves: { key: string; title: string }[]; era: string };
-  /** Which half of the cycle this is, and the deck on the other side of it. */ phase?: 'before' | 'during' | 'after'; before?: string; after?: string;
+  /** Which half of the cycle this is, and the deck on the other side of it. */ phase?: 'before' | 'during' | 'after'; /** The campaign it looked back at, for the loop at the end. */ looked?: string; before?: string; after?: string;
   /** Lower case or capitals, the way they write. */ casing?: 'lower' | 'upper' | 'mixed';
   analysis: { heading: string; rows?: [string, string][]; text?: string }[];
   clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number; zoom?: number }>;

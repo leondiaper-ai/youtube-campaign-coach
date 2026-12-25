@@ -3,7 +3,7 @@
  * last one, whether the channel moved, and the next eight weeks. Works from the first deck when there is one, and from
  * the channel alone when there isn't. It says what happened, never what caused it.
  */
-import { cap, DAY, days, daysBetween, list, month, plural, short, t, words, type Analysis } from './analyse';
+import { cap, DAY, days, daysBetween, list, median, month, plural, short, t, words, type Analysis } from './analyse';
 import { eraLabel } from './direct';
 import type { Answers, ChannelRead, Clip, Deck, Era, Slide, StageCheck } from './types';
 
@@ -23,11 +23,11 @@ export function phaseOf(era: Era, now: number, mark?: Mark | null): Phase {
 /** The same stretch of each campaign: first single to the same number of days past release. */
 function stretch(A: Analysis, era: Era, tail: number) {
   const vids = era.clips.filter(c => c.fmt === 'omv').sort((p, q) => t(p.at) - t(q.at)), from = Math.min(t(era.lead.at), vids[0] ? t(vids[0].at) : Infinity), end = Math.min(A.now, (era.drop ? t(era.drop) : t((vids[vids.length - 1] ?? era.lead).at)) + tail * DAY);
-  const xs = A.clips.filter(c => t(c.at) >= from - DAY && t(c.at) <= end + DAY).sort((p, q) => t(p.at) - t(q.at)), weeks = Math.max(1, Math.ceil((end - from) / WEEK)), live = new Set(xs.map(c => Math.min(weeks - 1, Math.max(0, Math.floor((t(c.at) - from) / WEEK))))).size;
+  const xs = A.clips.filter(c => t(c.at) >= from - DAY && t(c.at) <= end + DAY).sort((p, q) => t(p.at) - t(q.at)), weeks = Math.max(1, Math.ceil((end - from) / WEEK)), on = new Set(xs.map(c => Math.min(weeks - 1, Math.max(0, Math.floor((t(c.at) - from) / WEEK))))), live = on.size, beat = Array.from({ length: weeks }, (_, w) => on.has(w)), drop = era.drop ? Math.min(weeks - 1, Math.max(0, Math.floor((t(era.drop) - from) / WEEK))) : -1;
   let gap = 0; for (let i = 1; i < xs.length; i++) gap = Math.max(gap, Math.floor((t(xs[i].at) - t(xs[i - 1].at)) / DAY));
   gap = Math.max(gap, xs.length ? Math.floor((end - t(xs[xs.length - 1].at)) / DAY) : 0);
   const mine = era.clips.filter(c => c.fmt === 'omv'), kinds = new Set(xs.map(c => (c.short ? 'short' : c.fmt))).size;
-  return { era, vids: mine, views: mine.reduce((n, c) => n + c.views, 0), uploads: xs.length, weeks, live, gap, kinds, face: by(mine)[0] ?? era.cover };
+  return { era, vids: mine, views: mine.reduce((n, c) => n + c.views, 0), uploads: xs.length, weeks, live, beat, drop, gap, all: xs, kinds, face: by(mine)[0] ?? era.cover };
 }
 export type Side = ReturnType<typeof stretch>;
 export function sides(A: Analysis, era: Era): { now: Side; then: Side | null } {
@@ -86,9 +86,9 @@ export function promises(A: Analysis, mark: Mark): { title: string; verdict: 'do
 /** Two campaigns, side by side. */
 export function versusSlide(A: Analysis, s: ReturnType<typeof sides>): Slide | null {
   const { now, then } = s; if (!then || !now.vids.length || !then.vids.length) return null;
-  const a = eraLabel(now.era), b = eraLabel(then.era), fits = (n: string) => n.length <= 24, further = now.views > then.views * 1.05, close = !further && now.views >= then.views * 0.6, calmer = now.gap < then.gap * 0.75 && then.gap - now.gap >= 5;
-  const head = further ? `The videos went further\nthan ${fits(b) ? b : 'last time'}.` : calmer ? 'Shorter gaps\nthan last time.' : close ? 'Nearly level already,\nwith less time.' : 'Last time is still ahead.\nIt’s had longer.';
-  const col = (x: Side) => ({ name: eraLabel(x.era), year: x.era.drop ? month(x.era.drop) : month(x.era.start), clip: x.face.id, views: short(x.views), of: `views on ${plural(x.vids.length, 'official video')}`, facts: [{ n: `${x.live}/${x.weeks}`, label: 'weeks with something new' }, { n: days(x.gap), label: 'longest silence' }, { n: String(x.uploads), label: 'uploads' }] });
+  const a = eraLabel(now.era), b = eraLabel(then.era), fits = (n: string) => n.length <= 24, further = now.views > then.views * 1.05, mid = (x: Side) => median(x.vids.map(c => c.views)), each = !further && now.vids.length < then.vids.length && now.vids.length >= 2 && then.vids.length >= 2 && mid(now) > mid(then) * 1.15, close = !further && now.views >= then.views * 0.6, calmer = now.gap < then.gap * 0.75 && then.gap - now.gap >= 5;
+  const head = further ? `The videos went further\nthan ${fits(b) ? b : 'last time'}.` : each ? `Fewer videos,\nbut each one went further.` : calmer ? 'Shorter gaps\nthan last time.' : close ? 'Nearly level already,\nwith less time.' : 'Last time is still ahead.\nIt’s had longer.';
+  const col = (x: Side) => ({ name: eraLabel(x.era), year: x.era.drop ? month(x.era.drop) : month(x.era.start), clip: x.face.id, views: short(x.views), of: `views on ${plural(x.vids.length, 'official video')}`, beat: x.beat, drop: x.drop, facts: [{ n: `${x.live}/${x.weeks}`, label: 'weeks with something new' }, { n: days(x.gap), label: 'longest silence' }, { n: String(x.uploads), label: 'uploads' }] });
   return { id: 'versus', scene: 'versus', art: now.face.id, say: { kicker: `${fits(b) ? cap(b) : 'Last time'} against ${fits(a) ? a : 'this time'}`, head, punch: `Views are totals to date, and the older videos have had ${daysBetween(then.era.start, now.era.start) > 500 ? 'years' : 'months'} longer.` }, data: { cols: [col(then), col(now)] } };
 }
 
