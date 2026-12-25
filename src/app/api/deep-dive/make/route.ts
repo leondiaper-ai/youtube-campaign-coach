@@ -41,8 +41,7 @@ export async function POST(req: NextRequest) {
         const lines = linesOf(w.deck);
         if (lines.length) await save('dd:said', [...said.filter(q => q.artist !== deck.artist), { artist: deck.artist, lines }].slice(-40), DAY * 365);
         console.log('[deep-dive/write]', slug, JSON.stringify({ idea: w.idea, kept: Object.keys(w.deck.plain?.say ?? {}).length, dropped: w.dropped }));
-        // On a test link the two versions can be compared. On the live site only the finished one is kept.
-        deck = process.env.VERCEL_ENV === 'preview' ? { ...w.deck, compare: true } : { ...w.deck, plain: undefined };
+        deck = { ...w.deck, plain: undefined };
       } catch (e) { console.error('[deep-dive/write]', e instanceof Error ? e.message : e); }
     }
     await save(`dd:deck:${slug}`, deck, DAY * 365);

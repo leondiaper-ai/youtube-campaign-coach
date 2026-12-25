@@ -130,8 +130,8 @@ export function bigVideos(x: Ctx, taken: boolean): Slide | null {
     say: {
       kicker: 'The big videos',
       head: one ? `${top[0].label} is the giant.\n${part >= 0.12 ? `${pc(part)} of every view here.` : `${short(top[0].views)} and counting.`}` : over >= 5 ? `This isn’t one hit.\nIt’s ${words(over)}.` : `${top[0].label} leads.\n${two.views >= top[0].views * 0.7 ? `${two.label} isn’t far behind.` : `Then it’s ${two.label}.`}`,
-      body: one ? lesson('one-hit', seed) : lesson('many-hits', seed),
-      punch: alive ? `${alive.clip.label} is from ${year(alive.clip.at)}. It got ${alive.n >= 100 ? 'more than 100' : alive.n} new comments last month.` : five >= 0.3 && five < 1 ? `These five hold ${pc(five)} of all the views on the channel.` : undefined,
+      body: alive ? `${alive.clip.label} is from ${year(alive.clip.at)}. It got ${alive.n >= 100 ? 'more than 100' : alive.n} new comments last month.` : five >= 0.3 && five < 1 ? `These five hold ${pc(five)} of all the views on the channel.` : undefined,
+      punch: one ? lesson('one-hit', seed) : lesson('many-hits', seed),
     },
     data: { giant: one, clips: top.map(c => ({ id: c.id, label: c.label, what: `${cap(FORMAT_NAME[c.fmt][0])}, ${year(c.at)}`, views: short(c.views), share: c.views / top[0].views })) },
     next: !taken && signs ? { ...fromMove(signs) } : birthday ? fromMove(birthday) : next({
@@ -151,7 +151,9 @@ export function assets(x: Ctx, used: string[] = []): Slide | null {
   const top = rest[0], low = rest[rest.length - 1], tied = rest[1] && rest[1].mid > top.mid * 0.85;
   const cuts = A.long.filter(c => c.fmt === 'live' && c.dur > 60 && c.dur < 480), sets = A.long.filter(c => c.fmt === 'live' && c.dur >= 900);
   const pair = top.fmt === 'live' && cuts.length >= 2 && sets.length && median(cuts.map(c => c.views)) > median(sets.map(c => c.views)) * 1.25;
-  const m = ['unsung', 'fullsongs', 'live', 'series', 'fill'].map(k => moves.find(q => q.key === k)).filter((q): q is Move => !!q && !used.includes(q.key)).sort((p, q) => q.score - p.score)[0];
+  // Full live songs are the wrong answer on the page that shows live doing least.
+  const lv = rest.find(f => f.fmt === 'live'), weakLive = !!lv && lv.mid < top.mid * 0.4;
+  const m = ['unsung', 'fullsongs', 'live', 'series', 'fill'].map(k => moves.find(q => q.key === k)).filter((q): q is Move => !!q && !used.includes(q.key) && !(weakLive && ['fullsongs', 'live'].includes(q.key))).sort((p, q) => q.score - p.score)[0];
   // The biggest song from the record that hasn't had one of these yet.
   const song = E.eraSongs.filter(s => s.versions.length && !s.versions.some(v => v.fmt === top.fmt)).sort((p, q) => by(q.versions)[0].views - by(p.versions)[0].views)[0]?.name;
   return {
@@ -173,7 +175,7 @@ export function assets(x: Ctx, used: string[] = []): Slide | null {
 export function fillGap(x: Ctx, rows: { song: string; cells: (string | null)[] }[], avoid: string): Next | null {
   const { ans, A, W } = x, has = (k: Answers['have'][number]) => ans.have.includes(k), live = A.formats.find(f => f.fmt === 'live')?.mid ?? 0, lyr = A.formats.find(f => f.fmt === 'lyric')?.mid ?? 0;
   const gap = rows.filter(r => r.cells.some(c => !c)), r = gap.find(q => !avoid.includes(q.song)) ?? gap[0]; if (!r) return null;
-  const miss = r.cells.map((c, i) => (c ? -1 : i)).filter(i => i >= 0), empty = [3, 2, 1].find(i => rows.every(q => !q.cells[i])), order = has('live') || has('archive') || live > lyr ? [2, 3, 1, 0] : has('bts') || has('phone') ? [3, 2, 1, 0] : [1, 3, 2, 0], pick = empty ?? order.find(i => miss.includes(i))!;
+  const miss = r.cells.map((c, i) => (c ? -1 : i)).filter(i => i >= 0), empty = [3, 2, 1].find(i => rows.every(q => !q.cells[i])), weak = !!live && live < Math.max(...A.formats.filter(f => f.fmt !== 'omv').map(f => f.mid)) * 0.4, order = weak ? [1, 3, 2, 0] : has('live') || has('archive') || live > lyr ? [2, 3, 1, 0] : has('bts') || has('phone') ? [3, 2, 1, 0] : [1, 3, 2, 0], pick = (empty === 2 && weak ? undefined : empty) ?? order.find(i => miss.includes(i))!;
   const what = [
     { t: 'an official video', do: `It’s the biggest gap and the biggest job. Before booking anything, try ${r.song} as a one-take film and see how it does.`, e: 'Needs a small shoot' as const, p: 'formats' },
     { t: 'a lyric video', do: 'Words on screen, in the record’s own artwork. No shoot. Cut two Shorts from the best lines and link both.', e: 'Nothing new to film' as const, p: 'formats' },
@@ -259,7 +261,7 @@ export function fansSlide(x: Ctx): Slide | null {
   const used = new Set<string>(), quotes: { text: string; likes: number; at: string; videoId: string; kind: string }[] = [];
   const put = (q?: { text: string; likes: number; at: string; videoId: string }, kind = 'love') => { if (q && !used.has(q.videoId)) { used.add(q.videoId); quotes.push({ ...q, kind }); } };
   const ask = A.fans.find(f => f.kind === 'ask');
-  const funny = fans.map(r => ({ r, s: commentScore(r.text, r.likes) })).filter(q => q.s >= 5 && !/["“”]/.test(q.r.text) && q.r.likes >= 20).sort((p, q) => q.s - p.s).map(q => ({ ...q.r, text: q.r.text.trim().replace(/\s*\n+\s*/g, ' / ') }));
+  const funny = fans.map(r => ({ r, s: commentScore(r.text, r.likes) })).filter(q => q.s >= 5 && !/["“”]|\bwho(?:'s| is|se)? (?:else )?(?:here|watching|listening)|\bviral\b/i.test(q.r.text) && q.r.likes >= 20).sort((p, q) => q.s - p.s).map(q => ({ ...q.r, text: q.r.text.trim().replace(/\s*\n+\s*/g, ' / ') }));
   put(ask, 'ask'); put(funny[0], 'funny'); put(funny.find(f => !used.has(f.videoId)), 'funny');
   for (const f of A.fans) if (quotes.length < 3 && !/["“”]/.test(f.text)) put(f, f.kind);
   if (quotes.length < 2) return null;

@@ -53,7 +53,7 @@ export const BRIEF = `You write the headlines for a deep dive on one artist's Yo
 
 HOW WE THINK
 - Every deep dive has one idea. Not a summary, an idea: something true about this artist that makes the rest fall into place.
-- The best ideas are already on the channel. Read the captions first. Look for a greeting, a running joke, a character, a phrase they repeat, a mission, a world they've named. If you find one, that's the cover.
+- The best ideas are already on the channel. Read the captions first. Look for a greeting, a running joke, a character, a phrase they repeat, a mission, a world they've named. If you find one, that's the cover. It has to land for someone who has never seen the channel. If a borrowed phrase would need explaining, it isn't the idea. Be on the artist's side: no digs.
 - If the captions give you nothing, the idea is in the facts: the odd number, the song nobody expected, the gap.
 - Say what's strong before what's missing. What's missing is always an easy next step, never a failing.
 - Every plain line you're given is our house wording. Other artists get the same one. Your job is to replace it with something that could only be on this deck.
@@ -63,7 +63,7 @@ WHAT TO DO
 1. Pick the idea. Write it in one plain sentence as "idea".
 2. The cover says it. Two or three slides come back to it lightly. The last slide finishes it. The other slides just say their own finding well. Never force the idea onto a slide.
 3. For each stop, write "head", and where you can add real insight, "punch" and "move".
-   - "punch" is the thinking: one or two short sentences on what this means for this artist. Use WHAT WE'VE LEARNED as the reasoning, but say it about their songs and their channel. If the plain punch gives a fact with a number, keep the fact.
+   - "punch" is the thinking: one or two short sentences on what this means for this artist. Use WHAT WE'VE LEARNED as the reasoning, but say it about their songs and their channel. Don't repeat a number the slide already shows, and don't restate the headline. Say the bit they haven't thought of.
    - "move" is the title of the next move, 48 characters at most, starting with a verb and naming their song or thing where it can. It must mean exactly the same job as the plain one.
 4. Write each headline as two short lines split by \\n. The first sets up, the second turns or lands. Under 44 characters a line. The cover is 60 characters at most in total.
 

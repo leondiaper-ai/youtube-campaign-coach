@@ -81,6 +81,7 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
   const out: Move[] = [];
   const add = (m: Move) => out.push(m);
   const has = (k: Answers['have'][number]) => ans.have.includes(k);
+  const lf = A.formats.find(f => f.fmt === 'live'), topOther = A.formats.find(f => f.fmt !== 'omv'), liveLow = !!lf && !!topOther && lf.mid < topOther.mid * 0.4;
   const S = A.signs, wrong = S.signs.filter(s => s.problem === 'wrong artist'), old = S.signs.filter(s => s.problem === 'old news'), two = S.signs.find(s => s.problem === 'two names'), silent = S.signs.filter(s => s.problem === 'no mention');
   const latest = S.latest;
   const nextUp = ans.next !== 'none' ? ans.nextName || (ans.next === 'tour' ? 'the tour' : `the next ${ans.next}`) : null;
@@ -122,15 +123,16 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
   }
 
   if (E.unsung) {
+    const footage = has('live') && !liveLow;
     const u = E.unsung, c = u.clip, hero = E.heroes[E.heroes.length - 1];
     const later = u.song.versions.filter(v => !v.short && t(v.at) > t(c.at) + DAY && v.fmt !== 'bts').sort((p, q) => q.views - p.views)[0];
     add({
       key: 'unsung', title: `Give ${u.song.name} another turn`, clips: [c.id, ...(later ? [later.id] : [])], practice: 'formats',
-      effort: later?.fmt === 'live' ? 'Nothing new to film' : has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
-      do: later?.fmt === 'live' ? `The live version is already up. Cut three Shorts from it, one a week, and link each one to it.` : `${has('live') ? `Put up ${u.song.name} live, as its own video` : has('phone') ? `Film ${u.song.name} in one take: a room, a phone, the song` : later ? `Cut two or three Shorts from the ${verOf(later)} and link each one to it` : `Make a second version: live, acoustic or a simple one-take film`}. ${has('live') || has('phone') ? 'Cut two Shorts from it and link them back.' : ''}`.trim(),
+      effort: later?.fmt === 'live' ? 'Nothing new to film' : footage || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
+      do: later?.fmt === 'live' ? `The live version is already up. Cut three Shorts from it, one a week, and link each one to it.` : `${footage ? `Put up ${u.song.name} live, as its own video` : has('phone') ? `Film ${u.song.name} in one take: a room, a phone, the song` : later ? `Cut two or three Shorts from the ${verOf(later)} and link each one to it` : `Make a second version: live, acoustic or a simple one-take film`}. ${footage || has('phone') ? 'Cut two Shorts from it and link them back.' : ''}`.trim(),
       why: `Its ${verOf(c)} has ${short(c.views)} views${!fair(c, hero, A.now) ? '' : c.views >= hero.views * 1.15 ? `, more than the official video for ${hero.label}` : `, ${c.views >= hero.views * 0.8 ? 'close to' : 'against'} ${short(hero.views)} for the official video for ${hero.label}`}. It never had an official video of its own.${later ? ` The ${later.fmt === 'live' ? 'live version' : verOf(later)} added ${short(later.views)}.` : ''}`,
       tag: later?.fmt === 'live' ? 'Shorts + link' : undefined,
-      diary: later?.fmt === 'live' ? 'First of three Shorts from the live version, linked to it.' : `${has('live') ? 'The live version' : 'A one-take version'}, as its own video. Two Shorts from it.`,
+      diary: later?.fmt === 'live' ? 'First of three Shorts from the live version, linked to it.' : `${footage ? 'The live version' : 'A one-take version'}, as its own video. Two Shorts from it.`,
       start: `Start with ${u.song.name}.\nPeople already picked it.`,
       score: 6.2,
     });
@@ -193,7 +195,8 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
   const extend = stages.find(s => s.key === 'extend')!;
   if (extend.verdict !== 'done' && E.heroes.length) {
     const alone = E.heroes.find(h => !A.songs.get(h.song ?? '')?.versions.some(v => !v.short && v.id !== h.id && v.fmt !== 'bts' && t(v.at) > t(h.at))) ?? E.heroes[0];
-    const pick = A.formats.find(f => ['lyric', 'live', 'visualiser', 'acoustic', 'bts'].includes(f.fmt)), after = pick ? ({ lyric: 'a lyric video', live: 'one song live', visualiser: 'a visualiser', acoustic: 'a stripped-back take', bts: 'a film of it being made' } as Record<string, string>)[pick.fmt] : 'a live take or lyric video';
+    // Only recommend what this channel has shown works. A weak format isn't an answer because footage exists.
+    const best = A.formats.find(f => f.fmt !== 'omv'), pick = best && ['lyric', 'live', 'visualiser', 'acoustic', 'bts'].includes(best.fmt) ? best : null, after = pick ? ({ lyric: 'a lyric video', live: 'one song live', visualiser: 'a visualiser', acoustic: 'a stripped-back take', bts: 'a film of it being made' } as Record<string, string>)[pick.fmt] : liveLow ? 'a lyric video' : 'a live take or lyric video';
     add({
       key: 'second', title: 'Plan the second video before the first goes out', clips: [alone.id], practice: 'formats', effort: 'For the next release',
       do: `For ${nextUp && ans.next !== 'tour' ? nextUp : 'the next release'}, line up two versions of each single before release day: the official video, then ${after} about ten days later.${pick ? ' After the official videos, that’s what does best here.' : ''}`,
@@ -213,8 +216,8 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
   if ((A.quietLong ?? 0) > 60 && !out.some(m => m.key === 'fullsongs')) {
     const s = E.single[0] ?? E.heroes[0];
     if (s) add({
-      key: 'fill', title: 'Fill the quiet with songs people already picked', clips: E.single.slice(0, 3).map(ref), practice: 'longform', effort: has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
-      do: `One full-length video every three weeks from ${era.name}. Start with ${list((E.single.length ? E.single : E.heroes).slice(0, 2).map(c => c.label))}: ${has('live') ? 'live, as single songs' : has('bts') ? 'behind the scenes, or how the song was made' : 'a live take, an acoustic one, or how it was made'}.`,
+      key: 'fill', title: 'Fill the quiet with songs people already picked', clips: E.single.slice(0, 3).map(ref), practice: 'longform', effort: liveLow ? 'Nothing new to film' : has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
+      do: `One full-length video every three weeks from ${era.name}. Start with ${list((E.single.length ? E.single : E.heroes).slice(0, 2).map(c => c.label))}: ${liveLow ? 'a lyric video each, in the record’s own artwork' : has('live') ? 'live, as single songs' : has('bts') ? 'behind the scenes, or how the song was made' : 'a live take, an acoustic one, or how it was made'}.`,
       why: `The last full-length video went up ${days(A.quietLong!)} ago, and ${s.label} still only has one version.`, diary: `${s.label}: a second version, as its own video.`, start: `Start with ${s.label}.\nIt only has one version.`, score: 6,
     });
   }
@@ -432,10 +435,11 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const loudSign = !!sign && ['wrong artist', 'two names', 'typo'].includes(sign.problem) || S.signs.filter(s => s.problem === 'old news').length >= 2;
   const signs = loudSign ? slideOf('signs') : null; if (signs) signs.next = moveOf('signs');
   const used0 = [angle?.key === 'live' ? ['fullsongs', 'live', 'series'] : angle?.key === 'unsung' ? ['unsung'] : angle?.key === 'world' ? ['series'] : []].flat();
+  const at0 = (angle ?? angles[0])?.key;
   const big = bigVideos(X, !!signs), make = assets(X, used0);
-  const { slide: kit, full } = album ? { slide: null, full: true } : kitSlide(A, era, lesson('picked', seedOf(read.channel.id)));
+  const { slide: kit, full, last: kitEra } = album ? { slide: null, full: true, last: era } : kitSlide(A, era, lesson('picked', seedOf(read.channel.id)));
   const bare = bareSongs(X), alone = angles.find(q => q.key === 'alone')?.slide ?? null;
-  if (kit) { kit.next = fillGap(X, kit.data!.rows as { song: string; cells: (string | null)[] }[], make?.next?.title ?? '') ?? undefined; kit.say.kicker = `What’s missing · ${era.named ? era.name : cap(era.name)}, song by song`; }
+  if (kit) { kit.next = fillGap(X, kit.data!.rows as { song: string; cells: (string | null)[] }[], [make?.next?.title, at0 === 'unsung' ? moveOf('unsung')?.title : ''].join(' ')) ?? undefined; kit.say.kicker = `What’s missing · ${kitEra.named ? kitEra.name : cap(kitEra.name)}, song by song`; }
   const missing = kit && !full && kit.next ? kit : bare ?? alone;
   const aloneNext = () => { const r = alone!.data!.rows as { id: string; label: string }[]; return { ...company(r[0].label, r.slice(1, 3).map(q => q.label)), clips: [r[0].id] }; };
   if (missing && missing === alone) missing.next = aloneNext();
