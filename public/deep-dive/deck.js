@@ -41,7 +41,7 @@ const SCENE = {
     const x = s.data, from = Date.parse(x.from), span = Date.parse(x.to) - from;
     let last = -30;
     const names = x.eras.map(e => ({ n: e.name, at: Math.max(0, (Date.parse(e.from) - from) / span * 100) })).filter(e => { const ok = e.at - last > 16 && e.at < 88; if (ok) last = e.at; return ok; });
-    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="beat">${beat(squash(x.strip, innerWidth < 820 ? 122 : 365))}<div class="names">${names.map(e => `<span style="left:${e.at}%">${esc(e.n)}</span>`).join('')}</div></div>${body(s.say)}`;
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="beat">${beat(squash(x.strip, innerWidth < 820 ? 122 : 365))}<div class="names">${names.map(e => `<span${e.at > 72 ? ` class="end" style="right:${100 - e.at}%"` : ` style="left:${e.at}%"`}>${esc(e.n)}</span>`).join('')}</div></div>${body(s.say)}`;
   },
   strengths(s, d) {
     const [a, ...r] = s.data.facts;

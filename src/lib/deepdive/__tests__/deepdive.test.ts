@@ -135,3 +135,9 @@ test('only answers we asked for get through', () => {
 });
 
 export {};
+
+test('an old request is never quoted as if it were still open', () => {
+  const at = (when: string) => { const base = channel(); return analyse({ ...base, remarks: ['2016-03-01', '2020-01-01'].map((d, i) => ({ text: i ? 'her voice on this one gives me chills' : 'I want a video for this song, right now', likes: 240, at: i ? d : when, videoId: base.uploads[i].id, byArtist: false })) }).fans; };
+  assert.equal(at('2016-03-01').some(f => f.kind === 'ask'), false);
+  assert.equal(at('2026-11-01').some(f => f.kind === 'ask'), true);
+});

@@ -587,7 +587,8 @@ export function fanLines(read: ChannelRead, clips: Clip[]): FanLine[] {
       const score = Math.log10(r.likes + 1) + (kind === 'ask' ? 1.4 : kind === 'craft' ? 1 : 0) + (r.text.length < 110 ? 0.4 : 0);
       return { ...r, text: r.text.trim().replace(/\s*\n+\s*/g, ' / ').replace(/\s+/g, ' ').replace(ENCORE, '$1'), kind, label: by.get(r.videoId)?.label ?? '', score };
     })
-    .filter(r => r.likes >= 3).sort((x, y) => y.score - x.score);
+    // An old request may have been answered since, so only quote one that's still fresh.
+    .filter(r => r.likes >= 3 && (r.kind !== 'ask' || Date.parse(read.at) - Date.parse(r.at) < 365 * DAY)).sort((x, y) => y.score - x.score);
   const used = new Map<string, number>(), picked: FanLine[] = [];
   for (const { score: _, ...r } of out) {
     const n = used.get(r.videoId) ?? 0, kinds = picked.filter(p => p.kind === r.kind).length;

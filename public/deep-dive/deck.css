@@ -158,3 +158,4 @@
   .moves{gap:44px}.bar .hot{display:none}.bar button{padding:0 11px}.beat .names span:nth-child(n+3){display:none}
 }
 @media print{.bar,.count,.pick,.sheet{display:none!important}.slide{break-after:page;min-height:100vh}}
+.beat .names span.end{border-left:0;border-right:2px solid var(--acc);padding-left:0;padding-right:8px}
