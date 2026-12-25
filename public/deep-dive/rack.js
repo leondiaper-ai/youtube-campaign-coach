@@ -6,7 +6,7 @@ const run = (y, xs) => xs.map(([x, w]) => `<rect x="${x}" y="${y}" width="${w}" 
 const SLEEVES = [
   ['fix', 'What’s<br>wrong', '#ff3b2f', '#111', [[2, 34], [11, 46], [20, 30], [29, 54], [72, 26], [81, 44], [90, 58]].map(([x, h]) => `<rect x="${x}" y="${60 - h}" width="7" height="${h}"/>`).join('') + '<rect x="39.8" y="20" width="28.4" height="46" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 3"/>'],
   ['good', 'What’s<br>working', '#c9f53a', '#111', bars([14, 22, 18, 34, 28, 58], 14.6)],
-  ['fans', 'Fan<br>favourites', '#ff9fce', '#111', [[4.6, '#111'], [3.5, '#ff3b2f'], [2.4, '#ff9fce'], [1.3, '#111']].map(([k, c]) => `<path d="${heart}" transform="translate(36 33) scale(${k * .4})" fill="${c}"/>`).join('')],
+  ['fans', 'Fan<br>favourites', '#ff9fce', '#111', [[4.6, '#111'], [3.5, '#ff3b2f'], [2.4, '#ff9fce'], [1.3, '#111']].map(([k, c]) => `<path d="${heart}" transform="translate(35 41) scale(${k * .35})" fill="${c}"/>`).join('')],
   ['audit', 'What’s<br>missing', '#2546ff', '#f6efe0', [[4, 2, 1], [36, 2, 0], [68, 2, 1], [4, 22, 1], [36, 22, 1], [68, 22, 0], [4, 42, 0], [36, 42, 1], [68, 42, 1]].map(t => tile(...t)).join('')],
   ['plan', 'Release<br>plan', '#b9a0ff', '#111', run(4, [[8, 30], [58, 50]]) + run(22, [[0, 14], [24, 46], [80, 30]]) + run(40, [[6, 12], [24, 12], [42, 12], [60, 12], [78, 12]])],
   ['after', 'How the<br>last one did', '#0c4b3b', '#f6efe0', bars([18, 34, 24, 12, 28, 16], 14.6, 38) + `<g fill="#c9f53a">${[18, 34, 24, 12, 28, 16].map((h, i) => `<rect x="${i * 100 / 6 + .8}" y="40" width="14.6" height="${h * .6}" opacity="${.85 - i * .06}"/>`).join('')}</g>`],
