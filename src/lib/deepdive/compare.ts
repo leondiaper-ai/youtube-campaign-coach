@@ -33,7 +33,7 @@ export function compareRows(A: Analysis, era: Era, planned: Planned[]): Row[] {
       act = k.key === 'live' ? 'Quiet here so far. One big moment at most.' : (k.key === 'lyric' || k.key === 'visualiser') && words ? `${planned.includes('lyric') ? 'The lyric video' : 'The visualiser'} already does this job.` : k.key === 'bts' && s && s.n ? 'It works harder as Shorts.' : s && s.n >= 3 ? 'Quiet here, so it can wait.' : 'Not a priority this time.';
       tag = 'Can wait';
     }
-    return { key: k.key, name: k.name, many: k.many, last: madeLast(era, k), planned: on, mid: pool.length >= 2 ? short(median(pool.map(c => c.views))) : '', clip: face.id, tag, do: act, tone, weight };
+    return { key: k.key, name: k.name, many: k.many, last: madeLast(era, k), planned: on, mid: s ? (s.n >= 2 ? short(s.mid) : '') : pool.length >= 2 ? short(median(pool.map(c => c.views))) : '', clip: face.id, tag, do: act, tone, weight };
   });
 }
 
