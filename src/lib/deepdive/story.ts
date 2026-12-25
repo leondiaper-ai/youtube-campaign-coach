@@ -8,7 +8,7 @@
  * one claim per slide; start from what works; at most three moves, each naming a real video; no rights talk on slides;
  * never say one thing caused another; never recommend footage we have not seen signs of.
  */
-import {
+import { fanLines,
   a, analyse, cap, DAY, dateKey, day, days, daysBetween, FORMAT_NAME, isNews, list, median, month, planStart, playbook, plural, shape, short, shortKind, t, thingOf, words,
   type Analysis, type Shape,
 } from './analyse';
@@ -371,7 +371,10 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     cover.say = { ...cover.say, kicker: `${A.artist} on YouTube · ${phase === 'during' ? 'Mid-campaign' : 'After the release'} · ${month(A.now)}`, head: `${a}\n${b}` };
     const last = lastSlide(X, P, true); last.say.kicker = `The campaign: ${eraLabel(era!)}`; last.data = { ...last.data, stages: [] };
     const each = songsSlide(X, mine, has('nolive')); if (each) each.say.kicker = `${short8}, and what each song has`;
-    return [cover, scoreSlide(A, era!, stages, phase as 'after', mark), versusSlide(A, back!), last, movedSlide(read, A, mark), each, works, fansSlide(X, has('nolive')), ...ideas.map((i, n) => ideaSlide(i, n, ideas.length, true)), planSlide(X, songs, { songs: mine, name: short8 }), three.slide];
+    // What people say about this record, if they've said enough. The old favourites have their own deck.
+    const ids = new Set(era!.clips.map(c => c.id)), about = { ...read, remarks: read.remarks.filter(r => ids.has(r.videoId)) }, mineA = { ...A, fans: fanLines(about, A.clips) }, heard = about.remarks.length >= 40 && mineA.fans.length >= 3 ? fansSlide({ ...X, read: about, A: mineA }, has('nolive')) : null;
+    if (heard) heard.say.kicker = `What the fans say about ${short8 === 'The record' ? 'the record' : short8}`;
+    return [cover, scoreSlide(A, era!, stages, phase as 'after', mark), versusSlide(A, back!), last, movedSlide(read, A, mark), each, works, heard ?? said, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length, true)), planSlide(X, songs, { songs: mine, name: short8 }), three.slide];
   };
   const order = (ans.out ? after() : [
     cover, front, world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), lastSlide(X, P, has('quiet', 'build')), covered, signs, works,

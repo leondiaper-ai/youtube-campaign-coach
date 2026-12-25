@@ -50,9 +50,12 @@ export function afterCover(era: Era, s: ReturnType<typeof sides>, stages: StageC
 /** The plan, or the shape of a good campaign, against what actually went up. */
 export function scoreSlide(A: Analysis, era: Era, stages: StageCheck[], phase: Phase, mark?: Mark | null): Slide {
   const drop = era.drop ? t(era.drop) : null, lead = t(era.lead.at), heroes = by(era.clips.filter(c => c.fmt === 'omv')), near = (from: number, to: number, ok: (c: Clip) => boolean) => by(A.clips.filter(c => t(c.at) >= from && t(c.at) < to && ok(c)))[0];
+  // A picture each, and never the same one twice.
+  const used = new Set<string>(), own = (from: number, to: number, ok: (c: Clip) => boolean) => { const c = near(from, to, q => ok(q) && !used.has(q.id)); if (c) used.add(c.id); return c; };
+  if (heroes[0]) used.add(heroes[0].id);
   const face: Record<StageCheck['key'], Clip | undefined> = {
-    build: near((drop ?? lead) - 21 * DAY, drop ?? lead, c => c.short || c.fmt === 'trailer'), hero: heroes[0],
-    extend: by(era.clips.filter(c => !c.short && c.fmt !== 'omv' && c.fmt !== 'audio' && !!c.song))[0], release: drop ? near(drop, drop + 8 * DAY, c => !c.short && c.id !== heroes[0]?.id) : undefined, always: drop ? near(drop + 8 * DAY, A.now + 1, c => !c.short) : undefined,
+    hero: heroes[0], build: own((drop ?? lead) - 21 * DAY, drop ?? lead, c => c.short || c.fmt === 'trailer'),
+    release: drop ? own(drop, drop + 8 * DAY, c => !c.short) : undefined, extend: own(t(era.start), A.now + 1, c => !c.short && c.fmt !== 'omv' && c.fmt !== 'audio' && !!c.song && era.clips.some(q => q.id === c.id)), always: drop ? own(drop + 8 * DAY, A.now + 1, c => !c.short) ?? own(drop + 1, A.now + 1, c => !c.short) : undefined,
   };
   const NAME = { build: 'Warm-up', hero: 'Main videos', extend: 'Second versions', release: 'Release week', always: 'Keep it going' }, wait = (k: string) => phase === 'during' && (k === 'release' || k === 'always');
   const cols = stages.map(s => ({ name: NAME[s.key], verdict: wait(s.key) ? 'next' : s.verdict, proof: wait(s.key) ? 'Still to come.' : s.proof, clip: wait(s.key) || s.verdict === 'missing' ? undefined : face[s.key]?.id }));

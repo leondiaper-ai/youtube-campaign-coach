@@ -81,7 +81,7 @@ const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[i
 const steps = () => [...brief.questions.filter(q => (!q.for || q.for.includes(answers.job)) && (!q.album || answers.job !== undefined && ['plan', 'all'].includes(answers.job) && answers.next === 'album')), { key: 'look', ask: 'Pick a look.', help: 'All three come from their own videos. You can change it later.' }];
 function frame(inner, at) {
   const all = steps(), w = brief.wall[(at * 2) % brief.wall.length];
-  app.className = 'mk';
+  app.className = `mk${all[at]?.options?.length > 5 ? ' long' : ''}`;
   app.innerHTML = `<div class="wall" aria-hidden="true">${still(w.id)}</div><div class="top"><button data-back>← Back</button><span class="who">${brief.avatar ? `<img src="${esc(brief.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span>${esc(brief.artist)}</span></span></div><div class="mid">${inner}</div>${ticks(Math.round((at + 1) / (all.length + 1) * 60))}`;
   requestAnimationFrame(() => app.querySelector('.wall img')?.classList.add('on'));
   app.querySelector('[data-back]').onclick = () => { if (!stepAt) start(); else { stepAt--; ask(); } };
@@ -92,9 +92,7 @@ function ask() {
   if (!q) return make();
   if (q.key === 'look') return looks(q);
   const picked = new Set([].concat(answers[q.key] ?? []));
-  // The first screen says what we've already spotted, so the questions feel like a conversation, not a form.
-  const spotted = stepAt === 0 ? `<p class="help">${esc(brief.found.slice(1).join('. '))}.</p>` : '';
-  frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}${spotted}</div><div class="opts">${q.options.map(o => `<button data-v="${esc(o.value)}" aria-pressed="${picked.has(o.value)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);
+  frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><div class="opts">${q.options.map(o => `<button data-v="${esc(o.value)}" aria-pressed="${picked.has(o.value)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);
   const next = () => { stepAt++; ask(); };
   app.querySelectorAll('.opts [data-v]').forEach(b => {
     b.onclick = () => {
