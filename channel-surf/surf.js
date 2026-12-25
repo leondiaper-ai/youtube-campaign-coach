@@ -14,6 +14,8 @@
   };
   const plural = (n, w) => `${full(n)} ${w}${n === 1 ? '' : 's'}`;
   const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+  // Lands on the channel with YouTube asking "subscribe?" where it can. On some phones it only opens the channel.
+  const join = id => `https://www.youtube.com/channel/${encodeURIComponent(id)}?sub_confirmation=1`;
   const watch = id => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
   const PLAY = '<svg class="go" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30"/><path d="M23 17l22 13-22 13z"/></svg>';
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
@@ -353,7 +355,7 @@
 
   function show(d) {
     D = d; stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.first && machine, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
+    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.first && machine, d.comments.length && talk, requests, slot, bell, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
     $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0;
@@ -438,7 +440,7 @@
     const s = slide('tonight', 'var(--red)', 'var(--ink)', `
       <p class="say">tonight’s artist</p>
       <div class="stage"><div class="name" role="img" aria-label="${esc(c.name)}">${words.map(w => `<div><span>${letters(w)}</span></div>`).join('')}</div></div>
-      <div class="who">${c.avatar ? `<div class="disc"><img alt="" src="${esc(c.avatar)}"></div>` : ''}<p class="say">${c.subs !== null ? `${short(c.subs)} subscribers.<br>` : ''}on youtube since ${c.since.slice(0, 4)}.<br>tap the letters. they make noises.</p></div>`, el => {
+      <div class="who">${c.avatar ? `<div class="disc"><img alt="" src="${esc(c.avatar)}"></div>` : ''}<p class="say">${c.subs !== null ? `${short(c.subs)} subscribers.<br>` : ''}on youtube since ${(d.first && d.first.at < c.since ? d.first.at : c.since).slice(0, 4)}.<br>tap the letters. they make noises.</p></div>`, el => {
       const box = $('.name', el), hop = (b, n, hush) => { b.classList.remove('hop'); void b.offsetWidth; b.classList.add('hop'); if (!hush) tone(scale[n % scale.length], .3, 'triangle', .35); };
       const spans = $$('.name span', el);
       // One word per line on a phone. On a wide screen, whichever way of breaking the name fills the most of it.
@@ -928,7 +930,22 @@
     });
   }
 
-  /* 11. the card */
+  /* 11. subscribe, which happens on YouTube itself */
+  function bell(d) {
+    const c = d.channel;
+    return slide('subscribe', '#ffb81f', 'var(--ink)', `
+      <h2>${c.past ? 'keep the music close.' : 'don’t miss the next one.'}</h2>
+      <div class="stage"><div class="when"><button class="ding" type="button" aria-label="ring the bell"><svg viewBox="-110 -104 220 214" aria-hidden="true"><g class="swing"><path d="M0-94V-74" stroke="#111" stroke-width="16" stroke-linecap="round"/><g class="clap2"><circle cy="74" r="20" fill="#111"/></g><path d="M-82 58C-60 34-62 8-58-20C-52-60-30-78 0-78S52-60 58-20C62 8 60 34 82 58Z" fill="var(--red)" stroke="#111" stroke-width="10" stroke-linejoin="round"/><path d="M-34-18C-31-38-22-49-8-54" fill="none" stroke="var(--cream)" stroke-width="10" stroke-linecap="round"/></g></svg></button><a class="pull" href="${join(c.id)}" target="_blank" rel="noopener">subscribe ↗</a></div></div>
+      <p class="say" aria-live="polite">to ${esc(clip(c.name.toLowerCase(), 22))} on youtube.<br>${c.subs ? `free! you’d be number ${full(c.subs + 1)}ish.` : 'it’s free!'}</p>`, el => {
+      const b = $('.ding', el), go = $('.pull', el);
+      const ring = () => { b.classList.remove('rung'); void b.offsetWidth; b.classList.add('rung'); [0, .22, .44].forEach(t => { tone(1568, .5, 'sine', .28, t); tone(2349, .35, 'sine', .1, t); }); };
+      b.onclick = ring;
+      go.onclick = () => { go.classList.add('used'); bank('go', 'subscribe'); };
+      return fresh => { if (fresh) ring(); };
+    });
+  }
+
+  /* 12. the card */
   function card(d) {
     const c = d.channel, link = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.handle || c.id)}`;
     const s = slide('share it', 'var(--lilac)', 'var(--ink)', `
