@@ -56,7 +56,7 @@ async function readIt(f) {
 }
 /** From here the page belongs to the artist. */
 function wear(l) {
-  const css = `--bg:${l.bg};--ink:${l.ink};--acc:${l.accent};--dim:color-mix(in srgb,${l.ink} 74%,${l.bg});--line:color-mix(in srgb,${l.ink} 24%,${l.bg})`;
+  const css = `${dress(l).split(';')[0]};--bg:${l.bg};--ink:${l.ink};--acc:${l.accent};--dim:color-mix(in srgb,${l.ink} 74%,${l.bg});--line:color-mix(in srgb,${l.ink} 24%,${l.bg})`;
   document.body.style.cssText = css; document.documentElement.style.background = l.bg; document.querySelector('meta[name=theme-color]').content = l.bg;
 }
 const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[id]?.[0] ?? 0, zoom: brief.frames[id]?.[1] }).match(/<img[^>]+>/)?.[0] ?? '';
