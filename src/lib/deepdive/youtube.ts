@@ -46,7 +46,7 @@ export async function findChannels(typed: string, maySearch: () => Promise<boole
   const h = nameKey(want);
   const guesses = await Promise.all([h, `the${h}`, `${h}official`, `official${h}`, `${h}music`, `${h}vevo`].map(x => maybe(yt('channels', { part: PART, forHandle: `@${x}` }))));
   let found = guesses.flatMap(keep);
-  const settled = (fs: Found[]) => { const c = chooseChannel(want, fs); return c.go ? [c.go, ...fs.filter(f => f.id !== c.go!.id && nameKey(f.name) === nameKey(want) && f.subs >= c.go!.subs / 4 && f.uploads > 20)] : c.maybe; };
+  const settled = (fs: Found[]) => { const c = chooseChannel(want, fs); return c.go ? [c.go, ...fs.filter(f => f.id !== c.go!.id && nameKey(f.name) === nameKey(want) && !/vevo$/i.test(f.handle) && f.subs >= c.go!.subs / 4 && f.uploads > 20)] : c.maybe; };
   let list = settled(found);
   if (!list.some(f => f.subs >= 1000) && await maySearch()) {
     const s = await maybe(yt('search', { part: 'id', type: 'channel', maxResults: '8', q: want }));

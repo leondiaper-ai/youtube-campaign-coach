@@ -20,7 +20,7 @@ function step(img, failed) {
 }
 
 const watch = (id, c) => `https://www.youtube.com/${c?.short ? 'shorts/' : 'watch?v='}${encodeURIComponent(id)}`;
-const head = s => `<h2>${esc(s).split('\n').filter(Boolean).map(l => `<span>${l}</span>`).join('')}</h2>`;
+const head = s => `<h2>${esc(String(s).replace(/(\w)-(?=\w)/g, '$1\u2011')).split('\n').filter(Boolean).map(l => `<span>${l}</span>`).join('')}</h2>`;
 const top = s => `${s.kicker ? `<p class="kick">${esc(s.kicker)}</p>` : ''}${head(s.head)}`;
 const body = s => (s.body ? `<p class="say">${esc(s.body)}</p>` : '');
 const punch = s => (s.punch ? `<p class="punch">${esc(s.punch)}</p>` : '');
@@ -73,7 +73,7 @@ const SCENE = {
   },
   signs(s, d) {
     const x = s.data;
-    return `${top(s.say)}<div class="body"><div class="yt">${pic(s.art, d.clips[s.art])}<p class="t">${esc(x.title)}</p><div class="d"><span>${esc(x.views)} views</span><del>${esc(x.was)}</del><ins>${esc(x.now)}</ins></div></div><div class="right">${body(s.say)}${x.more.length ? `<ul>${x.more.map(m => `<li><b>${esc(m.label)}</b><span>${esc(m.problem)}</span></li>`).join('')}</ul>` : ''}${punch(s.say)}</div></div>`;
+    return `${top(s.say)}<div class="body"><div class="yt">${pic(s.art, d.clips[s.art])}<p class="t">${esc(x.title)}</p><div class="d"><span>${esc(x.views)} views</span>${x.keep ? `<ins>${esc(x.now)}</ins><p>${esc(x.was)}</p>` : `<del>${esc(x.was)}</del><ins>${esc(x.now)}</ins>`}</div></div><div class="right">${body(s.say)}${x.more.length ? `<ul>${x.more.map(m => `<li><b>${esc(m.label)}</b><span>${esc(m.problem)}</span></li>`).join('')}</ul>` : ''}${punch(s.say)}</div></div>`;
   },
   moves(s, d) {
     return `${top(s.say)}<div class="moves">${s.data.moves.map(m => `<article class="move">${pic(m.clips[0], d.clips[m.clips[0]])}<span class="eff">${esc(m.effort)}</span><h3>${esc(m.title)}</h3><div style="display:grid;gap:10px;align-content:start"><p class="do">${esc(m.do)}</p><p class="why"><b>Why:</b> ${esc(m.why)}</p></div><p class="yts"><a href="${esc(m.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(m.guide)}</p></article>`).join('')}</div>`;

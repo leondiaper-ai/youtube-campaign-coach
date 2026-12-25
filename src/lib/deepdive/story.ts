@@ -137,12 +137,13 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
   } else if (fullLive.length && A.formats.length >= 2) {
     const f = A.formats.find(q => q.fmt === 'live');
     const others = A.formats.filter(q => q.fmt !== 'omv' && q.fmt !== 'live');
+    const filmed = era.clips.filter(c => c.fmt === 'live' && c.song), next = E.single.filter(c => c.fmt !== 'live').slice(0, 2).map(c => c.label);
     if (f && others.length && f.mid > Math.max(...others.map(o => o.mid)) * 1.05) add({
-      key: 'live', title: 'Do more live', clips: [f.best.id, ...fullLive.filter(c => c.id !== f.best.id).slice(-2).map(ref)], practice: 'more',
+      key: 'live', title: filmed.length >= 2 ? 'Keep the live videos coming' : 'Do more live', clips: [f.best.id, ...fullLive.filter(c => c.id !== f.best.id).slice(-2).map(ref)], practice: 'more',
       effort: has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
-      do: `Pick two songs from ${era.name} and give each a live video of its own. One every three weeks is plenty.`,
+      do: `${filmed.length ? `${list(filmed.slice(0, 3).map(c => c.label))} ${filmed.length === 1 ? 'has' : 'have'} one already. ` : ''}${next.length ? `Do ${list(next)} next` : `Pick two more songs from ${era.name}`}, each as its own video. One every three weeks is plenty.`,
       why: `Outside the official videos, live does best: a typical live video has ${short(f.mid)} views, against ${short(Math.max(...others.map(o => o.mid)))} for ${FORMAT_NAME[others.sort((p, q) => q.mid - p.mid)[0].fmt][1]}.`,
-      diary: `One song from ${era.name}, live, as its own video.`, start: `Start with one song, live.\nThat’s what people go for.`,
+      diary: `${next[0] ?? `One song from ${era.name}`}, live, as its own video.`, start: `Start with one song, live.\nThat’s what people go for.`,
       score: 5.4,
     });
   }
@@ -251,8 +252,10 @@ export function buildPlan(A: Analysis, era: Era, E: Extras, moves: Move[], ans: 
   const picks = E.own.filter(c => c.song).sort((p, q) => q.views - p.views).map(c => c.label).filter((l, i, arr) => arr.indexOf(l) === i);
   if (long[0]) push(2, { title: long[0].title, what: long[0].diary, clip: long[0].clips[0], tag: long[0].tag ?? 'Full-length' });
   const rest = long[1];
+  // Don't put the same song in the diary twice.
+  const seconds = E.single.filter(c => !long[0]?.diary.includes(c.label));
   const second = rest?.key === 'fullsongs' && picks[0] ? { title: `${picks[0]}, the full song`, what: `The longest live cut you have. The Short is already up, so link it across.`, clip: E.own.find(c => c.label === picks[0])?.id }
-    : { title: E.single[0] ? `A second version of ${E.single[0].label}` : 'The next song', what: 'The next song people picked: live, acoustic or one take. Two Shorts from it, linked back.', clip: E.single[0]?.id ?? E.heroes[1]?.id };
+    : { title: seconds[0] ? `A second version of ${seconds[0].label}` : 'The next song', what: 'The next song people picked: live, acoustic or one take. Two Shorts from it, linked back.', clip: seconds[0]?.id ?? E.heroes[1]?.id };
   push(5, { ...second, tag: 'Full-length' });
   push(6, { title: 'Look at what moved', what: typical ? `If the first one passes ${short(typical.mid)} views, about typical for ${a(FORMAT_NAME[typical.fmt][0])} here, make two more like it. If not, switch the format, not the song.` : 'Do more of whichever one people went for.', tag: 'Check' });
   const b = A.birthdays[0];
@@ -381,7 +384,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
       id: 'worked', scene: 'showcase', art: shown[0].id,
       say: {
         kicker: `${cap(era.name)} · what people went for`,
-        head: u ? `${u.song.name} had no video.\n${!fair(u.clip, low, A.now) ? `${short(u.clip.views)} views anyway.` : u.clip.views >= low.views * 1.15 ? `It still beat ${low.label}.` : u.clip.views >= low.views * 0.85 ? 'It kept up with the ones that did.' : `${short(u.clip.views)} views anyway.`}` : shown[0].views >= shown[1].views * 2.5 ? `${shown[0].label}\ndid most of the work.` : shown[0].views >= shown[1].views * 1.4 ? `${shown[0].label}\nwas the one.` : `No single hit.\nThey all pulled their weight.`,
+        head: u ? `${u.song.name} had no video.\n${!fair(u.clip, low, A.now) ? `${short(u.clip.views)} views anyway.` : u.clip.views >= low.views * 1.15 ? `It still beat ${low.label}.` : u.clip.views >= low.views * 0.85 ? 'It kept up with the ones that did.' : `${short(u.clip.views)} views anyway.`}` : shown[0].views >= shown[1].views * 2.5 ? `${shown[0].label}\ndid most of the work.` : shown[0].views >= shown[1].views * 1.4 ? `${shown[0].label}\nwas the one.` : shown.every(c => c.views >= 1_000_000) ? `${cap(words(shown.length))} big songs.\nAll past a million.` : `No single hit.\nPeople went for a few.`,
         body: u ? `Just ${a(verOf(u.clip))}. That’s people choosing the song for themselves.` : shown[0].views >= shown[1].views * 1.4 ? `${short(shown[0].views)} views, against ${short(shown[1].views)} for ${shown[1].label}.` : `From ${short(shown[shown.length - 1].views)} to ${short(shown[0].views)} across the ${words(shown.length)}.`,
       },
       data: { clips: shown.map(c => ({ id: c.id, label: c.label, what: verOf(c), views: short(c.views), share: c.views / shown[0].views, mark: c.id === u?.clip.id })) },
@@ -444,7 +447,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
         punch: 'No filming. An afternoon to fix.',
       },
       data: {
-        title: sign.clip.title, views: short(sign.clip.views), was: sign.quote, now: `New: ${to} → [link]`,
+        title: sign.clip.title, views: short(sign.clip.views), was: sign.quote, keep: sign.problem === 'no mention', now: `New: ${to} → [link]`,
         more: S.signs.filter(s => s !== sign).slice(0, 5).map(s => ({ label: s.clip.label, views: short(s.clip.views), problem: s.problem === 'old news' ? `still says pre-order ${s.found}` : s.problem === 'wrong artist' ? `names ${s.found}` : s.problem === 'typo' ? `title says ${s.found}` : s.problem === 'two names' ? `says ${s.found}` : `no mention of ${s.found}` })),
       },
     });
@@ -465,7 +468,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
 
   const m0 = moves[0];
   slides.push({
-    id: 'close', scene: 'close', art: looks.find(l => l.id !== look.id)?.cover ?? look.cover,
+    id: 'close', scene: 'close', art: m0?.clips.find(c => A.long.some(l => l.id === c)) ?? look.cover,
     say: { kicker: 'If you only do one thing this week', head: m0?.start ?? t2 },
     data: { then: moves.slice(1).map(m => m.title) },
   });

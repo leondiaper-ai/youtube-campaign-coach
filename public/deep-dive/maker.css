@@ -72,3 +72,5 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .making li{opacity:0;transform:translateY(8px);transition:.5s}.making li.on{opacity:1;transform:none}
 @media(max-width:600px){.ask form{flex-wrap:wrap}.ask input{flex:1 0 100%}.ask .go{width:100%;order:3}.ticks{gap:2px}.found button{grid-template-columns:56px 1fr;gap:14px}.found img{width:56px;height:56px}.found em{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* The little covers always show the wide version, even on a phone. */
+.looks .mini .sleeve.s-cover{display:grid;padding-top:80px}.looks .mini .sleeve.s-cover .bleed{order:0;left:auto;bottom:auto}.looks .mini .sleeve.s-cover h2{align-self:center;font-size:100px}.looks .mini .slide h2{font-size:120px}.looks .mini .screen.s-cover .bleed{left:34%;bottom:0}
