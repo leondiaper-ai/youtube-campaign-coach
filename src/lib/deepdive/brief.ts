@@ -2,6 +2,7 @@
  * The questions. Nobody should have to know what to ask, so the options come from their own channel:
  * the campaigns we found, and the things we noticed while reading.
  */
+import { eraLabel } from './direct';
 import { analyse, cap, day, days, isNews, month, plural, short, words } from './analyse';
 import type { ChannelRead, Clip } from './types';
 import { readWorld } from './world';
@@ -41,7 +42,7 @@ export function buildBrief(read: ChannelRead) {
     },
     ...(recent.length > 1 ? [{
       key: 'era', ask: 'Which one should we look at closest?', help: 'We’ll tell the whole channel story either way.',
-      options: recent.map(e => ({ value: e.id, label: e.named ? e.name : cap(e.name), hint: `${month(e.drop ?? e.start)} · ${plural(e.clips.length, 'upload')}`, clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
+      options: recent.map(e => ({ value: e.id, label: cap(eraLabel(e)), hint: `${month(e.drop ?? e.start)} · ${plural(e.clips.length, 'upload')}`, clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
     }] : []),
     {
       key: 'next', ask: 'What’s coming up?', options: [

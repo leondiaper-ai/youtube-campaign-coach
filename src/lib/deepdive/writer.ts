@@ -156,6 +156,10 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
   const dropped: Dropped[] = [], plain: Record<string, Say> = {};
   const words = bare([sheet.artist, ...sheet.records, ...sheet.songs, ...sheet.captions, JSON.stringify(sheet.slides), ...deck.slides.map(s => s.say.head)].join(' '));
   const heads = new Set<string>();
+  // When some of the big songs have a live version, “no live versions” is wrong wherever it's said.
+  const grid = deck.slides.find(s => s.scene === 'holes')?.data as { hole: number; rows: { slots: unknown[] }[] } | undefined;
+  const some = grid && [2, 1, 3].filter(i => { const n = grid.rows.filter(r => r.slots[i]).length; return n > 0 && n < grid.rows.length; });
+  const NONE: Record<number, RegExp> = { 1: /\b(no|not one|not a single|zero) (lyric|visualiser|words)/i, 2: /\b(no|not one|not a single|zero) (live|acoustic)/i, 3: /\b(no|not one|not a single|zero) shorts?\b/i };
   const slides = deck.slides.map(s => {
     const want = lines[s.id]; if (!want || left(s)) return { ...s };
     const facts = [JSON.stringify(slim(s)), s.say.kicker, s.say.head, s.say.body, s.say.punch, s.next?.title, s.next?.do].filter(Boolean).join(' '), told = bare(facts);
@@ -171,6 +175,7 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
       const twin = sheet.said.find(q => q.lines.some(l => l.trim().split(/\s+/).length > 3 && bare(line) === bare(l))); if (twin) return `already said about ${twin.artist}`;
       const copy = USED().find(([, l]) => l.trim().split(' ').length > 2 && bare(line).includes(l)); if (copy) return `already said about ${copy[0]}`;
       if (STOCK.test(line)) return `stock phrase: ${line.match(STOCK)![0]}`;
+      const none = some?.find(i => NONE[i].test(line)); if (none && !/\b(most|some|\w+ of the|two|three|four|five)\b/i.test(line)) return 'says none, when some do';
       const extra = figures(line).find(k => !known.has(k) && !(k === '1' && !/\b1\b/.test(line)));
       if (extra) return `a figure that isn’t on the slide: ${extra}`;
       // In a song title or a caption these words aren't claims.

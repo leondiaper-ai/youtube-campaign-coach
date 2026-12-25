@@ -351,3 +351,19 @@ test('a line another artist already has can’t be used again', () => {
   // The plan and the page of three are facts and jobs. Nobody rewrites those.
   assert.equal(rewrite(deck, { moves: { head: 'Lantern.' }, plan: { head: 'Lantern.' } }, factSheet(deck, read)).deck.plain, undefined);
 });
+
+test('a long silence is given at its real length, not cut off where the picture ends', () => {
+  const { pattern } = require('../direct');
+  const c = channel(); c.uploads = c.uploads.filter(u => !u.short);
+  const A = analyse(c), P = pattern(A, A.eras.at(-1));
+  assert.equal(P.quiet.from + P.quiet.n, P.weeks);
+  assert.ok(P.quiet.real > 70, String(P.quiet.real)); // 6 June 2025 to 20 December 2026
+});
+
+test('it never says there are no live versions when some songs have one', () => {
+  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
+  const holes = n => ({ ...deck, slides: deck.slides.map(s => s.scene === 'holes' ? { ...s, data: { ...s.data, rows: s.data.rows.map((r, i) => ({ ...r, slots: r.slots.map((c, k) => k === 2 ? (i < n ? { id: 'a', views: '1K' } : null) : c) })) } } : s) });
+  const cover = n => rewrite(holes(n), { cover: { head: 'Big songs.\nNo live versions.' } }, sheet);
+  assert.equal(cover(1).dropped[0].why, 'says none, when some do');
+  assert.equal(cover(0).dropped.filter(d => /says none/.test(d.why)).length, 0);
+});
