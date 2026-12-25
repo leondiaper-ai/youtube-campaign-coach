@@ -71,6 +71,7 @@ RULES
 - Each slide keeps its meaning exactly. If the plain line says one of five, yours can't suggest none.
 - Use only the facts on that slide. No new numbers, names, dates, reasons or feelings. The cover may also use their captions.
 - We can't see the banner, the spotlight video, end screens or anything in YouTube Studio. Never say what they show or don't.
+- We don't know why anything did well. Never say what caused it. Say what to look for or try next.
 - Views are not people. Likes are not people. Comments last month are not a trend.
 - "Older videos have more views" is not the same as "views are old". Say precisely what the fact says.
 - Talk like someone in the band's office: short, dry, warm, sure. Song names beat clever words. Say it out loud before you keep it.
@@ -91,7 +92,7 @@ Fail a line only if a careful reader would come away believing something false:
 - it changes how many, which, who or when
 - it turns "we didn't find it" into "it doesn't exist"
 - it treats views, likes or comments as a number of people, or as people choosing something
-- it states a reason, a feeling or a trend the facts don't give
+- it states a reason, a feeling or a trend the facts don't give, or says as fact why a video or Short did well
 - it says what the banner, the front page or the end screens show, which we can't see
 - it is true of one item but says it of all
 - a move asks for a different job from the_job

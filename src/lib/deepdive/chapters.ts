@@ -45,7 +45,7 @@ const KIND: Record<ShortKind, { name: string; many: string; make: string; head: 
   live: { name: 'On stage', many: 'live clips', make: 'One song, one moment, the crowd in shot. Put the song name on it and link the full version.', head: 'Keep filming the shows', practice: 'tour' },
   news: { name: 'Announcements', many: 'announcements', make: 'Say the news over something worth watching: a clip of the song, a room, a face.', head: 'Make the news watchable', practice: 'more' },
   making: { name: 'Behind the scenes', many: 'behind-the-scenes clips', make: 'One thing being made in each: a part, a take, a mistake.', head: 'Stay in the studio', practice: 'formats' },
-  song: { name: 'Clips of the songs', many: 'song clips', make: 'Take the best ten seconds of the next song on the list and link the full video.', head: 'Cut the next song', practice: 'related' },
+  song: { name: 'Clips of the songs', many: 'song clips', make: 'Take the best ten seconds of the next song and link the full video.', head: 'Cut the next song', practice: 'related' },
   off: { name: 'Off stage', many: 'off-stage Shorts', make: 'Same people, same tone, no release to sell. Two this month.', head: 'More of just them', practice: 'more' },
 };
 
@@ -233,7 +233,7 @@ export function shortsSlides(x: Ctx): Slide[] {
   const groups = new Map<ShortKind, Clip[]>(); for (const c of xs) { const k = kindOfShort(c, read.channel.name); groups.set(k, [...(groups.get(k) ?? []), c]); }
   const rows = Array.from(groups.entries()).filter(([, v]) => v.length >= 3).map(([k, v]) => ({ k, n: v.length, mid: median(v.map(c => c.views)), best: by(v).find(c => c.label.toLowerCase() !== A.artist.toLowerCase()) ?? by(v)[0] })).sort((p, q) => q.mid - p.mid);
   if (rows.length >= 2 && xs.length >= 12) {
-    const b = rows[0], low = rows[rows.length - 1], most = [...rows].sort((p, q) => q.n - p.n)[0], K = KIND[b.k], clear = b.mid >= rows[1].mid * 1.15;
+    const b = rows[0], low = rows[rows.length - 1], most = [...rows].sort((p, q) => q.n - p.n)[0], K = KIND[b.k], due = E.eraSongs.filter(s => s.versions.some(v => !v.short)).sort((p, q) => p.shorts.length - q.shorts.length || by(q.versions)[0].views - by(p.versions)[0].views).slice(0, 2).map(s => s.name), clear = b.mid >= rows[1].mid * 1.15;
     if (clear) out.push({
       id: 'kinds', scene: 'formats', art: b.best.id,
       say: {
@@ -241,7 +241,7 @@ export function shortsSlides(x: Ctx): Slide[] {
         body: `Sorted by what the caption says. The typical one of each kind, from recent Shorts.`, punch: low.k === 'news' ? lesson('news', seed) : ['off', 'making', 'guest'].includes(b.k) ? lesson('people', seed) : undefined,
       },
       data: { rows: rows.slice(0, 5).map(r => ({ name: KIND[r.k].name, mid: short(r.mid), share: r.mid / b.mid, n: r.n, best: name(r.best), clip: r.best.id, lead: r.k === b.k })) },
-      next: next({ key: 'kind', title: K.head, effort: b.k === 'live' && (x.ans.have.includes('live') || x.ans.have.includes('archive')) || b.k === 'song' ? 'Uses what you have' : 'Needs a small shoot', practice: K.practice, clips: [b.best.id], score: 4.4, when: 1, do: K.make, start: `${K.head}.\nIt’s what travels here.` }),
+      next: next({ key: 'kind', title: K.head, effort: b.k === 'live' && (x.ans.have.includes('live') || x.ans.have.includes('archive')) || b.k === 'song' ? 'Uses what you have' : 'Needs a small shoot', practice: K.practice, clips: [b.best.id], score: 4.4, when: 1, do: b.k === 'song' && due.length ? `Take the best ten seconds of ${list(due)}, one Short each, and link the full video.` : K.make, start: `${K.head}.\nIt’s what travels here.` }),
     });
   }
   return out;

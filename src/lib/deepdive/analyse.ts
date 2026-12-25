@@ -514,7 +514,7 @@ export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now:
     verdict: rank(heroes.length >= wanted, heroes.length + others.length > 0),
     line: heroes.length >= wanted ? `${cap(words(heroes.length))} ${heroes.length === 1 ? 'song' : 'songs'} got the full treatment.` : heroes.length ? 'One main event for the whole record.' : 'No main event.',
     proof: heroes.length
-      ? `${list(heroes.slice(0, 3).map(c => c.label))} had ${heroes.length === 1 ? 'an official video' : 'official videos'}${premiered ? `, ${premiered === heroes.length ? ['', 'and it premiered', 'and both premiered'][premiered] ?? 'and all of them premiered' : `${words(premiered)} as ${premiered === 1 ? 'a Premiere' : 'Premieres'}`}` : ''}.`
+      ? `${list(heroes.length > 4 ? [...heroes.slice(0, 3).map(c => c.label), `${words(heroes.length - 3)} more`] : heroes.map(c => c.label))} had ${heroes.length === 1 ? 'an official video' : 'official videos'}${premiered ? `, ${premiered === heroes.length ? ['', 'and it premiered', 'and both premiered'][premiered] ?? 'and all of them premiered' : `${words(premiered)} as ${premiered === 1 ? 'a Premiere' : 'Premieres'}`}` : ''}.`
       : `${cap(plural(others.length, FORMAT_NAME[mode(others.map(c => c.fmt))][0], FORMAT_NAME[mode(others.map(c => c.fmt))][1]))}, but no official video.`,
   };
 

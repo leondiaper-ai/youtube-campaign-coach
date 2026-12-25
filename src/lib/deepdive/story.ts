@@ -77,6 +77,13 @@ const lifts = (focus: string) => LIFTS[focus] ?? [];
 
 /* ── Moves: what to do, and why this channel ─────────────────────── */
 
+/** What the second video should be. Only what this channel has shown works: a weak format isn't an answer because footage exists. */
+const SECOND: Record<string, string> = { lyric: 'a lyric video', live: 'one song live', visualiser: 'a visualiser', acoustic: 'a stripped-back take', bts: 'a film of it being made' };
+export function secondOf(A: Analysis): { pick: Analysis['formats'][number] | null; after: string } {
+  const best = A.formats.find(f => f.fmt !== 'omv'), live = A.formats.find(f => f.fmt === 'live'), pick = best && SECOND[best.fmt] ? best : null;
+  return { pick, after: pick ? SECOND[pick.fmt] : live && best && live.mid < best.mid * 0.4 ? 'a lyric video' : 'a live take or lyric video' };
+}
+
 export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[], ans: Answers, W?: World, angle?: Angle): Move[] {
   const out: Move[] = [];
   const add = (m: Move) => out.push(m);
@@ -195,8 +202,7 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
   const extend = stages.find(s => s.key === 'extend')!;
   if (extend.verdict !== 'done' && E.heroes.length) {
     const alone = E.heroes.find(h => !A.songs.get(h.song ?? '')?.versions.some(v => !v.short && v.id !== h.id && v.fmt !== 'bts' && t(v.at) > t(h.at))) ?? E.heroes[0];
-    // Only recommend what this channel has shown works. A weak format isn't an answer because footage exists.
-    const best = A.formats.find(f => f.fmt !== 'omv'), pick = best && ['lyric', 'live', 'visualiser', 'acoustic', 'bts'].includes(best.fmt) ? best : null, after = pick ? ({ lyric: 'a lyric video', live: 'one song live', visualiser: 'a visualiser', acoustic: 'a stripped-back take', bts: 'a film of it being made' } as Record<string, string>)[pick.fmt] : liveLow ? 'a lyric video' : 'a live take or lyric video';
+    const { pick, after } = secondOf(A);
     add({
       key: 'second', title: 'Plan the second video before the first goes out', clips: [alone.id], practice: 'formats', effort: 'For the next release',
       do: `For ${nextUp && ans.next !== 'tour' ? nextUp : 'the next release'}, line up two versions of each single before release day: the official video, then ${after} about ten days later.${pick ? ' After the official videos, that’s what does best here.' : ''}`,
@@ -390,7 +396,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
       say: {
         kicker: `${era.named ? era.name : cap(era.name)} · what people went for`,
         head: u ? `${u.song.name} had no video.\n${!fair(u.clip, low, A.now) ? `${short(u.clip.views)} views anyway.` : u.clip.views >= low.views * 1.15 ? `It still beat ${low.label}.` : u.clip.views >= low.views * 0.85 ? 'It kept up with the ones that did.' : `${short(u.clip.views)} views anyway.`}` : shown[0].views >= shown[1].views * 2.5 ? `${shown[0].label}\ndid most of the work.` : shown[0].views >= shown[1].views * 1.4 ? `${shown[0].label}\nwas the one.` : shown.every(c => c.views >= 1_000_000) ? `${cap(words(shown.length))} big songs.\nAll past a million.` : `No single hit.\nPeople went for a few.`,
-        body: u ? `Just ${a(verOf(u.clip))}. That’s people choosing the song for themselves.` : shown[0].views >= shown[1].views * 1.4 ? `${short(shown[0].views)} views, against ${short(shown[1].views)} for ${shown[1].label}.` : `From ${short(shown[shown.length - 1].views)} to ${short(shown[0].views)} across the ${words(shown.length)}.`,
+        body: u ? `Just ${a(verOf(u.clip))}. It never had an official one.` : shown[0].views >= shown[1].views * 1.4 ? `${short(shown[0].views)} views, against ${short(shown[1].views)} for ${shown[1].label}.` : `From ${short(shown[shown.length - 1].views)} to ${short(shown[0].views)} across the ${words(shown.length)}.`,
       },
       data: { clips: shown.map(c => ({ id: c.id, label: c.label, what: verOf(c), views: short(c.views), share: c.views / shown[0].views, mark: c.id === u?.clip.id })) },
     });
@@ -469,18 +475,19 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const given = new Set<string>();
   for (const s of order) if (s.next) { if (given.has(s.next.key)) s.next = undefined; else given.add(s.next.key); }
   const every = order.map(s => s.next).filter((n): n is Next => !!n), most = new Set([...every].sort((p, q) => q.score - p.score).slice(0, 8).map(n => n.key));
-  const line = lineUp(every.filter(n => most.has(n.key)), planStart(A.now));
+  // The one to start with is the strongest they can do now, not the first in the list. If it needs no camera, it belongs to this week.
+  const pull = (n: Next) => n.score + (n.key === own1?.next?.key ? 1.5 : 0) + (ans.focus && lifts(ans.focus).includes(n.key) ? 2 : 0), ready = every.filter(n => most.has(n.key) && n.when !== 'release').sort((p, q) => pull(q) - pull(p)), soon = ready.filter(n => (n.when as number) < 2)[0] ?? null;
+  const line = lineUp(every.filter(n => most.has(n.key)).map(n => (n === soon ? { ...n, when: 0 } : n)), planStart(A.now));
   order.push({
     id: 'moves', scene: 'nexts',
     say: { kicker: 'The moves, in order', head: line.length > 1 ? `${cap(words(line.length))} moves.\n${cap(words(line.filter(n => n.on === 'This week').length))} this week.` : 'One thing first.' },
     data: { moves: line.map(m => ({ key: m.key, title: m.title, do: m.do, why: m.why, effort: m.effort, when: m.on, clips: m.clips.slice(0, 1), guide: m.guide, link: m.link })) },
   });
   if (plan.anchored) order.push({ id: 'plan', scene: 'plan', say: { kicker: 'The run-up and the follow-through', head: 'From now\nto the second video.', punch: plan.note }, data: { steps: plan.steps } });
-  // The one to start with is the strongest they can do now, not the first in the list.
-  const pull = (n: Next) => n.score + (n.key === own1?.next?.key ? 1.5 : 0) + (ans.focus && lifts(ans.focus).includes(n.key) ? 2 : 0), first = [...line].filter(n => n.when !== 'release').sort((p, q) => pull(q) - pull(p))[0] ?? line[0];
+  const lead = (soon ?? ready[0])?.key, first = line.find(n => n.key === lead) ?? line[0];
   order.push({
     id: 'close', scene: 'close', art: first?.clips.find(c => A.long.some(l => l.id === c)) ?? look.cover,
-    say: { kicker: 'If you only do one thing this week', head: first?.start ?? t2 },
+    say: { kicker: first?.on === 'This week' ? 'If you only do one thing this week' : 'If you only do one thing', head: first?.start ?? t2 },
     data: { then: line.filter(n => n !== first).slice(0, 2).map(m => m.title) },
   });
   slides.splice(0, slides.length, ...order);

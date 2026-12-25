@@ -37,7 +37,7 @@ export const LESSONS: Lesson[] = [
   { when: 'bare', chapter: 'bare', think: 'Every new single gets a lyric video. The old songs people still play never did.' },
   { when: 'news', chapter: 'kinds', think: 'A Short that says “out now” tells people something. A Short that shows something gives them a reason to care.' },
   { when: 'people', chapter: 'kinds', think: 'Shorts about the people travel further than Shorts about the release date.' },
-  { when: 'spike', chapter: 'shorts', think: 'It is rarely the footage. It is the one moment inside it. Find what that moment was before making ten more.', also: ['Something in the first two seconds did this. Work out what, then try it on another song.', 'Plenty of Shorts came from the same places. This one travelled. The difference is the bit to copy.'] },
+  { when: 'spike', chapter: 'shorts', think: 'Before making ten more like it, watch it back and pick out the one moment worth repeating.', also: ['We can’t see why it travelled. You might. Watch the first two seconds together, then try the same thing on another song.', 'Put it next to a few that didn’t travel. Whatever’s different is worth testing on the next song.'] },
   { when: 'busy', chapter: 'shorts', think: 'Lots of Shorts with nothing longer behind them is effort with nowhere to land.' },
   { when: 'ask', chapter: 'fans', think: 'A request with likes on it is free research. Answer it in public.' },
   { when: 'world', chapter: 'world', think: 'Ideas that come back get stronger. An idea used once is just a post.' },

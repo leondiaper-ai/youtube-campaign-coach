@@ -8,7 +8,7 @@
 import { followUps } from './angle';
 import { cap, DAY, day, list, planStart, short, t, words, type Analysis } from './analyse';
 import { guideLink } from './practice';
-import type { Extras } from './story';
+import { secondOf, type Extras } from './story';
 import type { Answers, ChannelRead, Clip, Era, Slide } from './types';
 import type { World } from './world';
 
@@ -58,10 +58,12 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
   const n = Math.min(want, Math.max(0, Math.floor((weeks - 2) / 3))), step = n ? Math.min(6, Math.floor((weeks - 1) / n)) : 0;
   const out = era.kind === 'singles' && A.now - t(era.clips[era.clips.length - 1].at) < 150 * DAY ? E.eraSongs.map(s => ({ s, longs: s.versions.filter(v => !v.short && v.fmt !== 'bts') })).filter(o => o.longs.length === 1).sort((p, q) => q.longs[0].views - p.longs[0].views) : [];
   const other = W.series ? `the next ${W.series.name}` : has('live') ? 'live' : has('bts') ? 'from the studio' : has('phone') ? 'one take, one room' : 'lyric video';
+  // Straight after a big video goes whatever this channel has shown works. The later ones can come from what they've filmed.
+  const { pick, after } = secondOf(A), quickly = !W.series && pick ? cap(after.replace(/^(?:a|one) /, '').replace(/^song live$/, 'live')) : cap(other);
   const ev: Ev[] = [];
   const pairUp = (at: number, title: string) => {
     ev.push({ lane: 'main', at, name: title, what: 'Official video, as a Premiere' });
-    ev.push({ lane: 'second', at: at + 10 * DAY, name: title, what: cap(other) });
+    ev.push({ lane: 'second', at: at + 10 * DAY, name: title, what: quickly });
     ev.push({ lane: 'shorts', at: Math.max(start, at - 12 * DAY), to: at + 8 * DAY, name: 'Every few days', what: 'Teasers, then moments from the video' });
   };
   // Songs already out that only ever had one version can carry the wait.
@@ -71,7 +73,7 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
   ev.push({ lane: 'channel', at: zero - 14 * DAY, name: 'Trailer up', what: 'New banner. The trailer becomes the featured video' });
   ev.push({ lane: 'main', at: zero, name: cap(name), what: 'The main video, as a Premiere' });
   ev.push({ lane: 'channel', at: zero, name: 'Album playlist', what: 'At the top of the channel, from day one' });
-  ev.push({ lane: 'second', at: zero + 10 * DAY, name: 'The main song', what: cap(other) });
+  ev.push({ lane: 'second', at: zero + 10 * DAY, name: 'The main song', what: quickly });
   ev.push({ lane: 'shorts', at: Math.max(start, zero - 21 * DAY), to: zero + 14 * DAY, name: 'Every few days', what: 'All using the same clip of the song' });
   const film = ans.moment === 'show' ? 'From the launch show' : ans.moment === 'film' ? 'From the film' : has('live') || W.series ? cap(other) : 'Another take';
   if (ans.moment === 'none') ev.push({ lane: 'main', at: zero + 5 * DAY, name: has('live') || A.formats.some(q => q.fmt === 'live') ? 'A filmed launch show' : 'One room, filmed properly', what: 'Our suggestion. The songs come out one by one after' });
@@ -105,7 +107,7 @@ export function buildAlbum(read: ChannelRead, A: Analysis, era: Era, E: Extras, 
   /* What to have in hand. */
   const count = (l: Ev['lane']) => ev.filter(e => e.lane === l).length, before = (d: number) => (dated ? (zero - d * DAY < start + 3 * DAY ? 'Now' : `By ${day(zero - d * DAY)}`) : `${Math.round(d / 7)} weeks before`);
   const mains = ev.filter(e => e.lane === 'main' && !/show|film/i.test(e.name + e.what)).length, seconds = count('second');
-  const oneDay = ans.moment === 'show' ? 'Film the launch show properly, once. The full show, the single songs and most of the Shorts all come from it.' : ans.moment === 'film' ? 'Shoot the film so each song stands alone. Then it feeds the whole plan, not one night.' : `One filmed day covers the second versions and most of the Shorts. ${E.places.length || W.places.length ? 'It can be a show you’re already playing.' : 'One room is enough.'}`;
+  const oneDay = ans.moment === 'show' ? 'Film the launch show properly, once. The full show, the single songs and most of the Shorts all come from it.' : ans.moment === 'film' ? 'Shoot the film so each song stands alone. Then it feeds the whole plan, not one night.' : `One filmed day covers ${quickly === cap(other) ? 'the second versions' : 'the later songs'} and most of the Shorts. ${E.places.length || W.places.length ? 'It can be a show you’re already playing.' : 'One room is enough.'}`;
   slides.push({
     id: 'pack', scene: 'pack', art: (A.formats.find(q => q.fmt === 'live')?.best ?? E.heroes[0] ?? A.top[0])?.id,
     say: { kicker: `What to have in hand for ${name}`, head: 'Make it once.\nUse it for months.', punch: oneDay },

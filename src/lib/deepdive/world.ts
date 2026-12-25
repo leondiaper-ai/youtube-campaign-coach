@@ -122,7 +122,7 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
   const typical = [...A.shorts.map(c => c.views)].sort((a, b) => a - b)[Math.floor(A.shorts.length / 2)] || 1;
   const lines: Line[] = [];
   for (const c of A.clips) {
-    if (!c.short && c.fmt !== 'other') continue;
+    if (!c.short && c.fmt !== 'other' || A.now - t(c.at) > 900 * DAY) continue;
     const text = c.title.replace(/\s*#\S+/g, '').replace(/[\u2060-\u206f]/g, '').replace(/\s+/g, ' ').trim();
     const w = text.split(' '), letters = (text.match(LET) ?? []).length;
     if (w.length < 3 || w.length > 15 || text.length > 84 || letters < text.length * 0.6 || /@|https?:|\d{4}|\s[-–—]\s|\|/.test(text) || PROMO.test(text) || ROUGH.test(text) || SLIP.test(text) || nameKey(text).includes(me) && me.length > 4 || /^(live|backstage|bts)\b/i.test(text)) continue;
