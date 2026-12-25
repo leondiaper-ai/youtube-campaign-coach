@@ -173,7 +173,7 @@
 .s-world h2{font-size:calc(var(--head)*.74)}
 /* the superpower: one word */
 .s-power{justify-content:space-between}.s-power .bleed::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,var(--bg) 22%,color-mix(in srgb,var(--bg) 46%,transparent) 70%,color-mix(in srgb,var(--bg) 62%,transparent))}
-.s-power h2{font-size:clamp(7rem,min(27vw,46vh),31rem);line-height:.8;margin:0 0 0 -.04em}.s-power h2 span{color:var(--ink)}.s-power .kick{color:var(--ink)}
+.s-power h2{font-size:clamp(7rem,min(27vw,46vh),31rem);line-height:.9;margin:0 0 0 -.04em}.s-power h2 span{color:var(--ink)}.s-power .kick{color:var(--ink)}
 .s-power .foot{display:grid;grid-template-columns:1fr 1.15fr;gap:clamp(24px,4vw,72px);align-items:end}.s-power .foot>div:first-child{display:grid;gap:14px}.s-power .say{font-size:clamp(1.3rem,2.2vw,2.5rem);font-weight:700;line-height:1.14}.s-power .punch{font-weight:500}
 .cuts{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:clamp(10px,1.2vw,20px)}.cuts a{color:inherit;text-decoration:none;display:grid;gap:4px;align-content:start}.cuts .ph{aspect-ratio:16/9;margin-bottom:6px}.cuts b{font-size:clamp(1.4rem,2.2vw,2.4rem);line-height:1}.cuts span{font-weight:700;line-height:1.15}.cuts span.ph{font-weight:400}.cuts small{font-size:.92em;opacity:.86}
 /* one number */
