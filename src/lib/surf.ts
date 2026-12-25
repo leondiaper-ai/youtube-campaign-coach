@@ -65,6 +65,7 @@ export const TAPS = {
   idea: ['words', 'live', 'lyric', 'demo', 'remix', 'reply', 'birthday', 'fans', 'party', 'making', 'hello',
     'next', 'acoustic', 'visual', 'chat', 'audio', 'vlog', 'dance', 'cover', 'react', 'series'],
   format: ['omv', 'live', 'lyric', 'visualiser', 'acoustic', 'bts', 'documentary', 'interview', 'audio', 'tour', 'vlog', 'dance', 'cover', 'reaction', 'series'],
+  go: ['subscribe'],
 } as const;
 export function isTap(ask: unknown, pick: unknown): boolean {
   return typeof ask === 'string' && typeof pick === 'string' && Object.prototype.hasOwnProperty.call(TAPS, ask)

@@ -6,7 +6,8 @@ import { WISHES, isTap } from '@/lib/surf';
  * The request line on Channel Surf: fans tap what they want more of, and anyone who opens that
  * channel, the artist included, sees the running totals.
  *
- * Two other taps are counted quietly: a kind of video picked on "what fans love", and an idea they would watch.
+ * Three other taps are counted quietly: a kind of video picked on "what fans love", an idea they would watch,
+ * and the subscribe button (that it was tapped; YouTube does not tell us who went on to subscribe).
  *
  * Kept apart from campaign data, under `fans:` in the store:
  *   fans:channel:{id}  how often each thing was tapped, such as `wish:live` or `idea:demo`
