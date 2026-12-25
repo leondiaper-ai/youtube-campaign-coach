@@ -1,6 +1,7 @@
 /** The way in: who, a few taps, a look, done. */
 import { dress, esc, font, pic, showDeck, slideHtml } from './deck.js';
 import { reel } from './reel.js';
+import { flick, rackHtml } from './rack.js';
 
 const app = document.getElementById('app');
 const API = '/api/deep-dive/';
@@ -14,22 +15,22 @@ const get = async (path, opts) => { const r = await fetch(API + path, opts); con
 const ticks = (on, n = 60) => `<div class="ticks" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
 const fmt = n => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : n;
 
-let brief, answers = {}, stepAt = 0;
+let brief, answers = {}, stepAt = 0, want = null;
 
 /* ── Who ── */
 function start(message = '') {
   document.body.style.cssText = ''; document.documentElement.style.cssText = ''; document.title = 'YouTube deep dive';
   app.className = 'mk front';
   app.innerHTML = `<div class="top"><span>YouTube deep dive</span></div>
-    <div class="mid"><div class="pitch"><h1>Build a deep dive on any artist’s YouTube.</h1>
-      <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck that says what’s working, what’s missing and exactly what to do next.</p>
-      <div class="ask"><form><input id="q" name="q" aria-label="Artist name, @ or YouTube link" placeholder="Artist, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go" disabled>Start</button></form>${ticks(0)}<p class="msg" role="status">${esc(message)}</p></div></div>
-      <div class="gets" aria-hidden="true"><div class="g1"><b>What’s working</b><span><i style="--v:42%"></i><i style="--v:88%"></i><i style="--v:30%"></i><i style="--v:58%"></i><i style="--v:100%"></i><i style="--v:22%"></i></span></div><div class="g2"><b>What’s missing</b><span><i></i><i class="no"></i><i></i><i class="no"></i></span></div><div class="g3"><b>What to do next</b><span><i>1</i><i>2</i><i>3</i></span></div></div></div>
-    <ol class="steps"><li><b>1</b>Name the artist</li><li><b>2</b>Say what you need</li><li><b>3</b>Get the deck, in about a minute</li></ol>`;
-  const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg'), bars = [...app.querySelectorAll('.ticks i')];
-  q.addEventListener('input', () => { go.disabled = !q.value.trim(); bars.forEach((b, i) => b.classList.toggle('on', i < q.value.length * 2)); });
+    <div class="mid"><h1>Build a deep dive on any artist’s YouTube.</h1>
+      <div class="go-row"><div class="ask"><form><input id="q" name="q" aria-label="Artist name, @ or YouTube link" placeholder="Artist, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go">Start</button></form><p class="msg" role="status">${esc(message)}</p></div>
+      <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck: what’s working, what’s missing and what to do next. It takes about a minute.</p></div></div>
+    ${rackHtml(want)}`;
+  const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg');
+  const halt = flick(app.querySelector('.rack'), (job, name) => { want = job; msg.textContent = job ? `${name}. Now name the artist.` : ''; if (job) q.focus({ preventScroll: true }); });
+  q.addEventListener('input', halt);
   app.querySelector('form').addEventListener('submit', async e => {
-    e.preventDefault(); if (!q.value.trim()) return;
+    e.preventDefault(); if (!q.value.trim()) { msg.textContent = say.empty; return q.focus(); }
     go.disabled = true; msg.textContent = 'Looking…';
     try { const { found } = await get(`find?q=${encodeURIComponent(q.value.trim())}`); if (!found.length) throw new Error('none'); choose(found, q.value); }
     catch (err) { msg.textContent = say[err.message] ?? say.broke; go.disabled = false; }
@@ -40,7 +41,7 @@ function choose(found, typed) {
   app.innerHTML = `<div class="top"><button data-back>← Back</button></div>
     <div class="mid"><h1>${found.length > 1 ? 'Which one?' : 'Is this them?'}</h1><div class="found">${found.map(f => `<button data-id="${esc(f.id)}">${f.avatar ? `<img src="${esc(f.avatar)}" alt="" referrerpolicy="no-referrer">` : '<span></span>'}<span><b>${esc(f.name)}</b><small>${esc(f.handle)} · ${fmt(f.subs)} subscribers · ${f.uploads} videos</small></span><em>That’s them</em></button>`).join('')}</div>
     <p class="help">Not here? Paste the link to their YouTube channel instead.</p></div><span></span>`;
-  app.querySelector('[data-back]').onclick = () => { start(); const q = app.querySelector('#q'); q.value = typed; q.dispatchEvent(new Event('input')); };
+  app.querySelector('[data-back]').onclick = () => { start(); const q = app.querySelector('#q'); q.value = typed; };
   app.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => readIt(found.find(f => f.id === b.dataset.id)); });
 }
 
@@ -53,6 +54,9 @@ async function readIt(f) {
     brief = await get(`read?id=${encodeURIComponent(f.id)}`);
     answers = {}; stepAt = 0; clearInterval(run); bars.forEach(b => b.classList.add('on'));
     ready();
+    // They pulled a sleeve out on the first page, so that question's already answered.
+    const job = want; want = null;
+    if (job && brief.questions[0].options.some(o => o.value === job)) { if (job === 'after') { answers = { job, next: 'none', out: true, look: brief.looks[0].id }; return make(); } answers = { job }; stepAt = 1; }
     ask();
   } catch (err) { clearInterval(run); start(say[err.message] ?? say.broke); }
 }
