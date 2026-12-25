@@ -194,7 +194,7 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
       const bad = k === 'head' && s.id !== 'cover' && digits(line) > digits(s.say.head) ? 'reads out the numbers' : k === 'head' && (parts.length > 2 || parts.some(p => p.length > 38)) ? 'too long' : k === 'head' && heads.has(bare(line)) ? 'said already' : wrong(line, max);
       if (bad) { dropped.push({ id: s.id, line, why: bad }); return; }
       if (k === 'head') heads.add(bare(line));
-      say[k] = line; used = true;
+      say[k] = line.replace(/(\w)'(?=\w)/g, '$1’'); used = true;
     };
     take('head', s.id === 'cover' ? 62 : 74); if (s.say.punch) take('punch', 120);
     if (!used) return { ...s };

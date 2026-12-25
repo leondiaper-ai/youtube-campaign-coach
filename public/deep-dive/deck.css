@@ -256,7 +256,7 @@
 }
 /* ── The finish ──
    Their pictures are the brightest thing on every page. Dark ground, one colour, and everything else sits behind or in front. */
-.amb{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.amb .ph{position:absolute;inset:-18%;background:none;filter:blur(64px) saturate(1.5);opacity:.42;transform:translateZ(0)}
+.amb{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}.amb .ph{position:absolute;inset:-18%;background:none;filter:blur(64px) saturate(1.7);opacity:.3;transform:translateZ(0)}
 .amb::after{content:'';position:absolute;inset:0;background:radial-gradient(120% 90% at 84% 4%,transparent,color-mix(in srgb,var(--bg) 66%,transparent) 52%,var(--bg) 88%)}
 .sleeve .amb .ph{opacity:.2}
 

@@ -104,10 +104,10 @@ const spell = (d: number) => (d < 1.5 ? 'day' : d < 13 ? `${words(Math.round(d))
 /** The last twelve months as they happened: every upload, in the month it went up. The gaps are part of the picture. */
 export function rhythmSlide(x: Ctx, said: boolean): Slide | null {
   const { A } = x, now = new Date(A.now), cols = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1)));
-  const from = +cols[0], xs = A.clips.filter(c => t(c.at) >= from), long = xs.filter(c => !c.short), sh = xs.filter(c => c.short), span = Math.max(1, (A.now - from) / DAY);
+  const from = A.now - 365 * DAY, xs = A.clips.filter(c => t(c.at) >= from), long = xs.filter(c => !c.short), sh = xs.filter(c => c.short), span = 365;
   if (xs.length < 3) return null;
   const months = cols.map((m, i) => {
-    const to = i < 11 ? +cols[i + 1] : Infinity, mine = xs.filter(c => t(c.at) >= +m && t(c.at) < to), l = by(mine.filter(c => !c.short)), s = by(mine.filter(c => c.short));
+    const to = i < 11 ? +cols[i + 1] : Infinity, mine = A.clips.filter(c => t(c.at) >= +m && t(c.at) < to), l = by(mine.filter(c => !c.short)), s = by(mine.filter(c => c.short));
     return { name: m.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }), n: mine.length, long: l.slice(0, 3).map(c => c.id), shorts: s.slice(0, 9).map(c => c.id) };
   });
   // An album landing in one day is one moment, so waits are counted between days and not between videos.

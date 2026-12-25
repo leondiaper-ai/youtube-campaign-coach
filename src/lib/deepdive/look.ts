@@ -80,19 +80,19 @@ const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 export function loud(c: string): string { const [h, s, l] = hsl(rgb(c)); return s < 0.12 ? c : unhsl([h, Math.min(1, Math.max(0.74, s * 1.2)), Math.max(0.36, Math.min(h > 40 && h < 75 ? 0.56 : 0.6, l))]); }
 
 /** What they chose to stand behind counts for most: the banner, the picture on the channel, the sleeves. Then the videos. */
-const WEIGH = (id: string, sleeves: Set<string>) => (id === '@banner' ? 2.6 : id === '@avatar' ? 2.4 : sleeves.has(id) ? 1.5 : 0.8);
+const WEIGH = (id: string, sleeves: string[]) => { const i = sleeves.indexOf(id); return id === '@banner' ? 2.6 : id === '@avatar' ? 2.4 : i >= 0 ? (i < 2 ? 2.4 : 1.4) : 0.8; };
 
 /** The colours that keep coming back across everything they've made, strongest first. Up to four, all clearly different. */
 export function paletteOf(frames: Record<string, Pick<Frame, 'colours'>>, ids: string[], sleeves: string[] = []): string[] {
-  const flat = new Set(sleeves), seen: { c: string; h: number; w: number; p: number }[] = [];
+  const seen: { c: string; h: number; w: number; p: number }[] = [];
   for (const id of ids) (frames[id]?.colours ?? []).forEach((c, i) => {
     const [h, s, l] = hsl(rgb(c)); if (s < 0.26 || l < 0.1 || l > 0.93) return;
     // Skin and stage light turn up in every video ever made, in the same soft oranges. They only count when they're bright.
     const warm = h > 6 && h < 44 && s < 0.78 ? 0.22 : 1, p = pop(rgb(c));
-    seen.push({ c, h, w: WEIGH(id, flat) * warm * p / (1 + i * 0.3), p: p * warm });
+    seen.push({ c, h, w: WEIGH(id, sleeves) * warm * p / (1 + i * 0.3), p: p * warm });
   });
   const groups: { h: number; w: number; best: typeof seen[number] }[] = [];
-  for (const x of seen.sort((a, b) => b.w - a.w)) { const g = groups.find(q => apart(q.h, x.h) < 26); if (g) { g.w += x.w; if (x.p > g.best.p) g.best = x; } else groups.push({ h: x.h, w: x.w, best: x }); }
+  for (const x of seen.sort((a, b) => b.w - a.w)) { const g = groups.find(q => apart(q.h, x.h) < 20); if (g) g.w += x.w; else groups.push({ h: x.h, w: x.w, best: x }); }
   const top = groups.sort((a, b) => b.w - a.w); return top.filter((g, i) => !i || g.w > top[0].w * 0.1).slice(0, 4).map(g => loud(g.best.c));
 }
 
@@ -154,13 +154,16 @@ export function buildLooks(read: ChannelRead, frames: Record<string, Frame>): Lo
   const seed = Array.from(read.channel.id).reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7), fonts = FONTS[voiceOf(read.channel.genres)];
   const pics = picks.length ? picks : sleeves, avatar = !!read.channel.avatar, banner = !!frames['@banner'], many = pics.length >= 4;
   const by = (xs: (Cut | false)[], n: number): Cut => { const ok = xs.filter((x): x is Cut => !!x); return ok[(seed + n) % ok.length] ?? 'full'; };
+  // On the wall and in the slices, the brightest pictures go first. Someone on a stage beats a dark scene from a story.
+  const stage = new Set(analyse(read).long.filter(c => c.fmt === 'live' || c.fmt === 'acoustic').map(c => c.id)), glow = (id: string) => { const f = frames[id]; return f ? Math.max(0, ...f.colours.map(c => pop(rgb(c)))) + Math.min(110, f.light) / 110 + (stage.has(id) ? 0.35 : 0) : 0; };
+  const lit = Array.from(new Set([...pics, ...sleeves])).sort((a, b) => glow(b) - glow(a));
   const cuts: Record<Look['style'], Cut> = {
-    screen: by([avatar && 'face', many && 'wall'], 0), poster: by([banner && 'full', many && 'slices'], 1), sleeve: by([sleeves.length >= 4 && 'rack', avatar && 'card'], 2),
+    screen: by([avatar && 'face', many && 'wall'], 0), poster: banner ? 'full' : many ? 'slices' : 'full', sleeve: by([sleeves.length >= 4 && 'rack', avatar && 'card'], 2),
   };
   const NAME: Record<Look['style'], string> = { screen: 'Loud', poster: 'After dark', sleeve: 'In print' };
   return (['screen', 'poster', 'sleeve'] as const).map((style, i) => ({
     id: style, name: NAME[style], style, font: fonts[style][(seed + i) % fonts[style].length], ...wear(style === 'screen' ? 'full' : style === 'poster' ? 'night' : 'paper', pal, style === 'sleeve' ? 1 : 0),
-    cover: pics[i % Math.max(1, pics.length)], cut: cuts[style], pal, ids: cuts[style] === 'rack' ? sleeves.slice(0, 6) : Array.from(new Set([...pics, ...sleeves])).slice(0, 12),
+    cover: pics[i % Math.max(1, pics.length)], cut: cuts[style], pal, ids: cuts[style] === 'rack' ? sleeves.slice(0, 6) : (cuts[style] === 'slices' ? lit.filter(v => !sleeves.includes(v)).concat(lit) : lit).filter((v, k, l) => l.indexOf(v) === k).slice(0, 12),
   }));
 }
 
@@ -174,5 +177,6 @@ export function coverPicks(read: ChannelRead): string[] {
     ...mine.filter(c => c.fmt === 'live'), ...mine.sort((a, b) => b.views - a.views), ...A.top.filter(c => c.hd),
   ];
   const seen = new Set<string>();
-  return order.filter(c => { const k = c.song ?? c.id; if (seen.has(k)) return false; seen.add(k); return true; }).map(c => c.id).slice(0, 6);
+  const one = (xs: typeof order, n: number) => xs.filter(c => { const k = c.song ?? c.id; if (seen.has(k)) return false; seen.add(k); return true; }).map(c => c.id).slice(0, n);
+  const first = one(order, 6); return [...first, ...one([...A.long].filter(c => c.hd && (c.fmt === 'live' || c.fmt === 'acoustic') && A.now - Date.parse(c.at) < 3 * 365 * 864e5).sort((a, b) => b.views - a.views), 5)];
 }

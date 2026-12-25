@@ -6,7 +6,7 @@ const V = 'https://i.ytimg.com/vi/';
 export function pic(id, clip, alt = '', tall = false) {
   if (!id) return '';
   const n = clip?.frame ?? 0, hd = clip?.hd !== false;
-  const order = clip?.short ? (n < 0 ? ['hqdefault'] : ['oardefault', 'hqdefault']) : hd ? [n ? `maxres${n}` : 'maxresdefault', 'maxresdefault', 'hqdefault'] : [n ? `hq${n}` : 'hqdefault', 'hqdefault'];
+  const order = clip?.short ? ['oardefault', 'hqdefault'] : hd ? [n ? `maxres${n}` : 'maxresdefault', 'maxresdefault', 'hqdefault'] : [n ? `hq${n}` : 'hqdefault', 'hqdefault'];
   const seen = [...new Set(order)];
   return `<span class="ph${tall ? ' tall' : ''}"><img src="${V}${esc(id)}/${seen[0]}.jpg" data-next="${seen.slice(1).join(',')}" class="${/^hq/.test(seen[0]) ? 'bars' : ''}"${clip?.zoom > 1 ? ` style="transform:scale(${Number(clip.zoom)})"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async"></span>`;
 }

@@ -29,7 +29,7 @@ export function reel(app, brief, look) {
     fit();
     if (f.n != null && !calm()) {
       const b = box.querySelector('.n'), t0 = performance.now(), took = f.n > 999 ? 1500 : 900;
-      const step = now => { const k = Math.min(1, (now - t0) / took), e = 1 - (1 - k) ** 4; b.textContent = `${figure(f.n * e)}${f.unit ?? ''}`; if (k < 1) tick = requestAnimationFrame(step); };
+      const step = now => { const k = Math.max(0, Math.min(1, (now - t0) / took)), e = 1 - (1 - k) ** 4; b.textContent = `${figure(f.n * e)}${f.unit ?? ''}`; if (k < 1) tick = requestAnimationFrame(step); };
       step(t0);
     }
     next = setTimeout(show, f.kind === 'number' ? HOLD : READ);

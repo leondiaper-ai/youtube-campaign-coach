@@ -225,7 +225,7 @@ export function planStart(now: number): number {
 const QUOTED = '(?:“([^”\\n]{2,44})”|"([^"\\n]{2,44})"|[‘\']((?:[^‘’\'\\n]|[’\'](?=\\w)){2,44})[’\'])';
 const KINDS = '(album|e\\.?p\\.?|mixtape|record|lp)\\b';
 const first = (...xs: (string | undefined)[]) => xs.find(Boolean) ?? '';
-const cleanName = (raw: string) => raw.replace(/\s+/g, ' ').replace(/^[\s:,*–—-]+|[\s:,.!*–—-]+$/g, '').trim();
+const cleanName = (raw: string) => raw.replace(/\s+/g, ' ').replace(/,\s*(?:the|my|our|his|her|their)\s+(?:[\w-]+\s+){0,2}(?:album|ep|record)\s*$/i, '').replace(/^[\s:,*–—-]+|[\s:,.!*–—-]+$/g, '').trim();
 const notAName = (name: string) => nameKey(name).length < 2 || name.length > 44 || /https?:|www\.|subscribe|follow|official|video|audio|spotify|youtube|vinyl|merch|tickets?|\bhere$|\btour\b|\bsingle\b|^(the )?(new|debut|brand)\b|^(an?|my|our|the) (album|ep|record|mixtape)\b/i.test(name);
 
 /** The record's name, from how its own descriptions talk about it. */
@@ -429,11 +429,12 @@ function joinDeluxe(eras: Era[], clips: Clip[]): Era[] {
   const out: Era[] = [];
   for (const e of eras) {
     const base = e.name.match(/^(.+?)\s*[([]?\b(?:deluxe|expanded|extended|complete)\b/i)?.[1].replace(/[\s([:–—-]+$/, ''), last = out[out.length - 1];
-    if (base && last?.drop && e.drop && t(e.drop) - t(last.drop) < 365 * DAY && (!last.named || nameKey(last.name) === nameKey(base))) {
+    if (base && last?.drop && e.drop && (t(e.drop) - t(last.drop) < 200 * DAY || t(e.drop) - t(last.drop) < 400 * DAY && (!last.named || nameKey(last.name) === nameKey(base)))) {
       out[out.length - 1] = { ...last, name: base, named: true, kind: 'album', end: e.end, clips: clips.filter(c => t(c.at) >= t(last.start) && t(c.at) <= t(e.end)), cover: e.cover.views > last.cover.views ? e.cover : last.cover };
     } else out.push(e);
   }
-  return out;
+  // Old descriptions get edited to push the new record, which can put its name on a campaign from years ago.
+  return out.map((e, i) => (e.named && e.drop && out.slice(i + 1).some(q => q.named && q.drop && nameKey(q.name) === nameKey(e.name) && t(q.drop) - t(e.drop!) > 500 * DAY) ? { ...e, named: false, name: `the ${month(e.drop)} ${e.kind === 'singles' ? 'singles' : e.kind}` } : e));
 }
 
 /**
