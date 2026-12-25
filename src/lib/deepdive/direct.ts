@@ -290,7 +290,7 @@ export function rolloutSlide(x: Ctx): Slide {
 /* ── Next time ───────────────────────────────────────────────────── */
 
 type Ev = { w: number; lane: string; name: string; what: string };
-export function planSlide(x: Ctx, songs: Big[], out8?: { songs: Big[]; name: string }): Slide {
+export function planSlide(x: Ctx, songs: Big[], out8?: { songs: Big[]; name: string; /** Still in the run-up. */ waiting?: boolean }): Slide {
   const { A, ans } = x, L = standing(A, 'live'), qf = quick(A), alt = other(A, ans), weak = L.is === 'low', lane = (f: Format) => LANES.find(l => l.fmts.includes(f))!.key;
   const start = planStart(A.now), R = ans.nextDate ? t(`${ans.nextDate}T12:00:00Z`) : null, dated = !!R && R > A.now + 5 * DAY, release = ans.next === 'album' || ans.next === 'single';
   const ev: Ev[] = []; let weeks: number, out: number | null = null, zero = start;
@@ -324,7 +324,7 @@ export function planSlide(x: Ctx, songs: Big[], out8?: { songs: Big[]; name: str
   const cells = LANES.map(l => ({ key: l.key, label: l.key === 'extra' ? 'Behind the scenes, remix' : l.label, cells: Array.from({ length: weeks }, (_, w) => (l.key === 'shorts' ? (ans.have.includes('none') && w % 2 ? 0 : 1) : ev.filter(e => e.w === w && e.lane === l.key).length)) }));
   return {
     id: 'plan', scene: 'seq',
-    say: { kicker: release ? `Next time: ${ans.nextName || `the next ${ans.next}`}, week by week${dated ? `, out ${day(R!, true)}` : ''}` : `The next ${words(out8 ? 8 : weeks)} weeks`, head: release ? 'Every format has a job.\nNo long gaps.' : out8 ? `${out8.name} isn’t finished.\nHere’s what keeps it going.` : 'New versions of songs\npeople already love.', punch: 'A Short every week. Something full-length every two to three. That’s YouTube’s advice, laid out.' },
+    say: { kicker: release ? `Next time: ${ans.nextName || `the next ${ans.next}`}, week by week${dated ? `, out ${day(R!, true)}` : ''}` : `The next ${words(out8 ? 8 : weeks)} weeks`, head: release ? 'Every format has a job.\nNo long gaps.' : out8?.waiting ? 'Don’t wait for the album.\nKeep these going until it’s out.' : out8 ? `${out8.name} isn’t finished.\nHere’s what keeps it going.` : 'New versions of songs\npeople already love.', punch: 'A Short every week. Something full-length every two to three. That’s YouTube’s advice, laid out.' },
     data: { weeks, lanes: cells.filter(l => l.cells.some(Boolean)), out, names: ev.filter(e => e.lane === 'video').map(e => ({ at: e.w, name: e.name })), quiet: null, plan: true, cards: cards.slice(0, 5) },
   };
 }

@@ -9,7 +9,7 @@ const say = {
   empty: 'Type an artist’s name to start.', none: 'We couldn’t find that channel. Try the @ from their YouTube page, or paste a link.',
   slow: 'That’s a lot of deep dives in one go. Give it an hour.', full: 'We’ve used today’s YouTube allowance. It starts again at 8am, UK time.',
   thin: 'There isn’t enough on this channel yet to tell a proper story. It needs at least one release with a few videos around it.',
-  missing: 'That channel isn’t there any more.', broke: 'Something went wrong at our end. Try again in a minute.', early: 'Nothing new has gone up since the first deep dive. Try again once it has.', stale: 'It’s been a while, so we need to read the channel again.',
+  missing: 'That channel isn’t there any more.', broke: 'Something went wrong at our end. Try again in a minute.', soon: 'The new campaign isn’t on the channel yet. Come back once the first single’s up.', early: 'Nothing new has gone up since the first deep dive. Try again once it has.', stale: 'It’s been a while, so we need to read the channel again.',
 };
 const get = async (path, opts) => { const r = await fetch(API + path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'broke'), { info: j }); return j; };
 const ticks = (on, n = 60) => `<div class="ticks" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -77,7 +77,7 @@ async function again(d, b) {
   try {
     brief = await get(`read?id=${encodeURIComponent(d.channelId)}&fresh=1`);
     if (!brief.last || brief.last <= d.mark.at) { note.textContent = 'Nothing new has gone up since this one was made. Press it again once it has.'; b.disabled = false; return; }
-    ready(); answers = { job: 'after', next: 'none', out: true, look: d.look.id }; wear(brief.looks.find(l => l.id === d.look.id) ?? brief.looks[0]); make(d.id);
+    ready(); answers = { job: 'after', next: 'none', out: true, look: d.look.id }; wear(brief.looks.find(l => l.id === d.look.id) ?? brief.looks[0]); make(d.before ?? d.id, d.id);
   } catch (err) { note.textContent = say[err.message] ?? say.broke; b.disabled = false; }
 }
 /** Once a look's picked, the page belongs to the artist. Until then it's ours. */
@@ -148,13 +148,16 @@ function looks(q) {
 }
 
 /* ── Make ── */
-async function make(before) {
-  const look = brief.looks.find(l => l.id === answers.look) ?? brief.looks[0], stop = (wear(look), reel(app, brief, look));
+async function make(before, back) {
+  const look = brief.looks.find(l => l.id === answers.look) ?? brief.looks[0], stop = (app.off?.abort(), wear(look), reel(app, brief, look));
   try {
     // Long enough to land one number, even when there's nothing to write.
     const [{ slug }] = await Promise.all([get('make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: brief.id, answers, ...(before ? { before } : {}) }) }), new Promise(r => setTimeout(r, 4600))]);
     stop(); history.pushState({}, '', `/deep-dive/${slug}`); await open(slug);
-  } catch (err) { stop(); if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' }); start(say[err.message] ?? say.broke); }
+  } catch (err) { stop(); if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' });
+    // A check-in that found nothing goes back to the deck it came from, with the reason beside the button.
+    if (back) { await open(back); const n = app.querySelector('.again [role=status]'); if (n) { n.textContent = say[err.message] ?? say.broke; n.scrollIntoView({ block: 'center' }); } return; }
+    start(say[err.message] ?? say.broke); }
 }
 
 async function open(slug) {

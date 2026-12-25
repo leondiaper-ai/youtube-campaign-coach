@@ -77,6 +77,11 @@ const SCENE = {
   tools(s, d) {
     return `${top(s.say)}<div class="tools">${s.data.rows.map((r, k) => `<div style="--k:${k}">${pic(r.clip, d.clips[r.clip], '')}<strong>${esc(r.big)}</strong><div class="ts"><b>${esc(r.tool)}</b><p>${esc(r.says)}</p></div><div class="td"><em>${esc(r.tag)}</em><p>${esc(r.do)}</p><a href="${esc(r.link)}" target="_blank" rel="noopener">YouTube’s guide</a></div></div>`).join('')}</div>`;
   },
+  /** Single against single, by their place in the campaign. */
+  pairs(s, d) {
+    const side = (x, c) => `<a class="ps ${c}" href="${watch(x.id, d.clips[x.id])}" target="_blank" rel="noopener">${pic(x.id, d.clips[x.id], '')}<div><b>${esc(x.name)}</b><strong>${esc(x.views)}</strong><i style="--w:${x.w}%"></i><p>in ${esc(x.up)}</p></div></a>`;
+    return `${top(s.say)}<div class="prs">${s.data.rows.map((r, k) => `<div class="pr" style="--k:${k}">${side(r.now, `new${r.ahead ? ' up' : ''}`)}${side(r.then, 'old')}</div>`).join('')}</div>${punch(s.say)}`;
+  },
   /** What to do again, and what to do better. */
   lessons(s, d) {
     const x = s.data, side = (h, xs, cls, id) => `<div class="${cls}">${pic(id, d.clips[id], '')}<h3>${h}</h3><ol>${xs.map((l, k) => `<li style="--k:${k}"><b>${esc(l.title)}</b><p>${esc(l.proof)}</p></li>`).join('')}</ol></div>`;
@@ -176,19 +181,25 @@ export function slideHtml(s, d, base) {
 }
 
 export function showDeck(root, d, make) {
+  // One deck at a time: opening the next one lets go of the last one's clicks and keys.
+  root.off?.abort(); const off = root.off = new AbortController(), only = { signal: off.signal };
   let look = d.look, at = 0;
   document.title = `${d.artist} on YouTube`;
   /** The two halves of the cycle. Linked when both exist; until then, the way to make the second one. */
-  const OUT = { album: ['The album’s out', 'Come back the week it lands.'], single: ['The single’s out', 'Come back once it’s been up a week or two.'], tour: ['See what changed', 'Come back after the tour.'], none: ['See what changed', 'Come back in a few weeks.'] };
-  const pill = d.before || d.after ? `<nav class="cycle" aria-label="Before and after the release"><a href="/deep-dive/${esc(d.before ?? d.id)}"${d.before ? '' : ' aria-current="page"'}>Before</a><a href="/deep-dive/${esc(d.after ?? d.id)}"${d.after ? '' : ' aria-current="page"'}>${d.phase === 'during' ? 'So far' : 'After'}</a></nav>` : '';
-  /** Look back, plan, look back again. Shows where this deck sits. */
-  const loop = (at, last, next) => `<ol class="loop">${[['Last campaign', last], ['New campaign', next], ['How it did', at === 2 ? 'You’re here' : 'One press, once it’s out']].map(([h, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${h}</b><span>${esc(x ?? '')}</span></li>`).join('')}</ol>`;
+  const OUT = { tour: ['See what changed', 'Come back after the tour.'], none: ['See what changed', 'Come back in a few weeks.'] };
+  const big = /album|single/.test(d.mark?.next ?? ''), at0 = { before: 0, during: 1, after: 2 }[d.phase] ?? 0, st = d.stops;
+  const pill = st ? `<nav class="cycle" aria-label="The campaign, from plan to result">${[['Plan', st.plan], ['Live', st.live], ['After', st.after]].filter(([, id]) => id).map(([n, id]) => `<a href="/deep-dive/${esc(id)}"${id === d.id ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>` : '';
+  /** Plan it, follow it, read it. Shows where this deck sits, and the way to the next stop. */
+  const loop = at => `<ol class="loop">${[['The plan', at ? '' : d.looked ? `Built on ${d.looked}` : ''], ['Live campaign', at === 1 ? 'You’re here' : at ? '' : 'Check in any time'], ['After', at === 2 ? 'You’re here' : 'What worked, against last time']].map(([h, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${h}</b><span>${esc(x)}</span></li>`).join('')}</ol>`;
+  const press = (h, p, b, strip) => `<section class="again"><div>${strip ? loop(at0) : ''}<h2>${h}</h2><p>${p}</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
   const cycle = () => {
-    if (d.phase === 'after' && make) return `<section class="again"><div>${loop(2, d.before ? 'Compared' : 'Looked back at', d.looked)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>`;
-    if (d.before || d.after) return '';
-    if (!d.mark || d.phase !== 'before' || !make) return '';
+    if (!make || !d.mark) return '';
+    if (d.phase === 'after') return `<section class="again"><div>${loop(2)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>`;
+    if (d.phase === 'during') return st?.after ? '' : press('That’s where it’s at.<br>Check in again next week.', 'Same press, any time. Once it’s out, you get the full read: the plan against what happened, and this campaign against the last one.', 'Check again', true);
+    if (st?.live || st?.after) return '';
+    if (big) return press('That’s the plan.<br>Now follow it live.', 'Press this once the first single’s up. We read the channel again and tell you what’s landed, what’s late and what to do this week.', 'Check the live campaign', true);
     const [b, w] = OUT[d.mark.next] ?? OUT.none;
-    return `<section class="again"><div>${/album|single/.test(d.mark.next) ? loop(1, d.looked, d.mark.nextName || 'This plan') : ''}<h2>${/album|single/.test(d.mark.next) ? 'This is the before.<br>There’s an after too.' : 'Did it work?<br>Come back and find out.'}</h2><p>${w} Press this and we read the channel again, check it against this plan, and tell you what worked and what to do next. No questions.</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
+    return press('Did it work?<br>Come back and find out.', `${w} Press this and we read the channel again, check it against this plan, and tell you what worked and what to do next. No questions.`, b, false);
   };
   const drawn = l => l.filter(s => SCENE[s.scene]);
   const all = drawn(d.slides);
@@ -218,7 +229,7 @@ export function showDeck(root, d, make) {
     });
     long.forEach(([h, k, px]) => { if (k < .995 && k > 0) h.style.fontSize = `${(px * k * .98).toFixed(1)}px`; });
   };
-  document.fonts?.addEventListener?.('loadingdone', () => { snug(); if (root.classList.contains('present')) mark(); });
+  document.fonts?.addEventListener?.('loadingdone', () => { snug(); if (root.classList.contains('present')) mark(); }, only);
   const fit = s => { s.style.zoom = 1; for (let z = 1; z > .55 && s.scrollHeight > s.clientHeight + 2; z -= .04) { s.style.zoom = z.toFixed(2); s.style.width = `${100 / z}vw`; s.style.height = `${100 / z}vh`; } };
   /** Each picture draws itself once, when its page arrives. Skipped for anyone who has asked for less motion. */
   const eye = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion:reduce)').matches ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); eye.unobserve(e.target); } }), { threshold: .22 }) : null;
@@ -242,15 +253,15 @@ export function showDeck(root, d, make) {
       if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: document.title, url }).catch(() => {});
       else { await navigator.clipboard?.writeText(url).catch(() => {}); toast('Link copied'); }
     } else if (root.classList.contains('present') && !e.target.closest('a')) go(at + (e.clientX < innerWidth * .3 ? -1 : 1));
-  });
+  }, only);
   addEventListener('keydown', e => {
     const sheet = root.querySelector('.sheet');
     if (e.key === 'Escape') { if (!sheet.hidden) { sheet.hidden = true; document.body.style.overflow = ''; } else if (root.classList.contains('present')) present(false); return; }
     if (!root.classList.contains('present')) return;
     if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(at + 1); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(at - 1); }
-  });
-  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && root.classList.contains('present')) present(false); });
-  addEventListener('resize', () => { snug(); if (root.classList.contains('present')) mark(); });
+  }, only);
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && root.classList.contains('present')) present(false); }, only);
+  addEventListener('resize', () => { snug(); if (root.classList.contains('present')) mark(); }, only);
   paint(); snug(); scrollTo(0, 0); watchIn();
 }
 export function toast(t) { document.querySelector('.toast')?.remove(); const n = document.createElement('div'); n.className = 'toast'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 2600); }

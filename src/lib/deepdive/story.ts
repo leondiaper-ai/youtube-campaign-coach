@@ -12,7 +12,7 @@ import { fanLines,
   a, analyse, cap, DAY, dateKey, day, days, daysBetween, FORMAT_NAME, isNews, list, median, month, planStart, playbook, plural, shape, short, shortKind, t, thingOf, words,
   type Analysis, type Shape,
 } from './analyse';
-import { afterCover, markOf, movedSlide, phaseOf, scoreSlide, sides, versusSlide, type Mark } from './after';
+import { afterCover, markOf, movedSlide, phaseOf, scoreSlide, sides, versusSlide, type Mark, pairsSlide } from './after';
 import { toolsSlide } from './tools';
 import { compareSlide, lessonsSlide } from './compare';
 import { auditSlide, favesSlide, jobCover, jobMoves, PAGES, type Job } from './jobs';
@@ -317,6 +317,8 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   let era = pickEra(A, ans.era);
   if (!era) throw new Error('not-enough');
   if (ans.eraName?.trim()) { era = { ...era, name: ans.eraName.trim().slice(0, 60), named: true }; A.eras = A.eras.map(e => (e.id === era!.id ? era! : e)); }
+  // Mid-campaign the channel hasn't named the record yet, but the plan did.
+  if (ans.out && mark?.nextName && !era.named && phaseOf(era, A.now, mark) === 'during') { era = { ...era, name: mark.nextName, named: true }; A.eras = A.eras.map(e => (e.id === era!.id ? era! : e)); }
   const stages = playbook(era, A.clips, A.songs, A.now);
   const E = extras(A, era);
   const W = readWorld(read, A), angles = findAngles(A, era, E, W), world = angles[0]?.key === 'world' ? angles[0].slide : null;
@@ -377,7 +379,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     // What people say about this record, if they've said enough. The old favourites have their own deck.
     const ids = new Set(era!.clips.map(c => c.id)), about = { ...read, remarks: read.remarks.filter(r => ids.has(r.videoId)) }, mineA = { ...A, fans: fanLines(about, A.clips) }, heard = about.remarks.length >= 40 && mineA.fans.length >= 3 ? fansSlide({ ...X, read: about, A: mineA }, has('nolive')) : null;
     if (heard) heard.say.kicker = `What the fans say about ${short8 === 'The record' ? 'the record' : short8}`;
-    return [cover, scoreSlide(A, era!, stages, phase as 'after', mark), versusSlide(A, back!), last, movedSlide(read, A, mark), each, works, tools, heard ?? said, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length, true)), planSlide(X, songs, { songs: mine, name: short8 }), three.slide];
+    return [cover, scoreSlide(A, era!, stages, phase as 'after', mark), versusSlide(A, back!), pairsSlide(A, back!), last, movedSlide(read, A, mark), each, works, tools, heard ?? said, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length, true)), planSlide(X, songs, { songs: mine, name: short8, waiting: phase === 'during' }), three.slide];
   };
   const order = (ans.out ? after() : [
     cover, front, world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), before, lastSlide(X, P, has('quiet', 'build')), lessons, mix, covered, signs, works, tools,

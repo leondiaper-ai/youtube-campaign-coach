@@ -92,6 +92,24 @@ export function versusSlide(A: Analysis, s: ReturnType<typeof sides>): Slide | n
   return { id: 'versus', scene: 'versus', art: now.face.id, say: { kicker: `${fits(b) ? cap(b) : 'Last time'} against ${fits(a) ? a : 'this time'}`, head, punch: `Views are totals to date, and the older videos have had ${daysBetween(then.era.start, now.era.start) > 500 ? 'years' : 'months'} longer.` }, data: { cols: [col(then), col(now)] } };
 }
 
+/** Single against single, matched by their place in each campaign. */
+export function pairsSlide(A: Analysis, s: ReturnType<typeof sides>): Slide | null {
+  const { now, then } = s; if (!then || now.vids.length < 2 || then.vids.length < 2) return null;
+  // One video a song, in the order they came out.
+  const singles = (x: Side) => x.vids.filter((c, i, l) => l.findIndex(q => q.song === c.song) === i), N = singles(now), T = singles(then), n = Math.min(3, N.length, T.length); if (n < 2) return null;
+  const up = (c: Clip) => { const d = daysBetween(c.at, A.now); return d >= 700 ? `${(d / 365).toFixed(1).replace(/\.0$/, '')} years` : days(d); };
+  const rows = Array.from({ length: n }, (_, i) => ({ a: N[i], b: T[i] })).map(({ a, b }) => ({ now: { id: a.id, name: a.label, views: short(a.views), up: up(a), w: Math.round(a.views / Math.max(a.views, b.views) * 100) }, then: { id: b.id, name: b.label, views: short(b.views), up: up(b), w: Math.round(b.views / Math.max(a.views, b.views) * 100) }, ahead: a.views > b.views }));
+  const won = rows.filter(r => r.ahead).length;
+  return {
+    id: 'pairs', scene: 'pairs', art: now.vids[0].id,
+    say: { kicker: 'Single against single', head: won === n ? `${n === 2 ? 'Both' : `All ${words(n)}`} singles are ahead\nof last time’s.` : won ? `${cap(words(won))} of ${words(n)} singles\n${won === 1 ? 'is' : 'are'} already ahead.` : 'Last time’s singles lead.\nThey’ve had longer.', punch: 'Matched by their order in the campaign. Public views to date, any paid support included.' },
+    data: { rows },
+  };
+}
+
+/** Has the campaign this plan was for started yet? A record that was already out when the plan was made isn't it. */
+export const started = (A: Analysis, mark: Mark) => { const e = A.eras[A.eras.length - 1]; return !(mark.next === 'album' || mark.next === 'single') || !e?.drop || t(e.drop) > t(mark.at); };
+
 /** Two readings of the same counter. Only when there was a first deck. */
 export function movedSlide(read: ChannelRead, A: Analysis, mark: Mark | null | undefined): Slide | null {
   if (!mark?.views) return null;

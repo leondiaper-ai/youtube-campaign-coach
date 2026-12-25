@@ -448,3 +448,19 @@ test('before a new record, the last two campaigns are set side by side', () => {
   assert.ok(v, d.slides.map(s => s.id).join()); assert.equal(v.data.cols.length, 2); assert.equal(v.data.cols[1].beat.length > 0, true);
   assert.ok(l.data.well.length && l.data.better.length); assert.match(l.say.head, /Next time: /);
 });
+
+test('plan it, follow it, read it: the live stop knows whether the campaign has started', () => {
+  const { started, phaseOf } = require('../after'), read = channel(), A = analyse(read), era = A.eras.at(-1);
+  // The plan was made after the last album, so that album isn't the new campaign.
+  const mark = { id: 'x', at: '2025-12-01T00:00:00Z', views: 1, subs: 1, next: 'album', moves: [], era: era.id };
+  assert.equal(started(A, mark), false);
+  assert.equal(started(A, { ...mark, at: '2025-03-15T00:00:00Z' }), true);
+  // Singles are up and the album isn't: that's live. Once there's a release date behind us, it's after.
+  assert.equal(phaseOf({ ...era, drop: null, kind: 'singles' }, A.now, mark), 'during'); assert.equal(phaseOf(era, A.now, mark), 'after');
+});
+
+test('a clip about the song, or the song without its vocal, is not the official video', () => {
+  const read = channel(), one = read.uploads[2];
+  read.uploads.push({ ...one, id: 'bh000000000', title: 'Mara Vale - "Lantern" Behind the Song with Mara' }, { ...one, id: 'in000000000', title: 'Mara Vale - Lantern (Instrumental)' });
+  const fmt = id => analyse(read).clips.find(c => c.id === id).fmt; assert.equal(fmt('bh000000000'), 'bts'); assert.equal(fmt('in000000000'), 'audio');
+});

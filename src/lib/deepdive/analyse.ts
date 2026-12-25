@@ -59,8 +59,10 @@ function rawFormat(u: Upload, artist: string): Format {
   if (u.short) return 'short';
   if (/\b(teaser|trailer|preview|coming soon)\b/i.test(u.title)) return 'trailer';
   if (/\bremix\b/i.test(u.title) && !/official (music )?video/i.test(u.title)) return 'remix';
-  if (/\b(the )?making (of|the)\b|\bmaking \w+.*episode|behind the scenes|footnotes/i.test(u.title)) return 'bts';
-  if (TV.test(u.title) || /\(\s*live (from|at|in)\b/i.test(u.title)) return 'live';
+  if (/\b(the )?making (of|the)\b|\bmaking \w+.*episode|behind the (scenes|song|track|lyrics|music|album|video)\b|track by track|: a discussion\b|vevo lift|footnotes/i.test(u.title)) return 'bts';
+  // Without the vocal it's another version, whatever the title looks like.
+  if (/\(\s*instrumental\b/i.test(u.title) && !/official (music )?video/i.test(u.title)) return 'audio';
+  if (TV.test(u.title) || /\(\s*live (from|at|in|for)\b/i.test(u.title)) return 'live';
   const f = formatOf(asSurf(u), artist);
   const known: Partial<Record<string, Format>> = {
     omv: 'omv', lyric: 'lyric', visualiser: 'visualiser', live: 'live', tour: 'live', acoustic: 'acoustic', bts: 'bts', vlog: 'bts',
