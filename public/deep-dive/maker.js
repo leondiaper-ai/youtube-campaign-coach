@@ -46,7 +46,7 @@ function choose(found, typed) {
   app.className = 'mk';
   app.innerHTML = `<div class="top"><button data-back>← Back</button></div>
     <div class="mid"><h1>${one ? 'Is this them?' : 'Which one?'}</h1>${one
-    ? `<button class="hit" data-id="${esc(found[0].id)}">${vinyl(found[0].avatar)}<span class="card"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes, that’s them</em></span></button>`
+    ? `<button class="hit" data-id="${esc(found[0].id)}">${vinyl(found[0].avatar)}<span class="card"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
     : `<div class="opts">${found.map((f, i) => `<button data-id="${esc(f.id)}" style="${flat(i + 1)}">${f.avatar ? `<img class="face" src="${esc(f.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="txt"><b>${esc(f.name)}</b><small>${line(f)}</small></span></button>`).join('')}</div>`}
     <p class="help">Not here? Go back and paste the link to their YouTube channel.</p></div>`;
   app.querySelector('[data-back]').onclick = () => { start(); const q = app.querySelector('#q'); q.value = typed; };
@@ -88,7 +88,7 @@ function wear(l) {
 const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[id]?.[0] ?? 0, zoom: brief.frames[id]?.[1] }).match(/<img[^>]+>/)?.[0] ?? '';
 
 /* ── Ask ── */
-const steps = () => [...brief.questions.filter(q => (!q.for || q.for.includes(answers.job)) && (!q.album || answers.job !== undefined && ['plan', 'all'].includes(answers.job) && answers.next === 'album')), { key: 'look', ask: 'Pick a look.', help: 'All three come from their own videos. You can change it later.' }];
+const steps = () => [...brief.questions.filter(q => (!q.for || q.for.includes(answers.job)) && (!q.album || answers.job !== undefined && ['plan', 'all'].includes(answers.job) && answers.next === 'album')), { key: 'look', ask: 'Pick a look.', help: 'You can change it later.' }];
 function frame(inner, at) {
   // Until they've said what they need we don't know how many there are, so it starts at one of four.
   const all = answers.job || at ? steps() : [1, 2, 3, 4];
@@ -128,13 +128,13 @@ function ask() {
 }
 /** We could see a record came out, but not what it's called. */
 function called() {
-  frame(`<div><h1>What’s that one called?</h1><p class="help">We can see it came out. The descriptions don’t say its name.</p></div><form class="more"><label>Title<input id="en" maxlength="60" autocomplete="off"></label><div class="end"><button class="go">Next</button></div></form>`, stepAt);
+  frame(`<div><h1>What’s it called?</h1><p class="help">The videos don’t say.</p></div><form class="more"><label>Title<input id="en" maxlength="60" autocomplete="off"></label><div class="end"><button class="go">Next</button></div></form>`, stepAt);
   app.querySelector('[data-back]').onclick = ask;
   app.querySelector('form').onsubmit = e => { e.preventDefault(); answers.eraName = app.querySelector('#en').value.trim(); stepAt++; ask(); };
 }
 function when(kind) {
-  const word = { album: 'record', single: 'single', tour: 'tour' }[kind];
-  frame(`<div><h1>Tell us about the ${word}.</h1><p class="help">With a date, the plan is built around it. Leave it blank if it isn’t set.</p></div><div class="more"><label>What’s it called?<input id="nn" maxlength="60" autocomplete="off" value="${esc(answers.nextName ?? '')}"></label><label>When?<input id="nd" type="date" min="${new Date().toISOString().slice(0, 10)}" value="${esc(answers.nextDate ?? '')}"></label></div><div class="end"><button class="go">Next</button><button class="skip">Not sure yet</button></div>`, stepAt);
+  const word = { album: 'Album or EP', single: 'Single', tour: 'Tour' }[kind];
+  frame(`<div><h1>Name and date?</h1></div><div class="more"><label>${word}<input id="nn" maxlength="60" autocomplete="off" value="${esc(answers.nextName ?? '')}"></label><label>${kind === 'tour' ? 'Starts' : 'Out'}<input id="nd" type="date" min="${new Date().toISOString().slice(0, 10)}" value="${esc(answers.nextDate ?? '')}"></label></div><div class="end"><button class="go">Next</button><button class="skip">Skip</button></div>`, stepAt);
   const back = app.querySelector('[data-back]'); back.onclick = ask;
   app.querySelector('.go').onclick = () => { answers.nextName = app.querySelector('#nn').value.trim(); answers.nextDate = app.querySelector('#nd').value; stepAt++; ask(); };
   app.querySelector('.skip').onclick = () => { delete answers.nextName; delete answers.nextDate; stepAt++; ask(); };

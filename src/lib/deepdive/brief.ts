@@ -51,34 +51,24 @@ export function buildBrief(read: ChannelRead) {
 
   const questions: Question[] = [
     { key: 'job', ask: 'What do you need?', options: jobs },
-    {
-      key: 'who', for: ['all'], ask: 'Who’s this for?', options: [
-        { value: 'artist', label: 'The artist' }, { value: 'manager', label: 'Management' }, { value: 'label', label: 'The label team' }, { value: 'youtube', label: 'YouTube' },
-      ],
-    },
     ...(recent.length > 1 ? [{
-      key: 'era', for: ['all'], ask: 'Which one should we look at closest?', help: 'We’ll tell the whole channel story either way.',
-      options: recent.map(e => ({ value: e.id, label: cap(eraLabel(e)), hint: `${month(e.drop ?? e.start)} · ${plural(e.clips.length, 'upload')}`, clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
+      key: 'era', for: ['all'], ask: 'Which release?',
+      options: recent.map(e => ({ value: e.id, label: cap(eraLabel(e)), hint: month(e.drop ?? e.start), clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
     }] : []),
     {
       key: 'next', for: ['plan', 'all'], ask: 'What’s coming up?', options: [
         ...(A.coming ? [{ value: 'found', label: A.coming.name, hint: A.coming.date ? `${A.coming.kind === 'EP' ? 'EP' : cap(A.coming.kind)}, out ${day(A.coming.date, true)}` : 'It’s already in the descriptions' }] : []),
-        { value: 'album', label: 'An album or EP' }, { value: 'single', label: 'A single' }, { value: 'tour', label: 'A tour' }, { value: 'none', label: 'Nothing confirmed' },
+        { value: 'album', label: 'Album or EP' }, { value: 'single', label: 'Single' }, { value: 'tour', label: 'Tour' }, { value: 'none', label: 'Nothing yet' },
       ],
     },
     {
-      key: 'singles', ask: 'How many singles still to come before it?', album: true, options: [
-        { value: '0', label: 'None', hint: 'They’re already out, or it’s landing in one go' }, { value: '1', label: 'One' }, { value: '2', label: 'Two' }, { value: '3', label: 'Three or more' },
+      key: 'singles', ask: 'Singles still to come?', album: true, options: [
+        { value: '0', label: 'None' }, { value: '1', label: 'One' }, { value: '2', label: 'Two' }, { value: '3', label: 'Three or more' },
       ],
     },
     {
-      key: 'moment', ask: 'What’s the big moment around it?', album: true, options: [
-        { value: 'show', label: 'A launch show' }, { value: 'film', label: 'A film or filmed session' }, { value: 'none', label: 'Not decided yet', hint: 'We’ll suggest one' },
-      ],
-    },
-    {
-      key: 'have', for: ['fix', 'plan', 'all'], ask: 'What have you got to work with?', help: 'Tap all that apply.', many: true, options: [
-        { value: 'live', label: 'Live footage' }, { value: 'bts', label: 'Studio or backstage' }, { value: 'archive', label: 'Older unseen stuff' }, { value: 'phone', label: 'The artist and a phone' }, { value: 'none', label: 'Not much right now' },
+      key: 'have', for: ['fix', 'plan', 'all'], ask: 'What have you got?', help: 'Tap any that fit.', many: true, options: [
+        { value: 'live', label: 'Live footage' }, { value: 'bts', label: 'Behind the scenes' }, { value: 'archive', label: 'Unseen archive' }, { value: 'phone', label: 'Artist and a phone' }, { value: 'none', label: 'Not much' },
       ],
     },
   ];

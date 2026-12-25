@@ -310,7 +310,6 @@ export function pickEra(A: Analysis, id?: string): Era | null {
   return A.eras.find(e => e.id === id) ?? A.eras[A.eras.length - 1] ?? null;
 }
 
-const WHO: Record<Answers['who'], string> = { artist: 'For the artist', manager: 'For management', label: 'For the label team', youtube: 'For YouTube' };
 
 export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: string, frames: Record<string, Frame> = {}, mark: Mark | null = null): Deck {
   const A = analyse(read);
@@ -332,7 +331,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const from = A.now - 730 * DAY, strip = shape(A.clips, from, A.now);
   const cover: Slide = {
     id: 'cover', scene: 'cover', art: look.cover,
-    say: { kicker: `${A.artist} on YouTube · ${{ fix: 'What’s wrong, and the fix', good: 'What the channel is good at', fans: 'What the fans love', audit: 'The audit', plan: 'The plan', after: '', all: WHO[ans.who] }[ans.job ?? 'all']} · ${month(A.now)}`, head: `${t1}\n${t2}`, body: 'Every upload day in the last two years.' },
+    say: { kicker: `${A.artist} on YouTube · ${{ fix: 'What’s wrong, and the fix', good: 'What the channel is good at', fans: 'What the fans love', audit: 'The audit', plan: 'The plan', after: '', all: 'The full deep dive' }[ans.job ?? 'all']} · ${month(A.now)}`, head: `${t1}\n${t2}`, body: 'Every upload day in the last two years.' },
     data: { strip: strip.strip, from: strip.from, to: strip.to, eras: A.eras.filter(e => e.named && t(e.end) > from).map(e => ({ name: e.name, from: e.start, to: e.drop ?? e.end })) },
   };
 
