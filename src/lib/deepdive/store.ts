@@ -1,0 +1,30 @@
+/** Saved reads, finished deep dives, and the limits that keep YouTube's daily allowance safe for the rest of the tools. */
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { Redis } from '@upstash/redis';
+
+let client: Redis | null | undefined;
+export function store(): Redis | null {
+  if (client !== undefined) return client;
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL, token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  return (client = url && token ? new Redis({ url, token }) : null);
+}
+const pack = (v: unknown) => `z:${gzipSync(JSON.stringify(v)).toString('base64')}`;
+export async function load<T>(key: string): Promise<T | null> {
+  const s = await store()?.get<string>(key);
+  return typeof s === 'string' && s.startsWith('z:') ? JSON.parse(gunzipSync(Buffer.from(s.slice(2), 'base64')).toString()) as T : null;
+}
+export const save = (key: string, v: unknown, seconds: number) => store()?.set(key, pack(v), { ex: seconds });
+
+/** YouTube's allowance starts again at midnight in California. */
+const quotaDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+async function count(key: string, seconds: number): Promise<number> {
+  const s = store(); if (!s) return 0;
+  const n = await s.incr(key); if (n === 1) await s.expire(key, seconds);
+  return n;
+}
+/** A read costs roughly 25 to 60 units of a shared 10,000 a day. */
+const READS_A_DAY = 40, READS_AN_HOUR = 10, FINDS_AN_HOUR = 60, SEARCHES_A_DAY = 25;
+export const mayRead = async (who: string) => (await count(`dd:h:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= READS_AN_HOUR && (await count(`dd:day:${quotaDay()}`, 172_800)) <= READS_A_DAY;
+export const mayFind = async (who: string) => (await count(`dd:f:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= FINDS_AN_HOUR;
+export const maySearch = async () => (await count(`dd:s:${quotaDay()}`, 172_800)) <= SEARCHES_A_DAY;
+export const visitor = (h: Headers) => (h.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 45);

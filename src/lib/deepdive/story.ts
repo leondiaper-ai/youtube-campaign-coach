@@ -1,0 +1,482 @@
+/**
+ * Turns what we found into a deep dive: the story, the advice and the plan.
+ *
+ * Every figure is written here, from the analysis, never by a model. An AI pass (writer.ts) may later improve
+ * the wording of a line, but it cannot add a number, a video or a claim, and a line that fails is simply left as it was.
+ *
+ * House rules, from Leon's corrections on past decks:
+ * one claim per slide; start from what works; at most three moves, each naming a real video; no rights talk on slides;
+ * never say one thing caused another; never recommend footage we have not seen signs of.
+ */
+import {
+  a, analyse, cap, DAY, dateKey, day, days, daysBetween, FORMAT_NAME, list, median, month, playbook, plural, shape, short, shortKind, t, thingOf, words,
+  type Analysis, type Shape,
+} from './analyse';
+import { guideLink, PRACTICE } from './practice';
+import type { Answers, ChannelRead, Clip, Deck, Era, Frame, Look, Move, Slide, StageCheck } from './types';
+
+const ref = (c: Clip) => c.id;
+const x = (n: number) => (n >= 10 ? `${Math.round(n)}` : n.toFixed(1).replace(/\.0$/, ''));
+const verOf = (c: Clip) => FORMAT_NAME[c.fmt][0];
+/** Someone else's cameras. Their films are not the artist's to post again. */
+const PARTNER = /\bnpr\b|tiny desk|colou?rs\b|kexp|\bbbc\b|triple j|open mic|graham norton|jools|kimmel|fallon|\bin session\b|prize|awards?\b|brits?\b/i;
+const isMain = (c: Clip) => ['omv', 'lyric', 'visualiser', 'audio', 'live', 'acoustic'].includes(c.fmt);
+
+/* ── Things worth saying, beyond the five stages ─────────────────── */
+
+export type Extras = ReturnType<typeof extras>;
+export function extras(A: Analysis, era: Era) {
+  const eraSongs = Array.from(new Set(era.clips.filter(c => !c.short && c.song).map(c => c.song!))).map(k => A.songs.get(k)!).filter(Boolean);
+  const inEra = new Set(era.clips.map(c => c.id));
+  const best = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views)[0];
+  const heroes = era.clips.filter(c => c.fmt === 'omv').sort((p, q) => q.views - p.views);
+
+  // A song that kept up with the official videos without having one.
+  const unsung = heroes.length ? eraSongs.filter(s => !s.versions.some(v => v.fmt === 'omv'))
+    .map(s => ({ song: s, clip: best(s.versions.filter(v => inEra.has(v.id) && isMain(v))) }))
+    .filter(s => s.clip && s.clip.views >= heroes[heroes.length - 1].views * 0.4).sort((p, q) => q.clip.views - p.clip.views)[0] ?? null : null;
+
+  // Songs people chose, with only one way in.
+  const single = eraSongs.map(s => ({ s, long: s.versions.filter(v => !v.short && v.fmt !== 'bts') })).filter(o => o.long.length === 1)
+    .map(o => o.long[0]).filter(c => c.id !== unsung?.clip.id).sort((p, q) => q.views - p.views);
+
+  const recentShorts = A.shorts.filter(c => A.now - t(c.at) <= 400 * DAY && A.now - t(c.at) >= 4 * DAY);
+  const kinds = (['live', 'cover', 'news', 'moment'] as const).map(k => ({ k, xs: recentShorts.filter(c => shortKind(c) === k) }));
+  const live = kinds[0].xs, news = kinds[2].xs;
+  // Where the live Shorts were filmed, in the artist's own titles.
+  const stage = new Map<string, number>();
+  const own = live.filter(c => !PARTNER.test(c.title));
+  for (const c of own) {
+    const m = c.title.match(/\b(?:at|from|in)\s+(?:the\s+)?([A-Z][\w&’' ]{2,34}?)(?:\s+(?:music\s+)?festival)?(?=\s+\d{4}|[.,!#|]|\s*$)/i);
+    if (m && /^[A-Z]/.test(m[1])) stage.set(m[1].trim(), (stage.get(m[1].trim()) ?? 0) + 1);
+  }
+  const places = Array.from(stage.entries()).sort((p, q) => q[1] - p[1]).map(p => p[0]).slice(0, 3);
+
+  // Newest comments still arriving on an older song.
+  const alive = A.top.filter(c => A.now - t(c.at) > 700 * DAY && A.pulse[c.id]).map(c => ({ clip: c, n: A.pulse[c.id].last30 }))
+    .sort((p, q) => q.n - p.n)[0] ?? null;
+  return { eraSongs, heroes, unsung, single, recentShorts, live, own, news, places, alive, best };
+}
+
+/* ── Moves: what to do, and why this channel ─────────────────────── */
+
+export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[], ans: Answers): Move[] {
+  const out: Move[] = [];
+  const add = (m: Move) => out.push(m);
+  const has = (k: Answers['have'][number]) => ans.have.includes(k);
+  const S = A.signs, wrong = S.signs.filter(s => s.problem === 'wrong artist'), old = S.signs.filter(s => s.problem === 'old news'), silent = S.signs.filter(s => s.problem === 'no mention');
+  const latest = S.latest;
+  const nextUp = ans.next !== 'none' ? ans.nextName || (ans.next === 'tour' ? 'the tour' : `the next ${ans.next}`) : null;
+
+  if (S.signs.length >= 2 && latest) {
+    const top = S.checked[0];
+    const what = nextUp && ans.next !== 'none' ? nextUp : latest.name;
+    add({
+      key: 'signs', title: `Point the big videos at ${what}`, clips: S.signs.slice(0, 3).map(s => s.clip.id), effort: 'This week', practice: 'refresh',
+      do: `Rewrite the first line on the ${words(S.checked.length)} most-watched videos, starting with ${S.signs[0].clip.label}. Say what’s new and link to it. Then pin a comment that says the same.`,
+      why: old.length >= 2 ? `${cap(words(old.length))} of the ten biggest videos still say pre-order ${old[0].found}, which came out in ${month(A.eras.find(e => e.name === old[0].found)?.drop ?? A.now)}.`
+        : wrong.length ? `Under ${wrong[0].clip.label}${wrong[0].clip === top ? ', the most-watched video,' : ''} it says “${wrong[0].quote}”.${S.quiet ? ` ${cap(words(S.quiet))} of the ten biggest don’t mention ${latest.name}.` : ''}`
+          : `${cap(words(silent.length))} of the ten biggest videos don’t mention ${latest.name}.`,
+      diary: `New first line on ${list([...S.signs.slice(0, 2).map(s => s.clip.label), 'the rest of the top ten'])}.`,
+      start: `Start with ${S.signs[0].clip.label}.\n${short(S.signs[0].clip.views)} views, one line to change.`,
+      score: 6 + old.length * 0.5 + wrong.length * 3 + S.signs.length * 0.2,
+    });
+  }
+
+  const st = A.standout;
+  if (st?.clip.short) {
+    const kind = shortKind(st.clip), full = st.hasFull;
+    add({
+      key: 'standout', title: `Follow ${st.clip.label}`, clips: [st.clip.id, ...E.live.filter(c => c.id !== st.clip.id).sort((p, q) => q.views - p.views).slice(0, 2).map(ref)],
+      effort: full ? 'This week' : has('live') || has('archive') || has('phone') ? 'Uses what you have' : 'Needs a small shoot', practice: kind === 'cover' ? 'covers' : 'more',
+      do: full ? `Set the full version as the Short’s Related video today. Then post a second clip from the same performance.`
+        : kind === 'cover' ? `Is there a full version of the ${st.clip.label} cover? Put it on the channel, or link the Short to wherever it lives. Then plan one more cover.`
+          : `Is there a longer version of ${st.clip.label}? Put it up and link the Short to it. Then try one more in the same style.`,
+      why: `It has ${short(st.clip.views)} views. A typical Short here gets ${short(st.typical)}.${full ? '' : ' There’s no full version on the channel to watch next.'}`,
+      diary: full ? 'Link it to the full version. Then a second clip from the same performance.' : kind === 'cover' ? 'Get the full cover up, or link to it. Pick the next one to cover.' : 'Get the longer version up and link the two.',
+      start: `Start with ${st.clip.label}.\nIt’s already found people.`,
+      score: 6.5 + Math.min(3, st.times / 15),
+    });
+  }
+
+  if (E.unsung) {
+    const u = E.unsung, c = u.clip, hero = E.heroes[E.heroes.length - 1];
+    const later = u.song.versions.filter(v => !v.short && t(v.at) > t(c.at) + DAY && v.fmt !== 'bts').sort((p, q) => q.views - p.views)[0];
+    add({
+      key: 'unsung', title: `Give ${u.song.name} another turn`, clips: [c.id, ...(later ? [later.id] : [])], practice: 'formats',
+      effort: has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
+      do: `${has('live') ? `Put up ${u.song.name} live, as its own video` : has('phone') ? `Film ${u.song.name} in one take: a room, a phone, the song` : later ? `Cut two or three Shorts from the ${later.fmt === 'live' ? 'live version' : verOf(later)} and link each one to it` : `Make a second version: live, acoustic or a simple one-take film`}. ${has('live') || has('phone') ? 'Cut two Shorts from it and link them back.' : ''}`.trim(),
+      why: `Its ${verOf(c)} has ${short(c.views)} views${c.views >= hero.views ? `, more than the official video for ${hero.label}` : `, ${c.views >= hero.views * 0.8 ? 'close to' : 'against'} ${short(hero.views)} for the official video for ${hero.label}`}. It never had an official video of its own.${later ? ` The ${later.fmt === 'live' ? 'live version' : verOf(later)} added ${short(later.views)}.` : ''}`,
+      diary: `${has('live') ? 'The live version' : 'A one-take version'}, as its own video. Two Shorts from it.`,
+      start: `Start with ${u.song.name}.\nPeople already picked it.`,
+      score: 6.2,
+    });
+  }
+
+  const fullLive = A.long.filter(c => c.fmt === 'live' && A.now - t(c.at) < 540 * DAY);
+  if (E.own.length >= 4 && E.places.length && (A.quietLong ?? 0) > 60) {
+    const songs = Array.from(new Set(E.own.filter(c => c.song).sort((p, q) => q.views - p.views).map(c => c.label))).slice(0, 2);
+    add({
+      key: 'fullsongs', title: 'Turn the live clips into full songs', clips: [...E.own].sort((p, q) => q.views - p.views).slice(0, 3).map(ref), practice: 'longform',
+      effort: 'Uses what you have',
+      do: `Find the longest cut you have from ${list(E.places)}. Put up one full song every two to three weeks${songs.length ? `, starting with ${list(songs)}` : ''}. Link the matching Short to each one.`,
+      why: `${E.own.length} live Shorts from ${words(E.places.length)} ${E.places.length === 1 ? 'show' : 'shows'} in the last year${A.quietLong ? `, and no full-length video for ${A.quietLong} days` : ''}. People see 30 seconds and there’s no full performance to watch next.`,
+      diary: `${songs[0] ?? 'The first song'} in full, from the longest cut you have. The Short is already up, so link them.`,
+      start: `Start with ${songs[0] ?? 'one song'}, in full.\nThe clip is already out there.`,
+      score: 7.4,
+    });
+  } else if (fullLive.length && A.formats.length >= 2) {
+    const f = A.formats.find(q => q.fmt === 'live');
+    const others = A.formats.filter(q => q.fmt !== 'omv' && q.fmt !== 'live');
+    if (f && others.length && f.mid > Math.max(...others.map(o => o.mid)) * 1.05) add({
+      key: 'live', title: 'Do more live', clips: [f.best.id, ...fullLive.filter(c => c.id !== f.best.id).slice(-2).map(ref)], practice: 'more',
+      effort: has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
+      do: `Pick two songs from ${era.name} and give each a live video of its own. One every three weeks is plenty.`,
+      why: `Outside the official videos, live does best: a typical live video has ${short(f.mid)} views, against ${short(Math.max(...others.map(o => o.mid)))} for ${FORMAT_NAME[others.sort((p, q) => q.mid - p.mid)[0].fmt][1]}.`,
+      diary: `One song from ${era.name}, live, as its own video.`, start: `Start with one song, live.\nThat’s what people go for.`,
+      score: 5.4,
+    });
+  }
+
+  if (!A.shorts.length) {
+    const pick = [...E.heroes, ...A.top].filter((c, i, l) => l.findIndex(q => q.id === c.id) === i).slice(0, 3);
+    add({
+      key: 'startshorts', title: 'Start with one Short a week', clips: pick.map(ref), practice: 'shorts', effort: 'Nothing new to film',
+      do: `Cut the first six from videos you already have: ${list(pick.map(c => c.label))}. One clear moment each. Link every one to the full video.`,
+      why: `There are ${A.long.length} videos on the channel and not one Short.`,
+      diary: `First one from ${pick[0].label}. One clear moment, linked to the full video.`, start: `Start with one Short.\nIt’s already in ${pick[0].label}.`,
+      score: 7.2,
+    });
+  } else if (!E.recentShorts.length || (A.now - t(A.shorts[A.shorts.length - 1].at)) / DAY > 45) {
+    const lastShort = A.shorts[A.shorts.length - 1];
+    add({
+      key: 'startshorts', title: 'Bring the Shorts back', clips: E.heroes.slice(0, 3).map(ref), practice: 'shorts', effort: 'Nothing new to film',
+      do: `One a week, cut from ${list(E.heroes.slice(0, 2).map(c => c.label).concat(E.heroes.length ? [] : ['the videos you already have']))}. Link each to the full video.`,
+      why: `The last Short went up ${days(daysBetween(lastShort.at, A.now))} ago.`, score: 5.8, diary: 'One clear moment from a video you already have, linked to the full thing.', start: 'Start with one Short.\nYou already have the footage.',
+    });
+  }
+
+  const extend = stages.find(s => s.key === 'extend')!;
+  if (extend.verdict !== 'done' && E.heroes.length) {
+    const alone = E.heroes.find(h => !A.songs.get(h.song ?? '')?.versions.some(v => !v.short && v.id !== h.id && v.fmt !== 'bts' && t(v.at) > t(h.at))) ?? E.heroes[0];
+    add({
+      key: 'second', title: 'Plan the second video before the first goes out', clips: [alone.id], practice: 'formats', effort: 'For the next release',
+      do: `For ${nextUp && ans.next !== 'tour' ? nextUp : 'the next release'}, line up two versions before release day: the official video, then a live take or lyric video a week or two later.`,
+      why: extend.proof, diary: 'Agree the second version before the first is finished.', start: 'Start with the second video.\nPlan it before the first is out.', score: nextUp && ans.next !== 'tour' ? 6.6 : 4.6,
+    });
+  }
+
+  const b = A.birthdays[0];
+  if (b) add({
+    key: 'birthday', title: `Get ready for ${b.clip.label} turning ${words(b.years)}`, clips: [b.clip.id], practice: 'anniversary', effort: has('phone') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
+    do: `Put ${day(b.on, true)} in the diary. ${has('archive') ? 'Look for something unseen from the time' : 'One new take, or the story behind it, told to camera'}, and pin it on the original.`,
+    why: `The video turns ${words(b.years)} that day, with ${short(b.clip.views)} views.${E.alive?.clip.id === b.clip.id && E.alive.n >= 5 ? ` It picked up ${E.alive.n} new comments in the last month.` : ''}`,
+    diary: 'Something new around the old song.', start: `Start planning for ${day(b.on)}.\n${b.clip.label} turns ${words(b.years)}.`,
+    score: 4.9,
+  });
+
+  if ((A.quietLong ?? 0) > 60 && !out.some(m => m.key === 'fullsongs')) {
+    const s = E.single[0] ?? E.heroes[0];
+    if (s) add({
+      key: 'fill', title: 'Fill the quiet with songs people already picked', clips: E.single.slice(0, 3).map(ref), practice: 'longform', effort: has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
+      do: `One full-length video every three weeks from ${era.name}. Start with ${list((E.single.length ? E.single : E.heroes).slice(0, 2).map(c => c.label))}: ${has('live') ? 'live, as single songs' : has('bts') ? 'behind the scenes, or how the song was made' : 'a live take, an acoustic one, or how it was made'}.`,
+      why: `The last full-length video went up ${days(A.quietLong!)} ago, and ${s.label} still only has one version.`, diary: `${s.label}: a second version, as its own video.`, start: `Start with ${s.label}.\nIt only has one version.`, score: 6,
+    });
+  }
+
+  // What they told us matters most moves up. It never hides a bigger problem.
+  const lift: Record<string, string[]> = {
+    next: ['second', 'signs'], quiet: ['fullsongs', 'fill', 'live'], standout: ['standout'], songs: ['unsung', 'second'], shorts: ['startshorts', 'standout'], old: ['signs', 'birthday'],
+  };
+  for (const m of out) if (ans.focus && lift[ans.focus]?.includes(m.key)) m.score += 2;
+  // Two moves about the same thing read as one idea said twice.
+  const seen = new Set<string>();
+  const twin: Record<string, string> = { fullsongs: 'live', live: 'live', fill: 'live' };
+  return out.sort((p, q) => q.score - p.score).filter(m => { const k = twin[m.key] ?? m.key; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+/* ── The plan ────────────────────────────────────────────────────── */
+
+export type Step = { when: string; title: string; what: string; clip?: string; tag: string };
+/** The next working Monday, skipping the Christmas break. */
+export function planStart(now: number): number {
+  const d = new Date(now);
+  let s = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (((8 - d.getUTCDay()) % 7) || 7), 12);
+  const m = new Date(s);
+  if ((m.getUTCMonth() === 11 && m.getUTCDate() >= 21) || (m.getUTCMonth() === 0 && m.getUTCDate() <= 3)) {
+    const y = m.getUTCMonth() === 11 ? m.getUTCFullYear() + 1 : m.getUTCFullYear();
+    const first = new Date(Date.UTC(y, 0, 4, 12));
+    s = first.getTime() + (((8 - first.getUTCDay()) % 7)) * DAY;
+  }
+  return s;
+}
+
+export function buildPlan(A: Analysis, era: Era, E: Extras, moves: Move[], ans: Answers): { steps: Step[]; anchored: boolean; note: string } {
+  const start = planStart(A.now), wk = (n: number) => start + n * 7 * DAY;
+  const by = (k: string) => moves.find(m => m.key === k);
+  const typical = A.formats.find(f => f.fmt === 'live') ?? A.formats.find(f => f.fmt !== 'omv') ?? A.formats[0];
+  const steps: Step[] = [];
+  const signs = by('signs');
+  const release = ans.next !== 'none' && ans.next !== 'tour' && ans.nextDate ? t(ans.nextDate) : null;
+  const what = ans.nextName || (ans.next === 'album' ? 'the album' : ans.next === 'single' ? 'the single' : 'the tour');
+
+  if (release && release > A.now + 10 * DAY && release < A.now + 300 * DAY) {
+    const at = (d: number) => day(release + d * DAY);
+    if (signs) steps.push({ when: 'Now', title: 'Fix the signposts', what: `Update the biggest videos so they point to ${what}.`, clip: signs.clips[0], tag: 'This week' });
+    const warm = by('fullsongs') ?? by('unsung') ?? by('live') ?? by('fill');
+    if (warm && release - A.now > 45 * DAY) steps.push({ when: `From ${day(start)}`, title: 'Warm the channel up', what: warm.diary, clip: warm.clips[0], tag: 'Every 2–3 weeks' });
+    steps.push({ when: `${at(-21)} to ${at(-1)}`, title: 'Tease it', what: `A Short every few days: the hook, the room, the people on it. Trailer up around ${at(-14)}.`, clip: by('standout')?.clips[0] ?? E.recentShorts.at(-1)?.id, tag: 'Shorts' });
+    steps.push({ when: at(0), title: `${cap(what)} arrives`, what: `One main video, as a Premiere, with ${A.artist} in the chat.`, clip: E.heroes[0]?.id, tag: 'The main event' });
+    steps.push({ when: `${at(3)} to ${at(7)}`, title: 'Keep the week going', what: 'Two or three Shorts from the video, each linked back to it.', tag: 'Shorts' });
+    steps.push({ when: at(12), title: 'The second video', what: 'A live take or lyric video of the same song, while people are still looking.', clip: E.unsung?.clip.id, tag: 'Full-length' });
+    steps.push({ when: at(30), title: 'Look at what moved', what: 'Which version, and which Shorts, did people go for? Make the next one more like that.', tag: 'Check' });
+    return { steps: steps.slice(0, 6), anchored: true, note: `Built around ${day(release, true)}. If the date moves, the gaps stay the same.` };
+  }
+
+  const push = (n: number, s: Omit<Step, 'when'>) => steps.push({ when: `${day(wk(n))}`, ...s });
+  if (signs) push(0, { title: 'Fix the signposts', what: signs.diary, clip: signs.clips[0], tag: 'An afternoon' });
+  const st = by('standout'), ss = by('startshorts');
+  if (st) push(steps.length ? 1 : 0, { title: st.title, what: st.diary, clip: st.clips[0], tag: 'Short + link' });
+  else if (ss) push(steps.length ? 1 : 0, { title: ss.title, what: ss.diary, clip: ss.clips[0], tag: 'Weekly from here' });
+  const long = [by('unsung'), by('fullsongs') ?? by('live') ?? by('fill')].filter((m): m is Move => !!m);
+  const picks = E.own.filter(c => c.song).sort((p, q) => q.views - p.views).map(c => c.label).filter((l, i, arr) => arr.indexOf(l) === i);
+  if (long[0]) push(2, { title: long[0].title, what: long[0].diary, clip: long[0].clips[0], tag: 'Full-length' });
+  const rest = long[1];
+  const second = rest?.key === 'fullsongs' && picks[0] ? { title: `${picks[0]}, the full song`, what: `The longest live cut you have. The Short is already up, so link it across.`, clip: E.own.find(c => c.label === picks[0])?.id }
+    : { title: E.single[0] ? `A second version of ${E.single[0].label}` : 'The next song', what: 'Same idea, next song. Two Shorts from it, linked back.', clip: E.single[0]?.id ?? E.heroes[1]?.id };
+  push(5, { ...second, tag: 'Full-length' });
+  push(6, { title: 'Look at what moved', what: typical ? `If the first one passes ${short(typical.mid)} views, about typical for ${a(FORMAT_NAME[typical.fmt][0])} here, make two more like it. If not, switch the format, not the song.` : 'Do more of whichever one people went for.', tag: 'Check' });
+  const b = A.birthdays[0];
+  if (b && t(b.on) > wk(7)) steps.push({ when: day(b.on, true), title: `${b.clip.label} turns ${words(b.years)}`, what: 'Something new around the old song.', clip: b.clip.id, tag: 'One to plan for' });
+  return { steps: steps.slice(0, 6), anchored: false, note: 'One full-length video every three weeks, a Short a week in between.' };
+}
+
+/* ── The title: what's working, then the turn ────────────────────── */
+
+function titleOf(A: Analysis, era: Era, E: Extras, stages: StageCheck[], ans: Answers): [string, string] {
+  const st = A.standout, stage = (k: string) => stages.find(s => s.key === k)!.verdict;
+  const strength = st?.clip.short && st.times >= 10 ? `${st.clip.label} took off.`
+    : E.heroes.length >= 2 && !A.shorts.length ? `${cap(words(E.heroes.length))} big videos.`
+      : E.unsung ? `${E.unsung.song.name} did it without a video.`
+        : E.heroes.length >= 2 ? `${era.named ? era.name : 'The last record'} had its big moments.`
+          : A.top[0] ? `People still come for ${A.top[0].label}.` : `${A.artist} on YouTube.`;
+  const upcoming = ans.next !== 'none' && (ans.nextName || ans.nextDate);
+  const turn = st?.clip.short && st.times >= 10 ? (st.hasFull ? 'Now give people the full version.' : 'What do they watch next?')
+    : !A.shorts.length ? 'Not one Short.'
+      : upcoming ? `Let’s set up ${ans.nextName || `the next ${ans.next}`}.`
+        : (A.quietLong ?? 0) > 60 ? 'What fills the quiet?'
+          : stage('extend') !== 'done' ? 'Give them a second life.' : 'Here’s where to build next.';
+  return [strength, turn];
+}
+
+/* ── The deck ────────────────────────────────────────────────────── */
+
+export function pickEra(A: Analysis, id?: string): Era | null {
+  return A.eras.find(e => e.id === id) ?? A.eras[A.eras.length - 1] ?? null;
+}
+
+const WHO: Record<Answers['who'], string> = { artist: 'For the artist', manager: 'For management', label: 'For the label team', youtube: 'For YouTube' };
+
+export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: string, frames: Record<string, Frame> = {}): Deck {
+  const A = analyse(read);
+  let era = pickEra(A, ans.era);
+  if (!era) throw new Error('not-enough');
+  if (ans.eraName?.trim()) { era = { ...era, name: ans.eraName.trim().slice(0, 60), named: true }; A.eras = A.eras.map(e => (e.id === era!.id ? era! : e)); }
+  const stages = playbook(era, A.clips, A.songs, A.now);
+  const E = extras(A, era);
+  const moves = findMoves(A, era, E, stages, ans).slice(0, 3);
+  const all = findMoves(A, era, E, stages, ans);
+  const plan = buildPlan(A, era, E, all, ans);
+  const look = looks.find(l => l.id === ans.look) ?? looks[0];
+  const [t1, t2] = titleOf(A, era, E, stages, ans);
+  const slides: Slide[] = [];
+  const thing = thingOf(era);
+
+  /* Cover: two years of uploads as one strip. */
+  const from = A.now - 730 * DAY;
+  const strip = shape(A.clips, from, A.now);
+  slides.push({
+    id: 'cover', scene: 'cover', art: look.cover,
+    say: { kicker: `${A.artist} on YouTube · ${WHO[ans.who]} · ${month(A.now)}`, head: `${t1}\n${t2}`, body: 'Every upload day in the last two years.' },
+    data: { strip: strip.strip, from: strip.from, to: strip.to, eras: A.eras.filter(e => t(e.end) > from).map(e => ({ name: e.name, from: e.start, to: e.drop ?? e.end })) },
+  });
+
+  /* What you've got */
+  const facts: { n: string; label: string; clip?: string }[] = [];
+  const top = A.top[0];
+  if (A.standout?.clip.short) facts.push({ n: short(A.standout.clip.views), label: `views on one Short, ${A.standout.clip.label}. Typical here is ${short(A.standout.typical)}.`, clip: A.standout.clip.id });
+  if (E.alive && E.alive.n >= 5) facts.push({ n: `${E.alive.n}${A.pulse[E.alive.clip.id].last30 === A.pulse[E.alive.clip.id].read ? '+' : ''}`, label: `new comments last month on ${E.alive.clip.label}, a video from ${dateKey(E.alive.clip.at).slice(0, 4)}.`, clip: E.alive.clip.id });
+  if (E.unsung) facts.push({ n: short(E.unsung.clip.views), label: `views on ${E.unsung.song.name}, ${a(verOf(E.unsung.clip))} with no official video behind it.`, clip: E.unsung.clip.id });
+  const over = A.long.filter(c => c.views >= 1_000_000).length, overK = A.long.filter(c => c.views >= 100_000).length;
+  if (over >= 3) facts.push({ n: String(over), label: `videos past a million views, from ${dateKey(A.long.filter(c => c.views >= 1e6)[0].at).slice(0, 4)} to ${dateKey(A.long.filter(c => c.views >= 1e6).at(-1)!.at).slice(0, 4)}.`, clip: top.id });
+  else if (overK >= 3) facts.push({ n: String(overK), label: 'videos past 100K views.', clip: top.id });
+  if (facts.length < 3 && top) facts.push({ n: short(top.views), label: `views on ${top.label}, the biggest video on the channel.`, clip: top.id });
+  if (facts.length < 3 && E.heroes.length) facts.push({ n: short(E.heroes.reduce((s, c) => s + c.views, 0)), label: `views across the ${era.named ? era.name : 'last'} videos.`, clip: E.heroes[0].id });
+  const strong = facts.slice(0, 3);
+  slides.push({
+    id: 'strengths', scene: 'strengths', art: strong[0]?.clip,
+    say: { kicker: 'What’s already working', head: E.alive && E.alive.n >= 10 ? `${cap(words(Math.floor((A.now - t(E.alive.clip.at)) / (365.25 * DAY))))} years on,\nfans still turn up for ${E.alive.clip.label}.` : over >= 5 ? `This isn’t one hit.\nIt’s ${words(over)}.` : `There’s plenty here\nto build on.` },
+    data: { facts: strong },
+  });
+
+  /* The campaign against the playbook. The heart of it. */
+  const good = stages.filter(s => s.verdict === 'done').length, bad = stages.filter(s => s.verdict === 'missing');
+  const strongest = stages.find(s => s.verdict === 'done'), weakest = bad.find(s => s.key === 'always') ?? bad.find(s => s.key === 'extend') ?? bad[0] ?? stages.find(s => s.verdict === 'partly');
+  const plainStage: Record<string, [string, string]> = {
+    build: ['The build was there.', 'There was no build-up.'], hero: ['The main videos landed.', 'There was no main event.'], extend: ['The big songs kept going.', 'The big songs got one shot each.'],
+    release: ['Release week felt like a week.', 'Release week was one day.'], always: ['The channel kept moving.', 'Then it went quiet.'],
+  };
+  slides.push({
+    id: 'playbook', scene: 'playbook', art: era.cover.id,
+    say: {
+      kicker: `${era.named ? era.name : cap(era.name)} · the campaign, stage by stage`,
+      head: good === 5 ? 'All five stages.\nThat’s rare.' : `${strongest ? plainStage[strongest.key][0] : 'Some of it was there.'}\n${weakest ? plainStage[weakest.key][weakest.verdict === 'missing' ? 1 : 1] : ''}`,
+      punch: good ? `${cap(words(good))} of the five ${good === 1 ? 'was' : 'were'} fully there.` : 'None of the five was fully there.',
+    },
+    data: { stages: stages.map(({ key, name, job, verdict, line, proof }) => ({ key, name, job, verdict, line, proof })) },
+  });
+
+  /* This campaign beside the one before: same length of time, counted the same way. */
+  const span = (e: Era) => (e.drop ? daysBetween(e.lead.at, e.drop) : 60);
+  const prev = [...A.eras].reverse().find(e => t(e.start) < t(era!.start) - 60 * DAY && e.named && (era!.kind === 'album' ? e.kind === 'album' || span(e) > 40 : true)) ?? null;
+  const tail = Math.min(90, daysBetween(era.drop ?? era.start, A.now));
+  if (prev && tail >= 30) {
+    const win = (e: Era): Shape => { const d = t(e.drop ?? e.lead.at); return shape(A.clips, d - 120 * DAY, d + tail * DAY); };
+    const now = win(era), was = win(prev);
+    const formats = (e: Era) => new Set(e.clips.map(c => c.fmt).filter(f => f !== 'other')).size;
+    const moreWeeks = now.activeWeeks - was.activeWeeks;
+    slides.push({
+      id: 'versus', scene: 'versus',
+      say: {
+        kicker: `${era.name} beside ${prev.name}`,
+        head: Math.abs(moreWeeks) <= 1 ? (formats(era) > formats(prev) ? `Same rhythm as last time.\nMore kinds of video.` : `Same rhythm\nas last time.`) : moreWeeks > 1 ? `Busier than\nlast time.` : `Quieter than\nlast time.`,
+        punch: `${cap(words(now.activeWeeks))} of ${now.weeks} weeks had something new${moreWeeks ? `. Last time it was ${words(was.activeWeeks)}` : ', both times'}.`,
+      },
+      data: {
+        note: `From 120 days before each ${thing} to ${tail} days after.`,
+        rows: [[era, now], [prev, was]].map(([e, s]) => ({ name: (e as Era).name, when: month((e as Era).drop ?? (e as Era).start), drop: 120, strip: (s as Shape).strip, weeks: `${(s as Shape).activeWeeks}/${(s as Shape).weeks}`, long: (s as Shape).long, shorts: (s as Shape).shorts, formats: formats(e as Era) })),
+      },
+    });
+  }
+
+  /* What people went for */
+  const shown = [...E.heroes.slice(0, 3), ...(E.unsung ? [E.unsung.clip] : []), ...era.clips.filter(c => !c.short && isMain(c)).sort((p, q) => q.views - p.views)]
+    .filter((c, i, l) => l.findIndex(q => q.id === c.id) === i).slice(0, 4).sort((p, q) => q.views - p.views);
+  if (shown.length >= 2) {
+    const u = E.unsung, low = E.heroes[E.heroes.length - 1];
+    slides.push({
+      id: 'worked', scene: 'showcase', art: shown[0].id,
+      say: {
+        kicker: `${cap(era.name)} · what people went for`,
+        head: u ? `${u.song.name} had no video.\n${u.clip.views >= low.views ? `It still beat ${low.label}.` : `${short(u.clip.views)} views anyway.`}` : shown[0].views >= shown[1].views * 2.5 ? `${shown[0].label}\ndid most of the work.` : shown[0].views >= shown[1].views * 1.4 ? `${shown[0].label}\nwas the one.` : `No single hit.\nThey all pulled their weight.`,
+        body: u ? `Just ${a(verOf(u.clip))}. That’s people choosing the song for themselves.` : `${short(shown[0].views)} views, against ${short(shown[1].views)} for ${shown[1].label}.`,
+      },
+      data: { clips: shown.map(c => ({ id: c.id, label: c.label, what: verOf(c), views: short(c.views), share: c.views / shown[0].views, mark: c.id === u?.clip.id })) },
+    });
+  }
+
+  /* The one that flew, or the format that isn't there */
+  const st = A.standout;
+  if (st?.clip.short) {
+    const recent = A.shorts.slice(-22);
+    slides.push({
+      id: 'standout', scene: 'standout', art: st.clip.id,
+      say: {
+        kicker: `Shorts · ${day(st.clip.at, true)}`, head: `${x(st.times)} times\na typical Short.`,
+        body: `${cap(st.clip.label)}${shortKind(st.clip) === 'cover' ? ', a cover,' : ''} has ${short(st.clip.views)} views. The rest sit around ${short(st.typical)}.`,
+        punch: st.hasFull ? 'The full version is on the channel. Link the two.' : 'There’s no full version on the channel to watch next.',
+      },
+      data: { bars: recent.map(c => ({ v: c.views, hit: c.id === st.clip.id, label: c.label })), typical: st.typical },
+    });
+  } else if (!A.shorts.length) {
+    const ideas = [...E.heroes, ...A.top].filter((c, i, l) => l.findIndex(q => q.id === c.id) === i).slice(0, 4);
+    slides.push({
+      id: 'noshorts', scene: 'noshorts',
+      say: { kicker: 'Shorts', head: `${A.long.length} videos.\nNo Shorts.`, body: `You don’t need to film anything. There are good moments already sitting in ${list(ideas.slice(0, 3).map(c => c.label))}.`, punch: 'One a week is enough to start.' },
+      data: { clips: ideas.map(c => ({ id: c.id, label: c.label })) },
+    });
+  }
+
+  /* What kinds of video find people */
+  if (A.formats.length >= 3) {
+    const rest = A.formats.filter(f => f.fmt !== 'omv'), lead = rest[0], low = rest[rest.length - 1];
+    if (lead && lead.mid > (rest[1]?.mid ?? 0) * 1.05) slides.push({
+      id: 'formats', scene: 'formats', art: lead.best.id,
+      say: { kicker: 'After the official videos', head: lead.fmt === 'live' ? 'After the big videos,\nlive does best.' : `After the big videos,\nit’s the ${FORMAT_NAME[lead.fmt][1]}.`, body: `A typical ${FORMAT_NAME[lead.fmt][0]} here has ${short(lead.mid)} views. A typical ${FORMAT_NAME[low.fmt][0]} has ${short(low.mid)}.` },
+      data: { rows: A.formats.slice(0, 5).map(f => ({ name: cap(FORMAT_NAME[f.fmt][1]), mid: short(f.mid), share: f.mid / A.formats[0].mid, n: f.n, best: f.best.label, clip: f.best.id, lead: f.fmt === lead.fmt })) },
+    });
+  }
+
+  /* Fans */
+  if (A.fans.length >= 2) {
+    const craft = A.fans.filter(f => f.kind === 'craft').length, ask = A.fans.find(f => f.kind === 'ask');
+    slides.push({
+      id: 'fans', scene: 'fans', art: A.fans[0].videoId,
+      say: { kicker: 'In their words', head: ask ? 'They want\nmore of it.' : craft >= 2 ? 'They notice\nthe craft.' : 'They turn up,\nand they stay.' },
+      data: { quotes: A.fans.slice(0, 3).map(f => ({ text: f.text, likes: short(f.likes), label: f.label, year: f.at.slice(0, 4), clip: f.videoId })) },
+    });
+  }
+
+  /* Signposts: the actual words on the biggest videos */
+  const S = A.signs, sign = S.signs.find(s => s.problem === 'wrong artist') ?? S.signs.find(s => s.problem === 'old news') ?? S.signs[0];
+  if (sign && S.latest) {
+    const old = S.signs.filter(s => s.problem === 'old news').length;
+    const to = ans.next !== 'none' && ans.nextName ? ans.nextName : S.latest.name;
+    slides.push({
+      id: 'signs', scene: 'signs', art: sign.clip.id,
+      say: {
+        kicker: 'The easy win',
+        head: sign.problem === 'wrong artist' ? `${sign.clip === S.checked[0] ? 'The biggest video' : sign.clip.label}\nnames the wrong artist.` : old >= 2 ? `${cap(words(old))} of the ten biggest videos\nstill say pre-order ${sign.found}.` : `The biggest videos\ndon’t mention ${S.latest.name}.`,
+        body: `${sign.clip.label} has ${short(sign.clip.views)} views. This is ${sign.where <= 3 ? 'near the top of' : 'in'} its description today.`,
+        punch: 'No filming. An afternoon to fix.',
+      },
+      data: {
+        title: sign.clip.title, views: short(sign.clip.views), was: sign.quote, now: `New: ${to} → [link]`,
+        more: S.signs.filter(s => s !== sign).slice(0, 5).map(s => ({ label: s.clip.label, views: short(s.clip.views), problem: s.problem === 'old news' ? `still says pre-order ${s.found}` : s.problem === 'wrong artist' ? `names ${s.found}` : `no mention of ${s.found}` })),
+      },
+    });
+  }
+
+  /* Do this, why, and what YouTube says */
+  slides.push({
+    id: 'moves', scene: 'moves',
+    say: { kicker: 'What to do', head: moves.length === 1 ? 'One thing first.' : `${cap(words(moves.length))} things.\nIn this order.` },
+    data: { moves: moves.map(m => ({ key: m.key, title: m.title, do: m.do, why: m.why, effort: m.effort, clips: m.clips.slice(0, 1), guide: PRACTICE[m.practice as keyof typeof PRACTICE].line, link: guideLink(m.practice) })) },
+  });
+
+  slides.push({
+    id: 'plan', scene: 'plan',
+    say: { kicker: plan.anchored ? 'The run-up and the follow-through' : 'The next six weeks', head: plan.anchored ? `From now\nto the second video.` : 'What that looks like\nin the diary.', punch: plan.note },
+    data: { steps: plan.steps },
+  });
+
+  const m0 = moves[0];
+  slides.push({
+    id: 'close', scene: 'close', art: looks.find(l => l.id !== look.id)?.cover ?? look.cover,
+    say: { kicker: 'If you only do one thing this week', head: m0?.start ?? t2 },
+    data: { then: moves.slice(1).map(m => m.title) },
+  });
+
+  /* The working, kept off the slides */
+  const used = new Set<string>();
+  JSON.stringify(slides, (k, v) => { if (typeof v === 'string' && /^[\w-]{11}$/.test(v)) used.add(v); return v; });
+  for (const l of looks) used.add(l.cover);
+  // Titles come with typewriter apostrophes. Slides are set in type.
+  const slidesSet = JSON.parse(JSON.stringify(slides).replace(/(\w)'(?=\w)/g, '$1’')) as Slide[];
+  const clips = Object.fromEntries(A.clips.filter(c => used.has(c.id)).map(c => [c.id, { title: c.title, label: c.label, views: c.views, at: c.at, short: c.short, hd: c.hd, frame: frames[c.id]?.n ?? 0 }]));
+  const table = (cs: Clip[]): [string, string][] => cs.map(c => [`${c.title}`, `${short(c.views)} · ${day(c.at, true)}`]);
+  return {
+    id, made: new Date().toISOString(), readAt: read.at, artist: A.artist, handle: read.channel.handle, channelId: read.channel.id, avatar: read.channel.avatar, look, looks,
+    title: `${t1} ${t2}`.replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet, clips,
+    analysis: [
+      { heading: 'What this is based on', text: `Every public upload we could read on ${read.channel.handle || A.artist}: ${A.long.length} full-length videos and ${A.shorts.length} Shorts, read on ${day(read.at, true)}. Public YouTube figures only. Nothing from YouTube Studio.` },
+      { heading: `${cap(era.name)}, stage by stage`, rows: stages.map(s => [`${s.name}: ${s.verdict === 'done' ? 'there' : s.verdict === 'partly' ? 'partly there' : 'not found'}`, s.proof]) },
+      { heading: 'Campaigns we found', rows: A.eras.map(e => [e.name, `${day(e.start, true)} to ${day(e.end, true)}${e.drop ? `, out ${day(e.drop, true)}` : ''}. ${plural(e.clips.length, 'upload')}.`]) },
+      { heading: 'Every move we considered', rows: all.map(m => [m.title, m.why]) },
+      { heading: 'YouTube’s advice we used', rows: Array.from(new Set(all.map(m => m.practice))).map(p => [PRACTICE[p as keyof typeof PRACTICE].line, guideLink(p)]) },
+      { heading: 'Biggest videos', rows: table(A.top.slice(0, 10)) },
+      { heading: 'How we count', text: 'Views are totals to date, so older videos have had longer to collect them. “Typical” is the middle video, not the average, so one hit can’t skew it, and uses the last five years. A campaign starts at the first single leading to a record and runs 90 days past it. Upload times are London time.' },
+      { heading: 'What we can’t see', text: 'Watch time, where viewers came from, whether someone who saw a Short went on to the full video, paid support, end screens, cards, and videos on other channels. “Not found” means we didn’t find it on this channel. Someone with Studio access should check those before anything big is decided.' },
+    ],
+  };
+}

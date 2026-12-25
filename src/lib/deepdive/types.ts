@@ -1,0 +1,71 @@
+/** Shapes shared by the self-serve deep dive: what we read, what we found, and what goes on a slide. */
+
+export type Format = 'omv' | 'lyric' | 'visualiser' | 'audio' | 'live' | 'acoustic' | 'bts' | 'interview' | 'documentary' | 'cover' | 'remix' | 'trailer' | 'short' | 'other';
+
+export type Upload = {
+  id: string; title: string; at: string; dur: number; short: boolean; views: number; likes: number; comments: number;
+  desc: string;
+  /** Scheduled ahead and then opened to everyone at once. */
+  premiere: boolean;
+  /** Has a full-size thumbnail, so it can fill a screen. */
+  hd: boolean;
+};
+
+export type Remark = { text: string; likes: number; at: string; videoId: string; byArtist: boolean };
+
+/** Everything read from YouTube for one channel. Saved for a day, so questions and answers use the same numbers. */
+export type ChannelRead = {
+  at: string;
+  channel: { id: string; name: string; handle: string; avatar: string; banner: string; subs: number | null; views: number; since: string; about: string; trailer: boolean; genres: string[] };
+  uploads: Upload[];
+  /** Null when YouTube did not give us a list, which is not the same as having none. */
+  playlists: { title: string; count: number }[] | null;
+  remarks: Remark[];
+  /** Newest comments per video: how many we read, and how many of those are from the last 30 days. */
+  pulse: Record<string, { read: number; last30: number }>;
+};
+
+export type Song = { key: string; name: string; versions: Clip[]; shorts: Clip[] };
+export type Clip = Upload & { fmt: Format; song: string | null; label: string };
+
+export type Era = {
+  id: string; name: string; named: boolean; kind: 'album' | 'EP' | 'record' | 'singles';
+  start: string; drop: string | null; end: string;
+  clips: Clip[]; lead: Clip; cover: Clip;
+};
+
+export type Answers = {
+  who: 'artist' | 'manager' | 'label' | 'youtube';
+  next: 'album' | 'single' | 'tour' | 'none';
+  nextName?: string; nextDate?: string;
+  era?: string; eraName?: string;
+  have: ('live' | 'bts' | 'phone' | 'archive' | 'none')[];
+  focus?: string;
+  look?: string;
+};
+
+export type Verdict = 'done' | 'partly' | 'missing';
+export type StageCheck = { key: 'build' | 'hero' | 'extend' | 'release' | 'always'; name: string; job: string; verdict: Verdict; line: string; proof: string; practice: string };
+
+export type Move = {
+  key: string; title: string; do: string; why: string;
+  /** What it takes, in the words a manager would use. */
+  effort: 'This week' | 'Nothing new to film' | 'Uses what you have' | 'Needs a small shoot' | 'For the next release';
+  practice: string; clips: string[]; score: number;
+  /** The same move as a line in the diary, and as the one thing to start with. */
+  diary: string; start: string;
+};
+
+export type Look = { id: string; name: string; style: 'poster' | 'sleeve' | 'screen'; font: string; bg: string; ink: string; accent: string; second: string; cover: string };
+
+/** A clean still from inside a video: which of YouTube's own three to use, and its colours. 0 is the thumbnail. */
+export type Frame = { n: 0 | 1 | 2 | 3; colours: string[]; light: number };
+
+export type Say = { kicker: string; head: string; body?: string; punch?: string };
+export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown> };
+export type Deck = {
+  id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; look: Look; looks: Look[];
+  title: string; slides: Slide[];
+  analysis: { heading: string; rows?: [string, string][]; text?: string }[];
+  clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number }>;
+};

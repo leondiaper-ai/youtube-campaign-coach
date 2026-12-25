@@ -1,0 +1,16 @@
+import type { Answers } from './types';
+
+const one = <T extends string>(v: unknown, ok: readonly T[], or: T): T => (ok.includes(v as T) ? v as T : or);
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[<>\n\r]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) || undefined : undefined);
+
+/** Whatever arrives, only answers we asked for get through. */
+export function cleanAnswers(raw: unknown): Answers {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const have = (Array.isArray(r.have) ? r.have : []).filter((h): h is Answers['have'][number] => ['live', 'bts', 'phone', 'archive', 'none'].includes(h as string));
+  const date = text(r.nextDate, 10);
+  return {
+    who: one(r.who, ['artist', 'manager', 'label', 'youtube'] as const, 'label'), next: one(r.next, ['album', 'single', 'tour', 'none'] as const, 'none'),
+    nextName: text(r.nextName, 60), nextDate: date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : undefined,
+    era: text(r.era, 12), eraName: text(r.eraName, 60), have: have.includes('none') ? [] : have, focus: text(r.focus, 12), look: text(r.look, 12),
+  };
+}

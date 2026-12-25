@@ -1,0 +1,551 @@
+/**
+ * Reads one channel the way we read it by hand: what is it, which campaigns did it run,
+ * how did each one play out, what found an audience, and what is out of date.
+ *
+ * Pure: no network and no clock of its own, so every finding can be tested.
+ * Nothing here writes advice. It only says what is there, and how sure we are.
+ */
+import { formatOf, isLive, nameKey, songName, type SurfVideo } from '../surf';
+import type { ChannelRead, Clip, Era, Format, Remark, Song, StageCheck, Upload, Verdict } from './types';
+
+export const DAY = 86_400_000;
+export const t = (iso: string) => Date.parse(iso);
+export const daysBetween = (a: string | number, b: string | number) =>
+  Math.round(((typeof b === 'number' ? b : t(b)) - (typeof a === 'number' ? a : t(a))) / DAY);
+export const median = (xs: number[]) => {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b), m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+export const plural = (n: number, one: string, many = `${one}s`) => `${words(n)} ${n === 1 ? one : many}`;
+const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+export const words = (n: number) => NUMBERS[n] ?? n.toLocaleString('en-GB');
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export function short(n: number): string {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1).replace(/\.0$/, '')}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, '')}M`;
+  if (n >= 1e4) return `${Math.round(n / 1e3)}K`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1).replace(/\.0$/, '')}K`;
+  return String(Math.round(n));
+}
+/** Records come out at midnight in London, which is still the day before in UTC for half the year. */
+const LONDON = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
+export const dateKey = (iso: string | number) => LONDON.format(new Date(iso));
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const day = (iso: string | number, year = false) => {
+  const [y, m, d] = dateKey(iso).split('-').map(Number);
+  return `${d} ${MONTHS[m - 1].slice(0, 3)}${year ? ` ${y}` : ''}`;
+};
+export const month = (iso: string | number) => { const [y, m] = dateKey(iso).split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
+
+/* ── What each upload is ─────────────────────────────────────────── */
+
+export const FORMAT_NAME: Record<Format, [string, string]> = {
+  omv: ['music video', 'music videos'], lyric: ['lyric video', 'lyric videos'], visualiser: ['visualiser', 'visualisers'],
+  audio: ['audio upload', 'audio uploads'], live: ['live video', 'live videos'], acoustic: ['acoustic video', 'acoustic videos'],
+  bts: ['behind-the-scenes film', 'behind-the-scenes films'], interview: ['interview', 'interviews'], documentary: ['film', 'films'],
+  cover: ['cover', 'covers'], remix: ['remix', 'remixes'], trailer: ['trailer', 'trailers'], short: ['Short', 'Shorts'], other: ['video', 'videos'],
+};
+const MUSIC: Format[] = ['omv', 'lyric', 'visualiser', 'audio', 'live', 'acoustic', 'cover', 'remix'];
+const RELEASE: Format[] = ['omv', 'lyric', 'visualiser', 'audio'];
+const TV = /tonight show|jimmy (kimmel|fallon)|graham norton|jools|late (night|late|show)|colbert|letterman|seth meyers|\bsnl\b|tiny desk|live lounge|\bkexp\b|colou?rs? (show|studio)|songline|\bsession/i;
+
+const asSurf = (u: Upload): SurfVideo => ({
+  id: u.id, title: u.title, song: '', at: u.at, views: u.views, likes: u.likes, comments: u.comments, dur: u.dur,
+  kind: u.short ? 'short' : 'video', embed: true, hasLinks: false,
+});
+
+function rawFormat(u: Upload, artist: string): Format {
+  if (u.short) return 'short';
+  if (/\b(teaser|trailer|preview|coming soon)\b/i.test(u.title)) return 'trailer';
+  if (/\bremix\b/i.test(u.title) && !/official (music )?video/i.test(u.title)) return 'remix';
+  if (/\b(the )?making (of|the)\b|\bmaking \w+.*episode|behind the scenes|footnotes/i.test(u.title)) return 'bts';
+  if (TV.test(u.title)) return 'live';
+  const f = formatOf(asSurf(u), artist);
+  const known: Partial<Record<string, Format>> = {
+    omv: 'omv', lyric: 'lyric', visualiser: 'visualiser', live: 'live', tour: 'live', acoustic: 'acoustic', bts: 'bts', vlog: 'bts',
+    documentary: 'documentary', interview: 'interview', reaction: 'interview', audio: 'audio', cover: 'cover', dance: 'other',
+  };
+  return (f && known[f]) || 'other';
+}
+
+/** "Only feat. Lydia Kitto" and "Only (Live at Glastonbury)" are both the song Only. */
+export function bareSong(title: string, artist: string): string {
+  return songName(title, artist)
+    .replace(/\s*[([](?:[^)\]]*\b(live|version|remix|session|acoustic|demo|edit|from|remaster\w*|official|video|feat|ft|with|prod|show|songline|sessions?|music)\b[^)\]]*)[)\]]/gi, '')
+    .replace(/\s*[([]\s*[)\]]/g, '')
+    .replace(/\s+(feat|ft|featuring)\b\.?.*$/i, '')
+    .replace(/\s+[-–|]\s+(live|acoustic|remix|theme|official|from)\b.*$/i, '')
+    .replace(/\s+(official|lyrics?|visuali[sz]er|audio)(\s+(video|audio))?\s*$/i, '')
+    .trim();
+}
+
+// Built from strings because the project compiles to a target that rejects the literal `u` flag.
+const NOT_WORD = new RegExp('[^\\p{L}\\p{N}]+', 'gu');
+const LETTER = new RegExp('\\p{L}', 'gu');
+const EMOJI = new RegExp('[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}\\u{200D}]', 'gu');
+const wordsIn = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(NOT_WORD, ' ').trim();
+
+/** "WolfAliceVEVO" is Wolf Alice. The video titles know how the artist writes their own name. */
+export function properName(name: string, uploads: { title: string }[]): string {
+  const seen = new Map<string, number>();
+  for (const u of uploads) {
+    const lead = u.title.split(/\s+[-–—|]\s+|:\s/)[0]?.trim();
+    if (lead && nameKey(lead) === nameKey(name)) seen.set(lead, (seen.get(lead) ?? 0) + 1);
+  }
+  return Array.from(seen.entries()).sort((x, y) => y[1] - x[1])[0]?.[0] ?? name;
+}
+
+export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string, Song> } {
+  const artist = read.channel.name;
+  const long = read.uploads.filter(u => !u.short);
+  const byDay = new Map<string, Upload[]>();
+  for (const u of long) byDay.set(dateKey(u.at), [...(byDay.get(dateKey(u.at)) ?? []), u]);
+
+  const fmt = new Map(read.uploads.map(u => [u.id, rawFormat(u, artist)]));
+  // A bare "Artist - Song" is the main video, unless a batch of them went up together, which is how album audio arrives.
+  const typical = median(long.filter(u => fmt.get(u.id) === 'audio').map(u => u.views));
+  for (const u of long) {
+    if (fmt.get(u.id) !== 'other' || u.dur < 80 || u.dur > 720 || !/\s[-–—|:]\s/.test(u.title)) continue;
+    const batch = (byDay.get(dateKey(u.at)) ?? []).filter(x => x.dur >= 80 && x.dur <= 720).length;
+    fmt.set(u.id, batch >= 3 && u.views < typical * 6 + 200_000 ? 'audio' : 'omv');
+  }
+
+  const songs = new Map<string, Song>();
+  const clips = new Map<string, Clip>();
+  for (const u of long) {
+    const f = fmt.get(u.id)!;
+    const name = MUSIC.includes(f) || f === 'bts' ? bareSong(u.title, artist) : '';
+    const key = nameKey(name);
+    const isSong = !!key && name.length <= 48 && (MUSIC.includes(f) ? u.dur <= 900 : false);
+    const clip: Clip = { ...u, fmt: f, song: isSong ? key : null, label: name || u.title };
+    clips.set(u.id, clip);
+    if (!isSong) continue;
+    const s = songs.get(key) ?? { key, name, versions: [], shorts: [] };
+    s.versions.push(clip);
+    // The most-watched release version is the one people know by name.
+    if (RELEASE.includes(f) && s.versions.every(v => v === clip || !RELEASE.includes(v.fmt) || v.views <= clip.views)) s.name = name;
+    songs.set(key, s);
+  }
+
+  // A film about a song belongs with it when the song is already known.
+  const names = Array.from(songs.values()).map(s => ({ s, w: wordsIn(s.name) })).filter(x => x.w).sort((a, b) => b.w.length - a.w.length);
+  const find = (title: string) => {
+    const hay = wordsIn(title);
+    const hit = names.find(({ w }) => {
+      // Short, everyday words ("Only", "Free") only count at the front of a title.
+      const loose = w.includes(' ') || w.length >= 7;
+      return loose ? ` ${hay} `.includes(` ${w} `) : hay === w || hay.startsWith(`${w} `) || new RegExp(`^track \\d+ ${w}\\b`).test(hay);
+    });
+    return hit?.s ?? null;
+  };
+  for (const u of read.uploads) {
+    if (u.short) {
+      const s = find(u.title);
+      const label = s?.name ?? tidyShort(u.title);
+      const clip: Clip = { ...u, fmt: 'short', song: s?.key ?? null, label };
+      clips.set(u.id, clip);
+      s?.shorts.push(clip);
+    } else if (!clips.get(u.id)!.song) {
+      const s = find(u.title.replace(artist, ''));
+      if (s) { clips.get(u.id)!.song = s.key; if (clips.get(u.id)!.fmt === 'bts') s.versions.push(clips.get(u.id)!); }
+    }
+  }
+  return { clips: Array.from(clips.values()).sort((a, b) => t(a.at) - t(b.at)), songs };
+}
+
+/** A Short's title is often a sentence. Keep the part that names it. */
+export function tidyShort(title: string): string {
+  const clean = title.replace(/(\s*#\S+)+/g, '').replace(EMOJI, '').replace(/\s+/g, ' ').trim();
+  const first = clean.split(/(?<=[^\s.]{2})[.,!?|](?=\s|$)|\s[-–—]\s/)[0].trim();
+  const out = (first.length >= 3 ? first : clean).replace(/\s*[([]\s*[)\]]/g, '');
+  return out.length > 44 ? `${out.slice(0, 42).replace(/\s+\S*$/, '')}…` : out || 'Short';
+}
+
+/* ── Campaigns ───────────────────────────────────────────────────── */
+
+const QUOTE = '[\'‘’“”"]';
+/** The record's name, from how its own descriptions talk about it. */
+export type RecordName = { name: string; key: string; share: number; kind: 'album' | 'EP' | null };
+export function nameRecord(clips: Clip[], songs: Map<string, Song>): RecordName[] {
+  const votes = new Map<string, { n: number; name: string; ep: number; album: number }>();
+  const add = (raw: string, weight: number, kind?: string) => {
+    const name = raw.replace(/\s+/g, ' ').replace(/^[\s:,–-]+|[\s:,.!–-]+$/g, '').trim();
+    const key = nameKey(name);
+    if (key.length < 2 || name.length > 44 || /https?:|subscribe|follow|official|video|spotify|youtube|\bhere\b/i.test(name)) return;
+    // "Listen to 'Song'" names a song far more often than a record.
+    if (weight < 3 && songs.has(key)) return;
+    const v = votes.get(key) ?? { n: 0, name, ep: 0, album: 0 };
+    v.n += weight;
+    if (kind && /^e\.?p\.?$/i.test(kind)) v.ep++; else if (kind) v.album++;
+    votes.set(key, v);
+  };
+  for (const c of clips) {
+    const d = c.desc.slice(0, 1500);
+    const kinds = '(album|e\\.?p\\.?|mixtape|record|lp)';
+    const seen = new Set<string>();
+    const once = (re: RegExp, name: number, kind: number | null, weight: number) => {
+      for (const m of Array.from(d.matchAll(re))) {
+        const k = nameKey(m[name]);
+        if (!seen.has(k)) { seen.add(k); add(m[name], weight, kind == null ? undefined : m[kind]); }
+      }
+    };
+    once(new RegExp(`\\b${kinds}\\b[,:]?\\s*${QUOTE}([^'‘’“”"\\n]{2,44})${QUOTE}`, 'gi'), 2, 1, 4);
+    once(new RegExp(`${QUOTE}([^'‘’“”"\\n]{2,44})${QUOTE},?\\s+(?:is\\s+)?(?:the\\s+|their\\s+|her\\s+|his\\s+)?(?:\\w+\\s+){0,3}${kinds}\\b`, 'gi'), 1, 2, 3);
+    once(/^([^\n.:]{2,44})\.\s+An? (album|EP|mixtape) by\b/gim, 1, 2, 4);
+    once(/^([^\n:'"]{2,40}?)\s+[-–]\s+out now\b/gim, 1, null, 3);
+    once(new RegExp(`(?:listen to|stream|order|pre-?order|buy|get|from)\\s+${QUOTE}([^'‘’“”"\\n]{2,44})${QUOTE}`, 'gi'), 1, null, 2);
+  }
+  return Array.from(votes.entries()).filter(([, v]) => v.n >= Math.min(6, Math.max(3, clips.length))).sort((a, b) => b[1].n - a[1].n)
+    .map(([key, v]) => ({ name: v.name, key, share: v.n / Math.max(1, clips.length), kind: v.ep > v.album ? 'EP' : v.album ? 'album' : null }));
+}
+
+/**
+ * Old descriptions get rewritten to promote whatever came next, so a new album's name turns up all over the catalogue.
+ * A name belongs to the last record that was mostly described with it. Earlier ones fall back to their next best name.
+ */
+function settleNames(eras: (Era & { names: RecordName[] })[]): Era[] {
+  const taken = new Set<string>();
+  const records = new Set(eras.filter(e => e.drop).flatMap(e => e.names.map(n => n.key)));
+  const strongest = new Map<string, number>();
+  for (const e of eras) for (const n of e.names) strongest.set(n.key, Math.max(strongest.get(n.key) ?? 0, n.share));
+  const out: Era[] = [];
+  for (const { names, ...e } of [...eras].reverse()) {
+    // B-sides and extras described with the last album's name are that album, still going.
+    if (!e.drop && names.some(n => records.has(n.key))) continue;
+    const pick = names.find(n => !taken.has(n.key) && n.share >= (strongest.get(n.key) ?? 0) * 0.6);
+    if (pick) taken.add(pick.key);
+    out.push(pick ? { ...e, named: true, name: pick.name, kind: e.drop && pick.kind ? pick.kind : e.kind } : e);
+  }
+  return out.reverse();
+}
+
+/**
+ * A campaign is built around the day a record landed: three or more songs going up together.
+ * It starts at the first single leading into it, and runs to 90 days after.
+ */
+export function findEras(clips: Clip[], songs: Map<string, Song>, now: number): Era[] {
+  const releases = clips.filter(c => RELEASE.includes(c.fmt) && c.song);
+  const drops: { at: string; songs: number }[] = [];
+  for (let i = 0; i < releases.length; i++) {
+    const from = t(releases[i].at);
+    const group = releases.filter(c => t(c.at) >= from && t(c.at) - from <= 3 * DAY);
+    const names = new Set(group.map(c => c.song));
+    if (names.size < 3) continue;
+    // The fullest day in the group is the release day.
+    const perDay = new Map<string, number>();
+    for (const c of group) perDay.set(dateKey(c.at), (perDay.get(dateKey(c.at)) ?? 0) + 1);
+    const on = Array.from(perDay.entries()).sort((a, b) => b[1] - a[1])[0][0];
+    const at = group.find(c => dateKey(c.at) === on)!.at;
+    const last = drops[drops.length - 1];
+    if (last && t(at) - t(last.at) < 45 * DAY) { if (names.size > last.songs) { last.at = at; last.songs = names.size; } } else drops.push({ at, songs: names.size });
+  }
+
+  const eras: (Era & { names: RecordName[] })[] = [];
+  const build = (from: string, drop: string | null, until: number, size: number) => {
+    const inside = clips.filter(c => t(c.at) >= t(from) && t(c.at) <= until);
+    if (!inside.length) return;
+    const own = inside.filter(c => !c.short && c.song);
+    const names = nameRecord(inside.filter(c => !c.short || c.desc.length > 60), songs);
+    const seen = [...(own.length ? own : inside)].sort((a, b) => b.views - a.views);
+    const kind = drop ? (size >= 7 ? 'album' : 'record') : 'singles';
+    eras.push({
+      id: dateKey(drop ?? from), named: false, names,
+      name: drop ? `the ${month(drop)} ${kind}` : `the ${month(from)} singles`,
+      kind, start: from, drop, end: new Date(until).toISOString(), clips: inside,
+      lead: own.find(c => RELEASE.includes(c.fmt)) ?? inside[0], cover: seen[0],
+    });
+  };
+  drops.forEach((d, i) => {
+    const floor = i ? t(drops[i - 1].at) + 60 * DAY : 0;
+    let start = t(d.at);
+    for (const c of [...releases].reverse()) {
+      const at = t(c.at);
+      if (at >= start || at < floor) continue;
+      if (start - at > 100 * DAY || t(d.at) - at > 280 * DAY) break;
+      start = at;
+    }
+    const nextStart = drops[i + 1] ? t(drops[i + 1].at) - 30 * DAY : Infinity;
+    build(new Date(start).toISOString(), d.at, Math.min(now, t(d.at) + 90 * DAY, nextStart), d.songs);
+  });
+
+  // Artists working single to single have no release day, so group their lead videos instead.
+  const lastDrop = drops.length ? t(drops[drops.length - 1].at) : 0;
+  const singles = clips.filter(c => RELEASE.includes(c.fmt) && c.song && t(c.at) > (lastDrop ? lastDrop + 90 * DAY : 0));
+  let run: Clip[] = [];
+  const close = () => {
+    if (new Set(run.map(c => c.song)).size >= 2) {
+      build(run[0].at, null, Math.min(now, t(run[run.length - 1].at) + 60 * DAY), run.length);
+    }
+    run = [];
+  };
+  for (const c of singles) {
+    if (run.length && t(c.at) - t(run[run.length - 1].at) > 120 * DAY) close();
+    run.push(c);
+  }
+  close();
+  return settleNames(eras.sort((a, b) => t(a.start) - t(b.start)));
+}
+
+/* ── The shape of a stretch of time ──────────────────────────────── */
+
+export type Shape = {
+  from: string; to: string; days: number; uploads: number; long: number; shorts: number;
+  weeks: number; activeWeeks: number; gap: number; gapFrom: string | null; uploadDays: number;
+  premieres: number; songs: number; topShare: number; strip: ('l' | 's' | '')[];
+};
+
+export function shape(clips: Clip[], from: number, to: number): Shape {
+  const xs = clips.filter(c => t(c.at) >= from && t(c.at) <= to).sort((a, b) => t(a.at) - t(b.at));
+  const days = Math.max(1, Math.ceil((to - from) / DAY));
+  const strip: Shape['strip'] = Array(days).fill('');
+  for (const c of xs) {
+    const i = Math.min(days - 1, Math.floor((t(c.at) - from) / DAY));
+    if (!c.short || !strip[i]) strip[i] = c.short ? 's' : 'l';
+  }
+  let gap = 0, gapFrom: string | null = null;
+  const marks = [from, ...xs.map(c => t(c.at)), to];
+  for (let i = 1; i < marks.length; i++) {
+    const g = Math.floor((marks[i] - marks[i - 1]) / DAY);
+    if (g > gap) { gap = g; gapFrom = new Date(marks[i - 1]).toISOString(); }
+  }
+  const weeks = Math.max(1, Math.ceil(days / 7));
+  const views = xs.map(c => c.views).sort((a, b) => b - a), total = views.reduce((a, b) => a + b, 0);
+  return {
+    from: new Date(from).toISOString(), to: new Date(to).toISOString(), days, uploads: xs.length,
+    long: xs.filter(c => !c.short).length, shorts: xs.filter(c => c.short).length,
+    weeks, activeWeeks: new Set(xs.map(c => Math.floor((t(c.at) - from) / (7 * DAY)))).size, gap, gapFrom,
+    uploadDays: new Set(xs.map(c => dateKey(c.at))).size, premieres: xs.filter(c => c.premiere && !c.short).length,
+    songs: new Set(xs.filter(c => !c.short && c.song).map(c => c.song)).size,
+    topShare: total ? views[0] / total : 0, strip,
+  };
+}
+
+/* ── The playbook: five stages of a campaign ─────────────────────── */
+
+const list = (xs: string[]) => (xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+export { list };
+
+/** We only say "album" or "EP" when the artist's own descriptions do, or the tracklist leaves no doubt. */
+export const thingOf = (e: Era) => (e.kind === 'singles' ? 'release' : e.kind);
+export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now: number): StageCheck[] {
+  const lead = t(era.lead.at), drop = era.drop ? t(era.drop) : null;
+  const anchor = drop ?? lead;
+  const between = (a: number, b: number) => clips.filter(c => t(c.at) >= a && t(c.at) <= b);
+  const rank = (ok: boolean, some: boolean): Verdict => (ok ? 'done' : some ? 'partly' : 'missing');
+  const thing = thingOf(era);
+
+  // Build: did anyone know it was coming?
+  const together = drop != null && Math.abs(drop - lead) < 21 * DAY;
+  const early = together ? [] : between(lead - 21 * DAY, lead - 1).filter(c => c.short || c.fmt === 'trailer');
+  const late = drop ? between(drop - 21 * DAY, drop - 1).filter(c => c.short || c.fmt === 'trailer') : [];
+  const teasers = Array.from(new Set([...early, ...late]));
+  const build: StageCheck = {
+    key: 'build', name: 'Build', job: 'Let people know it’s coming', practice: 'tease',
+    verdict: rank(teasers.length >= 4, teasers.length > 0),
+    line: teasers.length >= 4 ? 'The countdown was there.' : teasers.length ? 'A little warning, not a build.' : 'It arrived without a build-up here.',
+    proof: teasers.length
+      ? `${cap(plural(teasers.length, 'teaser'))} in the three weeks before ${drop && early.length && late.length ? `the first single and the ${thing}` : late.length ? `the ${thing}` : 'the first single'}.`
+      : `No Shorts or trailers in the three weeks before ${drop && lead < drop - 21 * DAY ? `the first single or the ${thing}` : 'release'}.`,
+  };
+
+  // Hero: is there a main event?
+  const heroes = era.clips.filter(c => c.fmt === 'omv');
+  const premiered = heroes.filter(c => c.premiere).length;
+  const others = era.clips.filter(c => ['visualiser', 'lyric', 'audio'].includes(c.fmt));
+  const wanted = era.kind === 'album' ? 2 : 1;
+  const hero: StageCheck = {
+    key: 'hero', name: 'Hero', job: 'Give the song a main event', practice: 'premiere',
+    verdict: rank(heroes.length >= wanted, heroes.length + others.length > 0),
+    line: heroes.length >= wanted ? `${cap(words(heroes.length))} ${heroes.length === 1 ? 'song' : 'songs'} got the full treatment.` : heroes.length ? 'One main event for the whole record.' : 'No main event.',
+    proof: heroes.length
+      ? `${list(heroes.slice(0, 3).map(c => c.label))} had ${heroes.length === 1 ? 'an official video' : 'official videos'}${premiered ? `, ${premiered === heroes.length ? (premiered === 1 ? 'and it premiered' : 'all premiered') : `${words(premiered)} as ${premiered === 1 ? 'a Premiere' : 'Premieres'}`}` : ''}.`
+      : `${cap(plural(others.length, FORMAT_NAME[mode(others.map(c => c.fmt))][0], FORMAT_NAME[mode(others.map(c => c.fmt))][1]))}, but no official video.`,
+  };
+
+  // Extend: did each big song get a second life?
+  const mains = heroes.length ? heroes : era.clips.filter(c => RELEASE.includes(c.fmt) && c.song).sort((a, b) => b.views - a.views).slice(0, 1);
+  const followed = mains.map(m => {
+    const next = clips.filter(c => !c.short && c.id !== m.id && c.song === m.song && t(c.at) > t(m.at) + DAY / 2).sort((a, b) => t(a.at) - t(b.at))[0];
+    return { m, next, wait: next ? daysBetween(m.at, next.at) : null };
+  });
+  const quick = followed.filter(f => f.wait != null && f.wait <= 14), any = followed.filter(f => f.wait != null);
+  const slow = any.filter(f => (f.wait ?? 0) > 14).sort((a, b) => a.wait! - b.wait!)[0];
+  const extend: StageCheck = {
+    key: 'extend', name: 'Extend', job: 'Give people a second thing to watch', practice: 'formats',
+    verdict: rank(quick.length >= Math.ceil(mains.length * 0.75) && quick.length > 0, any.length > 0),
+    line: quick.length === mains.length && mains.length > 0 ? 'Every big song got a follow-up.' : quick.length ? `${cap(words(quick.length))} of ${words(mains.length)} got a quick follow-up.` : any.length ? 'The follow-ups came late.' : 'Nothing followed the main video.',
+    proof: quick.length
+      ? `${quick[0].m.label} got ${a(FORMAT_NAME[quick[0].next!.fmt][0])} ${days(quick[0].wait!)} later.${slow ? ` ${slow.m.label} waited ${days(slow.wait!)}.` : followed.find(f => !f.next) ? ` ${followed.find(f => !f.next)!.m.label} got nothing.` : ''}`
+      : slow ? `${slow.m.label} waited ${days(slow.wait!)} for its next full-length video.` : `${list(mains.slice(0, 2).map(m => m.label))} never got another full-length version.`,
+  };
+
+  // Release week: was it a week, or a day?
+  const week = between(anchor - 3 * DAY, anchor + 7.99 * DAY);
+  const onDay = week.filter(c => dateKey(c.at) === dateKey(anchor));
+  const after = week.filter(c => t(c.at) > anchor + DAY && !c.short);
+  const dates = new Set(week.map(c => dateKey(c.at))).size;
+  // A full record going up on one day is a complete release day, not a mistake. What matters is what followed it.
+  const songsOnDay = new Set(onDay.filter(c => !c.short && c.song).map(c => c.song)).size;
+  const release: StageCheck = {
+    key: 'release', name: 'Release week', job: 'Make it a week, not a day', practice: 'spread',
+    verdict: rank(dates >= 3 && after.length > 0, dates >= 2 || songsOnDay >= 3),
+    line: dates >= 3 && after.length ? 'It felt like a week.' : songsOnDay >= 3 ? 'Every song was there on day one.' : dates >= 2 ? 'Mostly one big day.' : 'One day, then nothing new.',
+    proof: after.length
+      ? `${songsOnDay >= 3 ? `${cap(words(songsOnDay))} songs` : cap(plural(onDay.length, 'upload'))} on the day, then ${after[0].label}${after[0].fmt === 'live' ? ' live' : ''} ${days(daysBetween(anchor, after[0].at))} later.`
+      : `${songsOnDay >= 3 ? `${cap(words(songsOnDay))} songs` : cap(plural(onDay.length, 'upload'))} went up on ${day(anchor)}. No full-length video in the seven days after.`,
+  };
+
+  // Always on: what happened when the campaign stopped?
+  const until = Math.min(now, anchor + 120 * DAY);
+  const tail = shape(clips, anchor + DAY, Math.max(until, anchor + 2 * DAY));
+  const tooSoon = now - anchor < 30 * DAY;
+  const rest = clips.filter(c => t(c.at) > anchor + DAY);
+  const nextLong = rest.find(c => !c.short);
+  // Measured to the next upload, even when that falls outside the window.
+  let silent = 0;
+  for (let i = 0, from = anchor; from < until; i++) {
+    const next = clips.find(c => t(c.at) > from + DAY / 2);
+    const to = next ? t(next.at) : now;
+    silent = Math.max(silent, Math.floor((to - from) / DAY));
+    if (!next || i > 400) break;
+    from = to;
+  }
+  const always: StageCheck = {
+    key: 'always', name: 'Always on', job: 'Keep going once the record is out', practice: 'longform',
+    verdict: tooSoon ? 'partly' : rank(silent <= 21 && tail.long >= 2, silent <= 60 && tail.long > 0),
+    line: tooSoon ? 'Too early to call.' : silent <= 21 && tail.long >= 2 ? 'The channel kept moving.' : silent <= 60 && tail.long ? 'It slowed down, but didn’t stop.' : 'Then it went quiet.',
+    proof: tooSoon ? `The ${thing} is ${days(daysBetween(anchor, now))} old.`
+      : `${nextLong ? `The next full-length video came ${days(daysBetween(anchor, nextLong.at))} after the ${thing}` : `No full-length video since the ${thing}, ${days(daysBetween(anchor, now))} ago`}. Longest silence: ${days(silent)}.`,
+  };
+  return [build, hero, extend, release, always];
+}
+export const days = (n: number) => (n === 0 ? 'the same day' : `${n} day${n === 1 ? '' : 's'}`);
+export const a = (s: string) => `${/^[aeiou]/i.test(s) ? 'an' : 'a'} ${s}`;
+function mode<T>(xs: T[]): T {
+  const n = new Map<T, number>();
+  for (const x of xs) n.set(x, (n.get(x) ?? 0) + 1);
+  return Array.from(n.entries()).sort((p, q) => q[1] - p[1])[0][0];
+}
+
+/* ── Signposts: what the biggest videos still say ────────────────── */
+
+/** `where` is the line it sits on, counted from the top. */
+export type Sign = { where: number; clip: Clip; problem: 'wrong artist' | 'old news' | 'no mention'; quote: string; found: string };
+
+export function signposts(clips: Clip[], eras: Era[], artist: string, now: number) {
+  const checked = clips.filter(c => !c.short).sort((x, y) => y.views - x.views).slice(0, 10);
+  const latest = [...eras].reverse().find(e => e.named) ?? null;
+  const signs: Sign[] = [];
+  const quiet = latest ? checked.filter(c => c.at < latest.start && !nameKey(c.desc).includes(nameKey(latest.name))) : [];
+  for (const c of checked) {
+    const lines = c.desc.split('\n').map(l => l.trim()).filter(Boolean);
+    const stranger = lines.findIndex(l => { const m = l.match(STRANGER); return !!m && !same(m[1], artist); });
+    if (stranger >= 0) { signs.push({ clip: c, problem: 'wrong artist', quote: line(lines[stranger]), found: lines[stranger].match(STRANGER)![1].trim(), where: stranger + 1 }); continue; }
+    const old = lines.findIndex(l => /\b(pre-?order|pre-?save)\b/i.test(l));
+    const out = old >= 0 && eras.find(e => e.named && e.drop && now - t(e.drop) > 14 * DAY && nameKey(lines[old]).includes(nameKey(e.name)));
+    if (out) { signs.push({ clip: c, problem: 'old news', quote: line(lines[old]), found: out.name, where: old + 1 }); continue; }
+    if (latest && quiet.includes(c)) signs.push({ clip: c, problem: 'no mention', quote: line(lines[0] ?? ''), found: latest.name, where: 1 });
+  }
+  return { checked, signs, latest, quiet: quiet.length };
+}
+const STRANGER = /^(?:watch|see|get|find) more (?:videos |music )?(?:by|from)\s+([^:|–\n]{2,34}?)\s*(?::|https?:|$)/i;
+const line = (s: string) => { const x = s.replace(/https?:\/\/\S+/g, '').replace(/[\s:|–-]+$/, '').trim(); return x.length > 90 ? `${x.slice(0, 88)}…` : x; };
+const same = (x: string, y: string) => { const p = nameKey(x), q = nameKey(y); return !p || p.includes(q) || q.includes(p) || /^(us|me|the band|here|this|the|our)\b/i.test(x.trim()); };
+
+/* ── What finds an audience ──────────────────────────────────────── */
+
+export type FormatRead = { fmt: Format; n: number; mid: number; best: Clip };
+/** Typical views by kind of video over the last five years. Three or more, or we do not call it a pattern. */
+export function formatReads(clips: Clip[], now: number): FormatRead[] {
+  const groups = new Map<Format, Clip[]>();
+  for (const c of clips) {
+    if (c.short || c.fmt === 'other' || c.fmt === 'trailer' || now - t(c.at) > 5 * 365 * DAY || now - t(c.at) < 14 * DAY) continue;
+    groups.set(c.fmt, [...(groups.get(c.fmt) ?? []), c]);
+  }
+  return Array.from(groups.entries()).filter(([, v]) => v.length >= 3)
+    .map(([fmt, v]) => ({ fmt, n: v.length, mid: median(v.map(c => c.views)), best: [...v].sort((x, y) => y.views - x.views)[0] }))
+    .sort((x, y) => y.mid - x.mid);
+}
+
+const LIVE_SHORT = /\blive\b|festival|glastonbury|concert|\btour\b|\bset\b|on stage|performing/i;
+const NEWS_SHORT = /out now|pre-?save|pre-?order|tracklist|announc|recruit|tomorrow|friday|midnight|tickets?|on sale|coming|unlock|ep\b.*(may|june|july|\d)/i;
+export const shortKind = (c: Clip): 'live' | 'cover' | 'news' | 'moment' =>
+  (/\bcover(s|ed)?\b/i.test(c.title) ? 'cover' : LIVE_SHORT.test(c.title) || isLive(c.title) ? 'live' : NEWS_SHORT.test(c.title) ? 'news' : 'moment');
+
+export type Standout = { clip: Clip; times: number; typical: number; hasFull: boolean };
+/** One upload from the last 18 months that ran far ahead of its own kind. */
+export function standout(clips: Clip[], songs: Map<string, Song>, now: number): Standout | null {
+  const recent = clips.filter(c => now - t(c.at) <= 548 * DAY && now - t(c.at) >= 5 * DAY);
+  const out: Standout[] = [];
+  for (const fmt of Array.from(new Set(recent.map(c => c.fmt)))) {
+    const kin = recent.filter(c => c.fmt === fmt);
+    if (kin.length < 6) continue;
+    const best = [...kin].sort((x, y) => y.views - x.views)[0];
+    const typical = median(kin.filter(c => c !== best).map(c => c.views));
+    const times = typical ? best.views / typical : 0;
+    if (times >= 6 && best.views >= 10_000) out.push({ clip: best, times, typical, hasFull: !!best.song && !!songs.get(best.song)?.versions.some(v => !v.short) });
+  }
+  return out.sort((x, y) => y.times - x.times)[0] ?? null;
+}
+
+/** Songs with a round birthday coming up, counted from the day the video went up. */
+export function birthdays(clips: Clip[], now: number): { clip: Clip; years: number; on: string }[] {
+  const top = clips.filter(c => !c.short && c.song).sort((x, y) => y.views - x.views).slice(0, 14);
+  return top.flatMap(clip => {
+    const d = new Date(clip.at);
+    for (const years of [5, 10, 15, 20]) {
+      const on = Date.UTC(d.getUTCFullYear() + years, d.getUTCMonth(), d.getUTCDate());
+      if (on > now + 14 * DAY && on < now + 270 * DAY) return [{ clip, years, on: new Date(on).toISOString() }];
+    }
+    return [];
+  }).sort((x, y) => t(x.on) - t(y.on));
+}
+
+/* ── Fans ────────────────────────────────────────────────────────── */
+
+const UNFIT = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|fag\w*|rape\w*|porn\w*|suicid\w*|kill (my|him|her)self|depress\w*|overdos\w*|abus\w*|narcissi\w*|cancer|passed away|died|death|trump|biden|israel\w*|palestin\w*|gaza|nazi\w*|subscribe|unpopular opinion|(better|harder|bigger) than|overrated|my channel|check out my|who'?s (here|listening|watching)|like if)\b/i;
+const ASK = /\b(please|we need|i need|need (a|an|the|more|this)|want (a|an|the|more|this)|wish (there|this|they|you|it|we)|should (do|make|release|play|collab|come)|when (is|are|will)|full (version|video|song)|release (this|the|it)|come (back )?to|vinyl|on spotify|deserves? (a|more))\b/i;
+const CRAFT = /\b(video|visuals?|director|directed|cinematograph\w*|choreograph\w*|bass ?line|drum\w*|guitar\w*|voice|vocals?|lyrics?|production|producer|beat|verse|chorus|live|performance|outfit|costume|shot|camera)\b/i;
+
+export type FanLine = Remark & { kind: 'ask' | 'craft' | 'love'; label: string };
+export function fanLines(read: ChannelRead, clips: Clip[]): FanLine[] {
+  const by = new Map(clips.map(c => [c.id, c]));
+  const out = read.remarks.filter(r => !r.byArtist && r.text.length >= 18 && r.text.length <= 165 && !/^\s*["“‘']/.test(r.text) && !UNFIT.test(r.text) && !/https?:|\d+:\d\d|@\w|\[verse/i.test(r.text)
+    && (r.text.match(LETTER) ?? []).length > r.text.length * 0.6 && (r.text.match(/\n/g) ?? []).length < 3)
+    .map(r => {
+      const kind = ASK.test(r.text) ? 'ask' as const : CRAFT.test(r.text) ? 'craft' as const : 'love' as const;
+      const score = Math.log10(r.likes + 1) + (kind === 'ask' ? 1.4 : kind === 'craft' ? 1 : 0) + (r.text.length < 110 ? 0.4 : 0);
+      return { ...r, text: r.text.replace(/\s+/g, ' ').trim(), kind, label: by.get(r.videoId)?.label ?? '', score };
+    })
+    .filter(r => r.likes >= 3).sort((x, y) => y.score - x.score);
+  const used = new Map<string, number>(), picked: FanLine[] = [];
+  for (const { score: _, ...r } of out) {
+    const n = used.get(r.videoId) ?? 0, kinds = picked.filter(p => p.kind === r.kind).length;
+    if (n >= 1 || kinds >= 2) continue;
+    used.set(r.videoId, n + 1);
+    picked.push(r);
+    if (picked.length === 4) break;
+  }
+  return picked;
+}
+
+/* ── Everything together ─────────────────────────────────────────── */
+
+export function analyse(read: ChannelRead) {
+  const now = t(read.at);
+  read = { ...read, channel: { ...read.channel, name: properName(read.channel.name, read.uploads) } };
+  const { clips, songs } = sortClips(read);
+  const past = clips.filter(c => t(c.at) <= now);
+  const eras = findEras(past, songs, now);
+  const long = past.filter(c => !c.short), shorts = past.filter(c => c.short);
+  const last = past[past.length - 1] ?? null, lastLong = long[long.length - 1] ?? null;
+  const top = [...long].sort((x, y) => y.views - x.views);
+  return {
+    now, artist: read.channel.name, clips: past, songs, eras, long, shorts, last, lastLong, top,
+    quietAll: last ? daysBetween(last.at, now) : null, quietLong: lastLong ? daysBetween(lastLong.at, now) : null,
+    formats: formatReads(past, now), standout: standout(past, songs, now), birthdays: birthdays(past, now),
+    signs: signposts(past, eras, read.channel.name, now), fans: fanLines(read, past), pulse: read.pulse,
+  };
+}
+export type Analysis = ReturnType<typeof analyse>;

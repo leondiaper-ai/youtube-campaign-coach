@@ -1,0 +1,158 @@
+/** Draws a deep dive. The data decides what is said; this decides how it looks. */
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const V = 'https://i.ytimg.com/vi/';
+
+/** A plain still from inside the video where there is one. If a size is missing, step down rather than show a hole. */
+export function pic(id, clip, alt = '', tall = false) {
+  if (!id) return '';
+  const n = clip?.frame ?? 0, hd = clip?.hd !== false;
+  const order = clip?.short ? ['oardefault', 'hqdefault'] : hd ? [n ? `maxres${n}` : 'maxresdefault', 'maxresdefault', 'hqdefault'] : [n ? `hq${n}` : 'hqdefault', 'hqdefault'];
+  const seen = [...new Set(order)];
+  return `<span class="ph${tall ? ' tall' : ''}"><img src="${V}${esc(id)}/${seen[0]}.jpg" data-next="${seen.slice(1).join(',')}" class="${/^hq/.test(seen[0]) ? 'bars' : ''}" alt="${esc(alt)}" loading="lazy" decoding="async"></span>`;
+}
+/** YouTube answers a missing size with a tiny grey picture, not an error, so check what arrived. */
+addEventListener('load', e => step(e.target, false), true);
+addEventListener('error', e => step(e.target, true), true);
+function step(img, failed) {
+  if (!(img instanceof HTMLImageElement) || !img.dataset.next || (!failed && img.naturalWidth > 120)) return;
+  const [next, ...rest] = img.dataset.next.split(',');
+  img.dataset.next = rest.join(','); img.className = next.startsWith('hq') ? 'bars' : ''; img.src = img.src.replace(/[^/]+\.jpg$/, `${next}.jpg`);
+}
+
+const watch = (id, c) => `https://www.youtube.com/${c?.short ? 'shorts/' : 'watch?v='}${encodeURIComponent(id)}`;
+const head = s => `<h2>${esc(s).split('\n').filter(Boolean).map(l => `<span>${l}</span>`).join('')}</h2>`;
+const top = s => `${s.kicker ? `<p class="kick">${esc(s.kicker)}</p>` : ''}${head(s.head)}`;
+const body = s => (s.body ? `<p class="say">${esc(s.body)}</p>` : '');
+const punch = s => (s.punch ? `<p class="punch">${esc(s.punch)}</p>` : '');
+const beat = strip => `<div class="row" aria-hidden="true">${strip.map(d => `<i${d ? ` class="${d}"` : ''}></i>`).join('')}</div>`;
+const KEY = '<p class="key"><span><i></i>Full-length</span><span><i class="s"></i>Short</span></p>';
+
+/** Two years is too many ticks for a phone, so days are grouped until each one can be seen. */
+function squash(strip, most) {
+  const k = Math.ceil(strip.length / most);
+  if (k < 2) return strip;
+  const out = [];
+  for (let i = 0; i < strip.length; i += k) { const g = strip.slice(i, i + k); out.push(g.includes('l') ? 'l' : g.includes('s') ? 's' : ''); }
+  return out;
+}
+
+const SCENE = {
+  cover(s, d) {
+    const x = s.data, from = Date.parse(x.from), span = Date.parse(x.to) - from;
+    let last = -30;
+    const names = x.eras.map(e => ({ n: e.name, at: Math.max(0, (Date.parse(e.from) - from) / span * 100) })).filter(e => { const ok = e.at - last > 16 && e.at < 88; if (ok) last = e.at; return ok; });
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="beat">${beat(squash(x.strip, innerWidth < 820 ? 122 : 365))}<div class="names">${names.map(e => `<span style="left:${e.at}%">${esc(e.n)}</span>`).join('')}</div></div>${body(s.say)}`;
+  },
+  strengths(s, d) {
+    const [a, ...r] = s.data.facts;
+    const f = q => `<span class="num">${esc(q.n)}</span><p>${esc(q.label)}</p>`;
+    return `${top(s.say)}<div class="body"><div class="one">${pic(a.clip, d.clips[a.clip])}<div>${f(a)}</div></div><div class="two">${r.map(q => `<div>${f(q)}</div>`).join('')}</div></div>`;
+  },
+  playbook(s) {
+    const w = { done: 'There', partly: 'Partly', missing: 'Not here' };
+    return `${top(s.say)}<div class="stages">${s.data.stages.map(q => `<div class="stage ${q.verdict}"><div class="mark"><span>${w[q.verdict]}</span></div><h3>${esc(q.name)}</h3><p class="l">${esc(q.line)}</p><p class="p">${esc(q.proof)}</p></div>`).join('')}</div>${punch(s.say)}`;
+  },
+  versus(s) {
+    return `${top(s.say)}<div class="pair">${s.data.rows.map(r => `<div><div class="who"><b>${esc(r.name)}<small>${esc(r.when)}</small></b><p class="st"><span><b>${esc(r.weeks)}</b>weeks active</span><span><b>${r.long}</b>full-length</span><span><b>${r.shorts}</b>Shorts</span></p></div><div class="beat">${beat(squash(r.strip, innerWidth < 820 ? 105 : 400))}<span class="drop" style="left:${r.drop / r.strip.length * 100}%"></span></div></div>`).join('')}</div><div style="display:flex;justify-content:space-between;gap:14px 40px;flex-wrap:wrap;margin-top:18px">${punch(s.say)}${KEY}</div>`;
+  },
+  showcase(s, d) {
+    return `${top(s.say)}<div class="show">${s.data.clips.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${c.mark ? 'mark' : ''}" style="--g:${Math.max(.34, Math.sqrt(c.share)).toFixed(2)}">${pic(c.id, d.clips[c.id], c.label)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span><span class="w">${esc(c.what)}</span></a>`).join('')}</div>${body(s.say)}`;
+  },
+  standout(s, d) {
+    const max = Math.max(...s.data.bars.map(b => b.v));
+    return `<div class="body"><div class="left">${top(s.say)}<div class="bars" role="img" aria-label="Views on recent Shorts. One stands far above the rest.">${s.data.bars.map(b => `<i class="${b.hit ? 'hit' : ''}" style="--v:${(b.v / max * 100).toFixed(1)}%"></i>`).join('')}</div>${body(s.say)}${punch(s.say)}</div>${pic(s.art, d.clips[s.art], s.data.bars.find(b => b.hit)?.label, true)}</div>`;
+  },
+  noshorts(s, d) {
+    return `${top(s.say)}<div class="crops">${s.data.clips.map(c => { const p = pic(c.id, d.clips[c.id], c.label); return `<div class="crop">${p.replace('</span>', `<span class="win">${p.match(/<img[^>]+>/)[0]}</span></span>`)}<p>${esc(c.label)}</p></div>`; }).join('')}</div>${body(s.say)}${punch(s.say)}`;
+  },
+  formats(s, d) {
+    return `${top(s.say)}<div class="fmt">${s.data.rows.map(r => `<div class="${r.lead ? 'lead' : ''}">${pic(r.clip, d.clips[r.clip])}<b>${esc(r.name)}<small>best: ${esc(r.best)}</small></b><span class="b"><i style="--v:${r.share.toFixed(3)}"></i>${esc(r.mid)}</span></div>`).join('')}</div>${body(s.say)}`;
+  },
+  fans(s, d) {
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="quotes">${s.data.quotes.map(q => `<blockquote>“${esc(q.text)}”<cite>${esc(q.likes)} likes, on ${esc(q.label)}, ${esc(q.year)}</cite></blockquote>`).join('')}</div>`;
+  },
+  signs(s, d) {
+    const x = s.data;
+    return `${top(s.say)}<div class="body"><div class="yt">${pic(s.art, d.clips[s.art])}<p class="t">${esc(x.title)}</p><div class="d"><span>${esc(x.views)} views</span><del>${esc(x.was)}</del><ins>${esc(x.now)}</ins></div></div><div class="right">${body(s.say)}${x.more.length ? `<ul>${x.more.map(m => `<li><b>${esc(m.label)}</b><span>${esc(m.problem)}</span></li>`).join('')}</ul>` : ''}${punch(s.say)}</div></div>`;
+  },
+  moves(s, d) {
+    return `${top(s.say)}<div class="moves">${s.data.moves.map(m => `<article class="move">${pic(m.clips[0], d.clips[m.clips[0]])}<span class="eff">${esc(m.effort)}</span><h3>${esc(m.title)}</h3><div style="display:grid;gap:10px;align-content:start"><p class="do">${esc(m.do)}</p><p class="why"><b>Why:</b> ${esc(m.why)}</p></div><p class="yts"><a href="${esc(m.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(m.guide)}</p></article>`).join('')}</div>`;
+  },
+  plan(s, d) {
+    return `${top(s.say)}<div class="plan" style="--n:${s.data.steps.length}">${s.data.steps.map(q => `<div class="step"><span class="when">${esc(q.when)}</span>${q.clip ? pic(q.clip, d.clips[q.clip]) : ''}<h3>${esc(q.title)}</h3><p>${esc(q.what)}</p><span class="tag">${esc(q.tag)}</span></div>`).join('')}</div>${punch(s.say)}`;
+  },
+  close(s, d) {
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}${s.data?.then?.length ? `<ol>${s.data.then.map(q => `<li>Then: ${esc(q)}</li>`).join('')}</ol>` : ''}`;
+  },
+};
+
+const lum = h => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return [1, 3, 5].map(i => f(parseInt(h.slice(i, i + 2), 16))).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0); };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+/** The accent as it needs to be on the flipped slide, where the page colour is the text colour. */
+function onFlip(acc, on) { let c = acc; for (let k = 0; k < 14 && ratio(c, on) < 4.5; k++) { const to = lum(on) > .35 ? 0 : 255; c = `#${[1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .86 + to * .14).toString(16).padStart(2, '0')).join('')}`; } return c; }
+export function dress(look) {
+  return `--bg:${look.bg};--ink:${look.ink};--acc:${look.accent};--sec:${look.second};--font:'${look.font === 'Archivo Expanded' ? 'Archivo' : look.font}';--onacc:${ratio('#ffffff', look.accent) > ratio('#0b0b0b', look.accent) ? '#ffffff' : '#0b0b0b'};--accflip:${onFlip(look.accent, look.ink)}`;
+}
+const got = new Set(['Archivo', 'Archivo Expanded']);
+export function font(name) {
+  if (got.has(name)) return; got.add(name);
+  const w = { 'Bricolage Grotesque': ':wght@800', 'Familjen Grotesk': ':wght@700', Syne: ':wght@800', Unbounded: ':wght@800', 'Big Shoulders Display': ':wght@900' }[name] ?? '';
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}${w}&display=swap`; document.head.append(l);
+}
+const weight = f => ({ 'Big Shoulders Display': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
+
+export function slideHtml(s, d, look) {
+  const flip = s.scene === 'moves' ? ' flip' : '';
+  return `<section class="slide ${look.style} s-${s.scene}${flip}" id="${esc(s.id)}" style="${dress(look)};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${SCENE[s.scene]?.(s, d) ?? top(s.say)}</section>`;
+}
+
+export function showDeck(root, d) {
+  let look = d.look, at = 0;
+  document.title = `${d.artist} on YouTube`;
+  const all = d.slides.filter(s => SCENE[s.scene]);
+  const paint = () => {
+    d.looks.forEach(l => font(l.font));
+    root.className = `dd ${root.classList.contains('present') ? 'present' : ''}`; root.style.cssText = dress(look);
+    document.documentElement.style.background = look.bg;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', look.bg);
+    root.innerHTML = `<nav class="bar"><b>${esc(d.artist)}</b><div><button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></nav>
+      <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
+      ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
+      <div class="count"></div>
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. The working behind each slide.</p>${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
+    mark();
+  };
+  const slides = () => [...root.querySelectorAll('.slide')];
+  const mark = () => { slides().forEach((s, i) => { s.classList.toggle('now', i === at); }); root.querySelector('.count').textContent = `${at + 1} / ${all.length}`; if (root.classList.contains('present')) fit(slides()[at]); };
+  /** On a projector or a small laptop, shrink a full slide a touch rather than cut it off. */
+  const fit = s => { s.style.zoom = 1; for (let z = 1; z > .55 && s.scrollHeight > s.clientHeight + 2; z -= .04) { s.style.zoom = z.toFixed(2); s.style.width = `${100 / z}vw`; s.style.height = `${100 / z}vh`; } };
+  const go = n => { at = Math.max(0, Math.min(all.length - 1, n)); mark(); };
+  const present = on => {
+    if (on) { const y = innerHeight / 2; at = Math.max(0, slides().findIndex(s => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom >= y; })); root.classList.add('present'); document.documentElement.requestFullscreen?.().catch(() => {}); mark(); }
+    else { root.classList.remove('present'); if (document.fullscreenElement) document.exitFullscreen(); slides().forEach(s => { s.style.zoom = ''; s.style.width = ''; s.style.height = ''; }); slides()[at]?.scrollIntoView(); }
+  };
+  root.addEventListener('click', async e => {
+    const b = e.target.closest('button'), a = b?.dataset.a;
+    if (b?.dataset.look) { look = d.looks.find(l => l.id === b.dataset.look); const y = scrollY; paint(); scrollTo(0, y); return; }
+    if (a !== 'look') root.querySelector('.pick').hidden = true;
+    if (a === 'look') { const p = root.querySelector('.pick'); p.hidden = !p.hidden; }
+    else if (a === 'sheet') { root.querySelector('.sheet').hidden = false; document.body.style.overflow = 'hidden'; root.querySelector('.sheet .back').focus(); }
+    else if (a === 'shut') { root.querySelector('.sheet').hidden = true; document.body.style.overflow = ''; }
+    else if (a === 'present') present(true);
+    else if (a === 'share') {
+      const url = location.href.split('#')[0];
+      if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: document.title, url }).catch(() => {});
+      else { await navigator.clipboard?.writeText(url).catch(() => {}); toast('Link copied'); }
+    } else if (root.classList.contains('present') && !e.target.closest('a')) go(at + (e.clientX < innerWidth * .3 ? -1 : 1));
+  });
+  addEventListener('keydown', e => {
+    const sheet = root.querySelector('.sheet');
+    if (e.key === 'Escape') { if (!sheet.hidden) { sheet.hidden = true; document.body.style.overflow = ''; } else if (root.classList.contains('present')) present(false); return; }
+    if (!root.classList.contains('present')) return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(at + 1); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(at - 1); }
+  });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && root.classList.contains('present')) present(false); });
+  addEventListener('resize', () => root.classList.contains('present') && mark());
+  paint(); scrollTo(0, 0);
+}
+export function toast(t) { document.querySelector('.toast')?.remove(); const n = document.createElement('div'); n.className = 'toast'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 2600); }

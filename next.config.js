@@ -8,6 +8,9 @@ const nextConfig = {
   },
   async rewrites() {
     return [
+      // Self-serve deep dives: the questions, and each finished one at its own link.
+      { source: '/deep-dive', destination: '/deep-dive/index.html' },
+      { source: '/deep-dive/:id([a-z0-9]+-[0-9a-f]{10})', destination: '/deep-dive/index.html' },
       { source: '/fan-health', destination: '/fan-health/index.html' },
       // The Amyl signing deck is a self-contained static file in /public.
       // This rewrite gives it a clean shareable URL (/amyl) instead of /amyl/index.html.
