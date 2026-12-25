@@ -397,3 +397,22 @@ test('once the record is out, the second deck checks the first one', () => {
   const said = later.slides.find(s => s.id === 'score').data.said; assert.equal(said.length, 1); assert.equal(said[0].verdict, 'missing');
   assert.equal(/before release day/i.test(text(later)), false);
 });
+
+test('YouTube’s own tools only come up when the channel gives a reason', () => {
+  const { toolsFound } = require('../tools'), ans = answers({ next: 'album' });
+  const get = read => { const A = analyse(read); return toolsFound(read, A, A.eras.at(-1), ans); };
+  const plain = channel(), one = { ...plain.uploads[2] };
+  const add = (n, more) => Array.from({ length: n }, (_, i) => ({ ...one, id: `x${more.premiere ? 'p' : 'n'}${i}0000000`, title: `Mara Vale - ${more.premiere ? 'Big' : 'Small'} ${['One', 'Two', 'Three'][i]} (Official Video)`, at: `2024-0${i + 1}-01T12:00:00Z`, ...more }));
+  // Too few of either to compare: no figure is claimed.
+  assert.equal(get(channel({ uploads: plain.uploads })).some(x => /×/.test(x.big)), false);
+  // Three each and a real gap: it's shown, and it doesn't claim the Premiere caused it.
+  const both = get(channel({ uploads: [...plain.uploads, ...add(3, { premiere: true, views: 900_000 }), ...add(3, { premiere: false, views: 100_000 })] })).find(x => x.tool === 'Premieres');
+  assert.match(both.big, /×$/); assert.match(both.says, /not a guarantee/);
+  // A trailer posted as a Short still counts as a trailer.
+  const trailer = { ...one, id: 'tr000000000', title: 'Mara Vale Night Bus album trailer', short: true, dur: 30, at: '2025-05-20T12:00:00Z', views: 50_000 };
+  assert.equal(get(channel({ uploads: [...plain.uploads, trailer] })).find(x => x.tool === 'A trailer').tag, 'Keep doing it');
+  // An older saved read never looked for streams, so it can't say there weren't any.
+  assert.equal(get(plain).some(x => x.tool === 'Going live'), false);
+  const stream = { ...one, id: 'st000000000', title: 'Mara Vale live from Leeds, full show', dur: 3600, stream: true, premiere: false, desc: '', at: '2025-07-20T12:00:00Z', views: 40_000 };
+  const rows = get(channel({ uploads: [...plain.uploads, stream] })); assert.equal(rows.find(x => x.tool === 'Going live').tag, 'Quick win'); assert.equal(rows.some(x => x.tool === 'Chapters'), false);
+});

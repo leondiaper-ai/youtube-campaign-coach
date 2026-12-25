@@ -7,6 +7,7 @@ export type Upload = {
   desc: string;
   /** Scheduled ahead and then opened to everyone at once. */
   premiere: boolean;
+  /** Twenty minutes or more that went out live: a stream, or a long film premiered. Older saved reads don't have it. */ stream?: boolean;
   /** Has a full-size thumbnail, so it can fill a screen. */
   hd: boolean;
 };

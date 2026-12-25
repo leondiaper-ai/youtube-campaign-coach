@@ -10,11 +10,11 @@ import type { Answers, Clip, Format, Next, Slide } from './types';
 export type Job = NonNullable<Answers['job']>;
 /** Which pages, in which order. Anything the channel can't support is simply not there. */
 export const PAGES: Partial<Record<Job, string[]>> = {
-  fix: ['cover', 'today', 'idea1', 'idea2', 'signs', 'songs', 'last', 'noshorts', 'plan', 'moves'],
-  good: ['cover', 'works', 'faves', 'shorts', 'fans', 'rollout', 'moves'],
+  fix: ['cover', 'today', 'idea1', 'idea2', 'signs', 'songs', 'tools', 'last', 'noshorts', 'plan', 'moves'],
+  good: ['cover', 'works', 'faves', 'tools', 'shorts', 'fans', 'rollout', 'moves'],
   fans: ['cover', 'fans', 'faves', 'world', 'shorts', 'noshorts', 'moves'],
-  audit: ['cover', 'today', 'audit', 'songs', 'signs', 'works', 'noshorts', 'moves'],
-  plan: ['cover', 'last', 'idea1', 'rollout', 'plan', 'check', 'moves'],
+  audit: ['cover', 'today', 'audit', 'songs', 'tools', 'signs', 'works', 'noshorts', 'moves'],
+  plan: ['cover', 'last', 'idea1', 'tools', 'rollout', 'plan', 'check', 'moves'],
 };
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
 

@@ -13,6 +13,7 @@ import { fanLines,
   type Analysis, type Shape,
 } from './analyse';
 import { afterCover, markOf, movedSlide, phaseOf, scoreSlide, sides, versusSlide, type Mark } from './after';
+import { toolsSlide } from './tools';
 import { auditSlide, favesSlide, jobCover, jobMoves, PAGES, type Job } from './jobs';
 import { bigIdeas, bigSongs, eraBig, eraLabel, ideaSlide, lastSlide, pattern, planSlide, rolloutSlide, songsSlide, threeSlide, worksSlide } from './direct';
 import { checkSlide } from './checklist';
@@ -358,7 +359,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
 
   const job: Job = ans.job ?? 'all', pages = PAGES[job], shown = !pages || pages.includes('idea1');
   const front = today(X), covered = songsSlide(X, songs, shown && has('nolive')), works = worksSlide(X, shown && has('winner', 'onefmt')), clips4 = shortsSlide(X, shown && has('spike', 'stopped', 'busy', 'noshorts')), said = fansSlide(X, shown && has('nolive'));
-  const faves = favesSlide(A), audit = auditSlide(A);
+  const faves = favesSlide(A), audit = auditSlide(A), tools = toolsSlide(read, A, era, ans);
   if (world) world.next = next({ key: 'shelf', title: `Give ${String((world.data!.things as { name: string }[])[0].name)} its own shelf`, do: 'One playlist each, near the top. Then make the next one, so people learn to expect it.', effort: 'This week', practice: 'playlists', clips: [], score: 4 });
   const own = jobMoves(job, { works: works?.next, shorts: clips4?.next, faves: faves?.next, front: front.next, fans: said?.next, songs: covered?.next, signs: signs?.next });
   const three = own ? threeSlide([], own, day(planStart(A.now))) : threeSlide(ideas, [signs?.next, front.next, covered?.next, works?.next], day(planStart(A.now)));
@@ -374,10 +375,10 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     // What people say about this record, if they've said enough. The old favourites have their own deck.
     const ids = new Set(era!.clips.map(c => c.id)), about = { ...read, remarks: read.remarks.filter(r => ids.has(r.videoId)) }, mineA = { ...A, fans: fanLines(about, A.clips) }, heard = about.remarks.length >= 40 && mineA.fans.length >= 3 ? fansSlide({ ...X, read: about, A: mineA }, has('nolive')) : null;
     if (heard) heard.say.kicker = `What the fans say about ${short8 === 'The record' ? 'the record' : short8}`;
-    return [cover, scoreSlide(A, era!, stages, phase as 'after', mark), versusSlide(A, back!), last, movedSlide(read, A, mark), each, works, heard ?? said, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length, true)), planSlide(X, songs, { songs: mine, name: short8 }), three.slide];
+    return [cover, scoreSlide(A, era!, stages, phase as 'after', mark), versusSlide(A, back!), last, movedSlide(read, A, mark), each, works, tools, heard ?? said, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length, true)), planSlide(X, songs, { songs: mine, name: short8 }), three.slide];
   };
   const order = (ans.out ? after() : [
-    cover, front, world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), lastSlide(X, P, has('quiet', 'build')), covered, signs, works,
+    cover, front, world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), lastSlide(X, P, has('quiet', 'build')), covered, signs, works, tools,
     noshorts ?? clips4, said, ...(pages ? [faves, audit.slide] : []), rolloutSlide(X), planSlide(X, songs), ans.next === 'album' ? checkSlide(read, A, era, E) : null, three.slide,
   ]).filter((s): s is Slide => !!s && (!pages || pages.includes(s.id)));
   if (pages) order.sort((p, q) => pages.indexOf(p.id) - pages.indexOf(q.id));

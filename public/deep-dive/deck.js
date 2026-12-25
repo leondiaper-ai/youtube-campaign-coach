@@ -73,6 +73,10 @@ const SCENE = {
     return `${top(s.say)}<div class="rise" tabindex="0" aria-label="Every main upload in order. Taller means more views.">${x.steps.map((q, k) => (q.gap ? `<div class="space${q.end ? ' end' : ''}" style="--k:${k}"><span><b>${q.gap}</b> weeks${q.end ? ', no full video' : ' quiet'}</span></div>` : `<a href="${watch(q.id, d.clips[q.id])}" target="_blank" rel="noopener" class="${q.short ? 's' : 'l'}${q.main ? ' main' : ''}" style="--k:${k};--v:${q.v.toFixed(3)}"><strong>${esc(q.views)}</strong><div class="up">${pic(q.id, d.clips[q.id], '')}</div><small><b>${esc(q.when)}</b>${esc(q.fmt)}</small></a>`)).join('')}</div>
       ${x.stages.length ? `<ul class="marks">${x.stages.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><b>${esc(q.name)}</b><span>${M[q.verdict][1]}</span></li>`).join('')}</ul>` : ''}${punch(s.say)}`;
   },
+  /** YouTube's own tools, each with what this channel says about it. */
+  tools(s, d) {
+    return `${top(s.say)}<div class="tools">${s.data.rows.map((r, k) => `<div style="--k:${k}">${pic(r.clip, d.clips[r.clip], '')}<strong>${esc(r.big)}</strong><div class="ts"><b>${esc(r.tool)}</b><p>${esc(r.says)}</p></div><div class="td"><em>${esc(r.tag)}</em><p>${esc(r.do)}</p><a href="${esc(r.link)}" target="_blank" rel="noopener">YouTube’s guide</a></div></div>`).join('')}</div>`;
+  },
   /** The songs people react to hardest. */
   faves(s, d) {
     return `${top(s.say)}<div class="pans n${s.data.rows.length} faves">${s.data.rows.map((r, k) => `<a class="pan" href="${watch(r.id, d.clips[r.id])}" target="_blank" rel="noopener" style="--k:${k}">${pic(r.id, d.clips[r.id], '')}<div class="pm"><b>${esc(r.song)}</b><strong>${esc(r.love)}</strong><p>likes for every 100 views<br>${esc(r.views)} views</p></div></a>`).join('')}</div>`;
@@ -193,7 +197,7 @@ export function showDeck(root, d, make) {
   /** On a projector or a small laptop, shrink a full slide a touch rather than cut it off. */
   /** Every artist gets their own font, and some are twice as wide. A long word shrinks its headline rather than leave the screen. */
   const snug = () => {
-    const heads = Array.from(root.querySelectorAll('.slide h2,.mega,.loud b')); heads.forEach(h => { h.style.fontSize = ''; });
+    const heads = Array.from(root.querySelectorAll('.slide h2,.mega,.loud b,.tools strong')); heads.forEach(h => { h.style.fontSize = ''; });
     const long = heads.map(h => {
       const s = h.closest('.slide'), r = document.createRange(); r.selectNodeContents(h);
       const box = r.getBoundingClientRect(), room = Math.min(s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight), h.scrollWidth > h.clientWidth + 1 ? h.getBoundingClientRect().right : Infinity) - box.left;
