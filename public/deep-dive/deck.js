@@ -140,7 +140,10 @@ export function slideHtml(s, d, base) {
 export function showDeck(root, d) {
   let look = d.look, at = 0;
   document.title = `${d.artist} on YouTube`;
-  const all = d.slides.filter(s => SCENE[s.scene]);
+  const drawn = l => l.filter(s => SCENE[s.scene]);
+  // While the writing step is being tested, both versions travel with the deck.
+  const plain = d.compare && d.plain ? drawn(d.plain.slides.map(id => { const s = [...d.slides, ...d.plain.cut].find(q => q.id === id); return s && { ...s, say: d.plain.say[id] ?? s.say }; }).filter(Boolean)) : null;
+  let all = drawn(d.slides), after = true;
   const paint = () => {
     d.looks.forEach(l => font(l.font));
     root.className = `dd ${root.classList.contains('present') ? 'present' : ''}`; root.style.cssText = dress(look);
@@ -149,6 +152,7 @@ export function showDeck(root, d) {
     root.innerHTML = `<nav class="bar"><b>${esc(d.artist)}</b><div><button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></nav>
       <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
       ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
+      ${plain ? `<div class="swap" role="group" aria-label="Which words"><button data-swap="0" aria-pressed="${!after}">Before</button><button data-swap="1" aria-pressed="${after}">After</button></div>` : ''}
       <div class="count"></div>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. The working behind each slide.</p>${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
     mark();
@@ -176,6 +180,7 @@ export function showDeck(root, d) {
   root.addEventListener('click', async e => {
     const b = e.target.closest('button'), a = b?.dataset.a;
     if (b?.dataset.look) { look = d.looks.find(l => l.id === b.dataset.look); const y = scrollY; paint(); snug(); scrollTo(0, y); return; }
+    if (b?.dataset.swap) { const top = slides().find(s => s.getBoundingClientRect().bottom > innerHeight * .4)?.id; after = b.dataset.swap === '1'; all = after ? drawn(d.slides) : plain; paint(); snug(); (document.getElementById(top) ?? slides()[0]).scrollIntoView(); return; }
     if (a !== 'look') root.querySelector('.pick').hidden = true;
     if (a === 'look') { const p = root.querySelector('.pick'); p.hidden = !p.hidden; }
     else if (a === 'sheet') { root.querySelector('.sheet').hidden = false; document.body.style.overflow = 'hidden'; root.querySelector('.sheet .back').focus(); }

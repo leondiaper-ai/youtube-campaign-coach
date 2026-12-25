@@ -70,6 +70,7 @@ export type Slide = { id: string; scene: string; say: Say; art?: string; data?: 
 export type Deck = {
   id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; look: Look; looks: Look[];
   title: string; slides: Slide[];
+  /** The words before the writing step, so the two can be compared. */ plain?: { say: Record<string, Say>; slides: string[]; cut: Slide[] };
   /** Lower case or capitals, the way they write. */ casing?: 'lower' | 'upper' | 'mixed';
   analysis: { heading: string; rows?: [string, string][]; text?: string }[];
   clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number; zoom?: number }>;

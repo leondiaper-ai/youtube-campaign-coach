@@ -365,7 +365,8 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   // Album beside album, wherever there is one.
   const prev = (era.kind === 'album' ? before.find(e => e.kind === 'album') : undefined) ?? before.find(e => span(e) > 40) ?? before[0] ?? null;
   const tail = Math.min(90, daysBetween(era.drop ?? era.start, A.now));
-  if (prev && tail >= 30) {
+  // With no release day we'd be lining up the wrong weeks, so there's nothing fair to say.
+  if (prev && tail >= 30 && (!era.named || era.drop) && prev.drop) {
     const win = (e: Era): Shape => { const d = t(e.drop ?? e.lead.at); return shape(A.clips, d - 120 * DAY, d + tail * DAY); };
     const now = win(era), was = win(prev);
     const formats = (e: Era) => new Set(e.clips.map(c => c.fmt).filter(f => f !== 'other')).size;

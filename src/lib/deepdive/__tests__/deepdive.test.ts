@@ -8,6 +8,7 @@ const { buildDeck } = require('../story');
 const { buildLooks, coloursOf, contrast } = require('../look');
 const { cleanAnswers } = require('../answers');
 const { barsIn } = require('../youtube');
+const { factSheet, rewrite } = require('../writer');
 
 /** A made-up artist: one album in June 2025 with two official videos, then silence, then a run of live Shorts. */
 function channel(change = {}) {
@@ -178,4 +179,14 @@ test('planning a record adds the map, the list and the checklist, with nothing d
 test('two different artists do not get the same deck', () => {
   const heads = r => buildDeck(r, answers({}), buildLooks(r, {}), 'x', {}).slides.slice(0, 3).map(s => s.say.head).join('|');
   assert.notEqual(heads(channel()), heads(named()));
+});
+
+test('a rewritten line only gets in if the slide can back it up', () => {
+  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
+  const id = 'playbook', plain = deck.slides.find(s => s.id === id).say.head;
+  const put = head => { const r = rewrite(deck, { [id]: { head } }, sheet); return [r.deck.slides.find(s => s.id === id).say.head, r.dropped[0]?.why ?? '']; };
+  assert.equal(put('Lantern got its video.\nRibbon did too.')[0], 'Lantern got its video.\nRibbon did too.');
+  for (const [bad, why] of [['Four million fans.\nAll gone.', /figure/], ['Lantern first.\nThen a call from Dave Grohl.', /name/], ['Unlock the album.', /stock/], ['Lantern.\nThe best one yet.', /too much/], ['They said “buy my shoes”.', /quote/]]) {
+    const [head, reason] = put(bad); assert.equal(head, plain, bad); assert.match(reason, why, bad);
+  }
 });

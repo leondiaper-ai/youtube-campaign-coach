@@ -207,3 +207,4 @@
   .check{grid-template-columns:1fr}.pack li{grid-template-columns:62px 1fr}.pack span{grid-column:2;text-align:left;max-width:none}.pack b{font-size:2.8rem}
 }
 .sleeve h2{word-spacing:.07em}.dd .count{color:#fff!important;mix-blend-mode:difference}
+.swap{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:26;display:flex;gap:4px;padding:4px;border-radius:99px;background:#111;box-shadow:0 0 0 1px #ffffff40,0 8px 30px #0006}.swap button{border:0;border-radius:99px;padding:12px 22px;background:none;color:#fff;font:600 1rem Archivo,sans-serif;cursor:pointer}.swap button[aria-pressed=true]{background:#fff;color:#111}@media print{.swap{display:none}}
