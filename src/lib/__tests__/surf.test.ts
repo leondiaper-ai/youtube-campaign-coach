@@ -110,6 +110,13 @@ test('keeps unkind, sad and spammy comments off the page', () => {
   assert.equal(picked[0].song, 'Big Song');
 });
 
+test('never jokes about a body, or what an artist went through', () => {
+  for (const bad of ['Love how her hair looks heavier than her lol', 'someone give her a sandwich, she is so skinny lol', 'I love her but she lost so much weight 😭', 'haha his teeth though', 'She should have gone to rehab lol',
+    'Frank at 19. Back to black at 23. Imagine what she would’ve done by 37...']) assert.equal(commentScore(bad, 9000), -1, bad);
+  for (const good of ['No one will ever replace her, her voice is beautiful', 'that hairstyle is so iconic to me lol', 'this riff is so heavy my neighbours moved out 😂', 'gives me the chills right to my bones, love it',
+    'I am addicted to this song, send help lol']) assert.ok(commentScore(good, 9000) >= 1.5, good);
+});
+
 test('puts uploads in the right week', () => {
   const w = weeklyPattern([vid('a', { at: daysAgo(1) }), vid('b', { at: daysAgo(8), kind: 'short' }), vid('c', { at: daysAgo(500) })], NOW);
   assert.equal(w.video[15], 1);

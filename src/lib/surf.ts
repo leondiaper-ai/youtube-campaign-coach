@@ -188,7 +188,14 @@ const NOT_HERE = new RegExp(
     'subscribe', 'my channel', 'check out my', 'follow me', 'whatsapp', 'telegram', 'crypto', 'bitcoin', 'first', 'who.?s (here|listening|watching)',
     'like if', 'feck\\w*', 'damn\\w*', 'badass', '(get|got|was|were|so|being) high', 'weed', 'drunk', 'dislikes?', 'hot girl', 'female', 'unpopular opinion',
     '(better|harder|bigger) than', 'kids? these days', 'real music', 'embarrass\\w*', 'ashamed', 'sad', 'alcohol', 'acid', 'wtf', 'stfu', 'hell', 'hot body', 'sexy',
-     'anyone (here|else|in|listening)',
+    'anyone (here|else|in|listening)',
+    // Nobody's weight, body or face is up for discussion, even as a joke or with "love" in front of it.
+    'weigh\\w*', 'overweight', 'underweight', 'heavier than (she|he|her|him|them|they)', 'skinny', 'skinnier', 'thin', 'thinner', 'chubby', 'obes\\w*', 'fatt\\w*',
+    'skeleton', 'skin and bones?', 'anorexi\\w*', 'bulimi\\w*', 'starv\\w*', 'malnourish\\w*', 'diet\\w*', 'eat (something|a (burger|sandwich|meal))', 'feed (her|him|them)',
+    '(her|his|their|your) (body|figure|belly|waist|thighs?|legs|nose|chin|forehead)', 'teeth', 'boobs?', 'tits?', 'breasts?', 'butt', 'booty', 'botox', 'surgery', 'nose job',
+    // Nor is what an artist went through.
+    'addict', 'addiction', 'junkie', 'crackhead', 'heroin', 'cocaine', 'rehab', 'mental(ly)? (health|ill\\w*)', 'what (she|he|they) (would|could)( ha|.)?ve (done|been|become)',
+    'motherf\\w*', 'fu?c?\\*+\\w*', 'kkk', 'whoop(ed|ing)', 'ain.?t it',
   ].join('|') + ')\\b', 'i');
 
 export function commentScore(text: string, likes: number): number {
