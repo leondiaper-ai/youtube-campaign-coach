@@ -37,11 +37,14 @@ export async function findChannels(typed: string, maySearch: () => Promise<boole
     return id ? keep(await yt('channels', { part: PART, id })).map(f => card(f, avatars.get(f.id))) : [];
   }
   const name = parseArtistName(typed), exact = parseChannelInput(typed);
+  // A guessed @ often belongs to an empty lookalike. Carry on by name, and keep it only if nothing better turns up.
+  let empty: Found[] = [];
   if (exact && (!name || /^@|youtube\.com/i.test(typed.trim()))) {
     const hit = keep(await yt('channels', { part: PART, ...(exact.id ? { id: exact.id } : { forHandle: `@${exact.handle}` }) }));
-    if (hit.length) return hit.map(f => card(f, avatars.get(f.id)));
+    empty = hit.filter(f => f.uploads < 5);
+    if (hit.length > empty.length) return hit.map(f => card(f, avatars.get(f.id)));
   }
-  const want = name ?? exact?.handle;
+  const want = empty[0]?.name || (name ?? exact?.handle);
   if (!want) return [];
   const h = nameKey(want);
   const guesses = await Promise.all([h, `the${h}`, `${h}official`, `official${h}`, `${h}music`, `${h}vevo`].map(x => maybe(yt('channels', { part: PART, forHandle: `@${x}` }))));
@@ -53,7 +56,8 @@ export async function findChannels(typed: string, maySearch: () => Promise<boole
     const ids = (s?.items ?? []).map((x: any) => x.id?.channelId).filter(Boolean);
     if (ids.length) { found = [...found, ...keep(await yt('channels', { part: PART, id: ids.join(',') }))]; list = settled(found); }
   }
-  return Array.from(new Map(list.map(f => [f.id, f])).values()).slice(0, 3).map(f => card(f, avatars.get(f.id)));
+  const real = list.filter(f => f.uploads >= 5);
+  return Array.from(new Map((real.length ? real : list.length ? list : empty).map(f => [f.id, f])).values()).slice(0, 3).map(f => card(f, avatars.get(f.id)));
 }
 
 async function ids(playlistId: string, max: number): Promise<string[]> {
