@@ -395,7 +395,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     slides.push({
       id: 'worked', scene: 'showcase', art: shown[0].id,
       say: {
-        kicker: `${cap(era.name)} · what people went for`,
+        kicker: `${era.named ? era.name : cap(era.name)} · what people went for`,
         head: u ? `${u.song.name} had no video.\n${!fair(u.clip, low, A.now) ? `${short(u.clip.views)} views anyway.` : u.clip.views >= low.views * 1.15 ? `It still beat ${low.label}.` : u.clip.views >= low.views * 0.85 ? 'It kept up with the ones that did.' : `${short(u.clip.views)} views anyway.`}` : shown[0].views >= shown[1].views * 2.5 ? `${shown[0].label}\ndid most of the work.` : shown[0].views >= shown[1].views * 1.4 ? `${shown[0].label}\nwas the one.` : shown.every(c => c.views >= 1_000_000) ? `${cap(words(shown.length))} big songs.\nAll past a million.` : `No single hit.\nPeople went for a few.`,
         body: u ? `Just ${a(verOf(u.clip))}. That’s people choosing the song for themselves.` : shown[0].views >= shown[1].views * 1.4 ? `${short(shown[0].views)} views, against ${short(shown[1].views)} for ${shown[1].label}.` : `From ${short(shown[shown.length - 1].views)} to ${short(shown[0].views)} across the ${words(shown.length)}.`,
       },
@@ -448,7 +448,8 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
 
   /* Signposts: the actual words on the biggest videos */
   const S = A.signs, sign = S.signs.find(s => s.problem === 'two names') ?? S.signs.find(s => s.problem === 'wrong artist') ?? (S.signs.filter(s => s.problem === 'old news').length >= 2 ? S.signs.find(s => s.problem === 'old news') : undefined) ?? S.signs.find(s => s.problem === 'no mention') ?? S.signs[0];
-  if (sign && (S.latest || sign.problem !== 'no mention')) {
+  // One quiet video out of ten isn't a problem worth a slide.
+  if (sign && (sign.problem !== 'no mention' || (S.latest && (S.quiet >= 2 || (ans.next !== 'none' && !A.coming && A.now - t(S.latest.start) > 300 * DAY))))) {
     const old = S.signs.filter(s => s.problem === 'old news').length;
     // A record from years ago isn't news. What matters is where these point next.
     const due = sign.problem === 'no mention' && ans.next !== 'none' && !A.coming && A.now - t(S.latest!.start) > 300 * DAY, sum = S.checked.reduce((n, c) => n + c.views, 0);
@@ -457,7 +458,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
       id: 'signs', scene: 'signs', art: sign.clip.id,
       say: {
         kicker: 'The easy win',
-        head: due ? `${short(sum)} views on ten videos.\nPoint them at what’s next.` : sign.problem === 'two names' ? `The new ${A.coming!.kind} has\ntwo names on the channel.` : sign.problem === 'typo' ? `One title spells\nthe name wrong.` : sign.problem === 'wrong artist' ? `${sign.clip === S.checked[0] ? 'The biggest video' : sign.clip.label}\nnames the wrong artist.` : old >= 2 ? `${cap(words(old))} of the top ten\nstill say pre‑order ${sign.found}.` : sign.problem === 'old news' ? `${sign.clip.label}\nstill says pre‑order ${sign.found}.` : `The biggest videos\ndon’t mention ${S.latest!.name}.`,
+        head: due ? `${short(sum)} views on ten videos.\nPoint them at what’s next.` : sign.problem === 'two names' ? `The new ${A.coming!.kind} has\ntwo names on the channel.` : sign.problem === 'typo' ? `One title spells\nthe name wrong.` : sign.problem === 'wrong artist' ? `${sign.clip === S.checked[0] ? 'The biggest video' : sign.clip.label}\nnames the wrong artist.` : old >= 2 ? `${cap(words(old))} of the top ten\nstill say pre‑order ${sign.found}.` : sign.problem === 'old news' ? `${sign.clip.label}\nstill says pre‑order ${sign.found}.` : `${S.quiet === S.checked.length ? `None of the top ${words(S.checked.length)}` : `${cap(words(S.quiet))} of the top ${words(S.checked.length)}`}\n${S.quiet === S.checked.length ? 'mention' : 'don’t mention'} ${S.latest!.name}.`,
         body: due ? `This is near the top of the description on ${sign.clip.label} today. People still arrive here first.` : sign.problem === 'two names' ? `It’s ${A.coming!.name} on the newest videos, and ${sign.found} on ${words(A.coming!.other!.clips.length)} others, including ${sign.clip.label}.` : sign.problem === 'typo' ? `${sign.clip.label} went up as “${sign.quote}”.` : `${sign.clip.label} has ${short(sign.clip.views)} views. This is ${sign.where <= 3 ? 'near the top of' : 'in'} its description today.`,
         punch: 'No filming. An afternoon to fix.',
       },
@@ -519,7 +520,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     title: `${t1} ${t2}`.replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet, clips, casing: W.casing,
     analysis: [
       { heading: 'What this is based on', text: `Every public upload we could read on ${read.channel.handle || A.artist}: ${A.long.length} full-length videos and ${A.shorts.length} Shorts, read on ${day(read.at, true)}. Public YouTube figures only. Nothing from YouTube Studio.` },
-      { heading: `${cap(era.name)}, stage by stage`, rows: stages.map(s => [`${s.name}: ${s.verdict === 'done' ? 'there' : s.verdict === 'partly' ? 'partly there' : 'not found'}`, s.proof]) },
+      { heading: `${era.named ? era.name : cap(era.name)}, stage by stage`, rows: stages.map(s => [`${s.name}: ${s.verdict === 'done' ? 'there' : s.verdict === 'partly' ? 'partly there' : 'not found'}`, s.proof]) },
       { heading: 'Campaigns we found', rows: A.eras.map(e => [e.name, `${day(e.start, true)} to ${day(e.end, true)}${e.drop ? `, out ${day(e.drop, true)}` : ''}. ${plural(e.clips.length, 'upload')}.`]) },
       ...(angles.length ? [{ heading: 'The angles we weighed up', rows: angles.map((q): [string, string] => [q.title.join(' '), q === angle ? 'The one this is built on.' : q.slide.say.punch ?? q.slide.say.body ?? '']) }] : []),
       { heading: 'Every move we considered', rows: all.map(m => [m.title, m.why]) },

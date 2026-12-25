@@ -16,7 +16,7 @@ export function buildBrief(read: ChannelRead) {
   const st = A.standout && !A.standout.clip.song && isNews(A.standout.clip) ? null : A.standout;
   if (st) found.push(`One ${st.clip.short ? 'Short' : 'video'} that ran ${Math.round(st.times)} times ahead of the rest`);
   const names = readWorld(read, A).things.filter(q => q.kind !== 'word').slice(0, 2).map(q => q.name);
-  if (names.length) found.push(`${names.join(' and ')}, all over the channel`);
+  if (names.length) found.push(`${names.join(' and ')}, again and again`);
   const old = A.signs.signs.filter(s => s.problem === 'old news' || s.problem === 'wrong artist').length;
   if (old) found.push(`${cap(words(old))} big ${old === 1 ? 'video' : 'videos'} with an out-of-date description`);
   if (A.coming?.other) found.push(`The new ${A.coming.kind} spelt two ways`);
@@ -27,7 +27,8 @@ export function buildBrief(read: ChannelRead) {
   if (st?.clip.short) focus.push({ value: 'standout', label: `${st.clip.label} flew. What now?`, hint: `${short(st.clip.views)} views on one Short`, clip: st.clip.id });
   if ((A.quietLong ?? 0) > 45) focus.push({ value: 'quiet', label: 'It’s gone quiet between records', hint: `Last full-length video: ${days(A.quietLong!)} ago`, clip: A.lastLong?.id });
   if (!A.shorts.length) focus.push({ value: 'shorts', label: 'We’re not doing Shorts', hint: 'None on the channel yet' });
-  if (A.top[0]) focus.push({ value: 'old', label: 'The old songs do all the work', hint: `${A.top[0].label}: ${short(A.top[0].views)} views`, clip: A.top[0].id });
+  const lastRecord = A.eras[A.eras.length - 1];
+  if (A.top[0] && (!lastRecord || Date.parse(A.top[0].at) < Date.parse(lastRecord.start))) focus.push({ value: 'old', label: 'The old songs do all the work', hint: `${A.top[0].label}: ${short(A.top[0].views)} views`, clip: A.top[0].id });
   focus.push({ value: 'songs', label: 'Songs come and go too fast', hint: 'Give each one a longer life' });
   focus.push({ value: 'next', label: 'We need the next one to land', hint: 'Get the channel ready' });
   const top = focus.slice(0, 4);

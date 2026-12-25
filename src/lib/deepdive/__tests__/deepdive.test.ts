@@ -263,3 +263,24 @@ test('the song people picked for themselves opens the deck', () => {
   assert.equal(deck.slides[0].say.head, '5M views.\nNo official video.');
   assert.equal(deck.slides[1].scene, 'showcase');
 });
+
+test('a record’s name is found in the ways labels really write it', () => {
+  const named = desc => { const read = channel(); read.uploads.forEach(u => { if (u.desc && u.at >= '2025') u.desc = desc; }); return analyse(read).eras.at(-1).name; };
+  assert.equal(named('“Harbour" is taken from Mara Vale\'s new album Dopamine Hall, out now.'), 'Dopamine Hall');
+  assert.equal(named('"Harbour" from the new album, TANGO, out now on Some Records: https://x.co'), 'TANGO');
+  assert.equal(named('hopefully !\nan album by me\nout now !'), 'hopefully');
+});
+
+test('a film score isn’t their last album, and a venue isn’t their world', () => {
+  const read = channel(), film = ['Alley', 'Bay', 'Cab', 'Dock'].map((s, i) => ({ ...read.uploads[5], id: `y000000000${i}`, title: `Mara Vale - ${s} (Official Audio)`, at: '2026-02-01T12:00:00Z', desc: `"${s}" from Night Shift (Original Motion Picture Soundtrack) out now` }));
+  const gigs = [1, 2, 3].map(i => ({ ...read.uploads[5], id: `z000000000${i}`, title: `Crowd of the year // Queen Square Bristol 0${i}.08.26`, short: true, dur: 20, at: `2026-08-0${i}T12:00:00Z`, desc: '' }));
+  const all = { ...read, uploads: [...read.uploads, ...film, ...gigs] }, A = analyse(all);
+  assert.equal(A.eras.at(-1).name, 'Night Bus');
+  assert.deepEqual(readWorld(all, A).things.filter(q => /queen|square/i.test(q.name)), []);
+});
+
+test('how many videos miss the new record is counted, not assumed', () => {
+  const heads = n => { const read = channel(); read.uploads.filter(u => !u.short).sort((a, b) => b.views - a.views).forEach((u, i) => { u.desc = i < n && u.at < '2025' ? 'Follow me' : 'New album ‘Night Bus’ out now'; }); return buildDeck(read, answers(), buildLooks(read, {}), 'x').slides.find(s => s.id === 'signs')?.say.head; };
+  assert.equal(heads(2), 'Two of the top ten\ndon’t mention Night Bus.');
+  assert.equal(heads(1), undefined);
+});

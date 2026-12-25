@@ -25,12 +25,7 @@ export function findAngles(A: Analysis, era: Era, E: Extras, W: World): Angle[] 
   const out: Angle[] = [];
 
   /* A world of their own. */
-  // A venue they played, or a film they wrote a song for, belongs to somebody else.
-  const away = (q: World['things'][number]) => {
-    const name = q.name.replace(/[^\w\s]/g, '.'), gig = new RegExp(`\\b(?:live|at|from|in|@)\\s+(?:the\\s+|london.s\\s+)?${name}`, 'i');
-    return q.clips.filter(c => gig.test(c.title) || /soundtrack|motion picture/i.test(c.desc.slice(0, 500)) || new RegExp(`\\bfor ${name}`, 'i').test(c.title)).length * 2 >= q.clips.length;
-  };
-  const named = W.things.filter(q => q.kind !== 'word' && !(q.kind === 'phrase' && away(q))).slice(0, 3), all = [...named, ...W.people].slice(0, 4);
+  const named = W.things.filter(q => q.kind !== 'word').slice(0, 3), all = [...named, ...W.people].slice(0, 4);
   if (named.length >= 1 && all.length >= 2) {
     const nm = named.map(q => caps(q.name));
     out.push({
@@ -72,7 +67,7 @@ export function findAngles(A: Analysis, era: Era, E: Extras, W: World): Angle[] 
       title: [`${short(u.clip.views)} views.`, 'No official video.'], lift: ['unsung', 'second', 'live'],
       slide: {
         id: 'picked', scene: 'number', art: u.clip.id,
-        say: { kicker: `${cap(era.name)} · the song people picked`, head: `${u.song.name}: ${short(u.clip.views)}.\nNo official video.`, punch: `More than ${list(beaten.slice(-2).map(h => h.label))}, which had one.` },
+        say: { kicker: `${era.named ? era.name : cap(era.name)} · the song people picked`, head: `${u.song.name}: ${short(u.clip.views)}.\nNo official video.`, punch: `More than ${list(beaten.slice(-2).map(h => h.label))}, which had one.` },
         data: { big: short(u.clip.views), rows: [u.clip, ...beaten.slice(0, 4)].map(c => ({ id: c.id, label: c.label, value: short(c.views), share: c.views / u.clip.views })) },
       },
     });
@@ -104,7 +99,7 @@ export function findAngles(A: Analysis, era: Era, E: Extras, W: World): Angle[] 
       title: ['Strong videos.', 'Quiet in between.'], lift: ['second', 'fill', 'live'],
       slide: {
         id: 'gaps', scene: 'number', art: f.sort((p, q) => q.wait - p.wait)[0].clip.id,
-        say: { kicker: `${cap(era.name)} · the two weeks after each big video`, head: `${quick} of ${f.length} had something new behind them\nwhile people were still looking.`, punch: 'That’s the window to fill. The days are how long each one waited for the next full-length video.' },
+        say: { kicker: `${era.named ? era.name : cap(era.name)} · the two weeks after each big video`, head: `${quick} of ${f.length} had something new behind them\nwhile people were still looking.`, punch: 'That’s the window to fill. The days are how long each one waited for the next full-length video.' },
         data: { big: `${quick}/${f.length}`, rows: [...f].sort((p, q) => t(p.clip.at) - t(q.clip.at)).slice(0, 5).map(q => ({ id: q.clip.id, label: q.clip.label, value: q.gap === null ? `${days(q.wait)}, still waiting` : days(q.gap), share: q.wait / most, good: q.gap !== null && q.gap <= 14 })) },
       },
     });

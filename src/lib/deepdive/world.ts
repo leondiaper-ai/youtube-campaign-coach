@@ -58,7 +58,7 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
     }
   }
   const cityRe = new RegExp(`\\b(${CITY})\\b`, 'g');
-  const isPlace = (s: string) => new RegExp(`^(the )?(${CITY})( .*)?$`, 'i').test(s);
+  const isPlace = (s: string) => new RegExp(`^(the )?(${CITY})( .*)?$|\\s(${CITY})$`, 'i').test(s);
   // Guests are people, not phrases.
   const guests = new Map<string, Set<Clip>>();
   for (const c of A.clips) {
@@ -72,6 +72,8 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
     return { key, k, form, clips, n: e.n, days, caps: e.caps / clips.length, long: e.long };
   }).filter(x => x.clips.length >= (x.n === 1 ? 4 : 3) && x.days >= 2 && x.k !== me && !isSong(x.k) && !isPlace(x.form) && !guestKeys.some(g => g.includes(x.k) || x.k.includes(g))
     && !(x.n === 2 && x.key.startsWith('the ') && x.caps < 0.5)
+    // "T A N G K" spelt out isn't a phrase, and nor is half of "Divide & Conquer".
+    && !x.form.split(' ').some(p => nameKey(p).length < 1) && x.form.split(' ').some(p => nameKey(p).length > 2)
     // Part of a song title that turns up in every version of that song.
     && !songText.some(s => s.includes(` ${x.key} `))
     && (x.n > 1 || x.caps > 0.6 || x.clips.length >= Math.max(6, A.clips.length * 0.035)));
@@ -83,7 +85,7 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
   const runs = new Map<string, { form: string; clips: Clip[]; nums: Set<number> }>();
   for (const c of A.clips) for (const p of parts(c.title, artist)) {
     const m = p.match(/^(.{3,28}?)\s*#?\s*(\d{1,2})$/);
-    if (!m || /\b(top|pt|part|day|act|live|at|may|june?|july?|sept?\w*|octo?\w*|nov\w*|dec\w*|jan\w*|feb\w*|mar\w*|apr\w*|aug\w*)$/i.test(m[1]) || isSong(nameKey(m[1])) || isSong(nameKey(p))) continue;
+    if (!m || !/[a-z]{3}/i.test(m[1]) || isPlace(m[1].trim()) || /\d{1,2}[./]\d{1,2}[./]\d{2}/.test(c.title) || /\b(top|pt|part|day|act|live|at|may|june?|july?|sept?\w*|octo?\w*|nov\w*|dec\w*|jan\w*|feb\w*|mar\w*|apr\w*|aug\w*)$/i.test(m[1]) || isSong(nameKey(m[1])) || isSong(nameKey(p))) continue;
     const k = nameKey(m[1]), r = runs.get(k) ?? { form: m[1].trim(), clips: [], nums: new Set<number>() }; r.clips.push(c); r.nums.add(+m[2]); runs.set(k, r);
   }
   const recency = (cs: Clip[]) => Math.max(...cs.map(c => t(c.at)));
@@ -124,7 +126,9 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
     const text = c.title.replace(/\s*#\S+/g, '').replace(/[\u2060-\u206f]/g, '').replace(/\s+/g, ' ').trim();
     const w = text.split(' '), letters = (text.match(LET) ?? []).length;
     if (w.length < 3 || w.length > 15 || text.length > 84 || letters < text.length * 0.6 || /@|https?:|\d{4}|\s[-–—]\s|\|/.test(text) || PROMO.test(text) || ROUGH.test(text) || SLIP.test(text) || nameKey(text).includes(me) && me.length > 4 || /^(live|backstage|bts)\b/i.test(text)) continue;
+    if (w.filter(k => /[a-z]/i.test(k)).length < 4 && !/^[^!]*[a-z][.?]?$/i.test(text)) continue;
     if (c.song && nameKey(text).length < c.song.length + 8) continue;
+    if (/\b(jools|kimmel|fallon|graham norton|colbert|letterman|snl)\b/i.test(text)) continue;
     // "alita and abena!! angels" is a shout-out. Nobody outside the room knows who that is.
     if (/^\w+ (?:and|&|\+) \w+\s*[!.,]/i.test(text)) continue;
     // Cut off mid-sentence by whoever scheduled it.
@@ -147,7 +151,13 @@ export function readWorld(read: ChannelRead, A: Analysis): World {
   const lower = artist === artist.toLowerCase() && /[a-z]/.test(artist);
   const casing = lower || (hand.length >= 8 && low > hand.length * 0.4) ? 'lower' as const : hand.length >= 8 && up > hand.length * 0.3 ? 'upper' as const : 'mixed' as const;
 
-  const live = things.filter(q => fresh(q.clips));
+  // A venue they played, or a film they wrote a song for, belongs to somebody else.
+  const away = (q: Thing) => {
+    const name = q.name.replace(/[^\w\s]/g, '.'), gig = new RegExp(`\\b(?:live|at|from|in|for)\\s+(?:the\\s+|london.s\\s+)?${name}`, 'i');
+    const where = new RegExp(`${name}[\\s,|–—-]*(?:(?:${CITY})\\b|\\d{1,2}[./]\\d{1,2}|\\d{1,2}(?:st|nd|rd|th))|(?:${CITY})[\\s,|–—-]+${name}`, 'i');
+    return q.kind === 'phrase' && q.clips.filter(c => gig.test(c.title) || where.test(c.title) || /soundtrack|motion picture/i.test(c.desc.slice(0, 500))).length * 2 >= q.clips.length || /^(?:north|south|latin|central) america$/i.test(q.name);
+  };
+  const live = things.filter(q => fresh(q.clips) && !away(q));
   const series = live.find(q => q.kind === 'series' && q.clips.filter(c => !c.short).length >= 2) ?? null;
   const em = new Map<string, number>();
   for (const c of A.clips) for (const e of Array.from(new Set(c.title.match(MARK) ?? []))) em.set(e, (em.get(e) ?? 0) + 1);

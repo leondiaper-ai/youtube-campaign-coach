@@ -96,13 +96,14 @@ const wordsIn = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 
 /** "WolfAliceVEVO" is Wolf Alice. The video titles know how the artist writes their own name. */
 export function properName(name: string, uploads: { title: string }[]): string {
-  if (/\s/.test(name)) return name;
   const seen = new Map<string, number>();
   for (const u of uploads) {
     const lead = u.title.split(/\s+[-–—|]\s+|:\s/)[0]?.trim();
     if (lead && nameKey(lead) === nameKey(name)) seen.set(lead, (seen.get(lead) ?? 0) + 1);
   }
-  return Array.from(seen.entries()).sort((x, y) => y[1] - x[1])[0]?.[0] ?? name;
+  const [best, n] = Array.from(seen.entries()).sort((x, y) => y[1] - x[1])[0] ?? [name, 0];
+  // "Fontaines DC" writes it "Fontaines D.C." on nearly everything. Shouting doesn't count as spelling.
+  return !/\s/.test(name) || (n >= 10 && n > (seen.get(name) ?? 0) * 2 && best !== best.toUpperCase()) ? best : name;
 }
 
 export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string, Song> } {
@@ -189,7 +190,9 @@ export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string
 /** A Short's title is often a sentence. Keep the part that names it. */
 export function tidyShort(title: string): string {
   const clean = title.replace(/(\s*#\S+)+/g, '').replace(EMOJI, '').replace(/\s+/g, ' ').trim();
-  const first = clean.split(/(?<=[^\s.]{2})[.,!?|](?=\s|$)|\s[-–—]\s/)[0].trim();
+  const cut = (stops: RegExp) => clean.split(stops)[0].trim();
+  // "Welcoming to the stage, Jack White" needs its second half. A longer one is cut at the comma.
+  const whole = cut(/(?<=[^\s.]{2})[.!?|](?=\s|$)|\s[-–—]\s/), first = whole.length <= 44 ? whole : cut(/(?<=[^\s.]{2})[.,!?|](?=\s|$)|\s[-–—]\s/);
   // "Now, we can start." is a sentence, not a title and a tail.
   const out = (first.length >= 5 ? first : clean).replace(/[.!,\s]+$/, '').replace(/\s*[([]\s*[)\]]/g, '');
   return out.length > 44 ? `${out.slice(0, 42).replace(/\s+\S*$/, '')}…` : out || 'Short';
@@ -217,7 +220,7 @@ const QUOTED = '(?:“([^”\\n]{2,44})”|"([^"\\n]{2,44})"|[‘\']((?:[^‘’
 const KINDS = '(album|e\\.?p\\.?|mixtape|record|lp)\\b';
 const first = (...xs: (string | undefined)[]) => xs.find(Boolean) ?? '';
 const cleanName = (raw: string) => raw.replace(/\s+/g, ' ').replace(/^[\s:,*–—-]+|[\s:,.!*–—-]+$/g, '').trim();
-const notAName = (name: string) => nameKey(name).length < 2 || name.length > 44 || /https?:|www\.|subscribe|follow|official|video|audio|spotify|youtube|vinyl|merch|tickets?|\bhere$|\btour\b|\bsingle\b|^(the )?(new|debut|brand)\b/i.test(name);
+const notAName = (name: string) => nameKey(name).length < 2 || name.length > 44 || /https?:|www\.|subscribe|follow|official|video|audio|spotify|youtube|vinyl|merch|tickets?|\bhere$|\btour\b|\bsingle\b|^(the )?(new|debut|brand)\b|^(an?|my|our|the) (album|ep|record|mixtape)\b/i.test(name);
 
 /** The record's name, from how its own descriptions talk about it. */
 export type RecordName = { name: string; key: string; share: number; kind: 'album' | 'EP' | null };
@@ -244,6 +247,10 @@ export function nameRecord(clips: Clip[], songs: Map<string, Song>, not?: string
     each(new RegExp(`\\b${KINDS}[,:]?\\s*${QUOTED}`, 'gi'), m => [first(m[2], m[3], m[4]), m[1]], 4);
     each(new RegExp(`${QUOTED},?\\s+(?:is\\s+)?(?:the\\s+|their\\s+|her\\s+|his\\s+)?(?:(?!from\\b|off\\b|on\\b|of\\b)\\w+\\s+){0,3}${KINDS}`, 'gi'), m => [first(m[1], m[2], m[3]), m[4]], 3);
     each(/^([^\n.:]{2,44})\.\s+An? (album|EP|mixtape) by\b/gim, m => [m[1], m[2]], 4);
+    // "hopefully !" on one line, "an album by me" on the next.
+    each(/^([^\n]{2,44})\n\s*An? (album|EP|mixtape) by\b/gim, m => [m[1], m[2]], 4);
+    // "from the new album, TANGK, out now", "new album Dopamine Chamber, out now"
+    each(/\b(?:new|debut|latest|second|third|fourth|fifth)\s+(?:studio\s+)?([Aa]lbum|EP|[Mm]ixtape|LP|[Rr]ecord)[,:]?\s+([A-Z][^\n"“”‘,.:!–—]{1,40}?)\s*(?=[,.:!–—]|\s(?:is\s+)?out\b|$)/gm, m => [m[2], m[1]], 4);
     // "O My Beloved Out Now", "CHVRCHES IV: Screen Violence Out Now", "Blue Weekend - Out Now"
     each(/^(?:[^\n:]{2,24}:\s*)?([^\n:'"“”‘]{2,40}?)\s*[-–—]?\s+(?:is\s+)?out\s+(?:now|everywhere|(?:on\s+)?(?:\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/gim, m => [m[1]], 3);
     each(new RegExp(`(?:listen to|stream|order|pre-?order|buy|get|from)\\s+${QUOTED}`, 'gi'), m => [first(m[1], m[2], m[3])], 2);
@@ -325,11 +332,13 @@ function settleNames(eras: (Era & { names: RecordName[] })[]): Era[] {
  * It starts at the first single leading into it, and runs to 90 days after.
  */
 export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, coming: Coming | null = null): Era[] {
-  // A lyric video for a song that's been out for years isn't the start of an album, and nor is a song for a film.
+  // A lyric video for a song that's been out for years isn't the start of an album.
   const firstOut = new Map<string, number>();
   for (const s of Array.from(songs.values())) firstOut.set(s.key, Math.min(...s.versions.map(v => t(v.at))));
-  const fresh = (c: Clip) => !/\bsoundtrack\b|motion picture/i.test(`${c.title}\n${c.desc.slice(0, 500)}`) && t(c.at) - (firstOut.get(c.song!) ?? t(c.at)) < 200 * DAY;
-  const releases = clips.filter(c => RELEASE.includes(c.fmt) && c.song);
+  const fresh = (c: Clip) => t(c.at) - (firstOut.get(c.song!) ?? t(c.at)) < 200 * DAY;
+  // A score for somebody else's film isn't their last album.
+  const film = (c: Clip) => /\bsoundtrack\b|motion picture/i.test(`${c.title}\n${c.desc.slice(0, 500)}`);
+  const releases = clips.filter(c => RELEASE.includes(c.fmt) && c.song && !film(c));
   const drops: { at: string; songs: number }[] = [];
   for (let i = 0; i < releases.length; i++) {
     const from = t(releases[i].at);
@@ -375,7 +384,7 @@ export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, c
 
   // Artists working single to single have no release day, so group their lead videos instead.
   const lastDrop = drops.length ? t(drops[drops.length - 1].at) : 0;
-  const singles = clips.filter(c => RELEASE.includes(c.fmt) && c.song && t(c.at) > (lastDrop ? lastDrop + 90 * DAY : 0));
+  const singles = releases.filter(c => t(c.at) > (lastDrop ? lastDrop + 90 * DAY : 0));
   let run: Clip[] = [];
   const close = () => {
     if (new Set(run.map(c => c.song)).size >= 2) {
@@ -520,7 +529,7 @@ export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now:
   const extend: StageCheck = {
     key: 'extend', name: 'Extend', job: 'Give people a second thing to watch', practice: 'formats',
     verdict: rank(quick.length >= Math.ceil(mains.length * 0.75) && quick.length > 0, any.length > 0),
-    line: quick.length === mains.length && mains.length > 0 ? 'Every big song got a follow-up.' : quick.length ? `${cap(words(quick.length))} of ${words(mains.length)} got a quick follow-up.` : any.length ? 'The follow-ups came late.' : heroes.length ? 'Nothing followed the main video.' : 'No song got a second video.',
+    line: quick.length === mains.length && mains.length > 0 ? 'Every big song got a follow-up.' : quick.length ? `${cap(words(quick.length))} of ${words(mains.length)} got a second version within two weeks.` : any.length ? 'The follow-ups came late.' : heroes.length ? 'Nothing followed the main video.' : 'No song got a second video.',
     proof: quick.length
       ? `${quick[0].m.label} got ${a(FORMAT_NAME[quick[0].next!.fmt][0])} ${days(quick[0].wait!)} later.${slow ? ` ${slow.m.label} waited ${days(slow.wait!)}.` : followed.find(f => !f.next) ? ` ${followed.find(f => !f.next)!.m.label} got nothing.` : ''}`
       : slow ? `${slow.m.label} waited ${days(slow.wait!)} for its next full-length video.` : `${list(mains.slice(0, 2).map(m => m.label))} never got another full-length version.`,
