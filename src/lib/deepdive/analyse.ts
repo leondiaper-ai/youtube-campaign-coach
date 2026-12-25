@@ -90,6 +90,7 @@ const wordsIn = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 
 /** "WolfAliceVEVO" is Wolf Alice. The video titles know how the artist writes their own name. */
 export function properName(name: string, uploads: { title: string }[]): string {
+  if (/\s/.test(name)) return name;
   const seen = new Map<string, number>();
   for (const u of uploads) {
     const lead = u.title.split(/\s+[-–—|]\s+|:\s/)[0]?.trim();
@@ -108,7 +109,8 @@ export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string
   // A bare "Artist - Song" is the main video, unless a batch of them went up together, which is how album audio arrives.
   const typical = median(long.filter(u => fmt.get(u.id) === 'audio').map(u => u.views));
   for (const u of long) {
-    if (fmt.get(u.id) !== 'other' || u.dur < 80 || u.dur > 720 || !/\s[-–—|:]\s/.test(u.title)) continue;
+    const lead = nameKey(u.title.split(/\s[-–—|]\s|:\s/)[0] ?? '');
+    if (fmt.get(u.id) !== 'other' || u.dur < 80 || u.dur > 720 || !/\s[-–—|:]\s/.test(u.title) || !(lead.includes(nameKey(artist)) || alike(lead, nameKey(artist)) > 0.8)) continue;
     const batch = (byDay.get(dateKey(u.at)) ?? []).filter(x => x.dur >= 80 && x.dur <= 720).length;
     fmt.set(u.id, batch >= 3 && u.views < typical * 6 + 200_000 ? 'audio' : 'omv');
   }
@@ -160,47 +162,100 @@ export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string
 export function tidyShort(title: string): string {
   const clean = title.replace(/(\s*#\S+)+/g, '').replace(EMOJI, '').replace(/\s+/g, ' ').trim();
   const first = clean.split(/(?<=[^\s.]{2})[.,!?|](?=\s|$)|\s[-–—]\s/)[0].trim();
-  const out = (first.length >= 3 ? first : clean).replace(/\s*[([]\s*[)\]]/g, '');
+  // "Now, we can start." is a sentence, not a title and a tail.
+  const out = (first.length >= 5 ? first : clean).replace(/[.!,\s]+$/, '').replace(/\s*[([]\s*[)\]]/g, '');
   return out.length > 44 ? `${out.slice(0, 42).replace(/\s+\S*$/, '')}…` : out || 'Short';
 }
 
 /* ── Campaigns ───────────────────────────────────────────────────── */
 
-const QUOTE = '[\'‘’“”"]';
+// Closing marks have to match, or "All the King’s Men" stops at the apostrophe.
+const QUOTED = '(?:“([^”\\n]{2,44})”|"([^"\\n]{2,44})"|[‘\']((?:[^‘’\'\\n]|[’\'](?=\\w)){2,44})[’\'])';
+const KINDS = '(album|e\\.?p\\.?|mixtape|record|lp)\\b';
+const first = (...xs: (string | undefined)[]) => xs.find(Boolean) ?? '';
+const cleanName = (raw: string) => raw.replace(/\s+/g, ' ').replace(/^[\s:,*–—-]+|[\s:,.!*–—-]+$/g, '').trim();
+const notAName = (name: string) => nameKey(name).length < 2 || name.length > 44 || /https?:|www\.|subscribe|follow|official|video|audio|spotify|youtube|vinyl|merch|tickets?|\bhere\b|\btour\b|\bsingle\b|^(the )?(new|debut|brand)\b/i.test(name);
+
 /** The record's name, from how its own descriptions talk about it. */
 export type RecordName = { name: string; key: string; share: number; kind: 'album' | 'EP' | null };
-export function nameRecord(clips: Clip[], songs: Map<string, Song>): RecordName[] {
+export function nameRecord(clips: Clip[], songs: Map<string, Song>, not?: string): RecordName[] {
   const votes = new Map<string, { n: number; name: string; ep: number; album: number }>();
   const add = (raw: string, weight: number, kind?: string) => {
-    const name = raw.replace(/\s+/g, ' ').replace(/^[\s:,–-]+|[\s:,.!–-]+$/g, '').trim();
-    const key = nameKey(name);
-    if (key.length < 2 || name.length > 44 || /https?:|subscribe|follow|official|video|spotify|youtube|\bhere\b/i.test(name)) return;
+    const name = cleanName(raw), key = nameKey(name);
+    if (notAName(name) || (not && alike(key, not) >= 0.7)) return;
     // "Listen to 'Song'" names a song far more often than a record.
     if (weight < 3 && songs.has(key)) return;
     const v = votes.get(key) ?? { n: 0, name, ep: 0, album: 0 };
     v.n += weight;
-    if (kind && /^e\.?p\.?$/i.test(kind)) v.ep++; else if (kind) v.album++;
+    if (kind && /^e\.?p/i.test(kind)) v.ep++; else if (kind) v.album++;
     votes.set(key, v);
   };
   for (const c of clips) {
-    const d = c.desc.slice(0, 1500);
-    const kinds = '(album|e\\.?p\\.?|mixtape|record|lp)';
-    const seen = new Set<string>();
-    const once = (re: RegExp, name: number, kind: number | null, weight: number) => {
+    const d = c.desc.slice(0, 1200), seen = new Set<string>();
+    const each = (re: RegExp, read: (m: RegExpMatchArray) => [string, string?], weight: number) => {
       for (const m of Array.from(d.matchAll(re))) {
-        const k = nameKey(m[name]);
-        if (!seen.has(k)) { seen.add(k); add(m[name], weight, kind == null ? undefined : m[kind]); }
+        const [name, kind] = read(m), k = nameKey(cleanName(name));
+        if (k && !seen.has(k)) { seen.add(k); add(name, weight, kind); }
       }
     };
-    once(new RegExp(`\\b${kinds}\\b[,:]?\\s*${QUOTE}([^'‘’“”"\\n]{2,44})${QUOTE}`, 'gi'), 2, 1, 4);
-    once(new RegExp(`${QUOTE}([^'‘’“”"\\n]{2,44})${QUOTE},?\\s+(?:is\\s+)?(?:the\\s+|their\\s+|her\\s+|his\\s+)?(?:\\w+\\s+){0,3}${kinds}\\b`, 'gi'), 1, 2, 3);
-    once(/^([^\n.:]{2,44})\.\s+An? (album|EP|mixtape) by\b/gim, 1, 2, 4);
-    once(/^([^\n:'"]{2,40}?)\s+[-–]\s+out now\b/gim, 1, null, 3);
-    once(new RegExp(`(?:listen to|stream|order|pre-?order|buy|get|from)\\s+${QUOTE}([^'‘’“”"\\n]{2,44})${QUOTE}`, 'gi'), 1, null, 2);
+    each(new RegExp(`\\b${KINDS}[,:]?\\s*${QUOTED}`, 'gi'), m => [first(m[2], m[3], m[4]), m[1]], 4);
+    each(new RegExp(`${QUOTED},?\\s+(?:is\\s+)?(?:the\\s+|their\\s+|her\\s+|his\\s+)?(?:\\w+\\s+){0,3}${KINDS}`, 'gi'), m => [first(m[1], m[2], m[3]), m[4]], 3);
+    each(/^([^\n.:]{2,44})\.\s+An? (album|EP|mixtape) by\b/gim, m => [m[1], m[2]], 4);
+    // "O My Beloved Out Now", "CHVRCHES IV: Screen Violence Out Now", "Blue Weekend - Out Now"
+    each(/^(?:[^\n:]{2,24}:\s*)?([^\n:'"“”‘]{2,40}?)\s*[-–—]?\s+(?:is\s+)?out\s+(?:now|everywhere|(?:on\s+)?(?:\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/gim, m => [m[1]], 3);
+    each(new RegExp(`(?:listen to|stream|order|pre-?order|buy|get|from)\\s+${QUOTED}`, 'gi'), m => [first(m[1], m[2], m[3])], 2);
+    each(/\blisten to\s+([A-Z][^\n:'"“”‘]{1,40}?)(?:\s+here)?\s*(?::|[-–—]\s*http)/g, m => [m[1]], 2);
   }
   return Array.from(votes.entries()).filter(([, v]) => v.n >= Math.min(6, Math.max(3, clips.length))).sort((a, b) => b[1].n - a[1].n)
     .map(([key, v]) => ({ name: v.name, key, share: v.n / Math.max(1, clips.length), kind: v.ep > v.album ? 'EP' : v.album ? 'album' : null }));
 }
+
+/** How alike two names are, from 0 to 1. Used to catch the same record spelt two ways. */
+export function alike(a: string, b: string): number {
+  if (!a || !b) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return 1 - prev[b.length] / Math.max(a.length, b.length);
+}
+
+const MON = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
+/** "Jan 22 2027", "22nd January", "January 22": without a year it means the next one after the video went up. */
+export function readDate(text: string, after: number): number | null {
+  const m = text.match(new RegExp(`\\b(${MON})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?(?:\\s+(20\\d\\d))?\\b`, 'i')), n = text.match(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MON})\\.?,?(?:\\s+(20\\d\\d))?\\b`, 'i'));
+  const [mon, d, y] = m ? [m[1], +m[2], m[3]] : n ? [n[2], +n[1], n[3]] : [];
+  if (!mon || !d || d > 31) return null;
+  const mi = MONTHS.findIndex(x => x.toLowerCase().startsWith(mon.slice(0, 3).toLowerCase()));
+  if (y) return Date.UTC(+y, mi, d, 12);
+  const yr = new Date(after).getUTCFullYear(), first = Date.UTC(yr, mi, d, 12);
+  return first >= after - 2 * DAY ? first : Date.UTC(yr + 1, mi, d, 12);
+}
+
+export type Coming = { name: string; key: string; kind: string; date: string | null; other: { name: string; clips: Clip[] } | null };
+/** A record the channel is already announcing, and any second spelling of it. */
+export function findComing(clips: Clip[], now: number): Coming | null {
+  const said: { name: string; key: string; kind: string; date: number | null; clip: Clip }[] = [];
+  const re = new RegExp(`\\b(?:new|upcoming|forthcoming|debut|next)\\s+${KINDS}[,:]?\\s*(?:${QUOTED}|([A-Z][^\\n"“”‘–—]{2,40}?)(?=\\s*(?:[-–—,.:*]|\\bout\\b|\\bcoming\\b|\\barriv|$)))([^\\n]{0,60})`, 'gim');
+  for (const c of clips) {
+    for (const m of Array.from(c.desc.slice(0, 1200).matchAll(re))) {
+      const name = cleanName(first(m[2], m[3], m[4], m[5])), rest = m[6] ?? '', date = readDate(rest, t(c.at));
+      const recent = now - t(c.at) < 150 * DAY;
+      if (notAName(name) || !(date ? date > now : recent && /pre-?order|pre-?save|coming|out soon/i.test(m[0]))) continue;
+      said.push({ name, key: nameKey(name), kind: /^e/i.test(m[1]) ? 'EP' : m[1].toLowerCase(), date, clip: c });
+    }
+  }
+  if (!said.length) return null;
+  // The newest upload has it the way the team would write it today.
+  const lead = [...said].sort((a, b) => t(b.clip.at) - t(a.clip.at))[0];
+  const same = said.filter(s => s.key === lead.key || alike(s.key, lead.key) >= 0.7), odd = same.filter(s => s.key !== lead.key);
+  const date = same.map(s => s.date).find(Boolean) ?? null;
+  return { name: tidyCaps(lead.name), key: lead.key, kind: lead.kind, date: date ? new Date(date).toISOString().slice(0, 10) : null, other: odd.length ? { name: odd[0].name, clips: Array.from(new Set(odd.map(o => o.clip))) } : null };
+}
+/** A name shouted in a caption reads better in title case. Short ones and initials stay as written. */
+const tidyCaps = (s: string) => (s.length > 6 && s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()).replace(/\s(The|Of|And|A|In|On|To)\b/g, x => x.toLowerCase()) : s);
 
 /**
  * Old descriptions get rewritten to promote whatever came next, so a new album's name turns up all over the catalogue.
@@ -226,7 +281,7 @@ function settleNames(eras: (Era & { names: RecordName[] })[]): Era[] {
  * A campaign is built around the day a record landed: three or more songs going up together.
  * It starts at the first single leading into it, and runs to 90 days after.
  */
-export function findEras(clips: Clip[], songs: Map<string, Song>, now: number): Era[] {
+export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, coming: Coming | null = null): Era[] {
   const releases = clips.filter(c => RELEASE.includes(c.fmt) && c.song);
   const drops: { at: string; songs: number }[] = [];
   for (let i = 0; i < releases.length; i++) {
@@ -248,12 +303,12 @@ export function findEras(clips: Clip[], songs: Map<string, Song>, now: number): 
     const inside = clips.filter(c => t(c.at) >= t(from) && t(c.at) <= until);
     if (!inside.length) return;
     const own = inside.filter(c => !c.short && c.song);
-    const names = nameRecord(inside.filter(c => !c.short || c.desc.length > 60), songs);
+    const names = nameRecord(inside.filter(c => !c.short || c.desc.length > 60), songs, coming?.key);
     const seen = [...(own.length ? own : inside)].sort((a, b) => b.views - a.views);
-    const kind = drop ? (size >= 7 ? 'album' : 'record') : 'singles';
+    const kind = drop ? (size >= 8 ? 'album' : 'record') : 'singles';
     eras.push({
       id: dateKey(drop ?? from), named: false, names,
-      name: drop ? `the ${month(drop)} ${kind}` : `the ${month(from)} singles`,
+      name: drop ? (now - t(drop) < 200 * DAY ? `the new ${kind}` : `the ${month(drop)} ${kind}`) : coming && now - until < 60 * DAY ? `${coming.name} singles` : `the ${month(from)} singles`,
       kind, start: from, drop, end: new Date(until).toISOString(), clips: inside,
       lead: own.find(c => RELEASE.includes(c.fmt)) ?? inside[0], cover: seen[0],
     });
@@ -361,7 +416,7 @@ export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now:
     verdict: rank(heroes.length >= wanted, heroes.length + others.length > 0),
     line: heroes.length >= wanted ? `${cap(words(heroes.length))} ${heroes.length === 1 ? 'song' : 'songs'} got the full treatment.` : heroes.length ? 'One main event for the whole record.' : 'No main event.',
     proof: heroes.length
-      ? `${list(heroes.slice(0, 3).map(c => c.label))} had ${heroes.length === 1 ? 'an official video' : 'official videos'}${premiered ? `, ${premiered === heroes.length ? (premiered === 1 ? 'and it premiered' : 'all premiered') : `${words(premiered)} as ${premiered === 1 ? 'a Premiere' : 'Premieres'}`}` : ''}.`
+      ? `${list(heroes.slice(0, 3).map(c => c.label))} had ${heroes.length === 1 ? 'an official video' : 'official videos'}${premiered ? `, ${premiered === heroes.length ? ['', 'and it premiered', 'and both premiered'][premiered] ?? 'and all of them premiered' : `${words(premiered)} as ${premiered === 1 ? 'a Premiere' : 'Premieres'}`}` : ''}.`
       : `${cap(plural(others.length, FORMAT_NAME[mode(others.map(c => c.fmt))][0], FORMAT_NAME[mode(others.map(c => c.fmt))][1]))}, but no official video.`,
   };
 
@@ -433,11 +488,13 @@ function mode<T>(xs: T[]): T {
 /* ── Signposts: what the biggest videos still say ────────────────── */
 
 /** `where` is the line it sits on, counted from the top. */
-export type Sign = { where: number; clip: Clip; problem: 'wrong artist' | 'old news' | 'no mention'; quote: string; found: string };
+export type Sign = { where: number; clip: Clip; problem: 'wrong artist' | 'two names' | 'old news' | 'typo' | 'no mention'; quote: string; found: string };
 
-export function signposts(clips: Clip[], eras: Era[], artist: string, now: number) {
+export function signposts(clips: Clip[], eras: Era[], artist: string, now: number, coming: Coming | null = null) {
   const checked = clips.filter(c => !c.short).sort((x, y) => y.views - x.views).slice(0, 10);
-  const latest = [...eras].reverse().find(e => e.named) ?? null;
+  // Whatever is newest is what the old videos should point to. If we can't name it, we don't guess.
+  const newest = [...eras].reverse().find(e => e.drop) ?? eras[eras.length - 1];
+  const latest: { name: string; start: string } | null = coming ? { name: coming.name, start: new Date(now).toISOString() } : newest?.named ? newest : null;
   const signs: Sign[] = [];
   const quiet = latest ? checked.filter(c => c.at < latest.start && !nameKey(c.desc).includes(nameKey(latest.name))) : [];
   for (const c of checked) {
@@ -449,6 +506,13 @@ export function signposts(clips: Clip[], eras: Era[], artist: string, now: numbe
     if (out) { signs.push({ clip: c, problem: 'old news', quote: line(lines[old]), found: out.name, where: old + 1 }); continue; }
     if (latest && quiet.includes(c)) signs.push({ clip: c, problem: 'no mention', quote: line(lines[0] ?? ''), found: latest.name, where: 1 });
   }
+  if (coming?.other) {
+    const c = [...coming.other.clips].sort((x, y) => y.views - x.views)[0], lines = c.desc.split('\n').map(l => l.trim()).filter(Boolean);
+    const at = lines.findIndex(l => nameKey(l).includes(nameKey(coming.other!.name)));
+    signs.unshift({ clip: c, problem: 'two names', quote: line(lines[at] ?? ''), found: coming.other.name, where: at + 1 });
+  }
+  const typos = clips.filter(c => !c.short && / [-–—] /.test(c.title)).filter(c => { const lead = nameKey(c.title.split(/ [-–—] /)[0]), me = nameKey(artist); return me.length > 5 && lead !== me && Math.abs(lead.length - me.length) <= 2 && alike(lead, me) >= 0.85; });
+  for (const c of typos.slice(-3)) signs.push({ clip: c, problem: 'typo', quote: c.title, found: c.title.split(/ [-–—] /)[0], where: 0 });
   return { checked, signs, latest, quiet: quiet.length };
 }
 const STRANGER = /^(?:watch|see|get|find) more (?:videos |music )?(?:by|from)\s+([^:|–\n]{2,34}?)\s*(?::|https?:|$)/i;
@@ -539,7 +603,8 @@ export function analyse(read: ChannelRead) {
   read = { ...read, channel: { ...read.channel, name: properName(read.channel.name, read.uploads) } };
   const { clips, songs } = sortClips(read);
   const past = clips.filter(c => t(c.at) <= now);
-  const eras = findEras(past, songs, now);
+  const coming = findComing(past, now);
+  const eras = findEras(past, songs, now, coming);
   const long = past.filter(c => !c.short), shorts = past.filter(c => c.short);
   const last = past[past.length - 1] ?? null, lastLong = long[long.length - 1] ?? null;
   const top = [...long].sort((x, y) => y.views - x.views);
@@ -547,7 +612,7 @@ export function analyse(read: ChannelRead) {
     now, artist: read.channel.name, clips: past, songs, eras, long, shorts, last, lastLong, top,
     quietAll: last ? daysBetween(last.at, now) : null, quietLong: lastLong ? daysBetween(lastLong.at, now) : null,
     formats: formatReads(past, now), standout: standout(past, songs, now), birthdays: birthdays(past, now),
-    signs: signposts(past, eras, read.channel.name, now), fans: fanLines(read, past), pulse: read.pulse,
+    coming, signs: signposts(past, eras, read.channel.name, now, coming), fans: fanLines(read, past), pulse: read.pulse,
   };
 }
 export type Analysis = ReturnType<typeof analyse>;

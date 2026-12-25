@@ -48,7 +48,7 @@ async function readIt(f) {
   try {
     brief = await get(`read?id=${encodeURIComponent(f.id)}`);
     answers = {}; stepAt = 0; clearInterval(run); bars.forEach(b => b.classList.add('on'));
-    brief.clips = Object.fromEntries(brief.wall.map(c => [c.id, { ...c, frame: brief.frames[c.id] ?? 0 }]));
+    brief.clips = Object.fromEntries(brief.wall.map(c => [c.id, { ...c, frame: brief.frames[c.id]?.[0] ?? 0, zoom: brief.frames[c.id]?.[1] }]));
     brief.looks.forEach(l => font(l.font));
     wear(brief.looks[0]);
     ask();
@@ -59,7 +59,7 @@ function wear(l) {
   const css = `--bg:${l.bg};--ink:${l.ink};--acc:${l.accent};--dim:color-mix(in srgb,${l.ink} 74%,${l.bg});--line:color-mix(in srgb,${l.ink} 24%,${l.bg})`;
   document.body.style.cssText = css; document.documentElement.style.background = l.bg; document.querySelector('meta[name=theme-color]').content = l.bg;
 }
-const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[id] ?? 0 }).match(/<img[^>]+>/)?.[0] ?? '';
+const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[id]?.[0] ?? 0, zoom: brief.frames[id]?.[1] }).match(/<img[^>]+>/)?.[0] ?? '';
 
 /* ── Ask ── */
 const steps = () => [...brief.questions, { key: 'look', ask: 'Pick a look.', help: 'All three come from their own videos. You can change it later.' }];
@@ -83,13 +83,27 @@ function ask() {
   app.querySelectorAll('.opts [data-v]').forEach(b => {
     b.onclick = () => {
       const v = b.dataset.v;
-      if (!q.many) { answers[q.key] = v; if (q.key === 'next' && v !== 'none') return when(v); return next(); }
+      if (!q.many) {
+        answers[q.key] = v;
+        if (q.key === 'next') { delete answers.nextName; delete answers.nextDate; }
+        if (v === 'found') { answers.next = brief.coming.next; answers.nextName = brief.coming.name; if (brief.coming.date) answers.nextDate = brief.coming.date; return brief.coming.date ? next() : when(answers.next); }
+        if (q.key === 'next' && v !== 'none') return when(v);
+        delete answers.eraName;
+        if (q.options.find(o => o.value === v)?.unnamed) return called();
+        return next();
+      }
       if (v === 'none') picked.clear(); else picked.delete('none');
       picked.has(v) ? picked.delete(v) : picked.add(v);
       app.querySelectorAll('.opts [data-v]').forEach(x => x.setAttribute('aria-pressed', picked.has(x.dataset.v)));
     };
   });
   const go = app.querySelector('.go'); if (go) go.onclick = () => { answers[q.key] = [...picked]; next(); };
+}
+/** We could see a record came out, but not what it's called. */
+function called() {
+  frame(`<div><h1>What’s that one called?</h1><p class="help">We can see it came out. The descriptions don’t say its name.</p></div><form class="more"><label>Title<input id="en" maxlength="60" autocomplete="off"></label><div class="end"><button class="go">Next</button></div></form>`, stepAt);
+  app.querySelector('[data-back]').onclick = ask;
+  app.querySelector('form').onsubmit = e => { e.preventDefault(); answers.eraName = app.querySelector('#en').value.trim(); stepAt++; ask(); };
 }
 function when(kind) {
   const word = { album: 'record', single: 'single', tour: 'tour' }[kind];
@@ -102,7 +116,7 @@ function looks(q) {
   const strip = Array.from({ length: 365 }, (_, i) => (i % 29 === 0 || i % 47 === 3 ? 'l' : i % 11 === 0 ? 's' : ''));
   const era = brief.questions.find(x => x.key === 'era')?.options.find(o => o.value === answers.era)?.label;
   const s = l => ({ id: `m-${l.id}`, scene: 'cover', art: l.cover, say: { kicker: `${brief.artist} on YouTube`, head: `${brief.artist}\n${era ?? 'Deep dive'}` }, data: { strip, from: '2026-01-01', to: '2026-12-31', eras: [] } });
-  frame(`<div><h1>${esc(q.ask)}</h1><p class="help">${esc(q.help)}</p></div><div class="looks">${brief.looks.map(l => `<button data-look="${esc(l.id)}"><span class="mini dd">${slideHtml(s(l), { clips: { [l.cover]: brief.clips[l.cover] ?? { hd: true, frame: brief.frames[l.cover] ?? 0 } } }, l)}</span><b>${esc(l.name)}</b></button>`).join('')}</div>`, stepAt);
+  frame(`<div><h1>${esc(q.ask)}</h1><p class="help">${esc(q.help)}</p></div><div class="looks">${brief.looks.map(l => `<button data-look="${esc(l.id)}"><span class="mini dd">${slideHtml(s(l), { clips: { [l.cover]: brief.clips[l.cover] ?? { hd: true, frame: brief.frames[l.cover]?.[0] ?? 0, zoom: brief.frames[l.cover]?.[1] } } }, l)}</span><b>${esc(l.name)}</b></button>`).join('')}</div>`, stepAt);
   const size = () => app.querySelectorAll('.mini').forEach(m => { const k = m.clientWidth / 1280; m.firstElementChild.style.transform = `scale(${k})`; m.firstElementChild.style.height = `${m.clientHeight / k}px`; });
   size(); addEventListener('resize', size);
   app.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { removeEventListener('resize', size); answers.look = b.dataset.look; wear(brief.looks.find(l => l.id === answers.look)); make(); }; });

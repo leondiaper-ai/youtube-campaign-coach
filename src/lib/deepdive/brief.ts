@@ -2,19 +2,20 @@
  * The questions. Nobody should have to know what to ask, so the options come from their own channel:
  * the campaigns we found, and the things we noticed while reading.
  */
-import { analyse, cap, days, month, plural, short, words } from './analyse';
+import { analyse, cap, day, days, month, plural, short, words } from './analyse';
 import type { ChannelRead, Clip } from './types';
 
-export type Option = { value: string; label: string; hint?: string; clip?: string };
+export type Option = { value: string; label: string; hint?: string; clip?: string; /** We found the record but not its name, so ask. */ unnamed?: boolean };
 export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[] };
 
 export function buildBrief(read: ChannelRead) {
   const A = analyse(read);
   const found: string[] = [`${plural(A.long.length, 'full-length video')}${A.shorts.length ? ` and ${plural(A.shorts.length, 'Short')}` : ', and no Shorts'}`];
-  if (A.eras.length) found.push(`${plural(A.eras.length, 'campaign')}, back to ${A.eras[0].start.slice(0, 4)}`);
+  if (A.eras.length) found.push(`${cap(plural(A.eras.length, 'campaign'))}, back to ${A.eras[0].start.slice(0, 4)}`);
   if (A.standout) found.push(`One ${A.standout.clip.short ? 'Short' : 'video'} that ran ${Math.round(A.standout.times)} times ahead of the rest`);
-  const old = A.signs.signs.filter(s => s.problem !== 'no mention').length;
+  const old = A.signs.signs.filter(s => s.problem === 'old news' || s.problem === 'wrong artist').length;
   if (old) found.push(`${cap(words(old))} big ${old === 1 ? 'video' : 'videos'} with an out-of-date description`);
+  if (A.coming?.other) found.push(`The new ${A.coming.kind} spelt two ways`);
   if (A.fans.length) found.push(`${read.remarks.length.toLocaleString('en-GB')} fan comments`);
 
   const recent = [...A.eras].reverse().slice(0, 4);
@@ -36,10 +37,11 @@ export function buildBrief(read: ChannelRead) {
     },
     ...(recent.length > 1 ? [{
       key: 'era', ask: 'Which one should we look at closest?', help: 'We’ll tell the whole channel story either way.',
-      options: recent.map(e => ({ value: e.id, label: cap(e.name), hint: `${month(e.drop ?? e.start)} · ${plural(e.clips.length, 'upload')}`, clip: e.cover.id })),
+      options: recent.map(e => ({ value: e.id, label: cap(e.name), hint: `${month(e.drop ?? e.start)} · ${plural(e.clips.length, 'upload')}`, clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
     }] : []),
     {
       key: 'next', ask: 'What’s coming up?', options: [
+        ...(A.coming ? [{ value: 'found', label: A.coming.name, hint: A.coming.date ? `${A.coming.kind === 'EP' ? 'EP' : cap(A.coming.kind)}, out ${day(A.coming.date, true)}` : 'It’s already in the descriptions' }] : []),
         { value: 'album', label: 'An album or EP' }, { value: 'single', label: 'A single' }, { value: 'tour', label: 'A tour' }, { value: 'none', label: 'Nothing confirmed' },
       ],
     },
@@ -52,8 +54,10 @@ export function buildBrief(read: ChannelRead) {
   ];
   const clip = (c: Clip) => ({ id: c.id, label: c.label, short: c.short, hd: c.hd });
   return {
+    coming: A.coming ? { name: A.coming.name, date: A.coming.date, next: A.coming.kind === 'single' ? 'single' : 'album' } : null,
     artist: A.artist, handle: read.channel.handle, id: read.channel.id, avatar: read.channel.avatar, found, questions,
     enough: A.eras.length > 0 && A.long.length >= 5,
-    wall: Array.from(new Map([...A.eras.slice(-2).flatMap(e => e.clips.filter(c => !c.short)), ...A.top.slice(0, 12)].map(c => [c.id, c])).values()).slice(0, 18).map(clip),
+    // Real videos make better backdrops than sleeves and lyric cards.
+    wall: Array.from(new Map([...A.eras.slice(-2).flatMap(e => e.clips.filter(c => !c.short)), ...A.top.slice(0, 12)].map(c => [c.id, c])).values()).sort((a, b) => Number(b.fmt === 'omv' || b.fmt === 'live') - Number(a.fmt === 'omv' || a.fmt === 'live')).slice(0, 18).map(clip),
   };
 }

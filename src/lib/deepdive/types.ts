@@ -59,7 +59,7 @@ export type Move = {
 export type Look = { id: string; name: string; style: 'poster' | 'sleeve' | 'screen'; font: string; bg: string; ink: string; accent: string; second: string; cover: string };
 
 /** A clean still from inside a video: which of YouTube's own three to use, and its colours. 0 is the thumbnail. */
-export type Frame = { n: 0 | 1 | 2 | 3; colours: string[]; light: number };
+export type Frame = { n: 0 | 1 | 2 | 3; colours: string[]; light: number; /** How far to zoom in to lose cinema bars. 1 is not at all. */ zoom?: number };
 
 export type Say = { kicker: string; head: string; body?: string; punch?: string };
 export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown> };
@@ -67,5 +67,5 @@ export type Deck = {
   id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; look: Look; looks: Look[];
   title: string; slides: Slide[];
   analysis: { heading: string; rows?: [string, string][]; text?: string }[];
-  clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number }>;
+  clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number; zoom?: number }>;
 };

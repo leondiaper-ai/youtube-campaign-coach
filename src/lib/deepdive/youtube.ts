@@ -46,7 +46,7 @@ export async function findChannels(typed: string, maySearch: () => Promise<boole
   const h = nameKey(want);
   const guesses = await Promise.all([h, `the${h}`, `${h}official`, `official${h}`, `${h}music`, `${h}vevo`].map(x => maybe(yt('channels', { part: PART, forHandle: `@${x}` }))));
   let found = guesses.flatMap(keep);
-  const settled = (fs: Found[]) => { const c = chooseChannel(want, fs); return c.go ? [c.go, ...fs.filter(f => f.id !== c.go!.id && nameKey(f.name) === nameKey(want) && f.subs >= 1000)] : c.maybe; };
+  const settled = (fs: Found[]) => { const c = chooseChannel(want, fs); return c.go ? [c.go, ...fs.filter(f => f.id !== c.go!.id && nameKey(f.name) === nameKey(want) && f.subs >= c.go!.subs / 4 && f.uploads > 20)] : c.maybe; };
   let list = settled(found);
   if (!list.some(f => f.subs >= 1000) && await maySearch()) {
     const s = await maybe(yt('search', { part: 'id', type: 'channel', maxResults: '8', q: want }));
@@ -115,6 +115,22 @@ export async function readChannel(id: string): Promise<ChannelRead | null> {
   };
 }
 
+/** Black bands top and bottom, as a share of the height. Only counts when both ends agree. */
+export function barsIn(px: Uint8Array | Buffer, w: number, h: number): number {
+  const black = (y: number) => { let s = 0; for (let x = 0; x < w * 3; x++) s += px[y * w * 3 + x]; return s / (w * 3) < 9; };
+  let top = 0, bottom = 0;
+  while (top < h / 4 && black(top)) top++;
+  while (bottom < h / 4 && black(h - 1 - bottom)) bottom++;
+  const n = Math.min(top, bottom);
+  return n && Math.abs(top - bottom) <= 2 && n < h / 4 ? n / h : 0;
+}
+/** How much fine edge there is. Motion blur has almost none. */
+export function crispness(g: Uint8Array | Buffer, w: number, h: number): number {
+  let s = 0, n = 0;
+  for (let y = 1; y < h - 1; y += 2) for (let x = 1; x < w - 1; x += 2) { const i = y * w + x; s += Math.abs(4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w]); n++; }
+  return s / n;
+}
+
 /**
  * Thumbnails often carry big lettering. YouTube also keeps three plain stills from inside each video,
  * so look at those and use the one with the most going on.
@@ -127,11 +143,15 @@ export async function readFrames(videoIds: string[], hd: (id: string) => boolean
     try {
       const r = await fetch(`https://i.ytimg.com/vi/${id}/${file}.jpg`, { signal: AbortSignal.timeout(6000) });
       if (!r.ok) return null;
-      const px = await sharp(Buffer.from(await r.arrayBuffer())).resize(64, 36, { fit: 'cover' }).removeAlpha().raw().toBuffer();
-      const c = coloursOf(px, 3);
-      // Too dark, too bright or nearly flat makes a poor picture.
-      const score = c.detail - Math.max(0, 48 - c.light) * 1.2 - Math.max(0, c.light - 185) * 0.8;
-      return { n, colours: c.colours, light: c.light, score };
+      const file2 = sharp(Buffer.from(await r.arrayBuffer()));
+      const small = await file2.clone().resize(96, 54, { fit: 'cover' }).removeAlpha().raw().toBuffer();
+      const bars = barsIn(small, 96, 54), zoom = Math.min(1.5, Math.max(1, 1 / (1 - 2 * bars)));
+      const kept = small.subarray(Math.round(54 * bars) * 96 * 3, (54 - Math.round(54 * bars)) * 96 * 3);
+      const c = coloursOf(kept, 3);
+      const grey = await file2.clone().resize(320, 180, { fit: 'cover' }).greyscale().raw().toBuffer();
+      // Too dark, too bright, nearly flat or motion-blurred makes a poor picture.
+      const score = c.detail + Math.min(30, crispness(grey, 320, 180)) - Math.max(0, 48 - c.light) * 1.2 - Math.max(0, c.light - 185) * 0.8;
+      return { n, colours: c.colours, light: c.light, score, zoom: zoom > 1.03 ? Number((zoom + 0.02).toFixed(2)) : 1 };
     } catch { return null; }
   };
   const out: Record<string, Frame> = {};
@@ -140,7 +160,7 @@ export async function readFrames(videoIds: string[], hd: (id: string) => boolean
     const ok = tries.filter((f): f is NonNullable<typeof f> => !!f);
     const stills = ok.filter(f => f.n > 0 && f.score > 12).sort((a, b) => b.score - a.score);
     const pick = stills[0] ?? ok.find(f => f.n === 0) ?? ok[0];
-    if (pick) out[id] = { n: pick.n, colours: pick.colours, light: pick.light };
+    if (pick) out[id] = { n: pick.n, colours: pick.colours, light: pick.light, zoom: pick.zoom };
   }));
   return out;
 }

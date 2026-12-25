@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
       await save(`dd:frames:${id}`, frames, DAY * 2);
     }
     const looks = buildLooks(read, frames);
-    return NextResponse.json({ ...brief, looks, frames: Object.fromEntries(Object.entries(frames).map(([k, f]) => [k, f.n])) }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ...brief, looks, frames: Object.fromEntries(Object.entries(frames).map(([k, f]) => [k, [f.n, f.zoom ?? 1]])) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('[deep-dive/read]', e instanceof Error ? e.message : e);
     return NextResponse.json({ error: outOfQuota(e) ? 'full' : 'broke' }, { status: outOfQuota(e) ? 429 : 502 });

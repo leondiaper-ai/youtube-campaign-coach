@@ -15,6 +15,7 @@ Read `docs/DESIGN.md` before changing how anything looks.
 | Content Planner | `/coach` | `src/app/coach/page.tsx`, `src/lib/planEngine.ts` |
 | Label workspaces | `/labels/[label]` | `src/lib/labels.ts`, `src/middleware.ts` |
 | Deep dives | `/ezra`, `/idles` and others | `public/<name>/index.html`, linked in `next.config.js` |
+| Self-serve deep dive | `/deep-dive`, `/deep-dive/[id]` | Screens in `public/deep-dive/`, thinking in `src/lib/deepdive/` (`analyse.ts` finds, `story.ts` writes, `practice.ts` holds YouTube's advice), routes in `src/app/api/deep-dive/`. Uses no AI model and no paid service. Every figure comes from the analysis. Saved in Redis under `dd:` |
 | Channel Surf | https://channel-surf.vercel.app | Its own Vercel project, built from `channel-surf/`. Data comes from `src/app/api/surf/` and `src/lib/surf.ts` here. Fan taps are saved in Redis under `fans:`, apart from campaign data; read them at `/api/surf/wish?all=1`. Reads the YouTube API directly, not Watcher. Written for fans, not music people: plain words, clear in a second. Always positive, and never links to or names our tools |
 
 Next.js 14 on Vercel. Saved data lives in Upstash Redis. There is no other database.

@@ -14,6 +14,13 @@ export const mix = (a: string, b: string, k: number) => { const p = rgb(a), q = 
 const sat = ([r, g, b]: RGB) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; };
 const hue = ([r, g, b]: RGB) => { const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); if (!d) return 0; const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (h * 60 + 360) % 360; };
 
+const pop = (c: RGB) => sat(c) ** 1.2 * Math.max(...c) / 255;
+/** Video is graded soft. Type needs the same colour with more nerve. */
+export function richer(c: string, by = 1.45): string {
+  const p = rgb(c), m = p.reduce((a, b) => a + b, 0) / 3;
+  return sat(p) < 0.12 ? c : hex(p.map(v => m + (v - m) * by) as RGB);
+}
+
 /** The colours a person would name if you showed them the frame: the common ones, with vivid ones counting for more. */
 export function coloursOf(px: Uint8Array | Buffer, channels = 3): { colours: string[]; light: number; detail: number } {
   const bins = new Map<number, { n: number; s: RGB }>();
@@ -31,7 +38,11 @@ export function coloursOf(px: Uint8Array | Buffer, channels = 3): { colours: str
   const all = Array.from(bins.values()).map(b => { const c = b.s.map(v => v / b.n) as RGB; return { c, w: (b.n / total) ** 0.6 * (0.25 + sat(c) * 1.6) * (Math.max(...c) > 60 ? 1 : 0.35) }; }).sort((a, b) => b.w - a.w);
   const out: RGB[] = [];
   for (const { c } of all) { if (out.every(o => Math.hypot(...o.map((v, i) => v - c[i])) > 70)) out.push(c); if (out.length === 5) break; }
-  return { colours: out.map(hex), light, detail };
+  // The one splash of colour people remember is often small: a red dress, a neon sign. Put it first.
+  const splash = Array.from(bins.values()).filter(b => b.n / total >= 0.006).map(b => b.s.map(v => v / b.n) as RGB)
+    .sort((a, b) => pop(b) - pop(a))[0];
+  const colours = splash && pop(splash) > 0.22 ? [splash, ...out.filter(o => Math.hypot(...o.map((v, i) => v - splash[i])) > 60)] : out;
+  return { colours: colours.slice(0, 5).map(hex), light, detail };
 }
 
 /** Lift or lower a colour until it can be read on its background. */
@@ -64,7 +75,7 @@ export function buildLooks(read: ChannelRead, frames: Record<string, Frame>): Lo
   return styles.map((style, i) => {
     const cover = covers[i % covers.length];
     const cs = frames[cover]?.colours ?? [];
-    const v = vivid(cs.length ? cs : ['#d9a441', '#5b7fa6']);
+    const v = vivid(cs.length ? cs : ['#d9a441', '#5b7fa6']).map(c => richer(c));
     const main = v[0], other = v.slice(1).find(c => Math.abs(((hue(rgb(c)) - hue(rgb(main)) + 540) % 360) - 180) < 140) ?? v[1] ?? main;
     const font = fonts[(seed + i) % fonts.length];
     if (style === 'sleeve') {
