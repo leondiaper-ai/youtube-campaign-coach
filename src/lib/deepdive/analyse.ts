@@ -537,7 +537,7 @@ export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now:
     verdict: tooSoon ? 'partly' : rank(silent <= 21 && tail.long >= 2, silent <= 60 && tail.long > 0),
     line: tooSoon ? 'Too early to call.' : silent <= 21 && tail.long >= 2 ? 'The channel kept moving.' : silent <= 60 && tail.long ? 'It slowed down, but didn’t stop.' : 'Then it went quiet.',
     proof: tooSoon ? `The ${thing} is ${days(daysBetween(anchor, now))} old.`
-      : `${nextLong ? `The next full-length video came ${days(daysBetween(anchor, nextLong.at))} after the ${thing}` : `No full-length video since the ${thing}, ${days(daysBetween(anchor, now))} ago`}. Longest silence: ${days(silent)}.`,
+      : `${nextLong ? `The next full-length video came ${days(daysBetween(anchor, nextLong.at))} after the ${thing}` : `No full-length video since the ${thing}, ${days(daysBetween(anchor, now))} ago`}. Longest stretch with nothing at all, Shorts included: ${days(silent)}.`,
   };
   return [build, hero, extend, release, always];
 }
