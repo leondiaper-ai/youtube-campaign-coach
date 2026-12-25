@@ -376,6 +376,8 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     const [a, b] = afterCover(era!, back!, stages, phase as 'after'), short8 = eraLabel(era!).length <= 24 ? eraLabel(era!) : 'The record';
     cover.say = { ...cover.say, kicker: `${A.artist} on YouTube · ${phase === 'during' ? 'Mid-campaign' : 'After the release'} · ${month(A.now)}`, head: `${a}\n${b}` };
     const last = lastSlide(X, P, true); last.say.kicker = `The campaign: ${eraLabel(era!)}`; last.data = { ...last.data, stages: [] };
+    // The score page has already said which part fell short, so this one can't say they all landed.
+    if (/^Every part/.test(last.say.head) && stages.some(q => q.verdict !== 'done')) last.say.head = 'The whole campaign,\nas it went up.';
     const each = songsSlide(X, mine, has('nolive')); if (each) each.say.kicker = `${short8}, and what each song has`;
     // What people say about this record, if they've said enough. The old favourites have their own deck.
     const ids = new Set(era!.clips.map(c => c.id)), about = { ...read, remarks: read.remarks.filter(r => ids.has(r.videoId)) }, mineA = { ...A, fans: fanLines(about, A.clips) }, heard = about.remarks.length >= 40 && mineA.fans.length >= 3 ? fansSlide({ ...X, read: about, A: mineA }, has('nolive')) : null;

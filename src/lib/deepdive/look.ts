@@ -163,7 +163,7 @@ export function buildLooks(read: ChannelRead, frames: Record<string, Frame>): Lo
   const NAME: Record<Look['style'], string> = { screen: 'Loud', poster: 'After dark', sleeve: 'In print' };
   return (['screen', 'poster', 'sleeve'] as const).map((style, i) => ({
     id: style, name: NAME[style], style, font: fonts[style][(seed + i) % fonts[style].length], ...wear(style === 'screen' ? 'full' : style === 'poster' ? 'night' : 'paper', pal, style === 'sleeve' ? 1 : 0),
-    cover: pics[i % Math.max(1, pics.length)], cut: cuts[style], pal, ids: cuts[style] === 'rack' ? sleeves.slice(0, 6) : (cuts[style] === 'slices' ? lit.filter(v => !sleeves.includes(v)).concat(lit) : lit).filter((v, k, l) => l.indexOf(v) === k).slice(0, 12),
+    cover: pics[i % Math.max(1, pics.length)], cut: cuts[style], pal, ids: cuts[style] === 'rack' ? sleeves.slice(0, 6) : (cuts[style] === 'slices' ? lit.filter(v => !sleeves.includes(v)).concat(lit) : lit.filter(v => !(sleeves.indexOf(v) > 1))).filter((v, k, l) => l.indexOf(v) === k).slice(0, 12),
   }));
 }
 

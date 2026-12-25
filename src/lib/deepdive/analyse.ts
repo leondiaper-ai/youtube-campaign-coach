@@ -105,6 +105,8 @@ export function properName(name: string, uploads: { title: string }[]): string {
     if (lead && nameKey(lead) === nameKey(name)) seen.set(lead, (seen.get(lead) ?? 0) + 1);
   }
   const [best, n] = Array.from(seen.entries()).sort((x, y) => y[1] - x[1])[0] ?? [name, 0];
+  // "Kings Of Leon" on the videos is only a capital letter. The channel's own spelling is the one to print.
+  if (/\s/.test(name) && best.toLowerCase() === name.toLowerCase() && name !== name.toUpperCase() && name !== name.toLowerCase()) return name;
   // "Fontaines DC" writes it "Fontaines D.C." on nearly everything. Shouting doesn't count as spelling.
   return !/\s/.test(name) || (n >= 10 && n > (seen.get(name) ?? 0) * 2 && best !== best.toUpperCase()) ? best : name;
 }
