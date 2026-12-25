@@ -361,12 +361,14 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     const now = win(era), was = win(prev);
     const formats = (e: Era) => new Set(e.clips.map(c => c.fmt).filter(f => f !== 'other')).size;
     const moreWeeks = now.activeWeeks - was.activeWeeks;
+    // The mix of Shorts and full-length is often the real change, even when the rhythm isn't.
+    const mix = now.shorts >= 10 && now.shorts >= was.shorts * 2.5 ? 'more' : was.shorts >= 10 && was.shorts >= now.shorts * 2.5 ? 'fewer' : null;
     slides.push({
       id: 'versus', scene: 'versus',
       say: {
         kicker: `${era.name} beside ${prev.name}`,
-        head: Math.abs(moreWeeks) <= 2 ? (formats(era) > formats(prev) ? `Same rhythm as last time.\nMore kinds of video.` : `Same rhythm\nas last time.`) : moreWeeks > 2 ? `Busier than\nlast time.` : `Quieter than\nlast time.`,
-        punch: `${cap(words(now.activeWeeks))} of ${now.weeks} weeks had something new${moreWeeks ? `. Last time it was ${words(was.activeWeeks)}` : ', both times'}.`,
+        head: Math.abs(moreWeeks) <= 2 ? (mix ? `Same rhythm as last time.\n${mix === 'more' ? 'Far more' : 'Far fewer'} Shorts.` : formats(era) > formats(prev) ? `Same rhythm as last time.\nMore kinds of video.` : `Same rhythm\nas last time.`) : moreWeeks > 2 ? `Busier than\nlast time.` : `Quieter than\nlast time.`,
+        punch: `${cap(words(now.activeWeeks))} of ${now.weeks} weeks had something new${moreWeeks ? `. Last time it was ${words(was.activeWeeks)}` : ', both times'}.${mix ? ` ${cap(words(now.shorts))} Shorts, against ${words(was.shorts)}.` : ''}`,
       },
       data: {
         note: `From 120 days before each ${thing} to ${tail} days after.`,
@@ -425,10 +427,11 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
 
   /* Fans */
   if (A.fans.length >= 2) {
-    const three = A.fans.slice(0, 3), craft = three.filter(f => f.kind === 'craft').length, ask = three.find(f => f.kind === 'ask');
+    const lead = A.fans.find(f => f.kind === 'ask') ?? [...A.fans].sort((x, y) => y.likes - x.likes)[0];
+    const three = [lead, ...A.fans.filter(f => f !== lead)].slice(0, 3), craft = three.filter(f => f.kind === 'craft').length, ask = lead.kind === 'ask' ? lead : null;
     slides.push({
       id: 'fans', scene: 'fans', art: A.fans[0].videoId,
-      say: { kicker: 'In their words', head: ask ? 'They want\nmore of it.' : craft >= 2 ? 'They notice\nthe craft.' : 'They turn up,\nand they stay.' },
+      say: { kicker: 'In their words', head: ask ? (ask.likes >= 20 ? `Somebody asked.\n${short(ask.likes)} people agreed.` : 'They’re asking.\nThat’s a good sign.') : craft >= 2 ? 'They notice\nthe craft.' : lead.likes >= 200 ? `One line about ${lead.label}.\n${short(lead.likes)} likes.` : 'They turn up,\nand they stay.' },
       data: { quotes: three.map(f => ({ text: f.text, likes: short(f.likes), label: f.label, year: f.at.slice(0, 4), clip: f.videoId })) },
     });
   }

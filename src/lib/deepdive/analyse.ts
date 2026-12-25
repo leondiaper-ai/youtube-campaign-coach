@@ -574,8 +574,8 @@ export function birthdays(clips: Clip[], now: number): { clip: Clip; years: numb
 /* ── Fans ────────────────────────────────────────────────────────── */
 
 const UNFIT = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|fag\w*|rape\w*|porn\w*|suicid\w*|kill (my|him|her)self|depress\w*|overdos\w*|abus\w*|narcissi\w*|cancer|passed away|died|death|trump|biden|israel\w*|palestin\w*|gaza|nazi\w*|subscribe|unpopular opinion|(better|harder|bigger) than|overrated|my channel|check out my|who'?s (here|listening|watching)|like if)\b/i;
-const ASK = /\b(please|we need|i need|need (a|an|the|more|this)|want (a|an|the|more|this)|wish (there|this|they|you|it|we)|should (do|make|release|play|collab|come)|when (is|are|will)|full (version|video|song)|release (this|the|it)|come (back )?to|vinyl|on spotify|deserves? (a|more))\b/i;
-const CRAFT = /\b(video|visuals?|director|directed|cinematograph\w*|choreograph\w*|bass ?line|drum\w*|guitar\w*|voice|vocals?|lyrics?|production|producer|beat|verse|chorus|live|performance|outfit|costume|shot|camera)\b/i;
+const ASK = /\bplease\b.*\b(put|make|release|upload|post|play|do|bring|come|tour|give|share)\b|\b(put|make|release|upload|post|bring|share)\b.*\bplease\b|\b(i|we)('d| would)? (want|need|love to see|love to hear) (a|an|the|more|this|another)\b.*\b(video|version|album|live|acoustic|full|spotify|vinyl|tour|remix|release|single|film|clip)\b|\b(needs?|deserves?) (a|an) (\w+ )?(video|release|full version|live version)\b|\bshould (release|make|upload|put|do) (this|a|an|more)\b|\bwhen('s| is| are)\b.*\b(full version|album|tour|released?|spotify)\b/i;
+const CRAFT = /\b(visuals?|director|directed|cinematograph\w*|choreograph\w*|bass ?line|drum\w*|guitar\w*|voice|vocals?|lyrics?|production|producer|beat|verse|chorus|live|performance|outfit|costume|shot|camera)\b/i;
 
 export type FanLine = Remark & { kind: 'ask' | 'craft' | 'love'; label: string };
 export function fanLines(read: ChannelRead, clips: Clip[]): FanLine[] {
