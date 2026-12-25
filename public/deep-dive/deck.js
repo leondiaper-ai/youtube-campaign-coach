@@ -102,8 +102,8 @@ export function font(name) {
 const weight = f => ({ 'Big Shoulders Display': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
 
 export function slideHtml(s, d, look) {
-  const flip = s.scene === 'moves' ? ' flip' : '';
-  return `<section class="slide ${look.style} s-${s.scene}${flip}" id="${esc(s.id)}" style="${dress(look)};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${SCENE[s.scene]?.(s, d) ?? top(s.say)}</section>`;
+  const flip = s.scene === 'moves';
+  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${SCENE[s.scene]?.(s, d) ?? top(s.say)}</section>`;
 }
 
 export function showDeck(root, d) {

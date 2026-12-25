@@ -104,10 +104,11 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
     const later = u.song.versions.filter(v => !v.short && t(v.at) > t(c.at) + DAY && v.fmt !== 'bts').sort((p, q) => q.views - p.views)[0];
     add({
       key: 'unsung', title: `Give ${u.song.name} another turn`, clips: [c.id, ...(later ? [later.id] : [])], practice: 'formats',
-      effort: has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
-      do: `${has('live') ? `Put up ${u.song.name} live, as its own video` : has('phone') ? `Film ${u.song.name} in one take: a room, a phone, the song` : later ? `Cut two or three Shorts from the ${later.fmt === 'live' ? 'live version' : verOf(later)} and link each one to it` : `Make a second version: live, acoustic or a simple one-take film`}. ${has('live') || has('phone') ? 'Cut two Shorts from it and link them back.' : ''}`.trim(),
+      effort: later?.fmt === 'live' ? 'Nothing new to film' : has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot',
+      do: later?.fmt === 'live' ? `The live version is already up. Cut three Shorts from it, one a week, and link each one to it.` : `${has('live') ? `Put up ${u.song.name} live, as its own video` : has('phone') ? `Film ${u.song.name} in one take: a room, a phone, the song` : later ? `Cut two or three Shorts from the ${later.fmt === 'live' ? 'live version' : verOf(later)} and link each one to it` : `Make a second version: live, acoustic or a simple one-take film`}. ${has('live') || has('phone') ? 'Cut two Shorts from it and link them back.' : ''}`.trim(),
       why: `Its ${verOf(c)} has ${short(c.views)} views${c.views >= hero.views ? `, more than the official video for ${hero.label}` : `, ${c.views >= hero.views * 0.8 ? 'close to' : 'against'} ${short(hero.views)} for the official video for ${hero.label}`}. It never had an official video of its own.${later ? ` The ${later.fmt === 'live' ? 'live version' : verOf(later)} added ${short(later.views)}.` : ''}`,
-      diary: `${has('live') ? 'The live version' : 'A one-take version'}, as its own video. Two Shorts from it.`,
+      tag: later?.fmt === 'live' ? 'Shorts + link' : undefined,
+      diary: later?.fmt === 'live' ? 'First of three Shorts from the live version, linked to it.' : `${has('live') ? 'The live version' : 'A one-take version'}, as its own video. Two Shorts from it.`,
       start: `Start with ${u.song.name}.\nPeople already picked it.`,
       score: 6.2,
     });
@@ -120,7 +121,7 @@ export function findMoves(A: Analysis, era: Era, E: Extras, stages: StageCheck[]
       key: 'fullsongs', title: 'Turn the live clips into full songs', clips: [...E.own].sort((p, q) => q.views - p.views).slice(0, 3).map(ref), practice: 'longform',
       effort: 'Uses what you have',
       do: `Find the longest cut you have from ${list(E.places)}. Put up one full song every two to three weeks${songs.length ? `, starting with ${list(songs)}` : ''}. Link the matching Short to each one.`,
-      why: `${E.own.length} live Shorts from ${words(E.places.length)} ${E.places.length === 1 ? 'show' : 'shows'} in the last year${A.quietLong ? `, and no full-length video for ${A.quietLong} days` : ''}. People see 30 seconds and there’s no full performance to watch next.`,
+      why: `${cap(words(E.own.length))} live Shorts from ${words(E.places.length)} ${E.places.length === 1 ? 'show' : 'shows'} in the last year${A.quietLong ? `, and no full-length video for ${A.quietLong} days` : ''}. People see 30 seconds and there’s no full performance to watch next.`,
       diary: `${songs[0] ?? 'The first song'} in full, from the longest cut you have. The Short is already up, so link them.`,
       start: `Start with ${songs[0] ?? 'one song'}, in full.\nThe clip is already out there.`,
       score: 7.4,
@@ -226,7 +227,7 @@ export function buildPlan(A: Analysis, era: Era, E: Extras, moves: Move[], ans: 
     const warm = by('fullsongs') ?? by('unsung') ?? by('live') ?? by('fill');
     if (warm && release - A.now > 45 * DAY) steps.push({ when: `From ${day(start)}`, title: 'Warm the channel up', what: warm.diary, clip: warm.clips[0], tag: 'Every 2–3 weeks' });
     steps.push({ when: `${at(-21)} to ${at(-1)}`, title: 'Tease it', what: `A Short every few days: the hook, the room, the people on it. Trailer up around ${at(-14)}.`, clip: by('standout')?.clips[0] ?? E.recentShorts.at(-1)?.id, tag: 'Shorts' });
-    steps.push({ when: at(0), title: `${cap(what)} arrives`, what: `One main video, as a Premiere, with ${A.artist} in the chat.`, clip: E.heroes[0]?.id, tag: 'The main event' });
+    steps.push({ when: at(0), title: `${cap(what)} arrives`, what: `One main video, as a Premiere, with ${A.artist} in the chat.`, tag: 'The main event' });
     steps.push({ when: `${at(3)} to ${at(7)}`, title: 'Keep the week going', what: 'Two or three Shorts from the video, each linked back to it.', tag: 'Shorts' });
     steps.push({ when: at(12), title: 'The second video', what: 'A live take or lyric video of the same song, while people are still looking.', clip: E.unsung?.clip.id, tag: 'Full-length' });
     steps.push({ when: at(30), title: 'Look at what moved', what: 'Which version, and which Shorts, did people go for? Make the next one more like that.', tag: 'Check' });
@@ -240,7 +241,7 @@ export function buildPlan(A: Analysis, era: Era, E: Extras, moves: Move[], ans: 
   else if (ss) push(steps.length ? 1 : 0, { title: ss.title, what: ss.diary, clip: ss.clips[0], tag: 'Weekly from here' });
   const long = [by('unsung'), by('fullsongs') ?? by('live') ?? by('fill')].filter((m): m is Move => !!m);
   const picks = E.own.filter(c => c.song).sort((p, q) => q.views - p.views).map(c => c.label).filter((l, i, arr) => arr.indexOf(l) === i);
-  if (long[0]) push(2, { title: long[0].title, what: long[0].diary, clip: long[0].clips[0], tag: 'Full-length' });
+  if (long[0]) push(2, { title: long[0].title, what: long[0].diary, clip: long[0].clips[0], tag: long[0].tag ?? 'Full-length' });
   const rest = long[1];
   const second = rest?.key === 'fullsongs' && picks[0] ? { title: `${picks[0]}, the full song`, what: `The longest live cut you have. The Short is already up, so link it across.`, clip: E.own.find(c => c.label === picks[0])?.id }
     : { title: E.single[0] ? `A second version of ${E.single[0].label}` : 'The next song', what: 'Same idea, next song. Two Shorts from it, linked back.', clip: E.single[0]?.id ?? E.heroes[1]?.id };
@@ -304,14 +305,16 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   /* What you've got */
   const facts: { n: string; label: string; clip?: string }[] = [];
   const top = A.top[0];
-  if (A.standout?.clip.short) facts.push({ n: short(A.standout.clip.views), label: `views on one Short, ${A.standout.clip.label}. Typical here is ${short(A.standout.typical)}.`, clip: A.standout.clip.id });
   if (E.alive && E.alive.n >= 5) facts.push({ n: `${E.alive.n}${A.pulse[E.alive.clip.id].last30 === A.pulse[E.alive.clip.id].read ? '+' : ''}`, label: `new comments last month on ${E.alive.clip.label}, a video from ${dateKey(E.alive.clip.at).slice(0, 4)}.`, clip: E.alive.clip.id });
   if (E.unsung) facts.push({ n: short(E.unsung.clip.views), label: `views on ${E.unsung.song.name}, ${a(verOf(E.unsung.clip))} with no official video behind it.`, clip: E.unsung.clip.id });
   const over = A.long.filter(c => c.views >= 1_000_000).length, overK = A.long.filter(c => c.views >= 100_000).length;
   if (over >= 3) facts.push({ n: String(over), label: `videos past a million views, from ${dateKey(A.long.filter(c => c.views >= 1e6)[0].at).slice(0, 4)} to ${dateKey(A.long.filter(c => c.views >= 1e6).at(-1)!.at).slice(0, 4)}.`, clip: top.id });
   else if (overK >= 3) facts.push({ n: String(overK), label: 'videos past 100K views.', clip: top.id });
-  if (facts.length < 3 && top) facts.push({ n: short(top.views), label: `views on ${top.label}, the biggest video on the channel.`, clip: top.id });
-  if (facts.length < 3 && E.heroes.length) facts.push({ n: short(E.heroes.reduce((s, c) => s + c.views, 0)), label: `views across the ${era.named ? era.name : 'last'} videos.`, clip: E.heroes[0].id });
+  const bestLive = A.formats.find(f => f.fmt === 'live');
+  if (facts.length < 3 && bestLive && !E.heroes.length) facts.push({ n: short(bestLive.best.views), label: `views on ${bestLive.best.label}, live. The biggest performance on the channel.`, clip: bestLive.best.id });
+  if (facts.length < 3 && top && !facts.some(f => f.clip === top.id)) facts.push({ n: short(top.views), label: `views on ${top.label}, the biggest video on the channel.`, clip: top.id });
+  if (facts.length < 3 && E.heroes.length > 1) facts.push({ n: short(E.heroes.reduce((s, c) => s + c.views, 0)), label: `views across the ${era.named ? era.name : 'last'} videos.`, clip: E.heroes[0].id });
+  if (facts.length < 3 && A.fans[0]) facts.push({ n: short(Math.max(...A.fans.map(f => f.likes))), label: `likes on one fan comment, under ${A.fans.find(f => f.likes === Math.max(...A.fans.map(q => q.likes)))!.label}.` });
   const strong = facts.slice(0, 3);
   slides.push({
     id: 'strengths', scene: 'strengths', art: strong[0]?.clip,
@@ -426,7 +429,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
       id: 'signs', scene: 'signs', art: sign.clip.id,
       say: {
         kicker: 'The easy win',
-        head: sign.problem === 'wrong artist' ? `${sign.clip === S.checked[0] ? 'The biggest video' : sign.clip.label}\nnames the wrong artist.` : old >= 2 ? `${cap(words(old))} of the ten biggest videos\nstill say pre-order ${sign.found}.` : `The biggest videos\ndon’t mention ${S.latest.name}.`,
+        head: sign.problem === 'wrong artist' ? `${sign.clip === S.checked[0] ? 'The biggest video' : sign.clip.label}\nnames the wrong artist.` : old >= 2 ? `${cap(words(old))} of the top ten\nstill say pre‑order ${sign.found}.` : `The biggest videos\ndon’t mention ${S.latest.name}.`,
         body: `${sign.clip.label} has ${short(sign.clip.views)} views. This is ${sign.where <= 3 ? 'near the top of' : 'in'} its description today.`,
         punch: 'No filming. An afternoon to fix.',
       },

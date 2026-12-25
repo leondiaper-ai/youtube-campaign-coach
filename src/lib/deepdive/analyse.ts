@@ -83,6 +83,8 @@ export function bareSong(title: string, artist: string): string {
 // Built from strings because the project compiles to a target that rejects the literal `u` flag.
 const NOT_WORD = new RegExp('[^\\p{L}\\p{N}]+', 'gu');
 const LETTER = new RegExp('\\p{L}', 'gu');
+/** One fire emoji makes the point. */
+const ENCORE = new RegExp('([\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}])(?:\\s*\\1)+', 'gu');
 const EMOJI = new RegExp('[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}\\u{200D}]', 'gu');
 const wordsIn = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(NOT_WORD, ' ').trim();
 
@@ -374,7 +376,7 @@ export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now:
   const extend: StageCheck = {
     key: 'extend', name: 'Extend', job: 'Give people a second thing to watch', practice: 'formats',
     verdict: rank(quick.length >= Math.ceil(mains.length * 0.75) && quick.length > 0, any.length > 0),
-    line: quick.length === mains.length && mains.length > 0 ? 'Every big song got a follow-up.' : quick.length ? `${cap(words(quick.length))} of ${words(mains.length)} got a quick follow-up.` : any.length ? 'The follow-ups came late.' : 'Nothing followed the main video.',
+    line: quick.length === mains.length && mains.length > 0 ? 'Every big song got a follow-up.' : quick.length ? `${cap(words(quick.length))} of ${words(mains.length)} got a quick follow-up.` : any.length ? 'The follow-ups came late.' : heroes.length ? 'Nothing followed the main video.' : 'No song got a second video.',
     proof: quick.length
       ? `${quick[0].m.label} got ${a(FORMAT_NAME[quick[0].next!.fmt][0])} ${days(quick[0].wait!)} later.${slow ? ` ${slow.m.label} waited ${days(slow.wait!)}.` : followed.find(f => !f.next) ? ` ${followed.find(f => !f.next)!.m.label} got nothing.` : ''}`
       : slow ? `${slow.m.label} waited ${days(slow.wait!)} for its next full-length video.` : `${list(mains.slice(0, 2).map(m => m.label))} never got another full-length version.`,
@@ -516,7 +518,7 @@ export function fanLines(read: ChannelRead, clips: Clip[]): FanLine[] {
     .map(r => {
       const kind = ASK.test(r.text) ? 'ask' as const : CRAFT.test(r.text) ? 'craft' as const : 'love' as const;
       const score = Math.log10(r.likes + 1) + (kind === 'ask' ? 1.4 : kind === 'craft' ? 1 : 0) + (r.text.length < 110 ? 0.4 : 0);
-      return { ...r, text: r.text.replace(/\s+/g, ' ').trim(), kind, label: by.get(r.videoId)?.label ?? '', score };
+      return { ...r, text: r.text.trim().replace(/\s*\n+\s*/g, ' / ').replace(/\s+/g, ' ').replace(ENCORE, '$1'), kind, label: by.get(r.videoId)?.label ?? '', score };
     })
     .filter(r => r.likes >= 3).sort((x, y) => y.score - x.score);
   const used = new Map<string, number>(), picked: FanLine[] = [];

@@ -53,7 +53,7 @@ export type Move = {
   effort: 'This week' | 'Nothing new to film' | 'Uses what you have' | 'Needs a small shoot' | 'For the next release';
   practice: string; clips: string[]; score: number;
   /** The same move as a line in the diary, and as the one thing to start with. */
-  diary: string; start: string;
+  diary: string; start: string; tag?: string;
 };
 
 export type Look = { id: string; name: string; style: 'poster' | 'sleeve' | 'screen'; font: string; bg: string; ink: string; accent: string; second: string; cover: string };
