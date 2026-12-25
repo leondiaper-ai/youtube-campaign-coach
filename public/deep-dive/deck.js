@@ -122,7 +122,7 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 /** The accent as it needs to be on the flipped slide, where the page colour is the text colour. */
 function onFlip(acc, on) { let c = acc; for (let k = 0; k < 14 && ratio(c, on) < 4.5; k++) { const to = lum(on) > .35 ? 0 : 255; c = `#${[1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .86 + to * .14).toString(16).padStart(2, '0')).join('')}`; } return c; }
 export function dress(look) {
-  return `--bg:${look.bg};--ink:${look.ink};--acc:${look.accent};--sec:${look.second};--font:'${look.font === 'Archivo Expanded' ? 'Archivo' : look.font}';--onacc:${ratio('#ffffff', look.accent) > ratio('#0b0b0b', look.accent) ? '#ffffff' : '#0b0b0b'};--accflip:${onFlip(look.accent, look.ink)}`;
+  return `color-scheme:${lum(look.bg) > .35 ? 'light' : 'dark'};--bg:${look.bg};--ink:${look.ink};--acc:${look.accent};--sec:${look.second};--font:'${look.font === 'Archivo Expanded' ? 'Archivo' : look.font}';--onacc:${ratio('#ffffff', look.accent) > ratio('#0b0b0b', look.accent) ? '#ffffff' : '#0b0b0b'};--accflip:${onFlip(look.accent, look.ink)}`;
 }
 const got = new Set(['Archivo', 'Archivo Expanded']);
 export function font(name) {
@@ -156,6 +156,17 @@ export function showDeck(root, d) {
   const slides = () => [...root.querySelectorAll('.slide')];
   const mark = () => { slides().forEach((s, i) => { s.classList.toggle('now', i === at); }); root.querySelector('.count').textContent = `${at + 1} / ${all.length}`; if (root.classList.contains('present')) fit(slides()[at]); };
   /** On a projector or a small laptop, shrink a full slide a touch rather than cut it off. */
+  /** Every artist gets their own font, and some are twice as wide. A long word shrinks its headline rather than leave the screen. */
+  const snug = () => {
+    const heads = Array.from(root.querySelectorAll('.slide h2')); heads.forEach(h => { h.style.fontSize = ''; });
+    const long = heads.map(h => {
+      const s = h.closest('.slide'), r = document.createRange(); r.selectNodeContents(h);
+      const box = r.getBoundingClientRect(), room = Math.min(s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight), h.scrollWidth > h.clientWidth + 1 ? h.getBoundingClientRect().right : Infinity) - box.left;
+      return [h, box.width ? room / Math.max(box.width, h.scrollWidth > h.clientWidth + 1 ? h.scrollWidth : 0) : 1, parseFloat(getComputedStyle(h).fontSize)];
+    });
+    long.forEach(([h, k, px]) => { if (k < .995 && k > 0) h.style.fontSize = `${(px * k * .98).toFixed(1)}px`; });
+  };
+  document.fonts?.addEventListener?.('loadingdone', () => { snug(); if (root.classList.contains('present')) mark(); });
   const fit = s => { s.style.zoom = 1; for (let z = 1; z > .55 && s.scrollHeight > s.clientHeight + 2; z -= .04) { s.style.zoom = z.toFixed(2); s.style.width = `${100 / z}vw`; s.style.height = `${100 / z}vh`; } };
   const go = n => { at = Math.max(0, Math.min(all.length - 1, n)); mark(); };
   const present = on => {
@@ -164,7 +175,7 @@ export function showDeck(root, d) {
   };
   root.addEventListener('click', async e => {
     const b = e.target.closest('button'), a = b?.dataset.a;
-    if (b?.dataset.look) { look = d.looks.find(l => l.id === b.dataset.look); const y = scrollY; paint(); scrollTo(0, y); return; }
+    if (b?.dataset.look) { look = d.looks.find(l => l.id === b.dataset.look); const y = scrollY; paint(); snug(); scrollTo(0, y); return; }
     if (a !== 'look') root.querySelector('.pick').hidden = true;
     if (a === 'look') { const p = root.querySelector('.pick'); p.hidden = !p.hidden; }
     else if (a === 'sheet') { root.querySelector('.sheet').hidden = false; document.body.style.overflow = 'hidden'; root.querySelector('.sheet .back').focus(); }
@@ -183,7 +194,7 @@ export function showDeck(root, d) {
     if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(at + 1); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(at - 1); }
   });
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && root.classList.contains('present')) present(false); });
-  addEventListener('resize', () => root.classList.contains('present') && mark());
-  paint(); scrollTo(0, 0);
+  addEventListener('resize', () => { snug(); if (root.classList.contains('present')) mark(); });
+  paint(); snug(); scrollTo(0, 0);
 }
 export function toast(t) { document.querySelector('.toast')?.remove(); const n = document.createElement('div'); n.className = 'toast'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 2600); }

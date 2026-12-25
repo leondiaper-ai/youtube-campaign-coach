@@ -49,7 +49,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .opts [aria-pressed=true] b{color:var(--acc)}
 @media(hover:hover){.opts button:hover,.found button:hover{padding-left:12px}}
 .more{display:grid;gap:14px;max-width:560px}
-.more label{display:grid;gap:4px;font-weight:600}.more input{border:0;border-bottom:2px solid var(--ink);background:none;padding:10px 0;font-size:1.3rem;outline-offset:4px;border-radius:0;color-scheme:dark light;min-height:48px;width:100%}
+.more label{display:grid;gap:4px;font-weight:600}.more input{border:0;border-bottom:2px solid var(--ink);background:none;padding:10px 0;font-size:1.3rem;outline-offset:4px;border-radius:0;color-scheme:inherit;min-height:48px;width:100%}
 .more small{color:var(--dim);font-weight:400}
 .end{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.end .skip{min-height:48px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 
