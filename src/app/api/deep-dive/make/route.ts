@@ -2,13 +2,15 @@ import { randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { cleanAnswers } from '@/lib/deepdive/answers';
 import { buildLooks } from '@/lib/deepdive/look';
-import { load, save } from '@/lib/deepdive/store';
+import { askClaude, writerOn } from '@/lib/deepdive/claude';
+import { load, mayWrite, save, visitor } from '@/lib/deepdive/store';
 import { buildDeck } from '@/lib/deepdive/story';
 import type { ChannelRead, Frame } from '@/lib/deepdive/types';
+import { factSheet, write } from '@/lib/deepdive/writer';
 import { readFrames } from '@/lib/deepdive/youtube';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 240;
 
 const DAY = 86_400;
 
@@ -29,7 +31,16 @@ export async function POST(req: NextRequest) {
       frames = { ...frames, ...await readFrames(need.map(([v]) => v), v => !!draft.clips[v]?.hd, v => !!draft.clips[v]?.short) };
       await save(`dd:stills2:${body.id}`, frames, DAY * 2);
     }
-    const deck = buildDeck(read, answers, looks, slug, frames);
+    let deck = buildDeck(read, answers, looks, slug, frames);
+    // The plain deck is finished and true before this starts, so the writing can fail without anyone noticing.
+    if (writerOn() && await mayWrite(visitor(req.headers))) {
+      try {
+        const w = await write(deck, factSheet(deck, read), askClaude(req.headers));
+        console.log('[deep-dive/write]', slug, JSON.stringify({ idea: w.idea, kept: Object.keys(w.deck.plain?.say ?? {}).length, dropped: w.dropped }));
+        // On a test link the two versions can be compared. On the live site only the finished one is kept.
+        deck = process.env.VERCEL_ENV === 'preview' ? { ...w.deck, compare: true } : { ...w.deck, plain: undefined };
+      } catch (e) { console.error('[deep-dive/write]', e instanceof Error ? e.message : e); }
+    }
     await save(`dd:deck:${slug}`, deck, DAY * 365);
     return NextResponse.json({ slug });
   } catch (e) {

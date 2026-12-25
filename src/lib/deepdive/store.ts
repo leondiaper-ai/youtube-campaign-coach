@@ -27,4 +27,7 @@ const READS_A_DAY = 40, READS_AN_HOUR = 10, FINDS_AN_HOUR = 60, SEARCHES_A_DAY =
 export const mayRead = async (who: string) => (await count(`dd:h:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= READS_AN_HOUR && (await count(`dd:day:${quotaDay()}`, 172_800)) <= READS_A_DAY;
 export const mayFind = async (who: string) => (await count(`dd:f:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= FINDS_AN_HOUR;
 export const maySearch = async () => (await count(`dd:s:${quotaDay()}`, 172_800)) <= SEARCHES_A_DAY;
+/** A written deep dive costs about ten US cents. This is the most it can spend in a day, whoever turns up. */
+const WRITES_A_DAY = 40, WRITES_AN_HOUR = 6;
+export const mayWrite = async (who: string) => (await count(`dd:wh:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= WRITES_AN_HOUR && (await count(`dd:w:${new Date().toISOString().slice(0, 10)}`, 172_800)) <= WRITES_A_DAY;
 export const visitor = (h: Headers) => (h.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 45);

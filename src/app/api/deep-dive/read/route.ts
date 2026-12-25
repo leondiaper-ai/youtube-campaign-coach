@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { buildBrief } from '@/lib/deepdive/brief';
+import { writerOn } from '@/lib/deepdive/claude';
 import { buildLooks, coverPicks } from '@/lib/deepdive/look';
 import { load, mayRead, save, visitor } from '@/lib/deepdive/store';
 import type { ChannelRead, Frame } from '@/lib/deepdive/types';
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
       await save(`dd:stills2:${id}`, frames, DAY * 2);
     }
     const looks = buildLooks(read, frames);
-    return NextResponse.json({ ...brief, looks, frames: Object.fromEntries(Object.entries(frames).map(([k, f]) => [k, [f.n, f.zoom ?? 1]])) }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ...brief, looks, writes: writerOn(), frames: Object.fromEntries(Object.entries(frames).map(([k, f]) => [k, [f.n, f.zoom ?? 1]])) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     console.error('[deep-dive/read]', e instanceof Error ? e.message : e);
     return NextResponse.json({ error: outOfQuota(e) ? 'full' : 'broke' }, { status: outOfQuota(e) ? 429 : 502 });

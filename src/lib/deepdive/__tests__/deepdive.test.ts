@@ -8,7 +8,7 @@ const { buildDeck } = require('../story');
 const { buildLooks, coloursOf, contrast } = require('../look');
 const { cleanAnswers } = require('../answers');
 const { barsIn } = require('../youtube');
-const { factSheet, rewrite } = require('../writer');
+const { factSheet, rewrite, write } = require('../writer');
 
 /** A made-up artist: one album in June 2025 with two official videos, then silence, then a run of live Shorts. */
 function channel(change = {}) {
@@ -189,4 +189,34 @@ test('a rewritten line only gets in if the slide can back it up', () => {
   for (const [bad, why] of [['Four million fans.\nAll gone.', /figure/], ['Lantern first.\nThen a call from Dave Grohl.', /name/], ['Unlock the album.', /stock/], ['Lantern.\nThe best one yet.', /too much/], ['They said “buy my shoes”.', /quote/]]) {
     const [head, reason] = put(bad); assert.equal(head, plain, bad); assert.match(reason, why, bad);
   }
+});
+
+test('the writer gets one retry, a second reader, and never leaves a doubtful line in', async () => {
+  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
+  const plain = id => deck.slides.find(s => s.id === id).say.head, now = (d, id) => d.slides.find(s => s.id === id).say.head;
+  const calls = [];
+  const ask = replies => async (system, user, kind) => { calls.push(kind); const r = replies.shift(); if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); };
+  // One good line, one with an invented figure that gets fixed, one the reader doubts twice.
+  let out = await write(deck, sheet, ask([
+    { idea: 'i', lines: { playbook: { head: 'Lantern got its video.\nRibbon did too.' }, strengths: { head: '99 million reasons.' }, close: { head: 'Lantern went quiet.\nSad.' } } },
+    { fail: { close: 'a feeling' } },
+    { lines: { strengths: { head: 'Harbour still pulls\nthem in.' }, close: { head: 'Lantern went very quiet.' } } },
+    { fail: { close: 'still a feeling' } },
+  ]));
+  assert.equal(now(out.deck, 'playbook'), 'Lantern got its video.\nRibbon did too.');
+  assert.equal(now(out.deck, 'strengths'), 'Harbour still pulls\nthem in.');
+  assert.equal(now(out.deck, 'close'), plain('close'));
+  assert.deepEqual(calls, ['write', 'check', 'write', 'check']);
+  // If the reader never answers, nothing changes.
+  out = await write(deck, sheet, ask([{ lines: { playbook: { head: 'Lantern got its video.' } } }, new Error('down')]));
+  assert.equal(now(out.deck, 'playbook'), plain('playbook'));
+  // Rubbish back means the plain deck.
+  out = await write(deck, sheet, ask(['sorry, I can’t']));
+  assert.equal(out.deck, deck);
+});
+
+test('nobody else’s line can be reused, and an artist never sees their own deck as the example', () => {
+  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
+  assert.match(rewrite(deck, { playbook: { head: 'The channel isn’t quiet.\nIt’s busy without a job.' } }, sheet).dropped[0].why, /already said about Palaye Royale/);
+  assert.ok(!factSheet({ ...deck, artist: 'IDLES' }, read).past.some(p => p.artist === 'IDLES'));
 });

@@ -5,26 +5,33 @@
  * line it was replacing stays. So the worst a bad answer can do is nothing.
  */
 import { analyse } from './analyse';
+import { PAST, pastFor, type Past } from './library';
 import type { ChannelRead, Deck, Say, Slide } from './types';
 
 export type Lines = Record<string, { head?: string; body?: string; punch?: string }>;
 export type Dropped = { id: string; line: string; why: string };
+
+/** Lines from other people's decks. */
+const USED = () => PAST.flatMap(p => p.lines.map(l => [p.artist, bare(l)] as const));
 
 /** Their own words, straight off the channel, and slides where the wording is the product. */
 const LEAVE = new Set(['voice']);
 /** One word fills this slide, so the line has to be tiny. */
 const TINY: Record<string, number> = { power: 12 };
 
+/** Slides that go by another name in the library. */
+const OPENER: Record<string, string> = { power: 'live' };
 const flat = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\u2011/g, '-');
 const bare = (s: string) => ` ${flat(s).replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
-export function factSheet(deck: Deck, read: ChannelRead) {
+export function factSheet(deck: Deck, read: ChannelRead): { artist: string; records: string[]; songs: string[]; captions: string[]; past: Past[]; slides: (Say & { id: string; facts: unknown })[] } {
   const A = analyse(read);
   const caption = A.clips.filter(c => c.short || c.fmt === 'other' || c.fmt === 'bts').sort((p, q) => q.at.localeCompare(p.at)).map(c => c.title.replace(/#\S+|https?:\S+/g, '').replace(/\s+/g, ' ').trim());
   return {
     artist: deck.artist, records: A.eras.filter(e => e.named).map(e => e.name),
     songs: Array.from(A.songs.values()).map(s => s.name).slice(0, 60),
     captions: Array.from(new Set(caption)).filter(s => s.length > 5).slice(0, 60),
+    past: pastFor(deck.slides.map(s => OPENER[s.id] ?? s.id), deck.slides.some(s => s.id === 'map'), deck.artist),
     slides: deck.slides.filter(s => !LEAVE.has(s.scene)).map(s => ({ id: s.id, ...s.say, facts: slim(s) })),
   };
 }
@@ -35,22 +42,99 @@ function slim(s: Slide): unknown {
   return go(s.data ?? {});
 }
 
-export const BRIEF = `You write the headlines for a deep dive on one artist's YouTube channel. It goes to people who work in music: managers, label teams, the artist. The research is finished. You are not adding to it. You are making every line sound like it could only be about this artist.
+/** The brief. Everything the writer needs to work the way we do, with nobody there to ask. */
+export const BRIEF = `You write the headlines for a deep dive on one artist's YouTube channel. It goes to people who work in music: the artist, managers, label teams, YouTube. The research is finished and correct. You are not adding to it. You are making it sound like it could only be about this artist.
 
-You get a fact sheet: their songs, records and captions, then each slide with its plain line and its facts.
+HOW WE THINK
+- Every deep dive has one idea. Not a summary, an idea: something true about this artist that makes the rest fall into place.
+- The best ideas are already on the channel. Read the captions first. Look for a greeting, a running joke, a character, a phrase they repeat, a mission, a world they've named. If you find one, that's the cover.
+- If the captions give you nothing, the idea is in the facts: the odd number, the song nobody expected, the gap.
+- Say what's strong before what's missing. What's missing is always an easy next step, never a failing.
+- YouTube works in five stages: Build (warm people up), Hero (the main video), Extend (a second version while people still care), Release week, Always on. The advice nearly always comes back to Extend.
 
-Start by finding the one idea. Look for a phrase, a running joke, a character or a mission in their captions. Let the cover say it, let two or three other slides come back to it, and let the last slide finish it. Do not force it onto every slide.
+WHAT TO DO
+1. Pick the idea. Write it in one plain sentence as "idea".
+2. The cover says it. Two or three slides come back to it lightly. The last slide finishes it. The other slides just say their own finding well. Never force the idea onto a slide.
+3. Write each headline as two short lines split by \\n. The first sets up, the second turns or lands. Under 44 characters a line. The cover is 60 characters at most in total.
 
-Rules
-- Every slide keeps its meaning. If the plain line says one of five, yours can't suggest none.
-- Use only facts on that slide. No new numbers, names, dates, reasons or feelings. Views are not people.
-- Two short lines per headline, split with \\n. The second one turns. Under 44 characters each, 60 on the cover altogether.
-- Talk like someone in the band's office: short, dry, warm. Real names of songs beat clever words.
-- Never explain a joke. Never use: journey, unlock, elevate, leverage, moment(s) that matter, storytelling, content, engagement, algorithm, audience growth, game-changer, "not just X but Y".
-- Be kind about what's missing. Say what's there and what's next.
-- If the plain line is already the best way to say it, leave that slide out.
+RULES
+- Each slide keeps its meaning exactly. If the plain line says one of five, yours can't suggest none.
+- Use only the facts on that slide. No new numbers, names, dates, reasons or feelings. The cover may also use their captions.
+- Views are not people. Likes are not people. Comments last month are not a trend.
+- "Older videos have more views" is not the same as "views are old". Say precisely what the fact says.
+- Talk like someone in the band's office: short, dry, warm, sure. Song names beat clever words. Say it out loud before you keep it.
+- Leave alone: journey, unlock, elevate, leverage, storytelling, content, engagement, algorithm, moments that matter, "not just X but Y", rows of three adjectives, and the word "door".
+- No hedging and no small print. If it needs a caveat, choose a plainer line.
+- Don't repeat a joke or a sentence shape. Read all your headlines in a row as if they were a poem.
+- Leave a slide out if its plain line is already the best way to say it.
+- The slide "power" gets one or two words, 12 characters at most.
 
-Send back JSON only: { "slideId": { "head": "...", "body": "optional", "punch": "optional" } }`;
+Reply with JSON only, no other words:
+{"idea":"...","lines":{"slideId":{"head":"line one\\nline two"}}}
+You may also add "punch" to a slide when its closing line can be sharper. Same rules.`;
+
+/** The second reader. It never sees the brief, so it isn't won over by a good line. */
+export const PROOF = `You are a fact checker for a presentation about one artist's YouTube channel. You get their own words from the channel, then slides. Each slide has its facts, the plain headline we know is true, and a new headline. The facts are on the slide next to the headline, so the reader sees both.
+
+Fail a line only if a careful reader would come away believing something false:
+- it changes how many, which, who or when
+- it turns "we didn't find it" into "it doesn't exist"
+- it treats views, likes or comments as a number of people, or as people choosing something
+- it states a reason, a feeling or a trend the facts don't give
+- it is true of one item but says it of all
+- it makes no sense even with the slide's facts beside it
+
+These are fine: a metaphor, a joke, a short instruction, and any phrase or character from their own words, even a strange one. They named it, so using it claims nothing.
+
+Reply with JSON only: {"fail":{"slideId":"why, in under 15 words"}}. If everything is fine: {"fail":{}}`;
+
+/** Models wrap JSON in all sorts of things. Take the outermost object. */
+export function readJson(s: string): Record<string, any> | null {
+  const a = s.indexOf('{'), b = s.lastIndexOf('}');
+  try { return a >= 0 && b > a ? JSON.parse(s.slice(a, b + 1)) : null; } catch { return null; }
+}
+
+export type Ask = (system: string, user: string, kind: 'write' | 'check') => Promise<string>;
+type Sheet = ReturnType<typeof factSheet>;
+const clean = (v: unknown): Lines => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).map(([id, l]) => [id, Object.fromEntries(Object.entries(l && typeof l === 'object' ? l : {}).filter(([k, x]) => ['head', 'body', 'punch'].includes(k) && typeof x === 'string'))]));
+
+export const writePrompt = (sheet: Sheet) => `PAST DEEP DIVES, for how to think. Never reuse their words.\n${sheet.past.map(p => `${p.artist}. ${p.idea}\n${p.lines.map(l => `  “${l}”`).join('\n')}`).join('\n')}\n\nTHIS ARTIST\n${JSON.stringify({ ...sheet, past: undefined })}`;
+export const checkPrompt = (before: Deck, after: Deck, sheet: Sheet, only?: string[]) => JSON.stringify({
+  their_own_words: sheet.captions,
+  slides: after.slides.filter(s => after.plain?.say[s.id] && (!only || only.includes(s.id))).map(s => { const plain = before.slides.find(q => q.id === s.id)!.say; return { id: s.id, facts: slim(s), plain, new: { head: s.say.head, ...(s.say.punch !== plain.punch ? { punch: s.say.punch } : {}) } }; }),
+});
+
+/** Write, check, fix once, check again. Anything still in doubt goes back to the plain line. */
+export async function write(deck: Deck, sheet: Sheet, ask: Ask): Promise<{ deck: Deck; idea?: string; dropped: Dropped[] }> {
+  const user = writePrompt(sheet), first = readJson(await ask(BRIEF, user, 'write'));
+  if (!first?.lines) return { deck, dropped: [] };
+  let lines = clean(first.lines), out = rewrite(deck, lines, sheet);
+  const dropped: Dropped[] = [];
+  /** Null means the reader didn't answer, and then nothing it hasn't seen is used. */
+  const proof = async (only?: string[]): Promise<Dropped[] | null> => {
+    if (!out.deck.plain) return [];
+    const r = readJson(await ask(PROOF, checkPrompt(deck, out.deck, sheet, only), 'check').catch(() => ''));
+    return r && r.fail && typeof r.fail === 'object' ? Object.entries(r.fail).filter(([id]) => lines[id]).map(([id, why]) => ({ id, line: lines[id].head ?? '', why: String(why).slice(0, 140) })) : null;
+  };
+  const doubt = await proof();
+  if (!doubt) return { deck, dropped };
+  const bad = [...out.dropped, ...doubt.filter(d => !out.dropped.some(q => q.id === d.id))];
+  dropped.push(...bad);
+  for (const d of bad) delete lines[d.id];
+  if (bad.length) {
+    const again = readJson(await ask(BRIEF, `${user}\n\nYour idea was: ${String(first.idea ?? '')}\nLines already in use: ${JSON.stringify(Object.values(lines).map(l => l.head))}\nThese lines didn't pass. Write only these slides again, keeping the idea, or leave a slide out.\n${bad.map(d => `${d.id}: “${d.line.replace('\n', ' / ')}” ${d.why}`).join('\n')}`, 'write').catch(() => ''));
+    const fixed = clean(again?.lines), ids = bad.map(d => d.id).filter(id => fixed[id]);
+    if (ids.length) {
+      const sure = lines; lines = { ...lines }; for (const id of ids) lines[id] = fixed[id];
+      out = rewrite(deck, lines, sheet);
+      const still = await proof(ids);
+      dropped.push(...out.dropped, ...(still ?? []));
+      if (!still) lines = sure; else for (const d of [...out.dropped, ...still]) delete lines[d.id];
+    }
+  }
+  out = rewrite(deck, lines, sheet);
+  return { deck: out.deck, idea: typeof first.idea === 'string' ? first.idea.slice(0, 240) : undefined, dropped };
+}
 
 const STOCK = /\b(journey|unlock\w*|elevat\w+|leverag\w+|storytelling|content|engagement|algorithm\w*|game.?chang\w+|seamless\w*|resonat\w*|ecosystem|strateg\w+|optimi[sz]\w+|watcher|not just|more than just|retention|impressions|click.?through|went viral|viral)\b/i;
 /** Words that turn a finding into a claim. Fine if the plain line already made it. */
@@ -72,10 +156,13 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
     const has = (name: string) => { const n = name.replace(/[’']s$/i, ''), m = MONTHS.find(k => k === n.toLowerCase()); return m ? told.includes(` ${m.slice(0, 3)} `) || told.includes(` ${m} `) : words.includes(bare(n)) || words.includes(bare(name)); };
     // The slide's own figures, and how many things are on it: a list of three can be called three.
     const known = new Set(figures(facts)); for (const v of Object.values(s.data ?? {})) if (Array.isArray(v)) known.add(String(v.length));
+    // Four of five leaves one.
+    for (const m of Array.from(flat(facts).matchAll(/\b(\w+)(?: of (?:the )?| ?\/ ?)(\w+)\b/g) as unknown as RegExpMatchArray[])) { const [x, y] = [m[1], m[2]].map(w => (w in NUM ? NUM[w] : Number(w))); if (y > x && y <= 30) known.add(String(y - x)); }
     for (const k of Array.from(known)) { const m = k.match(/^(\d+)\.\d+([kmb%]?)$/); if (m) known.add(m[1] + m[2]); }
     if (s.id === 'cover') figures(sheet.captions.join(' ')).forEach(k => known.add(k));
     const wrong = (line: string, max: number): string => {
       if (line.length > max) return 'too long';
+      const copy = USED().find(([, l]) => l.trim().split(' ').length > 2 && bare(line).includes(l)); if (copy) return `already said about ${copy[0]}`;
       if (STOCK.test(line)) return `stock phrase: ${line.match(STOCK)![0]}`;
       const extra = figures(line).find(k => !known.has(k) && !(k === '1' && !/\b1\b/.test(line)));
       if (extra) return `a figure that isn’t on the slide: ${extra}`;

@@ -126,7 +126,7 @@ function looks(q) {
 async function make() {
   const w = brief.wall;
   app.className = 'mk';
-  app.innerHTML = `<div class="wall" aria-hidden="true">${w.slice(0, 6).map(c => still(c.id)).join('')}</div><div class="top"><span class="who"><span>${esc(brief.artist)}</span></span></div><div class="mid making"><h1>Putting it together.</h1><ol>${brief.found.map(f => `<li>${esc(f)}</li>`).join('')}</ol></div>${ticks(60)}`;
+  app.innerHTML = `<div class="wall" aria-hidden="true">${w.slice(0, 6).map(c => still(c.id)).join('')}</div><div class="top"><span class="who"><span>${esc(brief.artist)}</span></span></div><div class="mid making"><h1>Putting it together.</h1><ol>${[...brief.found, ...(brief.writes ? ['Finding the one idea', 'Writing it their way', 'Checking every line against the facts'] : [])].map(f => `<li>${esc(f)}</li>`).join('')}</ol></div>${ticks(60)}`;
   const li = [...app.querySelectorAll('li')], im = [...app.querySelectorAll('.wall img')]; let n = 0;
   const show = () => { li[n]?.classList.add('on'); im.forEach((x, i) => x.classList.toggle('on', i === n % im.length)); n++; };
   show(); const run = setInterval(show, 850);
