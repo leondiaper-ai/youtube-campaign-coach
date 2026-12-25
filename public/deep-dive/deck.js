@@ -42,12 +42,15 @@ const CUT = {
 /** Sets the name like a gig poster: broken where it lands best, every line as wide as the last. */
 export function fitNames(root) {
   root.querySelectorAll('.aname').forEach(p => {
-    const say = p.dataset.name.split(/\s+/).filter(Boolean).slice(0, 6), W = p.clientWidth, S = p.closest('.slide').clientHeight, narrow = p.ownerDocument.defaultView.innerWidth <= 820, tall = p.closest('.wall,.card') ? .5 : p.closest('.face') ? .4 : .34, H = S * (narrow ? .3 : tall);
+    const say = p.dataset.name.split(/\s+/).filter(Boolean).slice(0, 6), W = p.clientWidth, S = p.closest('.slide').clientHeight, narrow = p.ownerDocument.defaultView.innerWidth <= 820, tall = p.closest('.wall,.card') ? .5 : p.closest('.face') ? .27 : .32, H = S * (narrow ? .3 : tall);
     if (!W) return;
+    // Capitals can sit tight. Tails on a g or a y need room before the next line.
+    const caps = p.ownerDocument.defaultView.getComputedStyle(p).textTransform === 'uppercase' || p.dataset.name === p.dataset.name.toUpperCase(), tight = n => (caps || n < 2 ? .86 : 1.04);
     p.innerHTML = '<span></span>'; const m = p.firstChild; m.style.fontSize = '100px';
     const wide = t => { m.textContent = t; return m.offsetWidth; }, ways = [];
     for (let b = 0; b < 1 << Math.max(0, say.length - 1); b++) { const lines = [[say[0] ?? '']]; say.slice(1).forEach((x, i) => (b >> i & 1 ? lines.push([x]) : lines[lines.length - 1].push(x))); if (lines.length < 4) ways.push(lines.map(l => l.join(' '))); }
-    const best = ways.map(ls => { const f = ls.map(l => W / wide(l) * 100), h = f.reduce((a, x) => a + x * .86, 0), k = Math.min(1, H / h); return { ls, f: f.map(x => x * k), size: k * W * Math.min(h * k, H) }; }).sort((a, b) => b.size - a.size)[0];
+    const best = ways.map(ls => { const f = ls.map(l => W / wide(l) * 100), h = f.reduce((a, x) => a + x * tight(ls.length), 0), k = Math.min(1, H / h); return { ls, f: f.map(x => x * k), size: (k * W) ** 1.6 * Math.min(h * k, H) }; }).sort((a, b) => b.size - a.size)[0];
+    p.style.lineHeight = tight(best.ls.length) > 1 ? '1.02' : '';
     p.innerHTML = best.ls.map((l, i) => `<span style="font-size:${best.f[i].toFixed(1)}px">${esc(l)}</span>`).join('');
   });
 }
