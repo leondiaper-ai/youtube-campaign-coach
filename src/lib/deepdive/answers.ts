@@ -9,6 +9,7 @@ export function cleanAnswers(raw: unknown): Answers {
   const have = (Array.isArray(r.have) ? r.have : []).filter((h): h is Answers['have'][number] => ['live', 'bts', 'phone', 'archive', 'none'].includes(h as string));
   const date = text(r.nextDate, 10);
   return {
+    job: one(r.job, ['fix', 'good', 'fans', 'audit', 'plan', 'after', 'all'] as const, r.out === true ? 'after' : 'all'), ...(r.out === true || r.job === 'after' ? { out: true } : {}),
     who: one(r.who, ['artist', 'manager', 'label', 'youtube'] as const, 'label'), next: one(r.next, ['album', 'single', 'tour', 'none'] as const, 'none'),
     nextName: text(r.nextName, 60), nextDate: date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : undefined,
     singles: r.next === 'album' && ['0', '1', '2', '3'].includes(r.singles as string) ? r.singles as Answers['singles'] : undefined, moment: r.next === 'album' && ['show', 'film', 'none'].includes(r.moment as string) ? r.moment as Answers['moment'] : undefined,

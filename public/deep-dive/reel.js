@@ -9,7 +9,7 @@ const figure = n => Math.round(n).toLocaleString('en-GB');
 export function reel(app, brief, look) {
   const facts = brief.facts, live = app.getAttribute('aria-live'); let at = -1, next, tick, end = '';
   // Real frames where we have them, the thumbnail where we don't.
-  const shot = c => pic(c.id, brief.clips[c.id] ?? { hd: c.hd, short: c.short, frame: brief.frames[c.id]?.[0] ?? 0, zoom: brief.frames[c.id]?.[1] });
+  const shot = c => pic(c.id, brief.clips[c.id] ?? { hd: c.hd, short: c.short, frame: brief.frames[c.id]?.[0] ?? (c.short ? -1 : 0), zoom: brief.frames[c.id]?.[1] });
   app.className = 'mk watch'; app.setAttribute('aria-live', 'off'); scrollTo(0, 0);
   app.innerHTML = `<div class="shots" aria-hidden="true">${facts.map(f => `<div>${shot(f.clip)}</div>`).join('')}</div>
     <div class="top"><span class="who">${brief.avatar ? `<img src="${esc(brief.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span>${esc(brief.artist)}</span></span></div>

@@ -12,7 +12,9 @@ import {
   a, analyse, cap, DAY, dateKey, day, days, daysBetween, FORMAT_NAME, isNews, list, median, month, planStart, playbook, plural, shape, short, shortKind, t, thingOf, words,
   type Analysis, type Shape,
 } from './analyse';
-import { bigIdeas, bigSongs, eraLabel, ideaSlide, lastSlide, pattern, planSlide, rolloutSlide, songsSlide, threeSlide, worksSlide } from './direct';
+import { afterCover, markOf, movedSlide, phaseOf, scoreSlide, sides, versusSlide, type Mark } from './after';
+import { auditSlide, favesSlide, jobCover, jobMoves, PAGES, type Job } from './jobs';
+import { bigIdeas, bigSongs, eraBig, eraLabel, ideaSlide, lastSlide, pattern, planSlide, rolloutSlide, songsSlide, threeSlide, worksSlide } from './direct';
 import { checkSlide } from './checklist';
 import { findAngles, type Angle } from './angle';
 import { fansSlide, next, shortsSlide, today } from './chapters';
@@ -309,7 +311,7 @@ export function pickEra(A: Analysis, id?: string): Era | null {
 
 const WHO: Record<Answers['who'], string> = { artist: 'For the artist', manager: 'For management', label: 'For the label team', youtube: 'For YouTube' };
 
-export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: string, frames: Record<string, Frame> = {}): Deck {
+export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: string, frames: Record<string, Frame> = {}, mark: Mark | null = null): Deck {
   const A = analyse(read);
   let era = pickEra(A, ans.era);
   if (!era) throw new Error('not-enough');
@@ -322,14 +324,14 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const X = { read, A, era, E, W, ans, stages, moves: all };
 
   /* One or two ideas. Everything else in the deck is there to prove them or to act on them. */
-  const songs = bigSongs(A, 5), P = pattern(A, era), ideas = bigIdeas(X, songs, P), has = (...ks: string[]) => ideas.some(i => ks.includes(i.key));
+  const songs = bigSongs(A, 5), P = pattern(A, era), ideas = bigIdeas(X, ans.out && eraBig(A, era).length >= 3 ? eraBig(A, era) : songs, P), has = (...ks: string[]) => ideas.some(i => ks.includes(i.key));
   const [t1, t2] = ideas[0]?.cover ?? [`${A.artist}`, 'on YouTube.'];
 
   /* Cover: two years of uploads as one strip. */
   const from = A.now - 730 * DAY, strip = shape(A.clips, from, A.now);
   const cover: Slide = {
     id: 'cover', scene: 'cover', art: look.cover,
-    say: { kicker: `${A.artist} on YouTube · ${WHO[ans.who]} · ${month(A.now)}`, head: `${t1}\n${t2}`, body: 'Every upload day in the last two years.' },
+    say: { kicker: `${A.artist} on YouTube · ${{ fix: 'What’s wrong, and the fix', good: 'What the channel is good at', fans: 'What the fans love', audit: 'The audit', plan: 'The plan', after: '', all: WHO[ans.who] }[ans.job ?? 'all']} · ${month(A.now)}`, head: `${t1}\n${t2}`, body: 'Every upload day in the last two years.' },
     data: { strip: strip.strip, from: strip.from, to: strip.to, eras: A.eras.filter(e => e.named && t(e.end) > from).map(e => ({ name: e.name, from: e.start, to: e.drop ?? e.end })) },
   };
 
@@ -354,16 +356,30 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const crops = [...E.heroes, ...A.top].filter((c, i, l) => l.findIndex(q => q.id === c.id) === i).slice(0, 4);
   const noshorts: Slide | null = A.shorts.length ? null : { id: 'noshorts', scene: 'noshorts', say: { kicker: 'Shorts', head: `${A.long.length} videos.\nNo Shorts.`, body: `They’re already in there. Start with ${list(crops.slice(0, 2).map(c => c.label))}.` }, data: { clips: crops.map(c => ({ id: c.id, label: c.label })) } };
 
-  const front = today(X), covered = songsSlide(X, songs, has('nolive')), works = worksSlide(X, has('winner', 'onefmt'));
+  const job: Job = ans.job ?? 'all', pages = PAGES[job], shown = !pages || pages.includes('idea1');
+  const front = today(X), covered = songsSlide(X, songs, shown && has('nolive')), works = worksSlide(X, shown && has('winner', 'onefmt')), clips4 = shortsSlide(X, shown && has('spike', 'stopped', 'busy', 'noshorts')), said = fansSlide(X, shown && has('nolive'));
+  const faves = favesSlide(A), audit = auditSlide(A);
   if (world) world.next = next({ key: 'shelf', title: `Give ${String((world.data!.things as { name: string }[])[0].name)} its own shelf`, do: 'One playlist each, near the top. Then make the next one, so people learn to expect it.', effort: 'This week', practice: 'playlists', clips: [], score: 4 });
-  const three = threeSlide(ideas, [signs?.next, front.next, covered?.next, works?.next], day(planStart(A.now)));
+  const own = jobMoves(job, { works: works?.next, shorts: clips4?.next, faves: faves?.next, front: front.next, fans: said?.next, songs: covered?.next, signs: signs?.next });
+  const three = own ? threeSlide([], own, day(planStart(A.now))) : threeSlide(ideas, [signs?.next, front.next, covered?.next, works?.next], day(planStart(A.now)));
+  const line1 = jobCover(job, A, ans, faves, audit); if (line1) cover.say.head = line1.join('\n');
   three.slide.art = (E.heroes.find(c => !ideas.some(i => i.art === c.id) && c.id !== look.cover) ?? E.heroes[0])?.id;
-  const order = [
+  /* The record's out: what happened, against the plan and against last time, then what keeps it going. */
+  const phase = ans.out ? phaseOf(era, A.now, mark) : 'before', back = ans.out ? sides(A, era) : null, mine = ans.out ? eraBig(A, era) : [];
+  const after = (): (Slide | null | undefined)[] => {
+    const [a, b] = afterCover(era!, back!, stages, phase as 'after'), short8 = eraLabel(era!).length <= 24 ? eraLabel(era!) : 'The record';
+    cover.say = { ...cover.say, kicker: `${A.artist} on YouTube · ${phase === 'during' ? 'Mid-campaign' : 'After the release'} · ${month(A.now)}`, head: `${a}\n${b}` };
+    const last = lastSlide(X, P, true); last.say.kicker = `The campaign: ${eraLabel(era!)}`; last.data = { ...last.data, stages: [] };
+    const each = songsSlide(X, mine, has('nolive')); if (each) each.say.kicker = `${short8}, and what each song has`;
+    return [cover, scoreSlide(A, era!, stages, phase as 'after', mark), versusSlide(A, back!), last, movedSlide(read, A, mark), each, works, fansSlide(X, has('nolive')), ...ideas.map((i, n) => ideaSlide(i, n, ideas.length, true)), planSlide(X, songs, { songs: mine, name: short8 }), three.slide];
+  };
+  const order = (ans.out ? after() : [
     cover, front, world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), lastSlide(X, P, has('quiet', 'build')), covered, signs, works,
-    noshorts ?? shortsSlide(X, has('spike', 'stopped', 'busy', 'noshorts')), fansSlide(X, has('nolive')), rolloutSlide(X), planSlide(X, songs), ans.next === 'album' ? checkSlide(read, A, era, E) : null, three.slide,
-  ].filter((s): s is Slide => !!s);
+    noshorts ?? clips4, said, ...(pages ? [faves, audit.slide] : []), rolloutSlide(X), planSlide(X, songs), ans.next === 'album' ? checkSlide(read, A, era, E) : null, three.slide,
+  ]).filter((s): s is Slide => !!s && (!pages || pages.includes(s.id)));
+  if (pages) order.sort((p, q) => pages.indexOf(p.id) - pages.indexOf(q.id));
   /* The same advice twice reads as padding. */
-  const given = new Set<string>(ideas.map(i => i.next.key));
+  const given = new Set<string>(order.some(s => s.scene === 'idea') ? ideas.map(i => i.next.key) : []);
   for (const s of order) if (s.next) { if (given.has(s.next.key)) s.next = undefined; else given.add(s.next.key); }
   const line = [...three.moves, ...order.map(s => s.next).filter((n): n is Next => !!n && !three.moves.some(m => m.key === n.key))], slides: Slide[] = [];
   slides.splice(0, slides.length, ...order);
@@ -380,7 +396,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const table = (cs: Clip[]): [string, string][] => cs.map(c => [`${c.title}`, `${short(c.views)} · ${day(c.at, true)}`]);
   return {
     id, made: new Date().toISOString(), readAt: read.at, artist: A.artist, handle: read.channel.handle, channelId: read.channel.id, avatar: read.channel.avatar, look, looks,
-    title: `${t1} ${t2}`.replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet, clips, casing: W.casing,
+    title: cover.say.head.replace('\n', ' ').replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet, clips, casing: W.casing, phase, mark: markOf(id, read, ans, three.moves, era), ...(mark ? { before: mark.id } : {}),
     analysis: [
       { heading: 'What this is based on', text: `Every public upload we could read on ${read.channel.handle || A.artist}: ${A.long.length} full-length videos and ${A.shorts.length} Shorts, read on ${day(read.at, true)}. Public YouTube figures only. Nothing from YouTube Studio.` },
       { heading: 'The big ideas we weighed up', rows: bigIdeas({ ...X, ans: { ...ans, focus: undefined } }, songs, P).map((i): [string, string] => [i.head.replace('\n', ' '), i.what]) },

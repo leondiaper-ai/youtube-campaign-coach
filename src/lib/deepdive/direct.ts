@@ -57,6 +57,9 @@ export function bigSongs(A: Analysis, n = 6): Big[] {
   }).filter((s): s is Big => !!s).sort((p, q) => q.views - p.views).slice(0, n);
 }
 
+/** Only the songs from this campaign. */
+export const eraBig = (A: Analysis, era: Era, n = 5) => bigSongs(A, 999).filter(s => era.clips.some(c => c.song === s.key) && Math.min(...A.songs.get(s.key)!.versions.filter(v => v.fmt !== 'trailer').map(v => t(v.at))) >= t(era.start) - 30 * DAY).slice(0, n);
+
 export function songsSlide(x: Ctx, songs: Big[], taken: boolean): Slide | null {
   const gone = [2, 1, 3].map(i => ({ i, n: songs.filter(s => !s.slots[i]).length })), hole = gone.find(g => g.n >= Math.ceil(songs.length / 2)) ?? [...gone].sort((p, q) => q.n - p.n)[0];
   if (songs.length < 3 || hole.n < 2) return null;
@@ -116,7 +119,7 @@ const lit = (p: Pattern, k: string) => p.lanes.find(l => l.key === k)!.cells.fil
 
 export function lastSlide(x: Ctx, P: Pattern, taken: boolean): Slide {
   const { A, era, stages, ans } = x, vids = P.names.length, q = P.quiet?.real ?? 0, between = lit(P, 'live') + lit(P, 'extra') + Math.max(0, lit(P, 'words') - (P.out !== null ? 1 : 0)), kinds = P.lanes.filter(l => l.cells.some(Boolean)).length;
-  const fine = kinds >= 4 && q <= 4, head = vids >= 3 && between <= Math.max(1, vids / 3) ? `${cap(words(vids))} official videos.\n${between ? 'Very little' : 'Nothing'} in between.` : q >= 7 ? `${P.quiet!.after && P.quiet!.after.length <= 28 ? `After ${P.quiet!.after},` : 'It started well. Then'}\n${words(q)} weeks without a full video.` : fine ? 'Every part was playing.\nRun it again.' : kinds <= 2 ? `${cap(words(kinds))} ${kinds === 1 ? 'format' : 'formats'},\nstart to finish.` : 'The parts are there.\nThe gaps are too long.';
+  const fine = kinds >= 4 && q <= 4, head = vids >= 3 && between <= Math.max(1, vids / 3) ? `${cap(words(vids))} official videos.\n${between ? 'Very little' : 'Nothing'} in between.` : q >= 7 ? `${P.quiet!.after && P.quiet!.after.length <= 28 ? `After ${P.quiet!.after},` : 'It started well. Then'}\n${words(q)} weeks without a full video.` : fine ? 'Every part was playing.\nRun it again.' : kinds <= 2 ? `${cap(words(kinds))} ${kinds === 1 ? 'format' : 'formats'},\nstart to finish.` : 'The parts are there.\nThe full videos are too far apart.';
   const soft = ({ build: 'the warm-up', extend: 'the second versions', release: 'release week', always: 'the weeks after release' } as Record<string, string>)[[...stages].reverse().find(s => s.verdict !== 'done')?.key ?? ''];
   const sky = skyline(A, era, P), rich = sky.filter(q => 'id' in q).length >= 4;
   const bad = stages.find(s => s.key === 'build' && s.verdict !== 'done'), up = ans.next === 'none' ? 'the next release' : ans.nextName || (ans.next === 'tour' ? 'the tour' : `the next ${ans.next}`);
@@ -156,11 +159,11 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
 
   /* Big songs with no live version. */
   const bare = songs.filter(s => !s.slots[2]), L = standing(A, 'live'), themes = fanThemes(read), fansWant = themes[0]?.key === 'live';
-  if (songs.length >= 4 && bare.length >= 3) {
+  if (ans.out ? songs.length >= 3 && bare.length >= 2 : songs.length >= 4 && bare.length >= 3) {
     const [p, q] = bare, face = bare.find(s => s.name.length <= 24), weak = L.is === 'low', strong = L.is === 'best' || L.is === 'good';
     out.push({
       key: 'nolive', fam: 'mix', score: 4.6 + (bare.length - 3) * 0.35 + (strong ? 1.5 : 0) + (fansWant ? 0.9 : 0) + (has('live') || has('archive') ? 0.6 : 0) - (weak ? 1 : 0), big: `${bare.length}/${songs.length}`, art: p.id,
-      cover: face ? [`${stop(face.name)} ${short(face.views)} views.`, 'No live version here.'] : ['Big songs.', bare.length === songs.length ? 'No live versions.' : 'Most have no live version.'], head: `${bare.length === songs.length ? 'The' : 'Most of the'} biggest songs\nhave no live version.`,
+      cover: face ? [`${stop(face.name)} ${short(face.views)} views.`, 'No live version here.'] : ['Big songs.', bare.length === songs.length ? 'No live versions.' : 'Most have no live version.'], head: bare.length === songs.length ? 'The biggest songs\nhave no live version.' : bare.length * 2 > songs.length ? 'Most of the biggest songs\nhave no live version.' : `${cap(words(bare.length))} of the ${words(songs.length)} biggest songs\nhave no live version.`,
       what: `${p.name} has ${short(p.views)} views. ${q.name} has ${short(q.views)}. Neither has a live video of its own.`,
       why: L.is === 'best' ? `After the official video, live is what does best here: ${short(L.mid)} typical.` : fansWant ? `Fans bring up the live shows more than anything else: ${themes[0].n} of ${themes[0].of} comments.` : weak ? `Live gets a typical ${short(L.mid)} here. So this is about two great ones, not ten quick ones.` : 'A live version gives people who love the song a reason to come back to it.',
       next: mk('nolive', 'formats', has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot', `Put up ${p.name} and ${q.name}, live`, `${has('live') || has('archive') ? 'Check what’s already filmed.' : 'One session, both songs, filmed properly.'} Three weeks apart. Not every single needs one.`, p.id),
@@ -175,7 +178,7 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
     cover: once.length === recent.length ? [`${cap(words(recent.length))} songs. ${cap(words(recent.length))} videos.`, 'Then it’s over.'] : [`${cap(words(once.length))} songs got one video.`, 'Then it was over.'], head: `${once.length === recent.length ? 'Every' : 'Most'} ${once.length === recent.length ? 'song gets' : 'songs get'} one video.\nThen it’s over.`,
     what: `${once.length === recent.length ? `All ${words(recent.length)}` : `${cap(words(once.length))} of the ${words(recent.length)}`} songs from ${name} got an official video and no second version.${never ? ' There isn’t one lyric video or visualiser on the channel.' : ''}`,
     why: 'YouTube’s advice is to keep a song going with other versions. Each one is another chance to find it.',
-    next: mk('onefmt', 'formats', 'For the next release', 'Give each single three versions', `Official video. ${NAME[qf]} in week two. One different take in week four.`, by(once.map(s => s.versions[0]))[0].id),
+    next: ans.out ? mk('onefmt', 'formats', 'Nothing new to film', `Give ${list(by(once.map(s => s.versions[0])).slice(0, 2).map(c => c.label))} a second version`, `${NAME[qf]} first, then one different take. Two weeks apart, on the record people have just met.`, by(once.map(s => s.versions[0]))[0].id) : mk('onefmt', 'formats', 'For the next release', 'Give each single three versions', `Official video. ${NAME[qf]} in week two. One different take in week four.`, by(once.map(s => s.versions[0]))[0].id),
   });
 
   /* The format that's already winning. */
@@ -244,6 +247,8 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
   const build = x.stages.find(s => s.key === 'build')!;
   if (build.verdict === 'missing' && ans.next !== 'none') out.push({ key: 'build', fam: 'rhythm', score: 4.4, big: '0', art: era.cover.id, cover: ['Big release.', 'No warm-up.'], head: 'It arrived\nwithout a warm-up.', what: build.proof, why: 'YouTube’s advice is to tease a song with several kinds of Short, and a trailer two weeks out.', next: mk('build', 'tease', 'For the next release', `Start ${upNext} three weeks early`, 'A Short every few days. A trailer two weeks out. Then the song.', era.cover.id) });
 
+  // The record's out, so “before release day” is no use to anyone.
+  if (ans.out) for (const i of out) if (i.key === 'quiet' && now < 70) i.next = mk('quiet', 'longform', 'Nothing new to film', 'Something full-length every two weeks', 'Songs from this record first, in a version they haven’t had. The next eight weeks are laid out below.', i.next.clips[0]);
   const lift: Record<string, string[]> = { quiet: ['quiet'], standout: ['spike'], songs: ['onefmt', 'nolive', 'winner'], shorts: ['noshorts', 'stopped', 'spike', 'busy'], old: ['old', 'nolive'], next: ['build', 'onefmt', 'quiet'] };
   for (const i of out) if (ans.focus && lift[ans.focus]?.includes(i.key)) i.score += 1.6;
   out.sort((p, q) => q.score - p.score);
@@ -257,8 +262,8 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
   return pair;
 }
 
-export const ideaSlide = (i: Idea, n: number, of: number): Slide => ({
-  id: `idea${n + 1}`, scene: 'idea', art: i.art, say: { kicker: of < 2 ? 'The big idea' : n ? 'The second thing' : 'The first thing', head: i.head, body: i.what, punch: i.why },
+export const ideaSlide = (i: Idea, n: number, of: number, out = false): Slide => ({
+  id: `idea${n + 1}`, scene: 'idea', art: i.art, say: { kicker: out ? (n ? 'And then this' : 'What to do next') : of < 2 ? 'The big idea' : n ? 'The second thing' : 'The first thing', head: i.head, body: i.what, punch: i.why },
   data: { key: i.key, big: i.big, does: { title: i.next.title, act: i.next.do, effort: i.next.effort, guide: i.next.guide, link: i.next.link } },
 });
 
@@ -285,11 +290,11 @@ export function rolloutSlide(x: Ctx): Slide {
 /* ── Next time ───────────────────────────────────────────────────── */
 
 type Ev = { w: number; lane: string; name: string; what: string };
-export function planSlide(x: Ctx, songs: Big[]): Slide {
+export function planSlide(x: Ctx, songs: Big[], out8?: { songs: Big[]; name: string }): Slide {
   const { A, ans } = x, L = standing(A, 'live'), qf = quick(A), alt = other(A, ans), weak = L.is === 'low', lane = (f: Format) => LANES.find(l => l.fmts.includes(f))!.key;
   const start = planStart(A.now), R = ans.nextDate ? t(`${ans.nextDate}T12:00:00Z`) : null, dated = !!R && R > A.now + 5 * DAY, release = ans.next === 'album' || ans.next === 'single';
   const ev: Ev[] = []; let weeks: number, out: number | null = null, zero = start;
-  const cards: { when: string; name: string; what: string; hot?: boolean }[] = [];
+  const cards: { when: string; name: string; what: string; hot?: boolean; clip?: string }[] = [];
   const when = (w: number) => (release && !dated ? (w === out! ? 'Release day' : w < out! ? `${out! - w} ${out! - w === 1 ? 'week' : 'weeks'} before` : `${w - out!} ${w - out! === 1 ? 'week' : 'weeks'} after`) : day(zero + w * WEEK));
 
   if (release) {
@@ -309,17 +314,17 @@ export function planSlide(x: Ctx, songs: Big[]): Slide {
     cards.push({ when: `${when(out + 2)} on`, name: 'Keep it going', what: `Something full-length every ${album ? 'two to three' : 'three'} weeks. Live once or twice, not every time.` });
   } else {
     // Nothing new to put out, so the songs people already love get another way in. Never the same format twice running.
-    weeks = 16; const tour = ans.next === 'tour', left = bigSongs(A, 24), rota: Format[] = tour ? ['live', qf, 'live', alt, 'live'] : weak ? [qf, 'live', alt, qf, 'visualiser'] : ['live', qf, 'live', alt, qf];
+    const step = out8 ? 2 : 3; weeks = out8 ? 9 : 16; const tour = ans.next === 'tour', left = out8 ? [...out8.songs, ...bigSongs(A, 24).filter(s => !out8.songs.some(q => q.key === s.key))] : bigSongs(A, 24), rota: Format[] = tour ? ['live', qf, 'live', alt, 'live'] : weak ? [qf, 'live', alt, qf, 'visualiser'] : ['live', qf, 'live', alt, qf];
     rota.forEach((f, i) => {
       const lacks = (s: Big) => (LIVE.includes(f) ? !s.slots[2] : WORDS.includes(f) ? !s.slots[1] : !A.songs.get(s.key)?.versions.some(v => v.fmt === f)), s = left.find(lacks); if (!s) return;
-      left.splice(left.indexOf(s), 1); ev.push({ w: i * 3, lane: lane(f), name: s.name, what: NAME[f]! });
-      const n = s.slots.slice(0, 3).filter(Boolean).length; cards.push({ when: day(start + i * 3 * WEEK), name: s.name, what: `${NAME[f]}. ${short(s.views)} views, ${n === 1 ? 'one version so far' : `no ${f === 'live' ? 'live version' : f === 'lyric' ? 'lyric video' : f === 'bts' ? 'film of it being made' : NAME[f]!.toLowerCase()} yet`}.`, hot: !i });
+      left.splice(left.indexOf(s), 1); ev.push({ w: i * step, lane: lane(f), name: s.name, what: NAME[f]! });
+      const n = s.slots.slice(0, 3).filter(Boolean).length; cards.push({ clip: s.id, when: day(start + i * step * WEEK), name: s.name, what: `${NAME[f]}. ${short(s.views)} views, ${n === 1 ? 'one version so far' : `no ${f === 'live' ? 'live version' : f === 'lyric' ? 'lyric video' : f === 'bts' ? 'film of it being made' : NAME[f]!.toLowerCase()} yet`}.`, hot: !i });
     });
   }
   const cells = LANES.map(l => ({ key: l.key, label: l.key === 'extra' ? 'Behind the scenes, remix' : l.label, cells: Array.from({ length: weeks }, (_, w) => (l.key === 'shorts' ? (ans.have.includes('none') && w % 2 ? 0 : 1) : ev.filter(e => e.w === w && e.lane === l.key).length)) }));
   return {
     id: 'plan', scene: 'seq',
-    say: { kicker: release ? `Next time: ${ans.nextName || `the next ${ans.next}`}, week by week${dated ? `, out ${day(R!, true)}` : ''}` : `The next ${words(weeks)} weeks`, head: release ? 'Every format has a job.\nNo long gaps.' : 'New versions of songs\npeople already love.', punch: 'A Short every week. Something full-length every two to three. That’s YouTube’s advice, laid out.' },
+    say: { kicker: release ? `Next time: ${ans.nextName || `the next ${ans.next}`}, week by week${dated ? `, out ${day(R!, true)}` : ''}` : `The next ${words(out8 ? 8 : weeks)} weeks`, head: release ? 'Every format has a job.\nNo long gaps.' : out8 ? `${out8.name} isn’t finished.\nHere’s what keeps it going.` : 'New versions of songs\npeople already love.', punch: 'A Short every week. Something full-length every two to three. That’s YouTube’s advice, laid out.' },
     data: { weeks, lanes: cells.filter(l => l.cells.some(Boolean)), out, names: ev.filter(e => e.lane === 'video').map(e => ({ at: e.w, name: e.name })), quiet: null, plan: true, cards: cards.slice(0, 5) },
   };
 }

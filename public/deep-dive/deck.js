@@ -52,7 +52,7 @@ const SCENE = {
       <div class="wwd"><div><h3>What’s happening</h3><p>${esc(s.say.body)}</p></div><div><h3>Why it matters</h3><p>${esc(s.say.punch)}</p></div><div class="do"><h3>Do this</h3><b>${esc(q.title)}</b><p>${esc(q.act)}</p><a href="${esc(q.link)}" target="_blank" rel="noopener">YouTube’s guide</a></div></div>`;
   },
   /** A campaign as a pattern: formats down, weeks across. Lit is something new. The gaps do the talking. */
-  seq(s) {
+  seq(s, d) {
     const x = s.data, W = x.weeks, pct = w => `${(w / W * 100).toFixed(2)}%`, names = x.names.map(q => ({ ...q, row: 0, flip: q.at > W * .84 }));
     // Read from the right: a name moves up a row only if a later one would stand in its words.
     for (let i = names.length - 1; i >= 0; i--) { const q = names[i], to = q.at + q.name.length * W * .0088 + 1.2; q.row = q.flip ? 0 : Math.max(0, ...names.slice(i + 1).filter(p => p.at < to).map(p => p.row + 1)); }
@@ -60,7 +60,7 @@ const SCENE = {
     return `${top(s.say)}<div class="seq${x.plan ? ' plan' : ''}${W > 24 ? ' dense' : ''}" style="--rows:${Math.max(1, ...names.map(q => q.row + 1))}"><div class="sn">${names.map(q => `<span class="${q.flip ? 'flip' : ''}" style="${q.flip ? `right:${(100 - (q.at + 1) / W * 100).toFixed(2)}%` : `left:${pct(q.at)}`};--row:${q.row}">${esc(q.name)}</span>`).join('')}</div>
       ${x.lanes.map(l => `<div class="ln ${l.key}"><b>${esc(l.label)}</b><div>${l.cells.map((c, w) => `<i class="${c ? 'on' : ''}${c > 3 ? ' lots' : ''}" style="--w:${w}"></i>`).join('')}</div></div>`).join('')}
       <div class="over">${x.quiet && x.quiet.n >= 5 ? `<div class="hush" style="left:${pct(x.quiet.from)};width:${pct(x.quiet.n)}"><span>${x.quiet.real || x.quiet.n} weeks, no full&nbsp;video</span></div>` : ''}${x.out != null ? `<div class="out" style="left:${pct(x.out)}"><span>${x.plan ? 'Release' : 'Out'}</span></div>` : ''}</div></div>
-      ${x.stages ? `<ul class="marks">${x.stages.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><b>${esc(q.name)}</b><span>${M[q.verdict][1]}</span></li>`).join('')}</ul>` : ''}${x.cards ? `<div class="cards n${x.cards.length}">${x.cards.map(c => `<div class="${c.hot ? 'hot' : ''}"><span>${esc(c.when)}</span><b>${esc(c.name)}</b><p>${esc(c.what)}</p></div>`).join('')}</div>` : ''}${punch(s.say)}`;
+      ${x.stages ? `<ul class="marks">${x.stages.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><b>${esc(q.name)}</b><span>${M[q.verdict][1]}</span></li>`).join('')}</ul>` : ''}${x.cards ? `<div class="cards n${x.cards.length}">${x.cards.map(c => `<div class="${c.hot ? 'hot' : ''}">${c.clip ? pic(c.clip, d.clips[c.clip], '') : ''}<span>${esc(c.when)}</span><b>${esc(c.name)}</b><p>${esc(c.what)}</p></div>`).join('')}</div>` : ''}${punch(s.say)}`;
   },
   /** The biggest songs and every way in to them. A missing version is a hole you can see. */
   holes(s, d) {
@@ -71,7 +71,30 @@ const SCENE = {
   rise(s, d) {
     const x = s.data, M = { done: ['✓', 'done'], partly: ['~', 'partly'], missing: ['✕', 'missing'] };
     return `${top(s.say)}<div class="rise" tabindex="0" aria-label="Every main upload in order. Taller means more views.">${x.steps.map((q, k) => (q.gap ? `<div class="space${q.end ? ' end' : ''}" style="--k:${k}"><span><b>${q.gap}</b> weeks${q.end ? ', no full video' : ' quiet'}</span></div>` : `<a href="${watch(q.id, d.clips[q.id])}" target="_blank" rel="noopener" class="${q.short ? 's' : 'l'}${q.main ? ' main' : ''}" style="--k:${k};--v:${q.v.toFixed(3)}"><strong>${esc(q.views)}</strong><div class="up">${pic(q.id, d.clips[q.id], '')}</div><small><b>${esc(q.when)}</b>${esc(q.fmt)}</small></a>`)).join('')}</div>
-      <ul class="marks">${x.stages.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><b>${esc(q.name)}</b><span>${M[q.verdict][1]}</span></li>`).join('')}</ul>${punch(s.say)}`;
+      ${x.stages.length ? `<ul class="marks">${x.stages.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><b>${esc(q.name)}</b><span>${M[q.verdict][1]}</span></li>`).join('')}</ul>` : ''}${punch(s.say)}`;
+  },
+  /** The songs people react to hardest. */
+  faves(s, d) {
+    return `${top(s.say)}<div class="pans n${s.data.rows.length} faves">${s.data.rows.map((r, k) => `<a class="pan" href="${watch(r.id, d.clips[r.id])}" target="_blank" rel="noopener" style="--k:${k}">${pic(r.id, d.clips[r.id], '')}<div class="pm"><b>${esc(r.song)}</b><strong>${esc(r.love)}</strong><p>likes for every 100 views<br>${esc(r.views)} views</p></div></a>`).join('')}</div>`;
+  },
+  /** Every version of the biggest songs, and every hole. */
+  audit(s, d) {
+    const x = s.data;
+    return `${top(s.say)}<div class="audit"><div class="ah"><span></span>${x.cols.map(c => `<span><b>${esc(c.n)}</b>${esc(c.label)}</span>`).join('')}</div>${x.rows.map((r, k) => `<div class="ar" style="--k:${k}"><b>${esc(r.song)}</b>${r.slots.map(c => (c ? `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id], '')}<em>${esc(c.views)}</em></a>` : '<i></i>')).join('')}${r.shorts ? `<span class="n">${esc(r.shorts)}</span>` : '<i></i>'}</div>`).join('')}</div>`;
+  },
+  /** The campaign part by part: what landed, what half landed, what never came. */
+  score(s, d) {
+    const x = s.data, M = { done: ['✓', 'Landed'], partly: ['~', 'Partly'], missing: ['✕', 'Missing'], next: ['→', 'Still to come'] };
+    return `${top(s.say)}<div class="pans n5 score">${x.cols.map((c, k) => `<div class="pan ${c.verdict}" style="--k:${k}">${c.clip ? pic(c.clip, d.clips[c.clip], '') : ''}<i class="tick" aria-hidden="true">${M[c.verdict][0]}</i><div class="pm"><em>${M[c.verdict][1]}</em><b>${esc(c.name)}</b><p>${esc(c.proof)}</p></div></div>`).join('')}</div>${x.said.length ? `<div class="said"><h3>What we said to do</h3><ul>${x.said.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><div><b>${esc(q.title)}</b><p>${esc(q.proof)}</p></div></li>`).join('')}</ul></div>` : ''}`;
+  },
+  /** Last time and this time, half a screen each. */
+  versus(s, d) {
+    return `<div class="halves">${s.data.cols.map((c, k) => `<div class="${k ? 'now' : 'then'}">${pic(c.clip, d.clips[c.clip], '')}<div class="hm"><p class="kick">${esc(c.name)} · ${esc(c.year)}</p><strong>${esc(c.views)}</strong><p class="of">${esc(c.of)}</p><dl>${c.facts.map(f => `<div><dt>${esc(f.n)}</dt><dd>${esc(f.label)}</dd></div>`).join('')}</dl></div></div>`).join('')}</div><div class="vh">${top(s.say)}${punch(s.say)}</div>`;
+  },
+  /** What the channel has added since the first deck. */
+  moved(s, d) {
+    const x = s.data;
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div><div class="say1"><p class="kick">${esc(s.say.kicker)}</p><p class="mega">${esc(x.big)}</p><p class="of">${esc(x.line)}</p>${head(s.say.head)}</div><dl class="mf">${x.facts.map(f => `<div><dt>${esc(f.n)}</dt><dd>${esc(f.label)}</dd></div>`).join('')}</dl>`;
   },
   /** What works, said as loud as it is. */
   loud(s) {
@@ -132,15 +155,24 @@ export function font(name) {
 export const weight = f => ({ 'Big Shoulders Display': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
 
 /** Pages that already have a picture filling them. The rest get a glow of theirs. */
-const FULL = new Set(['cover', 'idea', 'fans', 'three', 'today']);
+const FULL = new Set(['cover', 'idea', 'fans', 'three', 'today', 'versus', 'moved']);
 export function slideHtml(s, d, base) {
   const flip = false, look = { ...base, ...(s.tint?.[base.style] ?? {}) }, says = d.casing && d.casing !== 'mixed' ? ` says-${d.casing}` : '';
   return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${s.art && !FULL.has(s.scene) ? `<div class="amb" aria-hidden="true">${pic(s.art, d.clips[s.art])}</div>` : ''}${SCENE[s.scene]?.(s, d) ?? top(s.say)}${nextUp(s)}</section>`;
 }
 
-export function showDeck(root, d) {
+export function showDeck(root, d, make) {
   let look = d.look, at = 0;
   document.title = `${d.artist} on YouTube`;
+  /** The two halves of the cycle. Linked when both exist; until then, the way to make the second one. */
+  const OUT = { album: ['The album’s out', 'Come back the week it lands.'], single: ['The single’s out', 'Come back once it’s been up a week or two.'], tour: ['See what changed', 'Come back after the tour.'], none: ['See what changed', 'Come back in a few weeks.'] };
+  const pill = d.before || d.after ? `<nav class="cycle" aria-label="Before and after the release"><a href="/deep-dive/${esc(d.before ?? d.id)}"${d.before ? '' : ' aria-current="page"'}>Before</a><a href="/deep-dive/${esc(d.after ?? d.id)}"${d.after ? '' : ' aria-current="page"'}>${d.phase === 'during' ? 'So far' : 'After'}</a></nav>` : '';
+  const cycle = () => {
+    if (d.before || d.after) return '';
+    if (!d.mark || d.phase !== 'before' || !make) return '';
+    const [b, w] = OUT[d.mark.next] ?? OUT.none;
+    return `<section class="again"><div><h2>${/album|single/.test(d.mark.next) ? 'This is the before.<br>There’s an after too.' : 'Did it work?<br>Come back and find out.'}</h2><p>${w} Press this and we read the channel again, check it against this plan, and tell you what worked and what to do next. No questions.</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
+  };
   const drawn = l => l.filter(s => SCENE[s.scene]);
   const all = drawn(d.slides);
   const paint = () => {
@@ -148,9 +180,10 @@ export function showDeck(root, d) {
     root.className = `dd ${root.classList.contains('present') ? 'present' : ''}`; root.style.cssText = dress(look);
     document.documentElement.style.background = look.bg;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', look.bg);
-    root.innerHTML = `<nav class="bar"><b>${esc(d.artist)}</b><div><button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></nav>
+    root.innerHTML = `<div class="bar${pill ? ' two' : ''}"><b>${esc(d.artist)}</b>${pill}<div><button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></div>
       <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
       ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
+      ${cycle()}
       <div class="count"></div>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. The working behind each slide.</p>${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
     mark();
@@ -186,6 +219,7 @@ export function showDeck(root, d) {
     else if (a === 'sheet') { root.querySelector('.sheet').hidden = false; document.body.style.overflow = 'hidden'; root.querySelector('.sheet .back').focus(); }
     else if (a === 'shut') { root.querySelector('.sheet').hidden = true; document.body.style.overflow = ''; }
     else if (a === 'present') present(true);
+    else if (a === 'again') make(d, b);
     else if (a === 'share') {
       const url = location.href.split('#')[0];
       if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: document.title, url }).catch(() => {});

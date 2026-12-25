@@ -37,6 +37,8 @@ export type Era = {
 export type Answers = {
   who: 'artist' | 'manager' | 'label' | 'youtube';
   next: 'album' | 'single' | 'tour' | 'none';
+  /** What they came for. Decides which pages are in the deck. */ job?: 'fix' | 'good' | 'fans' | 'audit' | 'plan' | 'after' | 'all';
+  /** The record's already out, so look back at it and forward from it. */ out?: boolean;
   nextName?: string; nextDate?: string;
   /** For a record: how many singles come first, and what the big moment is. */
   singles?: '0' | '1' | '2' | '3'; moment?: 'show' | 'film' | 'none';
@@ -73,6 +75,8 @@ export type Deck = {
   id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; look: Look; looks: Look[];
   title: string; slides: Slide[];
   /** The words before the writing step, so the two can be compared. */ plain?: { say: Record<string, Say>; slides: string[]; cut: Slide[] }; compare?: boolean;
+  /** What this deck saw and asked for, so the one after it can check. */ mark?: { id: string; at: string; views: number; subs: number | null; next: Answers['next']; nextName?: string; nextDate?: string; moves: { key: string; title: string }[]; era: string };
+  /** Which half of the cycle this is, and the deck on the other side of it. */ phase?: 'before' | 'during' | 'after'; before?: string; after?: string;
   /** Lower case or capitals, the way they write. */ casing?: 'lower' | 'upper' | 'mixed';
   analysis: { heading: string; rows?: [string, string][]; text?: string }[];
   clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number; zoom?: number }>;

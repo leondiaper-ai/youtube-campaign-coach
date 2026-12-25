@@ -13,12 +13,13 @@ const DAY = 86_400;
 
 /** GET ?id=UC… → what we noticed, the questions to ask, and three looks. Saved for a day. */
 export async function GET(req: NextRequest) {
-  const id = req.nextUrl.searchParams.get('id') ?? '';
+  // Coming back once the record's out needs today's numbers, not this morning's.
+  const id = req.nextUrl.searchParams.get('id') ?? '', old = req.nextUrl.searchParams.get('fresh') ? 3_600_000 : DAY * 1000;
   if (!/^UC[\w-]{22}$/.test(id)) return NextResponse.json({ error: 'id' }, { status: 400 });
   try {
     let read = await load<ChannelRead>(`dd:read:${id}`);
     let frames = await load<Record<string, Frame>>(`dd:stills2:${id}`) ?? {};
-    if (!read || Date.now() - Date.parse(read.at) > DAY * 1000) {
+    if (!read || Date.now() - Date.parse(read.at) > old) {
       if (!await mayRead(visitor(req.headers))) return NextResponse.json({ error: 'slow' }, { status: 429 });
       read = await readChannel(id);
       if (!read) return NextResponse.json({ error: 'missing' }, { status: 404 });

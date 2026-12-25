@@ -379,3 +379,21 @@ test('the wait shows the channel in exact numbers, with YouTube’s advice in be
   assert.equal(songs.line, 'on Harbour'); assert.equal(songs.n, 9_012_000);
   assert.ok(facts.every(f => f.clip.id && (f.n != null || f.big)));
 });
+
+test('each job gets only its own pages, and every one ends on what to do', () => {
+  const read = channel(); read.remarks.forEach(r => { r.at = '2026-11-20'; });
+  const { PAGES } = require('../jobs'), ids = job => buildDeck(read, cleanAnswers({ job, next: job === 'plan' ? 'album' : 'none' }), buildLooks(read, {}), 'x').slides.map(s => s.id);
+  for (const job of Object.keys(PAGES)) { const got = ids(job); assert.deepEqual(got, PAGES[job].filter(p => got.includes(p)), job); assert.equal(got[0], 'cover'); assert.equal(got.at(-1), 'moves'); assert.ok(got.length >= 4, `${job}: ${got}`); }
+  assert.equal(buildBrief(read).questions[0].key, 'job');
+});
+
+test('once the record is out, the second deck checks the first one', () => {
+  const read = channel(), looks = buildLooks(read, {}), first = buildDeck(read, answers({ next: 'album' }), looks, 'maravale-0123456789');
+  assert.equal(first.phase, 'before'); assert.equal(first.mark.id, 'maravale-0123456789');
+  const mark = { ...first.mark, at: '2025-01-01T00:00:00Z', views: 100, subs: 10, moves: [{ key: 'nolive', title: 'Put up two, live' }, { key: 'signs', title: 'Something we can’t check' }] };
+  const later = buildDeck({ ...read, channel: { ...read.channel, views: 5000 } }, cleanAnswers({ job: 'after' }), looks, 'maravale-9876543210', {}, mark), ids = later.slides.map(s => s.id);
+  assert.equal(later.phase, 'after'); assert.equal(later.before, 'maravale-0123456789');
+  for (const id of ['score', 'versus', 'last', 'moved', 'plan', 'moves']) assert.ok(ids.includes(id) || id === 'versus', `${id} missing: ${ids}`);
+  const said = later.slides.find(s => s.id === 'score').data.said; assert.equal(said.length, 1); assert.equal(said[0].verdict, 'missing');
+  assert.equal(/before release day/i.test(text(later)), false);
+});

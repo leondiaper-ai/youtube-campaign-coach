@@ -8,7 +8,7 @@ const say = {
   empty: 'Type an artist’s name to start.', none: 'We couldn’t find that channel. Try the @ from their YouTube page, or paste a link.',
   slow: 'That’s a lot of deep dives in one go. Give it an hour.', full: 'We’ve used today’s YouTube allowance. It starts again at 8am, UK time.',
   thin: 'There isn’t enough on this channel yet to tell a proper story. It needs at least one release with a few videos around it.',
-  missing: 'That channel isn’t there any more.', broke: 'Something went wrong at our end. Try again in a minute.', stale: 'It’s been a while, so we need to read the channel again.',
+  missing: 'That channel isn’t there any more.', broke: 'Something went wrong at our end. Try again in a minute.', early: 'Nothing new has gone up since the first deep dive. Try again once it has.', stale: 'It’s been a while, so we need to read the channel again.',
 };
 const get = async (path, opts) => { const r = await fetch(API + path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'broke'), { info: j }); return j; };
 const ticks = (on, n = 60) => `<div class="ticks" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -19,10 +19,13 @@ let brief, answers = {}, stepAt = 0;
 /* ── Who ── */
 function start(message = '') {
   document.body.style.cssText = ''; document.documentElement.style.cssText = ''; document.title = 'YouTube deep dive';
-  app.className = 'mk';
+  app.className = 'mk front';
   app.innerHTML = `<div class="top"><span>YouTube deep dive</span></div>
-    <div class="mid"><h1>Who are we looking at?</h1><div class="ask"><form><input id="q" name="q" aria-label="Artist name, @ or YouTube link" placeholder="Name, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go" disabled>Find them</button></form>${ticks(0)}<p class="msg" role="status">${esc(message)}</p></div></div>
-    <p class="help">Built from their public YouTube channel. A few taps, and you’ve got something to send.</p>`;
+    <div class="mid"><div class="pitch"><h1>Build a deep dive on any artist’s YouTube.</h1>
+      <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck that says what’s working, what’s missing and exactly what to do next.</p>
+      <div class="ask"><form><input id="q" name="q" aria-label="Artist name, @ or YouTube link" placeholder="Artist, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go" disabled>Start</button></form>${ticks(0)}<p class="msg" role="status">${esc(message)}</p></div></div>
+      <div class="gets" aria-hidden="true"><div class="g1"><b>What’s working</b><span><i style="--v:42%"></i><i style="--v:88%"></i><i style="--v:30%"></i><i style="--v:58%"></i><i style="--v:100%"></i><i style="--v:22%"></i></span></div><div class="g2"><b>What’s missing</b><span><i></i><i class="no"></i><i></i><i class="no"></i></span></div><div class="g3"><b>What to do next</b><span><i>1</i><i>2</i><i>3</i></span></div></div></div>
+    <ol class="steps"><li><b>1</b>Name the artist</li><li><b>2</b>Say what you need</li><li><b>3</b>Get the deck, in about a minute</li></ol>`;
   const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg'), bars = [...app.querySelectorAll('.ticks i')];
   q.addEventListener('input', () => { go.disabled = !q.value.trim(); bars.forEach((b, i) => b.classList.toggle('on', i < q.value.length * 2)); });
   app.querySelector('form').addEventListener('submit', async e => {
@@ -31,7 +34,7 @@ function start(message = '') {
     try { const { found } = await get(`find?q=${encodeURIComponent(q.value.trim())}`); if (!found.length) throw new Error('none'); choose(found, q.value); }
     catch (err) { msg.textContent = say[err.message] ?? say.broke; go.disabled = false; }
   });
-  if (matchMedia('(pointer:fine)').matches) q.focus();
+  if (matchMedia('(pointer:fine)').matches) q.focus({ preventScroll: true });
 }
 function choose(found, typed) {
   app.innerHTML = `<div class="top"><button data-back>← Back</button></div>
@@ -49,11 +52,23 @@ async function readIt(f) {
   try {
     brief = await get(`read?id=${encodeURIComponent(f.id)}`);
     answers = {}; stepAt = 0; clearInterval(run); bars.forEach(b => b.classList.add('on'));
+    ready();
+    ask();
+  } catch (err) { clearInterval(run); start(say[err.message] ?? say.broke); }
+}
+function ready() {
     brief.clips = Object.fromEntries(brief.wall.map(c => [c.id, { ...c, frame: brief.frames[c.id]?.[0] ?? 0, zoom: brief.frames[c.id]?.[1] }]));
     brief.looks.forEach(l => font(l.font));
     wear(brief.looks[0]);
-    ask();
-  } catch (err) { clearInterval(run); start(say[err.message] ?? say.broke); }
+}
+/** One press on a finished deck, once the record's out. Same channel, same look, nothing to fill in. */
+async function again(d, b) {
+  const note = b.parentElement.querySelector('[role=status]'); b.disabled = true; note.textContent = 'Reading the channel again…';
+  try {
+    brief = await get(`read?id=${encodeURIComponent(d.channelId)}&fresh=1`);
+    if (!brief.last || brief.last <= d.mark.at) { note.textContent = 'Nothing new has gone up since this one was made. Press it again once it has.'; b.disabled = false; return; }
+    ready(); answers = { job: 'after', next: 'none', out: true, look: d.look.id }; wear(brief.looks.find(l => l.id === d.look.id) ?? brief.looks[0]); make(d.id);
+  } catch (err) { note.textContent = say[err.message] ?? say.broke; b.disabled = false; }
 }
 /** From here the page belongs to the artist. */
 function wear(l) {
@@ -63,7 +78,7 @@ function wear(l) {
 const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[id]?.[0] ?? 0, zoom: brief.frames[id]?.[1] }).match(/<img[^>]+>/)?.[0] ?? '';
 
 /* ── Ask ── */
-const steps = () => [...brief.questions.filter(q => !q.album || answers.next === 'album'), { key: 'look', ask: 'Pick a look.', help: 'All three come from their own videos. You can change it later.' }];
+const steps = () => [...brief.questions.filter(q => (!q.for || q.for.includes(answers.job)) && (!q.album || answers.job !== undefined && ['plan', 'all'].includes(answers.job) && answers.next === 'album')), { key: 'look', ask: 'Pick a look.', help: 'All three come from their own videos. You can change it later.' }];
 function frame(inner, at) {
   const all = steps(), w = brief.wall[(at * 2) % brief.wall.length];
   app.className = 'mk';
@@ -86,6 +101,8 @@ function ask() {
       const v = b.dataset.v;
       if (!q.many) {
         answers[q.key] = v;
+        if (q.key === 'job' && v === 'after') { answers = { job: v, next: 'none', out: true, look: brief.looks[0].id }; return make(); }
+        if (q.key === 'job') answers = { job: v };
         if (q.key === 'next') { delete answers.nextName; delete answers.nextDate; }
         if (v === 'found') { answers.next = brief.coming.next; answers.nextName = brief.coming.name; if (brief.coming.date) answers.nextDate = brief.coming.date; return brief.coming.date ? next() : when(answers.next); }
         if (q.key === 'next' && v !== 'none') return when(v);
@@ -124,17 +141,17 @@ function looks(q) {
 }
 
 /* ── Make ── */
-async function make() {
+async function make(before) {
   const look = brief.looks.find(l => l.id === answers.look) ?? brief.looks[0], stop = reel(app, brief, look);
   try {
     // Long enough to land one number, even when there's nothing to write.
-    const [{ slug }] = await Promise.all([get('make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: brief.id, answers }) }), new Promise(r => setTimeout(r, 4600))]);
+    const [{ slug }] = await Promise.all([get('make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: brief.id, answers, ...(before ? { before } : {}) }) }), new Promise(r => setTimeout(r, 4600))]);
     stop(); history.pushState({}, '', `/deep-dive/${slug}`); await open(slug);
   } catch (err) { stop(); if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' }); start(say[err.message] ?? say.broke); }
 }
 
 async function open(slug) {
-  try { const d = await get(`deck?id=${encodeURIComponent(slug)}`); document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live'); showDeck(app, d); }
+  try { const d = await get(`deck?id=${encodeURIComponent(slug)}`); document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live'); showDeck(app, d, again); }
   catch { start('That deep dive isn’t here. Make a new one?'); history.replaceState({}, '', '/deep-dive'); }
 }
 addEventListener('popstate', () => location.reload());

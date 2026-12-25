@@ -2,14 +2,18 @@
  * The questions. Nobody should have to know what to ask, so the options come from their own channel:
  * the campaigns we found, and the things we noticed while reading.
  */
+import { cleanAnswers } from './answers';
 import { eraLabel } from './direct';
 import { analyse, cap, day, days, isNews, month, plural, short, words } from './analyse';
+import { auditSlide, favesSlide, jobCover } from './jobs';
+import { buildLooks } from './look';
+import { buildDeck } from './story';
 import type { ChannelRead, Clip } from './types';
 import { buildFacts } from './facts';
 import { readWorld } from './world';
 
 export type Option = { value: string; label: string; hint?: string; clip?: string; /** We found the record but not its name, so ask. */ unnamed?: boolean };
-export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[]; /** Only asked when a record is coming. */ album?: boolean };
+export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[]; /** Only asked when a record is coming. */ album?: boolean; /** Only asked for these jobs. */ for?: string[] };
 
 export function buildBrief(read: ChannelRead) {
   const A = analyse(read);
@@ -25,28 +29,34 @@ export function buildBrief(read: ChannelRead) {
   if (A.fans.length) found.push(`${read.remarks.length.toLocaleString('en-GB')} fan comments`);
 
   const recent = [...A.eras].reverse().slice(0, 4);
-  const focus: Option[] = [];
-  if (st?.clip.short) focus.push({ value: 'standout', label: `${st.clip.label} flew. What now?`, hint: `${short(st.clip.views)} views on one Short`, clip: st.clip.id });
-  if ((A.quietLong ?? 0) > 45) focus.push({ value: 'quiet', label: 'It’s gone quiet between records', hint: `Last full-length video: ${days(A.quietLong!)} ago`, clip: A.lastLong?.id });
-  if (!A.shorts.length) focus.push({ value: 'shorts', label: 'We’re not doing Shorts', hint: 'None on the channel yet' });
-  const lastRecord = A.eras[A.eras.length - 1];
-  if (A.top[0] && (!lastRecord || Date.parse(A.top[0].at) < Date.parse(lastRecord.start))) focus.push({ value: 'old', label: 'The old songs do all the work', hint: `${A.top[0].label}: ${short(A.top[0].views)} views`, clip: A.top[0].id });
-  focus.push({ value: 'songs', label: 'Songs come and go too fast', hint: 'Give each one a longer life' });
-  focus.push({ value: 'next', label: 'We need the next one to land', hint: 'Get the channel ready' });
-  const top = focus.slice(0, 4);
+  /* What they came for, asked straight. Under each one, what we've already found, so the choice makes itself. */
+  const d = buildDeck(read, cleanAnswers({ next: 'none', have: ['live'] }), buildLooks(read, {}), 'x'), said = (id: string) => d.slides.find(s => s.id === id)?.say.head.replace(/\n/g, ' '), last = A.eras[A.eras.length - 1], fav = favesSlide(A), audit = auditSlide(A);
+  const fresh = last?.drop && A.now - Date.parse(last.drop) < 200 * 86_400_000 && Date.parse(last.drop) <= A.now, clipOf = (id: string) => d.slides.find(s => s.id === id)?.art;
+  const after: Option = { value: 'after', label: fresh ? `${cap(eraLabel(last))} is out. How did it do?` : 'How did the last one do?', hint: last ? `${fresh ? '' : `${cap(eraLabel(last))}. `}What worked, against last time, and what’s next` : undefined, clip: last?.cover.id };
+  const jobs: Option[] = [
+    ...(fresh ? [after] : []),
+    { value: 'fix', label: 'What’s wrong, and how do we fix it?', hint: said('idea1'), clip: clipOf('idea1') },
+    { value: 'good', label: 'What’s the channel good at?', hint: jobCover('good', A, cleanAnswers({}), null, audit)?.[0], clip: clipOf('works') },
+    ...(fav || said('fans') ? [{ value: 'fans', label: 'What do the fans love?', hint: fav?.say.head.split('\n')[0] ?? said('fans'), clip: fav?.art ?? clipOf('fans') }] : []),
+    ...(audit.slide ? [{ value: 'audit', label: 'Audit everything we’ve got', hint: `${audit.have.toLocaleString('en-GB')} uploads. ${cap(plural(audit.gaps, 'gap'))} on the biggest songs`, clip: audit.slide.art }] : []),
+    { value: 'plan', label: 'Give us a release plan', hint: 'Album, single or tour. Week by week, every format', clip: clipOf('last') },
+    ...(fresh || !last ? [] : [after]),
+    { value: 'all', label: 'All of it', hint: 'The full deep dive' },
+  ];
 
   const questions: Question[] = [
+    { key: 'job', ask: 'What do you need?', help: 'Every answer is checked against YouTube’s own advice for artists.', options: jobs },
     {
-      key: 'who', ask: 'Who’s this for?', options: [
+      key: 'who', for: ['all'], ask: 'Who’s this for?', options: [
         { value: 'artist', label: 'The artist' }, { value: 'manager', label: 'Management' }, { value: 'label', label: 'The label team' }, { value: 'youtube', label: 'YouTube' },
       ],
     },
     ...(recent.length > 1 ? [{
-      key: 'era', ask: 'Which one should we look at closest?', help: 'We’ll tell the whole channel story either way.',
+      key: 'era', for: ['all'], ask: 'Which one should we look at closest?', help: 'We’ll tell the whole channel story either way.',
       options: recent.map(e => ({ value: e.id, label: cap(eraLabel(e)), hint: `${month(e.drop ?? e.start)} · ${plural(e.clips.length, 'upload')}`, clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
     }] : []),
     {
-      key: 'next', ask: 'What’s coming up?', options: [
+      key: 'next', for: ['plan', 'all'], ask: 'What’s coming up?', options: [
         ...(A.coming ? [{ value: 'found', label: A.coming.name, hint: A.coming.date ? `${A.coming.kind === 'EP' ? 'EP' : cap(A.coming.kind)}, out ${day(A.coming.date, true)}` : 'It’s already in the descriptions' }] : []),
         { value: 'album', label: 'An album or EP' }, { value: 'single', label: 'A single' }, { value: 'tour', label: 'A tour' }, { value: 'none', label: 'Nothing confirmed' },
       ],
@@ -62,16 +72,15 @@ export function buildBrief(read: ChannelRead) {
       ],
     },
     {
-      key: 'have', ask: 'What have you got to work with?', help: 'Tap all that apply. We won’t suggest things you can’t make.', many: true, options: [
+      key: 'have', for: ['fix', 'plan', 'all'], ask: 'What have you got to work with?', help: 'Tap all that apply. We won’t suggest things you can’t make.', many: true, options: [
         { value: 'live', label: 'Live footage' }, { value: 'bts', label: 'Studio or backstage' }, { value: 'archive', label: 'Older unseen stuff' }, { value: 'phone', label: 'The artist and a phone' }, { value: 'none', label: 'Not much right now' },
       ],
     },
-    { key: 'focus', ask: 'What’s on your mind most?', help: 'From what we just read.', options: [...top, { value: 'all', label: 'Just show me everything' }] },
   ];
   const clip = (c: Clip) => ({ id: c.id, label: c.label, short: c.short, hd: c.hd });
   return {
     coming: A.coming ? { name: A.coming.name, date: A.coming.date, next: A.coming.kind === 'single' ? 'single' : 'album' } : null,
-    artist: A.artist, handle: read.channel.handle, id: read.channel.id, avatar: read.channel.avatar, found, facts: buildFacts(read, A), questions,
+    artist: A.artist, handle: read.channel.handle, id: read.channel.id, avatar: read.channel.avatar, last: A.last?.at ?? null, found, facts: buildFacts(read, A), questions,
     enough: A.eras.length > 0 && A.long.length >= 5,
     // Real videos make better backdrops than sleeves and lyric cards.
     wall: Array.from(new Map([...A.eras.slice(-2).flatMap(e => e.clips.filter(c => !c.short)), ...A.top.slice(0, 12)].map(c => [c.id, c])).values()).sort((a, b) => Number(b.fmt === 'omv' || b.fmt === 'live') - Number(a.fmt === 'omv' || a.fmt === 'live')).slice(0, 18).map(clip),
