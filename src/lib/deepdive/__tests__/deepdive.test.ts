@@ -419,3 +419,11 @@ test('YouTube’s own tools only come up when the channel gives a reason', () =>
   const many = [9_000, 10_000, 11_000, 500_000].map((views, i) => ({ ...stream, id: `sm${i}00000000`, views, at: `2021-0${i + 1}-10T12:00:00Z`, title: i === 3 ? 'Mara Vale - Live at Leeds (Full Concert)' : `Mara Vale Q&A ${i}` }));
   const went = get(channel({ uploads: [...plain.uploads, ...many] })).find(x => x.tool === 'Going live'); assert.equal(went.tag, 'Bring it back'); assert.match(went.says, /last in April 2021\. Live at Leeds has 500K views/);
 });
+
+test('the tool says where it would start, and why, before anything else', () => {
+  const { questions } = buildBrief(channel()), jobs = questions[0].options;
+  assert.ok(jobs[0].why, 'no reason on the first one'); assert.equal(jobs.filter(o => o.why).length, 1);
+  assert.ok(questions.length <= 4, `${questions.length} questions`);
+  // The record's name is only asked for when the channel doesn't say it.
+  assert.equal(questions.some(q => q.key === 'name'), false);
+});

@@ -3,8 +3,8 @@
  * the campaigns we found, and the things we noticed while reading.
  */
 import { cleanAnswers } from './answers';
-import { eraLabel } from './direct';
-import { analyse, cap, day, days, isNews, month, plural, short, words } from './analyse';
+import { eraLabel, standing } from './direct';
+import { analyse, cap, day, days, isNews, plural, short, words } from './analyse';
 import { auditSlide, favesSlide, jobCover } from './jobs';
 import { buildLooks } from './look';
 import { buildDeck } from './story';
@@ -12,7 +12,7 @@ import type { ChannelRead, Clip } from './types';
 import { buildFacts } from './facts';
 import { readWorld } from './world';
 
-export type Option = { value: string; label: string; hint?: string; clip?: string; /** Two or three words of what we've already found, for a small card. */ tag?: string; /** We found the record but not its name, so ask. */ unnamed?: boolean };
+export type Option = { value: string; label: string; hint?: string; clip?: string; /** Two or three words of what we've already found, for a small card. */ tag?: string; /** On the one we'd start with: the reason. */ why?: string };
 export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[]; /** Only asked when a record is coming. */ album?: boolean; /** Only asked for these jobs. */ for?: string[] };
 
 /** The first big idea in a few words, when it's a problem. */
@@ -32,7 +32,6 @@ export function buildBrief(read: ChannelRead) {
   if (A.coming?.other) found.push(`The new ${A.coming.kind} spelt two ways`);
   if (A.fans.length) found.push(`${read.remarks.length.toLocaleString('en-GB')} fan comments`);
 
-  const recent = [...A.eras].reverse().slice(0, 4);
   /* What they came for, asked straight. Under each one, what we've already found, so the choice makes itself. */
   const d = buildDeck(read, cleanAnswers({ next: 'none', have: ['live'] }), buildLooks(read, {}), 'x'), said = (id: string) => d.slides.find(s => s.id === id)?.say.head.replace(/\n/g, ' '), last = A.eras[A.eras.length - 1], fav = favesSlide(A), audit = auditSlide(A);
   const fresh = last?.drop && A.now - Date.parse(last.drop) < 200 * 86_400_000 && Date.parse(last.drop) <= A.now, clipOf = (id: string) => d.slides.find(s => s.id === id)?.art;
@@ -49,16 +48,24 @@ export function buildBrief(read: ChannelRead) {
     { value: 'all', label: 'All of it', hint: 'The full deep dive' },
   ];
 
+  /* We've read the channel, so we say where we'd start and why. Everything else is one tap away. */
+  const lead: [string, string] = fresh && last ? ['after', `${cap(eraLabel(last))} is out. See what worked and what to do next.`]
+    : A.coming && jobs.some(o => o.value === 'plan') ? ['plan', `${A.coming.name} is on the way. Get every format lined up.`]
+    : WRONG[firstIdea] ? ['fix', said('idea1') ?? '']
+    : audit.slide && audit.gaps ? ['audit', `${cap(plural(audit.gaps, 'gap'))} on the biggest songs. See which to fill first.`]
+    : ['all', 'What’s working, what’s missing and what to do next.'];
+  jobs.sort((a, b) => Number(b.value === lead[0]) - Number(a.value === lead[0]));
+  jobs[0].why = lead[1];
+  const live = standing(A, 'live').is === 'best' ? 'Does best on this channel' : firstIdea === 'nolive' ? 'What’s missing most' : undefined;
+
   const questions: Question[] = [
-    { key: 'job', ask: 'What do you need?', options: jobs },
-    ...(recent.length > 1 ? [{
-      key: 'era', for: ['all'], ask: 'Which release?',
-      options: recent.map(e => ({ value: e.id, label: cap(eraLabel(e)), hint: month(e.drop ?? e.start), clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
-    }] : []),
+    { key: 'job', ask: 'We’d start here.', options: jobs },
+    // The deck reads far better with the real title, so this is the one thing we ask them to type.
+    ...(last && !last.named && last.drop && last.kind !== 'singles' ? [{ key: 'name', for: ['all', 'after'], ask: `What’s ${eraLabel(last)} called?`, options: [] }] : []),
     {
       key: 'next', for: ['plan', 'all'], ask: 'What’s coming up?', options: [
         ...(A.coming ? [{ value: 'found', label: A.coming.name, hint: A.coming.date ? `${A.coming.kind === 'EP' ? 'EP' : cap(A.coming.kind)}, out ${day(A.coming.date, true)}` : 'It’s already in the descriptions' }] : []),
-        { value: 'album', label: 'Album or EP' }, { value: 'single', label: 'Single' }, { value: 'tour', label: 'Tour' }, { value: 'none', label: 'Nothing yet' },
+        { value: 'album', label: 'Album or EP' }, { value: 'single', label: 'Single' }, { value: 'tour', label: 'Tour' }, { value: 'none', label: 'Nothing planned' },
       ],
     },
     {
@@ -67,8 +74,8 @@ export function buildBrief(read: ChannelRead) {
       ],
     },
     {
-      key: 'have', for: ['fix', 'plan', 'all'], ask: 'What have you got?', help: 'Tap any that fit.', many: true, options: [
-        { value: 'live', label: 'Live footage' }, { value: 'bts', label: 'Behind the scenes' }, { value: 'archive', label: 'Unseen archive' }, { value: 'phone', label: 'Artist and a phone' }, { value: 'none', label: 'Not much' },
+      key: 'have', for: ['fix', 'plan', 'all'], ask: 'What footage have you got?', help: 'Tap any that fit.', many: true, options: [
+        { value: 'live', label: 'Live', ...(live ? { hint: live } : {}) }, { value: 'bts', label: 'Behind the scenes' }, { value: 'archive', label: 'Old, unseen clips' }, { value: 'phone', label: 'Just a phone' }, { value: 'none', label: 'Nothing yet' },
       ],
     },
   ];

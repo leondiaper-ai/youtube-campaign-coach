@@ -63,7 +63,7 @@ async function readIt(f) {
     ready();
     // They pulled a sleeve out on the first page, so that question's already answered.
     const job = want; want = null;
-    if (job && brief.questions[0].options.some(o => o.value === job)) { if (job === 'after') { answers = { job, next: 'none', out: true, look: brief.looks[0].id }; return make(); } answers = { job }; stepAt = 1; }
+    if (job && brief.questions[0].options.some(o => o.value === job)) { answers = need(job); stepAt = 1; }
     ask();
   } catch (err) { start(say[err.message] ?? say.broke); }
 }
@@ -88,6 +88,7 @@ function wear(l) {
 const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[id]?.[0] ?? 0, zoom: brief.frames[id]?.[1] }).match(/<img[^>]+>/)?.[0] ?? '';
 
 /* ── Ask ── */
+const need = job => (job === 'after' ? { job, next: 'none', out: true } : { job });
 const steps = () => [...brief.questions.filter(q => (!q.for || q.for.includes(answers.job)) && (!q.album || answers.job !== undefined && ['plan', 'all'].includes(answers.job) && answers.next === 'album')), { key: 'look', ask: 'Pick a look.', help: 'You can change it later.' }];
 function frame(inner, at) {
   // Until they've said what they need we don't know how many there are, so it starts at one of four.
@@ -100,7 +101,8 @@ function frame(inner, at) {
 function ask() {
   const q = steps()[stepAt];
   if (!q) return make();
-  if (q.key === 'look') return looks(q);
+  if (q.key === 'look') return answers.job === 'after' ? (answers.look = brief.looks[0].id, make()) : looks(q);
+  if (q.key === 'name') return called(q);
   const picked = new Set([].concat(answers[q.key] ?? []));
   const card = (o, i) => q.key === 'job' ? sleeveHtml(o) : `<button data-v="${esc(o.value)}" ${q.many ? `aria-pressed="${picked.has(o.value)}"` : ''} style="${flat(i)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`;
   frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><div class="${q.key === 'job' ? 'opts squares' : `opts${q.many ? ' many' : ''}`}">${q.options.map(card).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);
@@ -110,13 +112,10 @@ function ask() {
       const v = b.dataset.v;
       if (!q.many) {
         answers[q.key] = v;
-        if (q.key === 'job' && v === 'after') { answers = { job: v, next: 'none', out: true, look: brief.looks[0].id }; return make(); }
-        if (q.key === 'job') answers = { job: v };
+        if (q.key === 'job') answers = need(v);
         if (q.key === 'next') { delete answers.nextName; delete answers.nextDate; }
         if (v === 'found') { answers.next = brief.coming.next; answers.nextName = brief.coming.name; if (brief.coming.date) answers.nextDate = brief.coming.date; return brief.coming.date ? next() : when(answers.next); }
         if (q.key === 'next' && v !== 'none') return when(v);
-        delete answers.eraName;
-        if (q.options.find(o => o.value === v)?.unnamed) return called();
         return next();
       }
       if (v === 'none') picked.clear(); else picked.delete('none');
@@ -127,9 +126,9 @@ function ask() {
   const go = app.querySelector('.go'); if (go) go.onclick = () => { answers[q.key] = [...picked]; next(); };
 }
 /** We could see a record came out, but not what it's called. */
-function called() {
-  frame(`<div><h1>What’s it called?</h1><p class="help">The videos don’t say.</p></div><form class="more"><label>Title<input id="en" maxlength="60" autocomplete="off"></label><div class="end"><button class="go">Next</button></div></form>`, stepAt);
-  app.querySelector('[data-back]').onclick = ask;
+function called(q) {
+  frame(`<div><h1>${esc(q.ask)}</h1></div><form class="more"><label>Title<input id="en" maxlength="60" autocomplete="off"></label><div class="end"><button class="go">Next</button><button type="button" class="skip">Skip</button></div></form>`, stepAt);
+  app.querySelector('.skip').onclick = () => { delete answers.eraName; stepAt++; ask(); };
   app.querySelector('form').onsubmit = e => { e.preventDefault(); answers.eraName = app.querySelector('#en').value.trim(); stepAt++; ask(); };
 }
 function when(kind) {
@@ -141,8 +140,7 @@ function when(kind) {
 }
 function looks(q) {
   const strip = Array.from({ length: 365 }, (_, i) => (i % 29 === 0 || i % 47 === 3 ? 'l' : i % 11 === 0 ? 's' : ''));
-  const era = brief.questions.find(x => x.key === 'era')?.options.find(o => o.value === answers.era)?.label;
-  const s = l => ({ id: `m-${l.id}`, scene: 'cover', art: l.cover, say: { kicker: `${brief.artist} on YouTube`, head: `${brief.artist}\n${era ?? 'Deep dive'}` }, data: { strip, from: '2026-01-01', to: '2026-12-31', eras: [] } });
+  const s = l => ({ id: `m-${l.id}`, scene: 'cover', art: l.cover, say: { kicker: `${brief.artist} on YouTube`, head: `${brief.artist}\n${answers.eraName || 'Deep dive'}` }, data: { strip, from: '2026-01-01', to: '2026-12-31', eras: [] } });
   frame(`<div><h1>${esc(q.ask)}</h1><p class="help">${esc(q.help)}</p></div><div class="looks">${brief.looks.map(l => `<button data-look="${esc(l.id)}"><span class="mini dd">${slideHtml(s(l), { clips: { [l.cover]: brief.clips[l.cover] ?? { hd: true, frame: brief.frames[l.cover]?.[0] ?? 0, zoom: brief.frames[l.cover]?.[1] } } }, l)}</span><b>${esc(l.name)}</b></button>`).join('')}</div>`, stepAt);
   const size = () => app.querySelectorAll('.mini').forEach(m => { const k = m.clientWidth / 1280; m.firstElementChild.style.transform = `scale(${k})`; m.firstElementChild.style.height = `${m.clientHeight / k}px`; });
   size(); addEventListener('resize', size);
