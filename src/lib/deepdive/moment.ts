@@ -31,7 +31,7 @@ export const hotOne = (picks: Pick[]): Pick | null => picks.find(p => p.age <= 2
 const run = (k: number) => (k >= 10 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, ''));
 export const pickHint = (p: Pick) => (p.age > 730 ? `${p.back >= 100 ? 'Over 100' : p.back} comments this month` : p.times >= 1.5 ? `${run(p.times)} times a typical ${p.clip.short ? 'Short' : 'video'}` : `${short(p.clip.views)} views`);
 /** The song if there is one. A caption cut down if there isn't. */
-export const nameOf = (c: Clip) => { const l = c.label.replace(/^(.{3,}?)\s+\1$/i, '$1'); return l.length <= 34 ? l : `${l.slice(0, 32).trim()}…`; };
+export const nameOf = (c: Clip) => { const l = c.label.replace(/^(.{3,}?)\s+\1$/i, '$1'); return l.length <= 34 ? l : `${l.slice(0, 33).replace(/\s+\S*$/, '')}…`; };
 
 type Way = { name: string; clip: Clip | null; n: number; make: string };
 function waysIn(s: Song, me: Clip): Way[] {
@@ -45,8 +45,8 @@ function waysIn(s: Song, me: Clip): Way[] {
 export type Moment = { slides: Slide[]; moves: Next[]; cover: [string, string]; pages: string[] };
 export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: string): Moment | null {
   const picks = momentPicks(read, A), chosen = want ? A.clips.find(c => c.id === want) : null, p = chosen ? about(read, A, chosen) : hotOne(picks) ?? picks[0]; if (!p) return null;
-  const c = p.clip, name = nameOf(c), kind = c.short ? 'Short' : 'video', s = c.song ? A.songs.get(c.song) ?? null : null, old = p.age > 730, full = s ? by(s.versions.filter(v => !v.short && v.id !== c.id && v.fmt !== 'trailer'))[0] ?? null : null;
-  const newest = by(A.long.filter(q => q.id !== c.id && ['omv', 'live'].includes(q.fmt) && A.now - t(q.at) < 400 * DAY))[0] ?? A.top.find(q => q.id !== c.id)!, onto = nameOf(newest);
+  const c = p.clip, kind = c.short ? 'Short' : 'video', long = !c.song && c.label.length > 26, name = long ? `This ${kind}` : nameOf(c), s = c.song ? A.songs.get(c.song) ?? null : null, old = p.age > 730, full = s ? by(s.versions.filter(v => !v.short && v.id !== c.id && v.fmt !== 'trailer'))[0] ?? null : null;
+  const newest = by(A.long.filter(q => q.id !== c.id && q.fmt === 'omv' && q.song && q.song !== c.song && A.now - t(q.at) < 540 * DAY && A.songs.get(q.song)!.versions.length > 1))[0] ?? by(era.clips.filter(q => q.fmt === 'omv' && q.song !== c.song))[0] ?? A.top.find(q => q.id !== c.id)!, onto = nameOf(newest);
 
   /* 1. Join it up. */
   const join: Next = c.short
@@ -71,7 +71,7 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
   const after: Slide = {
     id: 'since', scene: 'moved', art: (same[0] ?? last ?? c).id,
     say: { kicker: old ? 'What’s gone up this month' : 'What’s gone up since', head: s && same.length ? `${cap(words(same.length))} ${same.length === 1 ? 'follows' : 'follow'} it up.\nKeep going.` : since.length ? (s ? 'None of them\nfollow it up.' : 'Now make one\nthat follows it up.') : p.age <= 3 ? 'It’s early.\nGet the next one ready.' : 'People came.\nNothing else was waiting.' },
-    data: { big: String(since.length), line: `${since.length === 1 ? 'upload' : 'uploads'} in ${ago}`, facts: [{ n: short(c.views), label: `views on ${name}` }, ...(s ? [{ n: String(same.length), label: 'with the same song' }] : []), { n: A.quietAll ? plural(A.quietAll, 'day') : 'Today', label: 'since the last upload' }] },
+    data: { big: String(since.length), line: `${since.length === 1 ? 'upload' : 'uploads'} in ${ago}`, facts: [{ n: short(c.views), label: long ? 'views on it' : `views on ${name}` }, ...(s ? [{ n: String(same.length), label: 'with the same song' }] : []), { n: A.quietAll ? cap(plural(A.quietAll, 'day')) : 'Today', label: 'since the last upload' }] },
     next: same.length >= 3 ? undefined : follow,
   };
 

@@ -143,3 +143,5 @@ button{cursor:pointer;background:none;border:0;text-align:left}
   .looks{gap:12px}.looks .mini{aspect-ratio:2.2!important}.looks>button b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
+
+.opts .pic img.sh{transform:scale(2.4)}

@@ -8,7 +8,7 @@ export function pic(id, clip, alt = '', tall = false) {
   const n = clip?.frame ?? 0, hd = clip?.hd !== false;
   const order = clip?.short ? ['oardefault', 'hqdefault'] : hd ? [n ? `maxres${n}` : 'maxresdefault', 'maxresdefault', 'hqdefault'] : [n ? `hq${n}` : 'hqdefault', 'hqdefault'];
   const seen = [...new Set(order)];
-  return `<span class="ph${tall ? ' tall' : ''}"><img src="${V}${esc(id)}/${seen[0]}.jpg" data-next="${seen.slice(1).join(',')}" class="${/^hq/.test(seen[0]) ? 'bars' : ''}"${clip?.zoom > 1 ? ` style="transform:scale(${Number(clip.zoom)})"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async"></span>`;
+  return `<span class="ph${tall ? ' tall' : ''}"><img src="${V}${esc(id)}/${seen[0]}.jpg" data-next="${seen.slice(1).join(',')}" class="${/^hq/.test(seen[0]) ? 'bars' : ''}"${clip?.short ? ' data-short' : ''}${clip?.zoom > 1 ? ` style="transform:scale(${Number(clip.zoom)})"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async"></span>`;
 }
 /** YouTube answers a missing size with a tiny grey picture, not an error, so check what arrived. */
 export const hook = w => { w.addEventListener('load', e => step(e.target, false), true); w.addEventListener('error', e => step(e.target, true), true); };
@@ -16,7 +16,7 @@ hook(window);
 function step(img, failed) {
   if (img?.tagName !== 'IMG' || !img.dataset.next || (!failed && img.naturalWidth > 120)) return;
   const [next, ...rest] = img.dataset.next.split(',');
-  img.dataset.next = rest.join(','); img.className = next.startsWith('hq') ? 'bars' : ''; img.src = img.src.replace(/[^/]+\.jpg$/, `${next}.jpg`);
+  img.dataset.next = rest.join(','); img.className = next.startsWith('hq') ? ('short' in img.dataset ? 'sh' : 'bars') : ''; img.src = img.src.replace(/[^/]+\.jpg$/, `${next}.jpg`);
 }
 
 const watch = (id, c) => `https://www.youtube.com/${c?.short ? 'shorts/' : 'watch?v='}${encodeURIComponent(id)}`;
@@ -153,7 +153,7 @@ const SCENE = {
     return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<ol class="tri">${s.data.moves.map((m, i) => `<li style="--k:${i}"><i>${i + 1}</i><div><span>${esc(m.when)}</span><h3>${esc(m.title)}</h3><p>${esc(m.do)}</p></div><p class="yts"><a href="${esc(m.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(m.guide)}</p></li>`).join('')}</ol>`;
   },
   shorts(s, d) {
-    return `<div class="sh2"><div>${top(s.say)}${body(s.say)}<div class="sky" role="img" aria-label="Recent Shorts, oldest to newest. The tallest are the four best.">${s.data.bars.map((b, k) => `<i class="${b.hit ? 'hit' : ''}" style="--v:${(b.v * 100).toFixed(1)}%;--w:${k}"></i>`).join('')}</div></div><div class="reel">${s.data.clips.map((c, i) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${i ? '' : 'first'}">${pic(c.id, d.clips[c.id], c.label, true)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span></a>`).join('')}</div></div>`;
+    return `<div class="sh2"><div>${top(s.say)}${body(s.say)}<div class="sky" role="img" aria-label="Recent Shorts, oldest to newest. Taller means more views.">${s.data.bars.map((b, k) => `<i class="${b.hit ? 'hit' : ''}" style="--v:${(b.v * 100).toFixed(1)}%;--w:${k}"></i>`).join('')}</div></div><div class="reel">${s.data.clips.map((c, i) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${i ? '' : 'first'}">${pic(c.id, d.clips[c.id], c.label, true)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span></a>`).join('')}</div></div>`;
   },
   cover(s, d, look) { const has = { face: d.avatar, card: d.avatar, wall: look.ids?.length, slices: look.ids?.length, rack: look.ids?.length }; return CUT[has[look.cut] ? look.cut : 'full'](s, d, look); },
   noshorts(s, d) {

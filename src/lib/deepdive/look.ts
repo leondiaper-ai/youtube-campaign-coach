@@ -97,10 +97,10 @@ export function paletteOf(frames: Record<string, Pick<Frame, 'colours'>>, ids: s
 }
 
 const INK = '#0b0b0c';
-/** Full strength, but never so close to its own text that a small line gets lost. Goes whichever way changes it least. */
+/** Full strength, but never so close to its own text that a small line gets lost. Goes brighter unless that would wash it out. */
 function solid(c: string): string {
   const go = (ink: string, to: string) => { for (let k = 0; k <= 1; k += 0.03) { const m = mix(c, to, k); if (contrast(ink, m) >= 6) return { m, k }; } return { m: to, k: 1 }; }, up = go(INK, '#ffffff'), down = go('#ffffff', '#000000');
-  return up.k <= down.k ? up.m : down.m;
+  return up.k <= down.k + 0.18 ? up.m : down.m;
 }
 const onIt = (bg: string) => (contrast('#ffffff', bg) >= 4.5 ? '#ffffff' : INK);
 /** Of these, the one that needs changing least to be read here. A yellow on white turns to mud, so it isn't picked. */
