@@ -239,10 +239,10 @@ export function showDeck(root, d, make) {
   /** Every artist gets their own font, and some are twice as wide. A long word shrinks its headline rather than leave the screen. */
   const snug = () => {
     fitNames(root);
-    const heads = Array.from(root.querySelectorAll('.slide h2,.mega,.loud b,.tools strong')); heads.forEach(h => { h.style.fontSize = ''; });
+    const heads = Array.from(root.querySelectorAll('.slide h2,.mega,.loud b,.tools strong,.hm strong,.huge,.pm strong,.pace strong,.arrive dt')); heads.forEach(h => { h.style.fontSize = ''; });
     const long = heads.map(h => {
       const s = h.closest('.slide'), r = document.createRange(); r.selectNodeContents(h);
-      const box = r.getBoundingClientRect(), room = Math.min(s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight), h.scrollWidth > h.clientWidth + 1 ? h.getBoundingClientRect().right : Infinity) - box.left;
+      const box = r.getBoundingClientRect(), room = Math.min(s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight), h.matches('.hm strong,.huge,.pm strong,.loud b,.pace strong,.arrive dt') ? h.parentElement.getBoundingClientRect().right - parseFloat(getComputedStyle(h.parentElement).paddingRight) : Infinity, h.scrollWidth > h.clientWidth + 1 ? h.getBoundingClientRect().right : Infinity) - box.left;
       return [h, box.width ? room / Math.max(box.width, h.scrollWidth > h.clientWidth + 1 ? h.scrollWidth : 0) : 1, parseFloat(getComputedStyle(h).fontSize)];
     });
     long.forEach(([h, k, px]) => { if (k < .995 && k > 0) h.style.fontSize = `${(px * k * .98).toFixed(1)}px`; });

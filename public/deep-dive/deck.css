@@ -218,7 +218,7 @@
 .gone{border:2.5px dashed color-mix(in srgb,var(--ink) 34%,transparent);display:grid;align-items:end;padding:0 0 6px 9px}.gone span{font-weight:600;color:var(--soft);line-height:1.1}.gone.hot{border:0;background:var(--acc)}.gone.hot span{color:var(--onacc);font-weight:800;font-size:clamp(1rem,1.4vw,1.55rem)}
 
 /* as loud as it is */
-.loud{display:grid;gap:clamp(2px,.8vh,10px)}.loud>div{display:grid;grid-template-columns:1fr auto;align-items:end;gap:clamp(14px,2vw,40px);border-bottom:2px solid var(--hair);padding-bottom:clamp(4px,.8vh,10px)}.loud b{font-family:var(--font),Archivo,sans-serif;font-weight:var(--fw,800);text-transform:var(--case,none);font-size:calc(clamp(3.6rem,min(11.6vw*var(--wide,.94),19vh),13rem)*var(--z));line-height:.88;letter-spacing:-.02em;white-space:nowrap}.loud .best b,.loud .best strong{color:var(--acc)}.loud .low b,.loud .low strong{color:var(--soft)}
+.loud{display:grid;gap:clamp(2px,.8vh,10px)}.loud>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:clamp(14px,2vw,40px);border-bottom:2px solid var(--hair);padding-bottom:clamp(4px,.8vh,10px)}.loud b{font-family:var(--font),Archivo,sans-serif;font-weight:var(--fw,800);text-transform:var(--case,none);font-size:calc(clamp(3.6rem,min(11.6vw*var(--wide,.94),19vh),13rem)*var(--z));line-height:.88;letter-spacing:-.02em;white-space:nowrap}.loud .best b,.loud .best strong{color:var(--acc)}.loud .low b,.loud .low strong{color:var(--soft)}
 .loud span{display:grid;justify-items:end;text-align:right;gap:3px;min-width:8.5em}.loud strong{font-size:clamp(1.25rem,1.9vw,2.2rem);line-height:1;font-weight:800}.loud em{font-style:normal;font-weight:600;line-height:1.1}.loud .best em{background:var(--acc);color:var(--onacc);padding:4px 10px;font-weight:800}.loud .ghost b{color:transparent;-webkit-text-stroke:1.5px var(--soft);text-transform:capitalize}.loud .ghost{border-bottom-style:dashed}.poster .loud .ghost b,.screen .loud .ghost b{text-transform:uppercase}
 
 /* one song, six weeks */
@@ -238,7 +238,7 @@
   .seq{gap:9px;--lab:0px;--g:1px}.ln{grid-template-columns:1fr;gap:3px}.ln b{font-size:.95rem}.ln i{height:30px}.ln.shorts i{height:20px}.seq:not(.dense){--g:2px}.sn{display:none}.hush{top:1.5em;bottom:52px}.hush span{font-size:.95rem;padding:3px}.out{border-left-width:2px;bottom:-1.3em}
   .marks{grid-template-columns:1fr 1fr;gap:12px;margin-top:1.4em!important}.cards,.cards.n3,.cards.n4{grid-template-columns:1fr;gap:14px;margin-top:1.4em!important}.cards b{font-size:1.4rem}
   .holes{--cols:repeat(4,1fr);gap:16px}.hr>b{grid-column:1/-1;font-size:1.2rem}.hh span:first-child{display:none}.hh span{font-size:.84rem;align-self:end}.hr>a,.gone{height:58px}.hr em{left:6px;bottom:5px;font-size:.95rem}.gone{padding:0 0 5px 6px}.gone span,.gone.hot span{font-size:.86rem}
-  .loud b{font-size:calc(min(17.5vw*var(--wide,.94),7.4rem)*max(var(--z),.3))}.loud>div{grid-template-columns:1fr;gap:4px;padding:8px 0}.loud span{display:flex;gap:12px;align-items:center;justify-items:start;text-align:left}
+  .loud b{font-size:calc(min(17.5vw*var(--wide,.94),7.4rem)*max(var(--z),.3))}.loud>div{grid-template-columns:minmax(0,1fr);gap:4px;padding:8px 0}.loud span{display:flex;gap:12px;align-items:center;justify-items:start;text-align:left}
   .roll{grid-template-columns:1fr;gap:0}.roll>div{grid-template-columns:104px 1fr;column-gap:16px;gap:3px 16px;padding:16px 0;border-top-width:3px}.roll .ph,.roll .blank{grid-row:1/6;width:104px;aspect-ratio:1}.roll h3{margin:0;font-size:1.45rem}.roll small{display:inline;margin-left:8px}.rf{grid-template-columns:1fr}
   .tri li{grid-template-columns:62px 1fr;gap:6px 14px;align-items:start}.tri i{font-size:4.6rem}.tri h3{font-size:1.7rem}.tri .yts{grid-column:2}
   .sh2{grid-template-columns:1fr}
@@ -385,7 +385,7 @@
 .hm{position:relative;z-index:1;width:100%;padding:0 clamp(22px,3vw,56px) clamp(32px,5vh,60px)}.halves .then .hm{padding-left:var(--pad)}.halves .now .hm{padding-right:var(--pad)}.hm .kick{color:#fff;font-size:clamp(1.05rem,1.3vw,1.45rem)}
 .hm strong{display:block;font-family:var(--font),Archivo,sans-serif;font-weight:var(--fw,800);font-size:clamp(4.4rem,min(11vw*var(--wide,.94),21vh),12rem);line-height:.9;letter-spacing:-.03em;margin:.08em 0 .06em -.03em}.halves .now strong{color:var(--acc);font-size:clamp(5rem,min(13vw*var(--wide,.94),25vh),15rem)}.hm .of{font-weight:600;font-size:clamp(1.05rem,1.35vw,1.5rem)}
 .hm dl{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:clamp(18px,2.6vw,48px);margin-top:clamp(16px,2.6vh,30px)!important;border-top:1px solid rgba(255,255,255,.26);padding-top:clamp(12px,1.8vh,20px)}.hm dt{font-weight:800;font-size:clamp(1.4rem,2vw,2.3rem);line-height:1;letter-spacing:-.02em}.hm dd{color:rgba(255,255,255,.8);line-height:1.2;margin-top:5px;max-width:13ch}
-.vh{position:absolute;z-index:2;top:clamp(76px,11vh,118px);left:var(--pad);right:var(--pad);color:#fff;display:grid;gap:12px;pointer-events:none}.vh .kick{color:rgba(255,255,255,.86)}.vh h2 span+span{color:#fff}.slide.s-versus .vh h2{font-size:calc(var(--head)*.74);text-shadow:0 2px 40px rgba(0,0,0,.6)}.vh .punch{font-weight:500;font-size:clamp(1rem,1.15vw,1.25rem);color:rgba(255,255,255,.84)}
+.vh{position:absolute;z-index:2;top:clamp(76px,11vh,118px);left:var(--pad);right:var(--pad);color:#fff;display:grid;gap:12px;pointer-events:none}.vh .kick{color:rgba(255,255,255,.86)}.vh h2 span+span{color:#fff}.slide.s-versus .vh h2{font-size:calc(var(--head)*.6);max-width:34ch;text-shadow:0 2px 40px rgba(0,0,0,.6)}.vh .punch{font-weight:500;font-size:clamp(1rem,1.15vw,1.25rem);color:rgba(255,255,255,.84)}
 
 /* what it's added since */
 .s-moved{justify-content:space-between}.s-moved .bleed::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--bg) 6%,color-mix(in srgb,var(--bg) 78%,transparent) 40%,color-mix(in srgb,var(--bg) 14%,transparent) 82%),linear-gradient(0deg,var(--bg) 6%,transparent 54%)}.s-moved .of{font-size:clamp(1.3rem,2.2vw,2.5rem);font-weight:700;margin-bottom:.8em!important}.slide.s-moved h2{font-size:calc(var(--head)*.66)}
@@ -397,6 +397,7 @@
 :is(.pan,.tools>div,.ps,.les>div,.cr,.halves>div){--acc:var(--lit);--onacc:#0b0b0c}
 
 /* on a bright page the quiet text can't go as quiet */
+.slide.bright .loud>div:not(.ghost) b{background-image:linear-gradient(color-mix(in srgb,var(--ink) 80%,transparent),color-mix(in srgb,var(--ink) 80%,transparent)),var(--img,linear-gradient(var(--ink),var(--ink)));filter:none}
 .slide.bright{--soft:color-mix(in srgb,var(--ink) 90%,var(--bg))}
 
 /* the cover: the name as big as it goes, over what they've made */

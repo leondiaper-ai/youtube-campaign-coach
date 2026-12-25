@@ -84,23 +84,23 @@ const WEIGH = (id: string, sleeves: string[]) => { const i = sleeves.indexOf(id)
 
 /** The colours that keep coming back across everything they've made, strongest first. Up to four, all clearly different. */
 export function paletteOf(frames: Record<string, Pick<Frame, 'colours'>>, ids: string[], sleeves: string[] = []): string[] {
-  const seen: { c: string; h: number; w: number; p: number }[] = [];
+  const seen: { c: string; h: number; w: number; p: number; dull: boolean }[] = [];
   for (const id of ids) (frames[id]?.colours ?? []).forEach((c, i) => {
     const [h, s, l] = hsl(rgb(c)); if (s < 0.26 || l < 0.1 || l > 0.93) return;
     // Skin and stage light turn up in every video ever made, in the same soft oranges. They only count when they're bright.
     const warm = h > 6 && h < 44 && s < 0.78 ? 0.22 : 1, p = pop(rgb(c));
-    seen.push({ c, h, w: WEIGH(id, sleeves) * warm * p / (1 + i * 0.3), p: p * warm });
+    seen.push({ c, h, w: WEIGH(id, sleeves) * warm * p / (1 + i * 0.3), p: p * warm, dull: warm < 1 });
   });
   const groups: { h: number; w: number; best: typeof seen[number] }[] = [];
   for (const x of seen.sort((a, b) => b.w - a.w)) { const g = groups.find(q => apart(q.h, x.h) < 20); if (g) g.w += x.w; else groups.push({ h: x.h, w: x.w, best: x }); }
-  const top = groups.sort((a, b) => b.w - a.w); return top.filter((g, i) => !i || g.w > top[0].w * 0.1).slice(0, 4).map(g => loud(g.best.c));
+  const all = groups.sort((a, b) => b.w - a.w), clean = all.filter(g => !g.best.dull), top = clean.length >= 2 ? clean : all; return top.filter((g, i) => !i || g.w > top[0].w * 0.1).slice(0, 4).map(g => loud(g.best.c));
 }
 
 const INK = '#0b0b0c';
 /** Full strength, but never so close to its own text that a small line gets lost. Goes brighter unless that would wash it out. */
 function solid(c: string): string {
   const go = (ink: string, to: string) => { for (let k = 0; k <= 1; k += 0.03) { const m = mix(c, to, k); if (contrast(ink, m) >= 6) return { m, k }; } return { m: to, k: 1 }; }, up = go(INK, '#ffffff'), down = go('#ffffff', '#000000');
-  return up.k <= down.k + 0.18 ? up.m : down.m;
+  return up.k <= down.k + 0.1 ? up.m : down.m;
 }
 const onIt = (bg: string) => (contrast('#ffffff', bg) >= 4.5 ? '#ffffff' : INK);
 /** Of these, the one that needs changing least to be read here. A yellow on white turns to mud, so it isn't picked. */
