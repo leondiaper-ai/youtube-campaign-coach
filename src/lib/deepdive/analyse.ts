@@ -501,7 +501,7 @@ export function playbook(era: Era, clips: Clip[], songs: Map<string, Song>, now:
   // Release week: was it a week, or a day?
   const week = between(anchor - 3 * DAY, anchor + 7.99 * DAY);
   const onDay = week.filter(c => dateKey(c.at) === dateKey(anchor));
-  const after = week.filter(c => t(c.at) > anchor + DAY && !c.short && c.fmt !== 'other');
+  const after = week.filter(c => t(c.at) > anchor + DAY && !c.short);
   const dates = new Set(week.map(c => dateKey(c.at))).size;
   // A full record going up on one day is a complete release day, not a mistake. What matters is what followed it.
   const songsOnDay = new Set(onDay.filter(c => !c.short && c.song).map(c => c.song)).size;
