@@ -415,4 +415,7 @@ test('YouTube’s own tools only come up when the channel gives a reason', () =>
   assert.equal(get(plain).some(x => x.tool === 'Going live'), false);
   const stream = { ...one, id: 'st000000000', title: 'Mara Vale live from Leeds, full show', dur: 3600, stream: true, premiere: false, desc: '', at: '2025-07-20T12:00:00Z', views: 40_000 };
   const rows = get(channel({ uploads: [...plain.uploads, stream] })); assert.equal(rows.find(x => x.tool === 'Going live').tag, 'Quick win'); assert.equal(rows.some(x => x.tool === 'Chapters'), false);
+  // Lots of live events, one far ahead, none lately: it names the one that worked and says to bring it back.
+  const many = [9_000, 10_000, 11_000, 500_000].map((views, i) => ({ ...stream, id: `sm${i}00000000`, views, at: `2021-0${i + 1}-10T12:00:00Z`, title: i === 3 ? 'Mara Vale - Live at Leeds (Full Concert)' : `Mara Vale Q&A ${i}` }));
+  const went = get(channel({ uploads: [...plain.uploads, ...many] })).find(x => x.tool === 'Going live'); assert.equal(went.tag, 'Bring it back'); assert.match(went.says, /last in April 2021\. Live at Leeds has 500K views/);
 });

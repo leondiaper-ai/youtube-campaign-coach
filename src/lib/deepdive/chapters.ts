@@ -84,13 +84,15 @@ export function today(x: Ctx): Slide {
   const perDay = new Map<string, number>(), wall = [...A.clips].reverse().filter(c => { const k = dateKey(c.at), n = (perDay.get(k) ?? 0) + 1; perDay.set(k, n); return n <= 2; }).slice(0, 24);
   const front = by(A.long.filter(c => c.id !== A.top[0]?.id && A.now - t(c.at) < 540 * DAY && ['omv', 'live'].includes(c.fmt)))[0] ?? by(era.clips.filter(c => !c.short))[0] ?? A.top[0];
   const name = x.ans.next !== 'none' && x.ans.nextName ? x.ans.nextName : A.coming?.name ?? (era.named ? era.name : front.label);
+  // A record from years ago isn't what's on now, so the banner points forward instead.
+  const old = name === era.name && t(era.drop ?? era.start) < A.now - 540 * DAY;
   return {
     id: 'today', scene: 'today', art: last.id,
     say: { kicker: 'The channel today', head: f.head },
     data: { v: seed % 3, views: short(ch.views), since, stats, wall: wall.map(c => ({ id: c.id, short: c.short, when: day(c.at) })), note: 'Recent uploads, newest first.' },
     next: next({
-      key: 'front', title: 'Make the front page say what’s on now', effort: 'This week', practice: 'spotlight', clips: [front.id], score: 3.4,
-      do: `${ch.trailer ? `${front.label} should be the first video new visitors see. Check it is` : `Set ${front.label} as the video new visitors see first`}. ${name === front.label ? 'Same song on the banner.' : `${name} on the banner.`}`,
+      key: 'front', title: old ? 'Show new visitors the best one first' : 'Make the front page say what’s on now', effort: 'This week', practice: 'spotlight', clips: [front.id], score: 3.4,
+      do: `${ch.trailer ? `${front.label} should be the first video new visitors see. Check it is` : `Set ${front.label} as the video new visitors see first`}. ${old ? 'Put the next show or release on the banner.' : name === front.label ? 'Same song on the banner.' : `${name} on the banner.`}`,
       start: `Start with the front page.\nIt’s an afternoon.`,
     }),
   };
