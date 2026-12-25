@@ -135,11 +135,11 @@ export function crispness(g: Uint8Array | Buffer, w: number, h: number): number 
  * Thumbnails often carry big lettering. YouTube also keeps three plain stills from inside each video,
  * so look at those and use the one with the most going on.
  */
-export async function readFrames(videoIds: string[], hd: (id: string) => boolean): Promise<Record<string, Frame>> {
+export async function readFrames(videoIds: string[], hd: (id: string) => boolean, isShort: (id: string) => boolean = () => false): Promise<Record<string, Frame>> {
   const sharp = await import('sharp').then(m => m.default).catch(() => null);
   if (!sharp) return {};
   const look = async (id: string, n: 0 | 1 | 2 | 3) => {
-    const file = hd(id) ? (n ? `maxres${n}` : 'maxresdefault') : (n ? `hq${n}` : 'hqdefault');
+    const file = isShort(id) ? 'oardefault' : hd(id) ? (n ? `maxres${n}` : 'maxresdefault') : (n ? `hq${n}` : 'hqdefault');
     try {
       const r = await fetch(`https://i.ytimg.com/vi/${id}/${file}.jpg`, { signal: AbortSignal.timeout(6000) });
       if (!r.ok) return null;
@@ -155,8 +155,8 @@ export async function readFrames(videoIds: string[], hd: (id: string) => boolean
     } catch { return null; }
   };
   const out: Record<string, Frame> = {};
-  await Promise.all(Array.from(new Set(videoIds)).slice(0, 26).map(async id => {
-    const tries = await Promise.all(hd(id) ? [look(id, 1), look(id, 2), look(id, 3), look(id, 0)] : [look(id, 0)]);
+  await Promise.all(Array.from(new Set(videoIds)).slice(0, 32).map(async id => {
+    const tries = await Promise.all(hd(id) && !isShort(id) ? [look(id, 1), look(id, 2), look(id, 3), look(id, 0)] : [look(id, 0)]);
     const ok = tries.filter((f): f is NonNullable<typeof f> => !!f);
     const stills = ok.filter(f => f.n > 0 && f.score > 12).sort((a, b) => b.score - a.score);
     const pick = stills[0] ?? ok.find(f => f.n === 0) ?? ok[0];

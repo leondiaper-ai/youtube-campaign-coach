@@ -3,7 +3,7 @@
  * Three directions every time, built from three different videos, so the person chooses with their eyes.
  */
 import { analyse } from './analyse';
-import type { ChannelRead, Frame, Look } from './types';
+import type { ChannelRead, Frame, Look, Paint } from './types';
 
 type RGB = [number, number, number];
 const hex = (c: RGB) => `#${c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('')}`;
@@ -54,8 +54,8 @@ export function readable(c: string, on: string, need = 4.5): string {
 const vivid = (cs: string[]) => [...cs].sort((a, b) => sat(rgb(b)) * Math.max(...rgb(b)) - sat(rgb(a)) * Math.max(...rgb(a)));
 
 const FONTS = {
-  rap: ['Anton', 'Archivo Black', 'Dela Gothic One'], electronic: ['Unbounded', 'Archivo Expanded', 'Krona One'], rock: ['Big Shoulders Display', 'Anton', 'League Gothic'],
-  pop: ['Bricolage Grotesque', 'Familjen Grotesk', 'Syne'], quiet: ['Young Serif', 'DM Serif Display', 'Bricolage Grotesque'],
+  rap: ['Anton', 'Archivo Black', 'Dela Gothic One', 'Bowlby One', 'Climate Crisis'], electronic: ['Unbounded', 'Archivo Expanded', 'Krona One', 'Michroma', 'Rubik Mono One'], rock: ['Big Shoulders Display', 'Anton', 'League Gothic', 'Alfa Slab One', 'Bowlby One'],
+  pop: ['Bricolage Grotesque', 'Familjen Grotesk', 'Syne', 'Gloock', 'Chango'], quiet: ['Young Serif', 'DM Serif Display', 'Bricolage Grotesque', 'Abril Fatface', 'Gloock'],
 } as const;
 export function voiceOf(genres: string[]): keyof typeof FONTS {
   const g = genres.join(' ').toLowerCase();
@@ -66,6 +66,26 @@ export function voiceOf(genres: string[]): keyof typeof FONTS {
   return 'pop';
 }
 
+/** One video's colours, worn three ways. */
+export function paint(style: Look['style'], cs: string[]): Paint {
+  const v = vivid(cs.length ? cs : ['#d9a441', '#5b7fa6']).map(c => richer(c));
+  const main = v[0], other = v.slice(1).find(c => Math.abs(((hue(rgb(c)) - hue(rgb(main)) + 540) % 360) - 180) < 140) ?? v[1] ?? main;
+  if (style === 'sleeve') {
+    const bg = mix(main, '#ffffff', 0.9), ink = mix(main, '#0c0c0c', 0.88);
+    return { bg, ink, accent: readable(main, bg, 4.5), second: readable(other, bg, 3) };
+  }
+  if (style === 'screen') {
+    // The artist's colour fills the slide, deepened until white type sits on it comfortably.
+    let bg = mix(main, '#000000', 0.35);
+    for (let k = 0.35; k < 0.95 && contrast('#ffffff', bg) < 8; k += 0.05) bg = mix(main, '#000000', k);
+    return { bg, ink: '#ffffff', accent: readable(mix(main, '#ffffff', 0.55), bg, 5.5), second: readable(other, bg, 4.5) };
+  }
+  const bg = mix(main, '#070707', 0.93), ink = mix(main, '#ffffff', 0.93);
+  return { bg, ink, accent: readable(main, bg, 5), second: readable(other, bg, 4.5) };
+}
+/** A slide's own colours. The big statements fill the screen with them, whichever look is on. */
+export const tintOf = (cs: string[], flood: boolean) => ({ poster: paint(flood ? 'screen' : 'poster', cs), sleeve: paint(flood ? 'screen' : 'sleeve', cs), screen: paint('screen', cs) });
+
 export function buildLooks(read: ChannelRead, frames: Record<string, Frame>): Look[] {
   const ids = coverPicks(read).filter(id => frames[id]);
   const covers = ids.length ? ids : coverPicks(read);
@@ -75,21 +95,8 @@ export function buildLooks(read: ChannelRead, frames: Record<string, Frame>): Lo
   return styles.map((style, i) => {
     const cover = covers[i % covers.length];
     const cs = frames[cover]?.colours ?? [];
-    const v = vivid(cs.length ? cs : ['#d9a441', '#5b7fa6']).map(c => richer(c));
-    const main = v[0], other = v.slice(1).find(c => Math.abs(((hue(rgb(c)) - hue(rgb(main)) + 540) % 360) - 180) < 140) ?? v[1] ?? main;
     const font = fonts[(seed + i) % fonts.length];
-    if (style === 'sleeve') {
-      const bg = mix(main, '#ffffff', 0.9), ink = mix(main, '#0c0c0c', 0.88);
-      return { id: style, name: 'Sleeve', style, font, bg, ink, accent: readable(main, bg, 4.5), second: readable(other, bg, 3), cover };
-    }
-    if (style === 'screen') {
-      // The artist's colour fills the slide, deepened until white type sits on it comfortably.
-      let bg = mix(main, '#000000', 0.35);
-      for (let k = 0.35; k < 0.95 && contrast('#ffffff', bg) < 8; k += 0.05) bg = mix(main, '#000000', k);
-      return { id: style, name: 'Colour', style, font, bg, ink: '#ffffff', accent: readable(mix(main, '#ffffff', 0.55), bg, 5.5), second: readable(other, bg, 4.5), cover };
-    }
-    const bg = mix(main, '#070707', 0.93), ink = mix(main, '#ffffff', 0.93);
-    return { id: style, name: 'Poster', style, font, bg, ink, accent: readable(main, bg, 5), second: readable(other, bg, 4.5), cover };
+    return { id: style, name: { poster: 'Poster', sleeve: 'Sleeve', screen: 'Colour' }[style], style, font, ...paint(style, cs), cover };
   });
 }
 

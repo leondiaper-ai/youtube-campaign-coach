@@ -11,6 +11,7 @@ export function cleanAnswers(raw: unknown): Answers {
   return {
     who: one(r.who, ['artist', 'manager', 'label', 'youtube'] as const, 'label'), next: one(r.next, ['album', 'single', 'tour', 'none'] as const, 'none'),
     nextName: text(r.nextName, 60), nextDate: date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) ? date : undefined,
+    singles: r.next === 'album' && ['0', '1', '2', '3'].includes(r.singles as string) ? r.singles as Answers['singles'] : undefined, moment: r.next === 'album' && ['show', 'film', 'none'].includes(r.moment as string) ? r.moment as Answers['moment'] : undefined,
     era: text(r.era, 12), eraName: text(r.eraName, 60), have: have.includes('none') ? [] : have, focus: text(r.focus, 12), look: text(r.look, 12),
   };
 }

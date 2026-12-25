@@ -62,7 +62,7 @@ function wear(l) {
 const still = id => pic(id, brief.clips[id] ?? { hd: true, frame: brief.frames[id]?.[0] ?? 0, zoom: brief.frames[id]?.[1] }).match(/<img[^>]+>/)?.[0] ?? '';
 
 /* ── Ask ── */
-const steps = () => [...brief.questions, { key: 'look', ask: 'Pick a look.', help: 'All three come from their own videos. You can change it later.' }];
+const steps = () => [...brief.questions.filter(q => !q.album || answers.next === 'album'), { key: 'look', ask: 'Pick a look.', help: 'All three come from their own videos. You can change it later.' }];
 function frame(inner, at) {
   const all = steps(), w = brief.wall[(at * 2) % brief.wall.length];
   app.className = 'mk';

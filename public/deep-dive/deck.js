@@ -81,6 +81,35 @@ const SCENE = {
   plan(s, d) {
     return `${top(s.say)}<div class="plan" style="--n:${s.data.steps.length}">${s.data.steps.map(q => `<div class="step"><span class="when">${esc(q.when)}</span>${q.clip ? pic(q.clip, d.clips[q.clip]) : ''}<h3>${esc(q.title)}</h3><p>${esc(q.what)}</p><span class="tag">${esc(q.tag)}</span></div>`).join('')}</div>${punch(s.say)}`;
   },
+  /** Their own line, set as big as it deserves, beside the video it came from. */
+  voice(s, d) {
+    const c = d.clips[s.art], n = s.say.head.length;
+    return `<div class="body${c?.short ? ' v' : ''}"><div><p class="kick">${esc(s.say.kicker)}</p><h2 style="--vs:${n <= 18 ? 13.5 : n <= 30 ? 10.6 : n <= 46 ? 8.4 : 6.2}"><span>${esc(s.say.head)}</span></h2></div><a href="${watch(s.art, c)}" target="_blank" rel="noopener">${pic(s.art, c, s.say.head, c?.short)}</a></div>`;
+  },
+  world(s, d) {
+    return `${top(s.say)}<div class="things n${s.data.things.length}">${s.data.things.map(q => `<figure>${pic(q.clip, d.clips[q.clip])}<figcaption><b>${esc(q.name)}</b>${esc(q.note)}</figcaption></figure>`).join('')}</div>`;
+  },
+  power(s, d) {
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div><p class="kick">${esc(s.say.kicker)}</p>${head(s.say.head)}<div class="foot"><div>${body(s.say)}${punch(s.say)}</div><div class="cuts">${s.data.clips.map(c => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id])}<b>${esc(c.views)}</b><span>${esc(c.label)}</span><small>${esc(c.note)}</small></a>`).join('')}</div></div>`;
+  },
+  number(s, d) {
+    return `<p class="kick">${esc(s.say.kicker)}</p><div class="body"><div><p class="huge">${esc(s.data.big)}</p>${head(s.say.head.startsWith(s.data.big) ? s.say.head.slice(s.data.big.length).trim() : s.say.head)}</div><div class="bars2">${s.data.rows.map(r => `<div class="${r.good ? 'good' : ''}">${pic(r.id, d.clips[r.id])}<span class="t"><b>${esc(r.label)}</b><i style="--v:${Math.max(.02, r.share).toFixed(3)}"></i></span><em>${esc(r.value)}</em></div>`).join('')}</div></div>${punch(s.say)}`;
+  },
+  kit(s) {
+    return `${top(s.say)}<table class="kit"><thead><tr><th></th>${s.data.cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${s.data.rows.map(r => `<tr><th scope="row">${esc(r.song)}</th>${r.cells.map(c => `<td class="${c ? 'y' : 'n'}">${c ? esc(c) : '<span>Missing</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table>${punch(s.say)}`;
+  },
+  /** The whole campaign on one page: moments across, kinds of video down. On a phone it reads moment by moment. */
+  map(s) {
+    const x = s.data, item = q => `<li><b>${esc(q.when)}</b><strong>${esc(q.name)}</strong><span>${esc(q.what)}</span></li>`;
+    return `${top(s.say)}<div class="map" style="--n:${x.cols.length}"><div class="corner"></div>${x.cols.map(c => `<div class="col${c.big ? ' big' : ''}"><b>${esc(c.name)}</b><small>${esc(c.when)}</small></div>`).join('')}${x.lanes.map(l => `<div class="lane${l.hot ? ' hot' : ''}">${esc(l.label)}</div>${l.cells.map((c, i) => `<ul class="${l.hot ? 'hot' : ''}${c.length ? '' : ' none'}${x.cols[i].big ? ' big' : ''}">${c.map(item).join('')}</ul>`).join('')}`).join('')}</div>
+      <div class="mapm">${x.cols.map((c, i) => `<section class="${c.big ? 'big' : ''}"><h3>${esc(c.name)}<small>${esc(c.when)}</small></h3>${x.lanes.filter(l => l.cells[i].length).map(l => `<div class="${l.hot ? 'hot' : ''}"><em>${esc(l.label)}</em><ul>${l.cells[i].map(item).join('')}</ul></div>`).join('')}</section>`).join('')}</div>${punch(s.say)}`;
+  },
+  pack(s, d) {
+    return `<div class="body"><div>${top(s.say)}${punch(s.say)}${pic(s.art, d.clips[s.art])}</div><ul class="pack">${s.data.rows.map(r => `<li><b>${esc(r.n)}</b><div><h3>${esc(r.what)}</h3><p>${esc(r.detail)}</p></div><span>${esc(r.by)}</span></li>`).join('')}</ul></div>`;
+  },
+  check(s) {
+    return `${top(s.say)}<div class="check">${s.data.cols.map(c => `<div><h3>${esc(c.name)}</h3><ul>${c.items.map(q => `<li class="${q.seen ? 'seen' : ''}"><i></i><span>${esc(q.text)}${q.seen ? '<small>You did this last time</small>' : ''}</span></li>`).join('')}</ul><a href="${esc(c.link)}" target="_blank" rel="noopener">Read YouTube’s guide</a></div>`).join('')}</div>`;
+  },
   close(s, d) {
     return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}${s.data?.then?.length ? `<ol>${s.data.then.map(q => `<li>Then: ${esc(q)}</li>`).join('')}</ol>` : ''}`;
   },
@@ -101,9 +130,9 @@ export function font(name) {
 }
 const weight = f => ({ 'Big Shoulders Display': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
 
-export function slideHtml(s, d, look) {
-  const flip = s.scene === 'moves';
-  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${SCENE[s.scene]?.(s, d) ?? top(s.say)}</section>`;
+export function slideHtml(s, d, base) {
+  const flip = s.scene === 'moves', look = { ...base, ...(s.tint?.[base.style] ?? {}) }, says = d.casing && d.casing !== 'mixed' ? ` says-${d.casing}` : '';
+  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--wide:.6' : /Anton|League|Big Shoulders/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${SCENE[s.scene]?.(s, d) ?? top(s.say)}</section>`;
 }
 
 export function showDeck(root, d) {

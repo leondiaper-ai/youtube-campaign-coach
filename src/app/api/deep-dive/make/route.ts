@@ -24,9 +24,9 @@ export async function POST(req: NextRequest) {
     const slug = `${(read.channel.handle || read.channel.name).replace(/^@/, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 24) || 'artist'}-${randomBytes(5).toString('hex')}`;
     // First pass says which videos are on show, so only those need a still.
     const draft = buildDeck(read, answers, looks, slug, frames);
-    const need = Object.entries(draft.clips).filter(([v, c]) => !frames[v] && !c.short);
+    const need = Object.entries(draft.clips).filter(([v]) => !frames[v]);
     if (need.length) {
-      frames = { ...frames, ...await readFrames(need.map(([v]) => v), v => !!draft.clips[v]?.hd) };
+      frames = { ...frames, ...await readFrames(need.map(([v]) => v), v => !!draft.clips[v]?.hd, v => !!draft.clips[v]?.short) };
       await save(`dd:stills:${body.id}`, frames, DAY * 2);
     }
     const deck = buildDeck(read, answers, looks, slug, frames);

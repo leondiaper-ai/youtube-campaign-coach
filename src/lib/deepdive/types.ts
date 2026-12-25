@@ -38,6 +38,8 @@ export type Answers = {
   who: 'artist' | 'manager' | 'label' | 'youtube';
   next: 'album' | 'single' | 'tour' | 'none';
   nextName?: string; nextDate?: string;
+  /** For a record: how many singles come first, and what the big moment is. */
+  singles?: '0' | '1' | '2' | '3'; moment?: 'show' | 'film' | 'none';
   era?: string; eraName?: string;
   have: ('live' | 'bts' | 'phone' | 'archive' | 'none')[];
   focus?: string;
@@ -56,16 +58,19 @@ export type Move = {
   diary: string; start: string; tag?: string;
 };
 
+/** The four colours a slide wears. */
+export type Paint = { bg: string; ink: string; accent: string; second: string };
 export type Look = { id: string; name: string; style: 'poster' | 'sleeve' | 'screen'; font: string; bg: string; ink: string; accent: string; second: string; cover: string };
 
 /** A clean still from inside a video: which of YouTube's own three to use, and its colours. 0 is the thumbnail. */
 export type Frame = { n: 0 | 1 | 2 | 3; colours: string[]; light: number; /** How far to zoom in to lose cinema bars. 1 is not at all. */ zoom?: number };
 
 export type Say = { kicker: string; head: string; body?: string; punch?: string };
-export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown> };
+export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown>; /** Colours from the video this slide is about, one set per look. */ tint?: Record<Look['style'], Paint> };
 export type Deck = {
   id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; look: Look; looks: Look[];
   title: string; slides: Slide[];
+  /** Lower case or capitals, the way they write. */ casing?: 'lower' | 'upper' | 'mixed';
   analysis: { heading: string; rows?: [string, string][]; text?: string }[];
   clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number; zoom?: number }>;
 };

@@ -60,7 +60,7 @@ function rawFormat(u: Upload, artist: string): Format {
   if (/\b(teaser|trailer|preview|coming soon)\b/i.test(u.title)) return 'trailer';
   if (/\bremix\b/i.test(u.title) && !/official (music )?video/i.test(u.title)) return 'remix';
   if (/\b(the )?making (of|the)\b|\bmaking \w+.*episode|behind the scenes|footnotes/i.test(u.title)) return 'bts';
-  if (TV.test(u.title)) return 'live';
+  if (TV.test(u.title) || /\(\s*live (from|at|in)\b/i.test(u.title)) return 'live';
   const f = formatOf(asSurf(u), artist);
   const known: Partial<Record<string, Format>> = {
     omv: 'omv', lyric: 'lyric', visualiser: 'visualiser', live: 'live', tour: 'live', acoustic: 'acoustic', bts: 'bts', vlog: 'bts',
@@ -77,6 +77,7 @@ export function bareSong(title: string, artist: string): string {
   return songName(fixed, artist)
     .replace(/\s*[([](?:[^)\]]*\b(live|version|remix|session|acoustic|demo|edit|from|remaster\w*|official|video|feat|ft|with|prod|show|songline|sessions?|music)\b[^)\]]*)[)\]]/gi, '')
     .replace(/\s*[([]\s*[)\]]/g, '')
+    .replace(/\s*[([]?[♫♪]+[)\]]?/g, '').replace(/[\u200b-\u200f\u2060-\u206f\ufeff]/g, '')
     .replace(/\s+(feat|ft|featuring)\b\.?.*$/i, '')
     .replace(/\s+[-–|]\s+(live|acoustic|remix|theme|official|from)\b.*$/i, '')
     .replace(/\s+(official|lyrics?|visuali[sz]er|audio)(\s+(video|audio))?\s*$/i, '')
@@ -114,6 +115,8 @@ export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string
   for (const u of long) {
     const lead = nameKey(u.title.split(/\s[-–—|]\s|:\s/)[0] ?? '');
     if (fmt.get(u.id) !== 'other' || u.dur < 80 || u.dur > 720 || !/\s[-–—|:]\s/.test(u.title) || !(lead.includes(nameKey(artist)) || alike(lead, nameKey(artist)) > 0.8)) continue;
+    // "Messages of Hope: Lagos" is about a video, and says so.
+    if (/\b(?:from the making of|behind the scenes|making of the)\b/i.test(u.desc.slice(0, 160))) { fmt.set(u.id, 'bts'); continue; }
     const batch = (byDay.get(dateKey(u.at)) ?? []).filter(x => x.dur >= 80 && x.dur <= 720).length;
     fmt.set(u.id, batch >= 3 && u.views < typical * 6 + 200_000 ? 'audio' : 'omv');
   }
@@ -133,6 +136,20 @@ export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string
     // The most-watched release version is the one people know by name.
     if (RELEASE.includes(f) && s.versions.every(v => v === clip || !RELEASE.includes(v.fmt) || v.views <= clip.views)) s.name = name;
     songs.set(key, s);
+  }
+
+  // "Rehearsal Tapes (Someday)" is Someday, filmed for a series. The name in front isn't a song.
+  const fronts = new Map<string, { song: Song; real: Song | null }[]>();
+  for (const s of Array.from(songs.values())) {
+    const m = s.name.match(/^(.{4,30}?)\s*[([]([^)\]]{2,60})[)\]]$/);
+    if (m) fronts.set(nameKey(m[1]), [...(fronts.get(nameKey(m[1])) ?? []), { song: s, real: songs.get(nameKey(m[2])) ?? null }]);
+  }
+  for (const xs of Array.from(fronts.values())) {
+    if (new Set(xs.filter(x => x.real && x.real !== x.song).map(x => x.real)).size < 2) continue;
+    for (const { song, real } of xs) {
+      for (const v of song.versions) { if (v.fmt !== 'live') v.fmt = 'live'; v.song = real?.key ?? null; if (real) { v.label = real.name; real.versions.push(v); } }
+      songs.delete(song.key);
+    }
   }
 
   // A film about a song belongs with it when the song is already known.
@@ -170,6 +187,21 @@ export function tidyShort(title: string): string {
   return out.length > 44 ? `${out.slice(0, 42).replace(/\s+\S*$/, '')}…` : out || 'Short';
 }
 
+/* ── When to start ─────────────────────────────────────────────── */
+
+/** The next working Monday, skipping the Christmas break. */
+export function planStart(now: number): number {
+  const d = new Date(now);
+  let s = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + (((8 - d.getUTCDay()) % 7) || 7), 12);
+  const m = new Date(s);
+  if ((m.getUTCMonth() === 11 && m.getUTCDate() >= 21) || (m.getUTCMonth() === 0 && m.getUTCDate() <= 3)) {
+    const y = m.getUTCMonth() === 11 ? m.getUTCFullYear() + 1 : m.getUTCFullYear();
+    const first = new Date(Date.UTC(y, 0, 4, 12));
+    s = first.getTime() + (((8 - first.getUTCDay()) % 7)) * DAY;
+  }
+  return s;
+}
+
 /* ── Campaigns ───────────────────────────────────────────────────── */
 
 // Closing marks have to match, or "All the King’s Men" stops at the apostrophe.
@@ -177,7 +209,7 @@ const QUOTED = '(?:“([^”\\n]{2,44})”|"([^"\\n]{2,44})"|[‘\']((?:[^‘’
 const KINDS = '(album|e\\.?p\\.?|mixtape|record|lp)\\b';
 const first = (...xs: (string | undefined)[]) => xs.find(Boolean) ?? '';
 const cleanName = (raw: string) => raw.replace(/\s+/g, ' ').replace(/^[\s:,*–—-]+|[\s:,.!*–—-]+$/g, '').trim();
-const notAName = (name: string) => nameKey(name).length < 2 || name.length > 44 || /https?:|www\.|subscribe|follow|official|video|audio|spotify|youtube|vinyl|merch|tickets?|\bhere\b|\btour\b|\bsingle\b|^(the )?(new|debut|brand)\b/i.test(name);
+const notAName = (name: string) => nameKey(name).length < 2 || name.length > 44 || /https?:|www\.|subscribe|follow|official|video|audio|spotify|youtube|vinyl|merch|tickets?|\bhere$|\btour\b|\bsingle\b|^(the )?(new|debut|brand)\b/i.test(name);
 
 /** The record's name, from how its own descriptions talk about it. */
 export type RecordName = { name: string; key: string; share: number; kind: 'album' | 'EP' | null };
@@ -202,7 +234,7 @@ export function nameRecord(clips: Clip[], songs: Map<string, Song>, not?: string
       }
     };
     each(new RegExp(`\\b${KINDS}[,:]?\\s*${QUOTED}`, 'gi'), m => [first(m[2], m[3], m[4]), m[1]], 4);
-    each(new RegExp(`${QUOTED},?\\s+(?:is\\s+)?(?:the\\s+|their\\s+|her\\s+|his\\s+)?(?:\\w+\\s+){0,3}${KINDS}`, 'gi'), m => [first(m[1], m[2], m[3]), m[4]], 3);
+    each(new RegExp(`${QUOTED},?\\s+(?:is\\s+)?(?:the\\s+|their\\s+|her\\s+|his\\s+)?(?:(?!from\\b|off\\b|on\\b|of\\b)\\w+\\s+){0,3}${KINDS}`, 'gi'), m => [first(m[1], m[2], m[3]), m[4]], 3);
     each(/^([^\n.:]{2,44})\.\s+An? (album|EP|mixtape) by\b/gim, m => [m[1], m[2]], 4);
     // "O My Beloved Out Now", "CHVRCHES IV: Screen Violence Out Now", "Blue Weekend - Out Now"
     each(/^(?:[^\n:]{2,24}:\s*)?([^\n:'"“”‘]{2,40}?)\s*[-–—]?\s+(?:is\s+)?out\s+(?:now|everywhere|(?:on\s+)?(?:\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/gim, m => [m[1]], 3);
@@ -539,6 +571,8 @@ export function formatReads(clips: Clip[], now: number): FormatRead[] {
 
 const LIVE_SHORT = /\blive\b|festival|glastonbury|concert|\btour\b|\bset\b|on stage|performing/i;
 const NEWS_SHORT = /out now|pre-?save|pre-?order|tracklist|announc|recruit|tomorrow|friday|midnight|tickets?|on sale|coming|unlock|ep\b.*(may|june|july|\d)/i;
+/** A Short that announces something did well because of the news, not the idea. */
+export const isNews = (c: Clip) => /\b(excited|tour|tickets?|on sale|play(ing)? back|back in|see you|announc\w*|out now|coming|dates|pre-?order|new (album|single|ep))\b/i.test(c.title);
 export const shortKind = (c: Clip): 'live' | 'cover' | 'news' | 'moment' =>
   (/\bcover(s|ed)?\b/i.test(c.title) ? 'cover' : LIVE_SHORT.test(c.title) || isLive(c.title) ? 'live' : NEWS_SHORT.test(c.title) ? 'news' : 'moment');
 

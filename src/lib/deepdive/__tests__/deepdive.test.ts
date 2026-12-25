@@ -141,3 +141,41 @@ test('an old request is never quoted as if it were still open', () => {
   assert.equal(at('2016-03-01').some(f => f.kind === 'ask'), false);
   assert.equal(at('2026-11-01').some(f => f.kind === 'ask'), true);
 });
+
+const { readWorld } = require('../world');
+const { findAngles } = require('../angle');
+const { playbook: stagesOf } = require('../analyse');
+const { extras } = require('../story');
+const named = () => { const base = channel(); let n = 500; const add = (title, at, short, views = 40_000) => ({ ...base.uploads[0], id: `w${String(++n).padStart(10, '0')}`, title, at: `${at}T12:00:00Z`, short, dur: short ? 30 : 260, views, desc: '' });
+  return { ...base, uploads: [...base.uploads, add('Mara Vale - Kitchen Tapes (Lantern)', '2026-02-01', false, 300_000), add('Mara Vale - Kitchen Tapes (Glass)', '2026-02-20', false, 200_000), add('Mara Vale - Kitchen Tapes (Velvet)', '2026-03-12', false, 150_000), add('weirdos to the front please!', '2026-05-01', true), add('TICKETS ON SALE NOW for the spring tour', '2026-05-09', true, 900_000)] }; };
+
+test('a named series is found, belongs to the songs in it, and names the idea', () => {
+  const A = analyse(named()), W = readWorld(named(), A);
+  assert.equal(W.series?.name, 'Kitchen Tapes');
+  assert.ok(A.songs.get('lantern').versions.some(v => /Kitchen Tapes/.test(v.title)));
+  assert.equal(Array.from(A.songs.keys()).some(k => k.includes('kitchen')), false);
+});
+
+test('their own words are used, their adverts are not', () => {
+  const W = readWorld(named(), analyse(named()));
+  assert.ok(W.lines.some(l => /weirdos/.test(l.text)));
+  assert.equal(W.lines.some(l => /tickets/i.test(l.text)), false);
+});
+
+test('planning a record adds the map, the list and the checklist, with nothing dated before today', () => {
+  const read = named(), build = more => buildDeck(read, answers({ next: 'album', nextName: 'Slow Train', ...more }), buildLooks(read, {}), 'x', {});
+  const dated = build({ nextDate: '2027-04-16', singles: '2', moment: 'show' }), ids = dated.slides.map(s => s.id);
+  for (const id of ['kit', 'map', 'pack', 'check']) assert.ok(ids.includes(id), id);
+  assert.equal(new Set(ids).size, ids.length);
+  const map = dated.slides.find(s => s.id === 'map').data;
+  assert.ok(map.cols.some(c => c.when === '16 Apr') && map.cols.filter(c => /^Single/.test(c.name)).length === 2);
+  assert.equal(/\b(Nov|Dec)\b/.test(JSON.stringify(map)), false);
+  const loose = build({});
+  assert.ok(loose.slides.find(s => s.id === 'map').data.cols.some(c => /weeks before/.test(c.when)));
+  assert.equal(build({ next: 'none' }).slides.some(s => s.id === 'map'), false);
+});
+
+test('two different artists do not get the same deck', () => {
+  const heads = r => buildDeck(r, answers({}), buildLooks(r, {}), 'x', {}).slides.slice(0, 3).map(s => s.say.head).join('|');
+  assert.notEqual(heads(channel()), heads(named()));
+});

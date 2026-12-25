@@ -6,7 +6,7 @@ import { analyse, cap, day, days, month, plural, short, words } from './analyse'
 import type { ChannelRead, Clip } from './types';
 
 export type Option = { value: string; label: string; hint?: string; clip?: string; /** We found the record but not its name, so ask. */ unnamed?: boolean };
-export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[] };
+export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[]; /** Only asked when a record is coming. */ album?: boolean };
 
 export function buildBrief(read: ChannelRead) {
   const A = analyse(read);
@@ -43,6 +43,16 @@ export function buildBrief(read: ChannelRead) {
       key: 'next', ask: 'What’s coming up?', options: [
         ...(A.coming ? [{ value: 'found', label: A.coming.name, hint: A.coming.date ? `${A.coming.kind === 'EP' ? 'EP' : cap(A.coming.kind)}, out ${day(A.coming.date, true)}` : 'It’s already in the descriptions' }] : []),
         { value: 'album', label: 'An album or EP' }, { value: 'single', label: 'A single' }, { value: 'tour', label: 'A tour' }, { value: 'none', label: 'Nothing confirmed' },
+      ],
+    },
+    {
+      key: 'singles', ask: 'How many singles still to come before it?', album: true, options: [
+        { value: '0', label: 'None', hint: 'They’re already out, or it’s landing in one go' }, { value: '1', label: 'One' }, { value: '2', label: 'Two' }, { value: '3', label: 'Three or more' },
+      ],
+    },
+    {
+      key: 'moment', ask: 'What’s the big moment around it?', album: true, options: [
+        { value: 'show', label: 'A launch show' }, { value: 'film', label: 'A film or filmed session' }, { value: 'none', label: 'Not decided yet', hint: 'We’ll suggest one' },
       ],
     },
     {
