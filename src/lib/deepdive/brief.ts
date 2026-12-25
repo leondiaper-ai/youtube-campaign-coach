@@ -41,7 +41,7 @@ export function buildBrief(read: ChannelRead) {
     },
     ...(recent.length > 1 ? [{
       key: 'era', ask: 'Which one should we look at closest?', help: 'We’ll tell the whole channel story either way.',
-      options: recent.map(e => ({ value: e.id, label: cap(e.name), hint: `${month(e.drop ?? e.start)} · ${plural(e.clips.length, 'upload')}`, clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
+      options: recent.map(e => ({ value: e.id, label: e.named ? e.name : cap(e.name), hint: `${month(e.drop ?? e.start)} · ${plural(e.clips.length, 'upload')}`, clip: e.cover.id, ...(e.named || !e.drop ? {} : { unnamed: true }) })),
     }] : []),
     {
       key: 'next', ask: 'What’s coming up?', options: [

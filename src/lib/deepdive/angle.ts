@@ -99,7 +99,7 @@ export function findAngles(A: Analysis, era: Era, E: Extras, W: World): Angle[] 
       title: ['Strong videos.', 'Quiet in between.'], lift: ['second', 'fill', 'live'],
       slide: {
         id: 'gaps', scene: 'number', art: f.sort((p, q) => q.wait - p.wait)[0].clip.id,
-        say: { kicker: `${era.named ? era.name : cap(era.name)} · the two weeks after each big video`, head: `${quick} of ${f.length} had something new behind them\nwhile people were still looking.`, punch: 'That’s the window to fill. The days are how long each one waited for the next full-length video.' },
+        say: { kicker: `${era.named ? era.name : cap(era.name)} · the two weeks after each big video`, head: `${quick} of ${f.length} had something new behind them\nwhile people were still looking.`, punch: 'That’s the window to fill. The days are how long each one waited for the next full-length video of any kind.' },
         data: { big: `${quick}/${f.length}`, rows: [...f].sort((p, q) => t(p.clip.at) - t(q.clip.at)).slice(0, 5).map(q => ({ id: q.clip.id, label: q.clip.label, value: q.gap === null ? `${days(q.wait)}, still waiting` : days(q.gap), share: q.wait / most, good: q.gap !== null && q.gap <= 14 })) },
       },
     });
