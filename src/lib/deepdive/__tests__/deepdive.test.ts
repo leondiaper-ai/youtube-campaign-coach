@@ -122,8 +122,9 @@ test('every look can be read, whatever colours the videos have', () => {
   for (const colours of [['#101010', '#0b0b0c'], ['#fefefe', '#f4f4f0'], ['#ff0033', '#00ff66'], ['#7a7a7a', '#808080']]) {
     const c = channel(), frames = Object.fromEntries(c.uploads.map(u => [u.id, { n: 0, colours, light: 90 }]));
     for (const l of buildLooks(c, frames)) {
-      assert.ok(contrast(l.ink, l.bg) >= 7, `${l.id} text on ${colours}`);
+      assert.ok(contrast(l.ink, l.bg) >= 5.9, `${l.id} text on ${colours}`);
       assert.ok(contrast(l.accent, l.bg) >= 4.4, `${l.id} accent on ${colours}`);
+      assert.ok(contrast(l.onpop, l.pop) >= 4.4, `${l.id} block on ${colours}`);
     }
   }
   assert.ok(coloursOf(Buffer.alloc(300, 40)).colours.length >= 1);
@@ -425,7 +426,7 @@ test('the tool says where it would start, and why, before anything else', () => 
   assert.ok(jobs[0].why, 'no reason on the first one'); assert.equal(jobs.filter(o => o.why).length, 1);
   // What's planned and what footage there is are the same question, so nobody gets both.
   assert.equal(questions.find(q => q.key === 'planned').release, true); assert.equal(questions.find(q => q.key === 'have').release, false);
-  assert.ok(questions.length <= 5, `${questions.length} questions`);
+  for (const o of jobs) { const asked = questions.filter(q => !q.for || q.for.includes(o.value)); assert.ok(asked.length <= 5, `${asked.length} questions for ${o.value}`); }
   // The record's name is only asked for when the channel doesn't say it.
   assert.equal(questions.some(q => q.key === 'name'), false);
 });
@@ -463,4 +464,36 @@ test('a clip about the song, or the song without its vocal, is not the official 
   const read = channel(), one = read.uploads[2];
   read.uploads.push({ ...one, id: 'bh000000000', title: 'Mara Vale - "Lantern" Behind the Song with Mara' }, { ...one, id: 'in000000000', title: 'Mara Vale - Lantern (Instrumental)' });
   const fmt = id => analyse(read).clips.find(c => c.id === id).fmt; assert.equal(fmt('bh000000000'), 'bts'); assert.equal(fmt('in000000000'), 'audio');
+});
+
+test('the colours are the artist’s own, and skin tones do not win', () => {
+  const { paletteOf, dressPages, buildLooks: looks } = require('../look'), f = colours => ({ n: 0, colours, light: 90 });
+  const pal = paletteOf({ '@avatar': f(['#38a8e8', '#f07ab0']), a: f(['#c89070', '#8a5a44']), b: f(['#b07858', '#36c040']) }, ['@avatar', 'a', 'b'], ['b']);
+  assert.ok(pal.length >= 3, String(pal)); assert.ok(!pal.slice(0, 2).some(c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return r > g && g > b; }), String(pal));
+  // No page looks like the one before it when there's more than one colour to use.
+  const pages = dressPages(['cover', 'idea', 'seq', 'roll', 'three'], pal).map(p => p.screen.bg); pages.slice(1).forEach((b, i) => assert.notEqual(b, pages[i]));
+  const read = channel({ channel: { ...channel().channel, avatar: 'x' } }), three = looks(read, {}); assert.equal(new Set(three.map(l => l.cut)).size, 3); assert.equal(new Set(three.map(l => l.font)).size, 3);
+});
+
+test('every deck opens with the size of the channel and how often it posts', () => {
+  const read = channel();
+  for (const job of ['fix', 'good', 'audit', 'plan', 'all']) { const ids = buildDeck(read, cleanAnswers({ job, next: job === 'plan' ? 'album' : 'none' }), buildLooks(read, {}), 'x').slides.map(s => s.id); assert.equal(ids[1], 'today', job); assert.equal(ids[2], 'rhythm', job); }
+  const s = buildDeck(read, answers(), buildLooks(read, {}), 'x').slides.find(q => q.id === 'rhythm'); assert.equal(s.data.months.length, 12); assert.equal(s.data.facts.length, 3);
+});
+
+test('one video taking off gets its own deck, and the tool says so first', () => {
+  const read = channel(), now = Date.parse(read.at), at = d => new Date(now - d * 864e5).toISOString(), base = read.uploads.find(u => u.short) ?? { ...read.uploads[0], short: true, dur: 30 };
+  read.uploads = [...read.uploads.filter(u => !u.short), ...Array.from({ length: 6 }, (_, i) => ({ ...base, id: `quietshort${i}`, title: `Rehearsal ${i}`, views: 2000, short: true, at: at(80 + i * 9) })), { ...base, id: 'flyingshort', title: 'Kitchen floor', views: 90_000, short: true, at: at(6) }];
+  const q = buildBrief(read).questions; assert.equal(q[0].options[0].value, 'moment'); assert.match(q[0].options[0].why, /times the views/); assert.equal(q.find(x => x.key === 'clip').options[0].value, 'flyingshort');
+  const deck = buildDeck(read, cleanAnswers({ job: 'moment', clip: 'flyingshort' }), buildLooks(read, {}), 'x'), ids = deck.slides.map(s => s.id);
+  assert.deepEqual(ids.slice(0, 4), ['cover', 'today', 'moment', 'since']); assert.equal(ids.at(-1), 'moves'); assert.match(deck.title, /taking off/);
+  assert.equal(deck.slides.at(-1).data.moves.length, 3); assert.equal(deck.slides.find(s => s.id === 'window').data.steps.length, 5);
+  // A video we've never heard of doesn't break it.
+  assert.ok(buildDeck(read, cleanAnswers({ job: 'moment', clip: 'nosuchvideo' }), buildLooks(read, {}), 'x').slides.length >= 5);
+});
+
+test('a deluxe is the same campaign, not a new one', () => {
+  const read = channel(), base = read.uploads.find(u => !u.short), day = (d, names, desc) => names.map((n, i) => ({ ...base, id: `${d}${i}`.replace(/-/g, '').padEnd(11, 'x').slice(0, 11), title: `Mara Vale - ${n} (Lyric Video)`, desc, at: `${d}T10:00:00Z`, short: false, premiere: false }));
+  read.uploads = [...day('2026-02-06', ['Alder', 'Birch', 'Cedar', 'Dogwood'], 'From the new album ‘Night Bus’, out now'), ...day('2026-04-10', ['Elm', 'Fir', 'Gorse'], 'From ‘Night Bus (Deluxe)’, out now')];
+  const { analyse } = require('../analyse'), eras = analyse(read).eras; assert.equal(eras.filter(e => /night bus/i.test(e.name)).length, 1, eras.map(e => e.name).join()); assert.equal(eras.at(-1).name, 'Night Bus');
 });

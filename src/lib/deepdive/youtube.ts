@@ -96,7 +96,9 @@ export async function readChannel(id: string): Promise<ChannelRead | null> {
 
   const long = list.filter(u => !u.short && u.comments > 10).sort((a, b) => b.views - a.views);
   const fresh = list.filter(u => !u.short && u.comments > 10).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 6);
-  const listen = Array.from(new Set([...long.slice(0, 7), ...fresh]));
+  // Whatever's moving fastest right now, Shorts included, so a big moment comes with what people say about it.
+  const quick = list.filter(u => u.comments > 20 && Date.now() - Date.parse(u.at) < 60 * 864e5).sort((a, b) => b.views / (Date.now() - Date.parse(b.at)) - a.views / (Date.now() - Date.parse(a.at))).slice(0, 3);
+  const listen = Array.from(new Set([...long.slice(0, 7), ...fresh, ...quick]));
   const threads = await Promise.all(listen.map(u => maybe(yt('commentThreads', { part: 'snippet', videoId: u.id, order: 'relevance', maxResults: '60', textFormat: 'plainText' }))));
   const newest = await Promise.all(long.slice(0, 6).map(u => maybe(yt('commentThreads', { part: 'snippet', videoId: u.id, order: 'time', maxResults: '100', textFormat: 'plainText' }))));
   const remarks: Remark[] = threads.flatMap((j, i) => (j?.items ?? []).map((x: any) => {
@@ -145,7 +147,7 @@ export function crispness(g: Uint8Array | Buffer, w: number, h: number): number 
  * Thumbnails often carry big lettering. YouTube also keeps three plain stills from inside each video,
  * so look at those and use the one with the most going on.
  */
-export async function readFrames(videoIds: string[], hd: (id: string) => boolean, isShort: (id: string) => boolean = () => false): Promise<Record<string, Frame>> {
+export async function readFrames(videoIds: string[], hd: (id: string) => boolean, isShort: (id: string) => boolean = () => false, flat: (id: string) => boolean = () => false): Promise<Record<string, Frame>> {
   const sharp = await import('sharp').then(m => m.default).catch(() => null);
   if (!sharp) return {};
   const look = async (id: string, n: 0 | 1 | 2 | 3) => {
@@ -166,11 +168,30 @@ export async function readFrames(videoIds: string[], hd: (id: string) => boolean
   };
   const out: Record<string, Frame> = {};
   await Promise.all(Array.from(new Set(videoIds)).slice(0, 60).map(async id => {
-    const tries = await Promise.all(hd(id) && !isShort(id) ? [look(id, 1), look(id, 2), look(id, 3), look(id, 0)] : [look(id, 0)]);
+    // A lyric video or visualiser is closest to its sleeve in its own thumbnail.
+    const tries = await Promise.all(hd(id) && !isShort(id) && !flat(id) ? [look(id, 1), look(id, 2), look(id, 3), look(id, 0)] : [look(id, 0)]);
     const ok = tries.filter((f): f is NonNullable<typeof f> => !!f);
     const stills = ok.filter(f => f.n > 0 && f.score > 12).sort((a, b) => b.score - a.score);
     const pick = stills[0] ?? ok.find(f => f.n === 0) ?? ok[0];
     if (pick) out[id] = { n: pick.n, colours: pick.colours, light: pick.light, zoom: pick.zoom };
+  }));
+  return out;
+}
+
+/** The two pictures an artist chooses to stand behind: the banner and the one on the channel. */
+export const sized = (url: string, w: number) => (/(googleusercontent|ggpht)\.com\//.test(url) ? `${url.replace(/=[^=/]*$/, '')}=${w > 1000 ? 'w' : 's'}${w}` : url);
+export async function readArt(channel: ChannelRead['channel']): Promise<Record<string, Frame>> {
+  const sharp = await import('sharp').then(m => m.default).catch(() => null), out: Record<string, Frame> = {};
+  if (!sharp) return out;
+  await Promise.all(([['@avatar', channel.avatar, 400], ['@banner', channel.banner, 1280]] as const).map(async ([key, url, w]) => {
+    if (!url) return;
+    try {
+      const r = await fetch(sized(url, w), { signal: AbortSignal.timeout(6000) }); if (!r.ok) return;
+      const px = await sharp(Buffer.from(await r.arrayBuffer())).resize(96, key === '@avatar' ? 96 : 54, { fit: 'cover' }).removeAlpha().raw().toBuffer(), c = coloursOf(px, 3);
+      // A plain black or white strip is a colour to go by, but not a picture to fill a cover with.
+      if (key === '@banner' && c.detail < 14) return;
+      out[key] = { n: 0, colours: c.colours, light: c.light };
+    } catch { /* The videos still have plenty to go on. */ }
   }));
   return out;
 }

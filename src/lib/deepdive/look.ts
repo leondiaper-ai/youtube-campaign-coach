@@ -53,9 +53,13 @@ export function readable(c: string, on: string, need = 4.5): string {
 }
 const vivid = (cs: string[]) => [...cs].sort((a, b) => sat(rgb(b)) * Math.max(...rgb(b)) - sat(rgb(a)) * Math.max(...rgb(a)));
 
+/** Three voices each time, and never three of a kind: one that shouts, one that's cool, one that's set like print. */
 const FONTS = {
-  rap: ['Anton', 'Archivo Black', 'Dela Gothic One', 'Bowlby One', 'Climate Crisis'], electronic: ['Unbounded', 'Archivo Expanded', 'Krona One', 'Michroma', 'Rubik Mono One'], rock: ['Big Shoulders Display', 'Anton', 'League Gothic', 'Alfa Slab One', 'Bowlby One'],
-  pop: ['Bricolage Grotesque', 'Familjen Grotesk', 'Syne', 'Gloock', 'Chango'], quiet: ['Young Serif', 'DM Serif Display', 'Bricolage Grotesque', 'Abril Fatface', 'Gloock'],
+  rap: { screen: ['Anton', 'Bowlby One', 'Dela Gothic One'], poster: ['Archivo Black', 'League Gothic', 'Climate Crisis'], sleeve: ['Londrina Solid', 'Abril Fatface', 'Big Shoulders Display'] },
+  electronic: { screen: ['Unbounded', 'Rubik Mono One', 'Dela Gothic One'], poster: ['Krona One', 'Michroma', 'Archivo Expanded'], sleeve: ['Syne', 'Familjen Grotesk', 'Big Shoulders Display'] },
+  rock: { screen: ['Bowlby One', 'Alfa Slab One', 'Anton'], poster: ['League Gothic', 'Big Shoulders Display', 'Archivo Black'], sleeve: ['Abril Fatface', 'Londrina Solid', 'DM Serif Display'] },
+  pop: { screen: ['Bagel Fat One', 'Londrina Solid', 'Bricolage Grotesque', 'Chango'], poster: ['Archivo Black', 'Familjen Grotesk', 'Anton'], sleeve: ['Caprasimo', 'Gloock', 'DM Serif Display'] },
+  quiet: { screen: ['Caprasimo', 'Bricolage Grotesque', 'Young Serif'], poster: ['DM Serif Display', 'Abril Fatface', 'Familjen Grotesk'], sleeve: ['Gloock', 'Young Serif', 'Londrina Solid'] },
 } as const;
 export function voiceOf(genres: string[]): keyof typeof FONTS {
   const g = genres.join(' ').toLowerCase();
@@ -66,38 +70,98 @@ export function voiceOf(genres: string[]): keyof typeof FONTS {
   return 'pop';
 }
 
-/** One video's colours, worn three ways. */
-export function paint(style: Look['style'], cs: string[]): Paint {
-  const v = vivid(cs.length ? cs : ['#d9a441', '#5b7fa6']).map(c => richer(c));
-  const main = v[0], other = v.slice(1).find(c => Math.abs(((hue(rgb(c)) - hue(rgb(main)) + 540) % 360) - 180) < 140) ?? v[1] ?? main;
-  if (style === 'sleeve') {
-    const bg = mix(main, '#ffffff', 0.9), ink = mix(main, '#0c0c0c', 0.88);
-    return { bg, ink, accent: readable(main, bg, 4.5), second: readable(other, bg, 3) };
-  }
-  if (style === 'screen') {
-    // The artist's colour fills the slide, taken down until it's nearly dark, so their pictures are the brightest thing on the page.
-    let bg = mix(main, '#000000', 0.35);
-    for (let k = 0.35; k < 0.96 && contrast('#ffffff', bg) < 14.5; k += 0.03) bg = mix(main, '#000000', k);
-    return { bg, ink: '#ffffff', accent: readable(mix(main, '#ffffff', 0.55), bg, 5.5), second: readable(other, bg, 4.5) };
-  }
-  const bg = mix(main, '#070707', 0.93), ink = mix(main, '#ffffff', 0.93);
-  return { bg, ink, accent: readable(main, bg, 5), second: readable(other, bg, 4.5) };
+/* ── Their colours ───────────────────────────────────────────────── */
+
+const hsl = ([r, g, b]: RGB): RGB => { const p = [r, g, b].map(v => v / 255), mx = Math.max(...p), mn = Math.min(...p), l = (mx + mn) / 2, d = mx - mn; return [hue([r, g, b]), d ? d / (1 - Math.abs(2 * l - 1)) : 0, l]; };
+const unhsl = ([h, s, l]: RGB): string => { const f = (n: number) => { const k = (n + h / 30) % 12; return (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255; }; return hex([f(0), f(8), f(4)]); };
+const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+
+/** The same colour at full strength, the way it looks on a sleeve and not through a camera. Deep ones stay deep. */
+export function loud(c: string): string { const [h, s, l] = hsl(rgb(c)); return s < 0.12 ? c : unhsl([h, Math.min(1, Math.max(0.74, s * 1.2)), Math.max(0.36, Math.min(h > 40 && h < 75 ? 0.56 : 0.6, l))]); }
+
+/** What they chose to stand behind counts for most: the banner, the picture on the channel, the sleeves. Then the videos. */
+const WEIGH = (id: string, sleeves: Set<string>) => (id === '@banner' ? 2.6 : id === '@avatar' ? 2.4 : sleeves.has(id) ? 1.5 : 0.8);
+
+/** The colours that keep coming back across everything they've made, strongest first. Up to four, all clearly different. */
+export function paletteOf(frames: Record<string, Pick<Frame, 'colours'>>, ids: string[], sleeves: string[] = []): string[] {
+  const flat = new Set(sleeves), seen: { c: string; h: number; w: number; p: number }[] = [];
+  for (const id of ids) (frames[id]?.colours ?? []).forEach((c, i) => {
+    const [h, s, l] = hsl(rgb(c)); if (s < 0.26 || l < 0.1 || l > 0.93) return;
+    // Skin and stage light turn up in every video ever made, in the same soft oranges. They only count when they're bright.
+    const warm = h > 6 && h < 44 && s < 0.78 ? 0.22 : 1, p = pop(rgb(c));
+    seen.push({ c, h, w: WEIGH(id, flat) * warm * p / (1 + i * 0.3), p: p * warm });
+  });
+  const groups: { h: number; w: number; best: typeof seen[number] }[] = [];
+  for (const x of seen.sort((a, b) => b.w - a.w)) { const g = groups.find(q => apart(q.h, x.h) < 26); if (g) { g.w += x.w; if (x.p > g.best.p) g.best = x; } else groups.push({ h: x.h, w: x.w, best: x }); }
+  const top = groups.sort((a, b) => b.w - a.w); return top.filter((g, i) => !i || g.w > top[0].w * 0.1).slice(0, 4).map(g => loud(g.best.c));
 }
-/** A slide's own colours. The big statements fill the screen with them, whichever look is on. */
-export const tintOf = (cs: string[], flood: boolean) => ({ poster: paint(flood ? 'screen' : 'poster', cs), sleeve: paint(flood ? 'screen' : 'sleeve', cs), screen: paint('screen', cs) });
+
+const INK = '#0b0b0c';
+/** Full strength, but never so close to its own text that a small line gets lost. Goes whichever way changes it least. */
+function solid(c: string): string {
+  const go = (ink: string, to: string) => { for (let k = 0; k <= 1; k += 0.03) { const m = mix(c, to, k); if (contrast(ink, m) >= 6) return { m, k }; } return { m: to, k: 1 }; }, up = go(INK, '#ffffff'), down = go('#ffffff', '#000000');
+  return up.k <= down.k ? up.m : down.m;
+}
+const onIt = (bg: string) => (contrast('#ffffff', bg) >= 4.5 ? '#ffffff' : INK);
+/** Of these, the one that needs changing least to be read here. A yellow on white turns to mud, so it isn't picked. */
+const easiest = (cs: string[], on: string, or: string) => { const xs = cs.map(c => { const r = readable(c, on, 4.5), p = rgb(c), q = rgb(r); return { r, far: Math.hypot(...p.map((v, i) => v - q[i])) }; }).sort((a, b) => a.far - b.far)[0]; return xs && xs.far < 150 ? xs.r : or; };
+const spare = ['#d9a441', '#5b7fa6'];
+
+export type Ground = 'full' | 'deep' | 'night' | 'paper';
+/** One page's colours. `k` moves the lead round the palette, so page after page is theirs and no two in a row match. */
+export function wear(ground: Ground, pal: string[], k = 0): Paint {
+  const cs = (pal.length ? pal : spare.map(loud)).map(solid), n = cs.length, main = cs[k % n], rest = [...cs.slice(k % n + 1), ...cs.slice(0, k % n)], other = rest[0] ?? main;
+  const popped = { pop: main, onpop: onIt(main), pop2: n > 1 ? other : INK, onpop2: n > 1 ? onIt(other) : '#ffffff' };
+  if (ground === 'full') { const ink = onIt(main), acc = easiest(rest, main, ink); return { bg: main, ink, accent: acc, second: readable(mix(other, ink, 0.3), main, 3), ...popped, pop: n > 1 ? other : ink, onpop: n > 1 ? onIt(other) : main, pop2: main, onpop2: ink }; }
+  if (ground === 'paper') { const bg = mix(main, '#ffffff', 0.9), ink = mix(main, '#0a0a0a', 0.9); return { bg, ink, accent: easiest([main, ...rest], bg, ink), second: readable(other, bg, 3), ...popped }; }
+  let bg = mix(main, '#000000', 0.35);
+  if (ground === 'deep') for (let q = 0.35; q < 0.96 && contrast('#ffffff', bg) < 13; q += 0.03) bg = mix(main, '#000000', q);
+  else bg = mix(main, '#070707', 0.93);
+  return { bg, ink: '#ffffff', accent: ground === 'deep' ? easiest([...rest, main], bg, readable(main, bg, 5)) : readable(main, bg, 5), second: readable(other, bg, 4.5), ...popped };
+}
+
+/** Which ground each page stands on. Pages made of pictures stay dark, so the pictures do the shouting. */
+const PICTURES = new Set(['holes', 'faves', 'tools', 'pairs', 'compare', 'lessons', 'score', 'versus', 'fans', 'moved', 'shorts', 'noshorts', 'audit', 'world']);
+export function dressPages(scenes: string[], pal: string[]): Record<Look['style'], Paint>[] {
+  let f = 0, d = 0, p = 0;
+  return scenes.map(s => {
+    const pics = PICTURES.has(s);
+    return {
+      // One or two colours can't carry every page, so black takes a turn.
+      screen: s === 'cover' || s === 'today' ? wear('full', pal) : pics ? wear('deep', pal, d++) : pal.length < 3 && ++f % 2 ? wear('night', pal, f >> 1) : wear('full', pal, pal.length < 3 ? f >> 1 : ++f),
+      poster: s === 'idea' ? wear('deep', pal, d) : wear('night', pal, p++),
+      sleeve: s === 'idea' || s === 'three' || s === 'today' ? wear('full', pal, s === 'today' ? 0 : ++f) : wear('paper', pal, p),
+    };
+  });
+}
+
+/* ── Three ways in ───────────────────────────────────────────────── */
+
+export type Cut = NonNullable<Look['cut']>;
+/** Lyric videos, visualisers and audio: the closest thing YouTube has to a rack of their sleeves. */
+export function sleevePicks(read: ChannelRead): string[] {
+  const A = analyse(read), seen = new Set<string>(), flat = [...A.long].reverse().filter(c => ['lyric', 'visualiser', 'audio'].includes(c.fmt) && c.hd);
+  const spread = [...A.eras].reverse().map(e => flat.filter(c => e.clips.some(q => q.id === c.id)).sort((a, b) => b.views - a.views)), out: string[] = [];
+  // One from each record before a second from any: an album's lyric videos usually share a sleeve.
+  for (let i = 0; i < 3; i++) for (const xs of [...spread, flat]) { const c = xs[i]; if (c && !seen.has(c.song ?? c.id)) { seen.add(c.song ?? c.id); out.push(c.id); } }
+  return out.slice(0, 8);
+}
+/** Everything worth reading for colour before the looks are made. */
+export const lookPicks = (read: ChannelRead): string[] => Array.from(new Set([...coverPicks(read), ...sleevePicks(read)]));
 
 export function buildLooks(read: ChannelRead, frames: Record<string, Frame>): Look[] {
-  const ids = coverPicks(read).filter(id => frames[id]);
-  const covers = ids.length ? ids : coverPicks(read);
-  const seed = Array.from(read.channel.id).reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const fonts = FONTS[voiceOf(read.channel.genres)];
-  const styles: Look['style'][] = ['poster', 'sleeve', 'screen'];
-  return styles.map((style, i) => {
-    const cover = covers[i % covers.length];
-    const cs = frames[cover]?.colours ?? [];
-    const font = fonts[(seed + i) % fonts.length];
-    return { id: style, name: { poster: 'Poster', sleeve: 'Sleeve', screen: 'Colour' }[style], style, font, ...paint(style, cs), cover };
-  });
+  const picks = coverPicks(read), sleeves = sleevePicks(read), pal = paletteOf(frames, ['@banner', '@avatar', ...lookPicks(read)], sleeves);
+  const seed = Array.from(read.channel.id).reduce((s, ch) => (s * 31 + ch.charCodeAt(0)) >>> 0, 7), fonts = FONTS[voiceOf(read.channel.genres)];
+  const pics = picks.length ? picks : sleeves, avatar = !!read.channel.avatar, banner = !!frames['@banner'], many = pics.length >= 4;
+  const by = (xs: (Cut | false)[], n: number): Cut => { const ok = xs.filter((x): x is Cut => !!x); return ok[(seed + n) % ok.length] ?? 'full'; };
+  const cuts: Record<Look['style'], Cut> = {
+    screen: by([avatar && 'face', many && 'wall'], 0), poster: by([banner && 'full', many && 'slices'], 1), sleeve: by([sleeves.length >= 4 && 'rack', avatar && 'card'], 2),
+  };
+  const NAME: Record<Look['style'], string> = { screen: 'Loud', poster: 'After dark', sleeve: 'In print' };
+  return (['screen', 'poster', 'sleeve'] as const).map((style, i) => ({
+    id: style, name: NAME[style], style, font: fonts[style][(seed + i) % fonts[style].length], ...wear(style === 'screen' ? 'full' : style === 'poster' ? 'night' : 'paper', pal, style === 'sleeve' ? 1 : 0),
+    cover: pics[i % Math.max(1, pics.length)], cut: cuts[style], pal, ids: cuts[style] === 'rack' ? sleeves.slice(0, 6) : Array.from(new Set([...pics, ...sleeves])).slice(0, 12),
+  }));
 }
 
 /** Videos worth putting on a cover: this campaign first, then the ones people know. */

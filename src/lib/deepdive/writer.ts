@@ -20,8 +20,8 @@ export type Said = { artist: string; lines: string[] };
 export const linesOf = (d: Deck): string[] => d.slides.filter(s => d.plain?.say[s.id]).flatMap(s => [s.say.head, s.say.punch !== d.plain!.say[s.id].punch ? s.say.punch : undefined]).filter((l): l is string => !!l);
 
 /** Their own words, straight off the channel, and slides where the wording is the product. */
-const LEAVE = new Set(['tools', 'pairs', 'compare', 'lessons', 'roll', 'three', 'check']);
-const left = (s: Slide) => LEAVE.has(s.scene) || s.id === 'plan';
+const LEAVE = new Set(['tools', 'pairs', 'compare', 'lessons', 'roll', 'three', 'check', 'rhythm']);
+const left = (s: Slide) => LEAVE.has(s.scene) || ['plan', 'moment', 'since', 'ways'].includes(s.id);
 
 /** Which of our past decks had the same problem. */
 const LIKE: Record<string, string> = { nolive: 'live', winner: 'unsung', unsung: 'unsung', onefmt: 'alone', quiet: 'gaps', old: 'catalogue', busy: 'busy', build: 'release' };

@@ -60,6 +60,7 @@ function rawFormat(u: Upload, artist: string): Format {
   if (/\b(teaser|trailer|preview|coming soon)\b/i.test(u.title)) return 'trailer';
   if (/\bremix\b/i.test(u.title) && !/official (music )?video/i.test(u.title)) return 'remix';
   if (/\b(the )?making (of|the)\b|\bmaking \w+.*episode|behind the (scenes|song|track|lyrics|music|album|video)\b|track by track|: a discussion\b|vevo lift|footnotes/i.test(u.title)) return 'bts';
+  if (/\bkaraoke\b|\bfan[- ]created\b/i.test(u.title)) return 'other';
   // Without the vocal it's another version, whatever the title looks like.
   if (/\(\s*instrumental\b/i.test(u.title) && !/official (music )?video/i.test(u.title)) return 'audio';
   if (TV.test(u.title) || /\(\s*live (from|at|in|for)\b/i.test(u.title)) return 'live';
@@ -420,7 +421,19 @@ export function findEras(clips: Clip[], songs: Map<string, Song>, now: number, c
     const later = eras.map(e => t(e.start)).filter(x => x > t(c.at));
     build(new Date(start).toISOString(), c.at, Math.min(now, t(c.at) + 90 * DAY, ...later), 0, { kind: /^e/i.test(m[2]) ? 'EP' : 'album', name });
   }
-  return withRelease(settleNames(eras.sort((a, b) => t(a.start) - t(b.start))), clips, now);
+  return joinDeluxe(withRelease(settleNames(eras.sort((a, b) => t(a.start) - t(b.start))), clips, now), clips);
+}
+
+/** "Play (Deluxe)" ten weeks after Play is the same campaign still going, not a new one. */
+function joinDeluxe(eras: Era[], clips: Clip[]): Era[] {
+  const out: Era[] = [];
+  for (const e of eras) {
+    const base = e.name.match(/^(.+?)\s*[([]?\b(?:deluxe|expanded|extended|complete)\b/i)?.[1].replace(/[\s([:–—-]+$/, ''), last = out[out.length - 1];
+    if (base && last?.drop && e.drop && t(e.drop) - t(last.drop) < 365 * DAY && (!last.named || nameKey(last.name) === nameKey(base))) {
+      out[out.length - 1] = { ...last, name: base, named: true, kind: 'album', end: e.end, clips: clips.filter(c => t(c.at) >= t(last.start) && t(c.at) <= t(e.end)), cover: e.cover.views > last.cover.views ? e.cover : last.cover };
+    } else out.push(e);
+  }
+  return out;
 }
 
 /**

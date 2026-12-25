@@ -40,7 +40,7 @@ export type Answers = {
   /** Which videos they already plan to make. Missing when we didn't ask; empty when they said nothing yet. */ planned?: Planned[];
   who: 'artist' | 'manager' | 'label' | 'youtube';
   next: 'album' | 'single' | 'tour' | 'none';
-  /** What they came for. Decides which pages are in the deck. */ job?: 'fix' | 'good' | 'fans' | 'audit' | 'plan' | 'after' | 'all';
+  /** What they came for. Decides which pages are in the deck. */ job?: 'fix' | 'good' | 'fans' | 'audit' | 'plan' | 'after' | 'moment' | 'all'; /** The video that's taking off. */ clip?: string;
   /** The record's already out, so look back at it and forward from it. */ out?: boolean;
   nextName?: string; nextDate?: string;
   /** For a record: how many singles come first, and what the big moment is. */
@@ -64,8 +64,8 @@ export type Move = {
 };
 
 /** The four colours a slide wears. */
-export type Paint = { bg: string; ink: string; accent: string; second: string };
-export type Look = { id: string; name: string; style: 'poster' | 'sleeve' | 'screen'; font: string; bg: string; ink: string; accent: string; second: string; cover: string };
+export type Paint = { bg: string; ink: string; accent: string; second: string; /** Two colours at full strength for blocks, each with the ink that sits on it. */ pop?: string; onpop?: string; pop2?: string; onpop2?: string };
+export type Look = { id: string; name: string; style: 'poster' | 'sleeve' | 'screen'; font: string; cover: string; /** How the cover is laid out, and the videos in it. */ cut?: 'face' | 'wall' | 'full' | 'slices' | 'rack' | 'card'; ids?: string[]; pal?: string[] } & Paint;
 
 /** A clean still from inside a video: which of YouTube's own three to use, and its colours. 0 is the thumbnail. */
 export type Frame = { n: 0 | 1 | 2 | 3; colours: string[]; light: number; /** How far to zoom in to lose cinema bars. 1 is not at all. */ zoom?: number };
@@ -75,7 +75,7 @@ export type Next = { key: string; title: string; do: string; why: string; effort
 export type Say = { kicker: string; head: string; body?: string; punch?: string; };
 export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown>; next?: Next; /** Colours from the video this slide is about, one set per look. */ tint?: Record<Look['style'], Paint> };
 export type Deck = {
-  id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; look: Look; looks: Look[];
+  id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; banner?: string; look: Look; looks: Look[];
   title: string; slides: Slide[];
   /** The words before the writing step, so the two can be compared. */ plain?: { say: Record<string, Say>; slides: string[]; cut: Slide[] }; compare?: boolean;
   /** What this deck saw and asked for, so the one after it can check. */ mark?: { id: string; at: string; views: number; subs: number | null; next: Answers['next']; nextName?: string; nextDate?: string; moves: { key: string; title: string }[]; era: string };

@@ -10,6 +10,7 @@ import { buildLooks } from './look';
 import { buildDeck } from './story';
 import type { ChannelRead, Clip } from './types';
 import { buildFacts } from './facts';
+import { hotOne, hotWhy, momentPicks, nameOf, pickHint } from './moment';
 import { KINDS, lastTime, madeLast } from './compare';
 import { readWorld } from './world';
 
@@ -38,30 +39,35 @@ export function buildBrief(read: ChannelRead) {
   const fresh = last?.drop && A.now - Date.parse(last.drop) < 200 * 86_400_000 && Date.parse(last.drop) <= A.now, clipOf = (id: string) => d.slides.find(s => s.id === id)?.art;
   const after: Option = { value: 'after', label: fresh ? `${cap(eraLabel(last))} is out. How did it do?` : 'How did the last one do?', hint: last ? `${fresh ? '' : `${cap(eraLabel(last))}. `}What worked, against last time, and what’s next` : undefined, clip: last?.cover.id, tag: last ? tagged(cap(eraLabel(last))) : undefined };
   const firstIdea = String(d.slides.find(s => s.id === 'idea1')?.data?.key ?? '');
+  const picks = momentPicks(read, A), hot = hotOne(picks);
+  const moment: Option = { value: 'moment', label: 'One video’s taking off. What now?', hint: hot ? nameOf(hot.clip) : undefined, clip: picks[0]?.clip.id, tag: hot ? tagged(nameOf(hot.clip)) : 'What to do next' };
   const jobs: Option[] = [
     ...(fresh ? [after] : []),
     { value: 'fix', label: 'What’s wrong, and how do we fix it?', hint: said('idea1'), clip: clipOf('idea1'), tag: WRONG[firstIdea] },
     { value: 'good', label: 'What’s the channel good at?', hint: jobCover('good', A, cleanAnswers({}), null, audit)?.[0], clip: clipOf('works'), tag: tagged(jobCover('good', A, cleanAnswers({}), null, audit)?.[0].match(/^(.+) work here\.$/)?.[1]) },
     ...(fav || said('fans') ? [{ value: 'fans', label: 'What do the fans love?', hint: fav?.say.head.split('\n')[0] ?? said('fans'), clip: fav?.art ?? clipOf('fans'), tag: tagged(fav?.say.head.match(/^(.+) is the one/)?.[1]) }] : []),
     ...(audit.slide ? [{ value: 'audit', label: 'Audit everything we’ve got', hint: `${audit.have.toLocaleString('en-GB')} uploads. ${cap(plural(audit.gaps, 'gap'))} on the biggest songs`, clip: audit.slide.art, tag: cap(plural(audit.gaps, 'gap')) }] : []),
+    ...(picks.length ? [moment] : []),
     { value: 'plan', label: 'Give us a release plan', hint: 'Album, single or tour. Week by week, every format', clip: clipOf('last'), tag: 'Week by week' },
     ...(fresh || !last ? [] : [after]),
     { value: 'all', label: 'All of it', hint: 'The full deep dive' },
   ];
 
   /* We've read the channel, so we say where we'd start and why. Everything else is one tap away. */
-  const lead: [string, string] = fresh && last ? ['after', `${cap(eraLabel(last))} is out. See what worked and what to do next.`]
+  // A video that's flying won't wait. Everything else will.
+  const lead: [string, string] = hot ? ['moment', hotWhy(hot)] : fresh && last ? ['after', `${cap(eraLabel(last))} is out. See what worked and what to do next.`]
     : A.coming && jobs.some(o => o.value === 'plan') ? ['plan', `${A.coming.name} is on the way. Get every format lined up.`]
     : WRONG[firstIdea] ? ['fix', said('idea1') ?? '']
     : audit.slide && audit.gaps ? ['audit', `${cap(plural(audit.gaps, 'gap'))} on the biggest songs. See which to fill first.`]
     : ['all', 'What’s working, what’s missing and what to do next.'];
   jobs.sort((a, b) => Number(b.value === lead[0]) - Number(a.value === lead[0]));
   jobs[0].why = lead[1];
-  if (lead[0] === 'after') jobs[0].title = 'How did\nit do?'; if (lead[0] === 'plan') jobs[0].title = 'Plan the\nnext one';
+  if (lead[0] === 'moment') jobs[0].title = 'This one’s\nflying'; if (lead[0] === 'after') jobs[0].title = 'How did\nit do?'; if (lead[0] === 'plan') jobs[0].title = 'Plan the\nnext one';
   const live = standing(A, 'live').is === 'best' ? 'Does best on this channel' : firstIdea === 'nolive' ? 'What’s missing most' : undefined;
 
   const questions: Question[] = [
     { key: 'job', ask: 'We’d start here.', options: jobs },
+    { key: 'clip', for: ['moment'], ask: 'Which one?', help: hot ? undefined : 'Pick the one that’s moving.', options: picks.map(p => ({ value: p.clip.id, label: nameOf(p.clip), hint: pickHint(p), clip: p.clip.id })) },
     // The deck reads far better with the real title, so this is the one thing we ask them to type.
     ...(last && !last.named && last.drop && last.kind !== 'singles' ? [{ key: 'name', for: ['all', 'after'], ask: `What’s ${eraLabel(last)} called?`, options: [] }] : []),
     {
@@ -92,6 +98,6 @@ export function buildBrief(read: ChannelRead) {
     artist: A.artist, handle: read.channel.handle, id: read.channel.id, avatar: read.channel.avatar, last: A.last?.at ?? null, found, facts: buildFacts(read, A), questions,
     enough: A.eras.length > 0 && A.long.length >= 5,
     // Real videos make better backdrops than sleeves and lyric cards.
-    wall: Array.from(new Map([...A.eras.slice(-2).flatMap(e => e.clips.filter(c => !c.short)), ...A.top.slice(0, 12)].map(c => [c.id, c])).values()).sort((a, b) => Number(b.fmt === 'omv' || b.fmt === 'live') - Number(a.fmt === 'omv' || a.fmt === 'live')).slice(0, 18).map(clip),
+    wall: Array.from(new Map([...picks.map(p => p.clip), ...A.eras.slice(-2).flatMap(e => e.clips.filter(c => !c.short)), ...A.top.slice(0, 12)].map(c => [c.id, c])).values()).sort((a, b) => Number(b.fmt === 'omv' || b.fmt === 'live') - Number(a.fmt === 'omv' || a.fmt === 'live')).slice(0, 24).map(clip),
   };
 }

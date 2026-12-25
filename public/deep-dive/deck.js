@@ -11,10 +11,10 @@ export function pic(id, clip, alt = '', tall = false) {
   return `<span class="ph${tall ? ' tall' : ''}"><img src="${V}${esc(id)}/${seen[0]}.jpg" data-next="${seen.slice(1).join(',')}" class="${/^hq/.test(seen[0]) ? 'bars' : ''}"${clip?.zoom > 1 ? ` style="transform:scale(${Number(clip.zoom)})"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async"></span>`;
 }
 /** YouTube answers a missing size with a tiny grey picture, not an error, so check what arrived. */
-addEventListener('load', e => step(e.target, false), true);
-addEventListener('error', e => step(e.target, true), true);
+export const hook = w => { w.addEventListener('load', e => step(e.target, false), true); w.addEventListener('error', e => step(e.target, true), true); };
+hook(window);
 function step(img, failed) {
-  if (!(img instanceof HTMLImageElement) || !img.dataset.next || (!failed && img.naturalWidth > 120)) return;
+  if (img?.tagName !== 'IMG' || !img.dataset.next || (!failed && img.naturalWidth > 120)) return;
   const [next, ...rest] = img.dataset.next.split(',');
   img.dataset.next = rest.join(','); img.className = next.startsWith('hq') ? 'bars' : ''; img.src = img.src.replace(/[^/]+\.jpg$/, `${next}.jpg`);
 }
@@ -24,28 +24,51 @@ const head = s => `<h2>${esc(String(s).replace(/(\w)-(?=\w)/g, '$1\u2011')).spli
 const top = s => `${s.kicker ? `<p class="kick">${esc(s.kicker)}</p>` : ''}${head(s.head)}`;
 const body = s => (s.body ? `<p class="say">${esc(s.body)}</p>` : '');
 const punch = s => (s.punch ? `<p class="punch">${esc(s.punch)}</p>` : '');
-const beat = strip => `<div class="row" aria-hidden="true">${strip.map(d => `<i${d ? ` class="${d}"` : ''}></i>`).join('')}</div>`;
-
-/** Two years is too many ticks for a phone, so days are grouped until each one can be seen. */
-function squash(strip, most) {
-  const k = Math.ceil(strip.length / most);
-  if (k < 2) return strip;
-  const out = [];
-  for (let i = 0; i < strip.length; i += k) { const g = strip.slice(i, i + k); out.push(g.includes('l') ? 'l' : g.includes('s') ? 's' : ''); }
-  return out;
+/** Their own artwork from the channel page, at the size we need it. */
+const own = (url, w) => `<span class="ph"><img src="${esc(/(googleusercontent|ggpht)\.com\//.test(url) ? `${url.replace(/=[^=/]*$/, '')}=${w > 1000 ? 'w' : 's'}${w}` : url)}" alt="" referrerpolicy="no-referrer" decoding="async"></span>`;
+const aname = d => `<p class="aname" data-name="${esc(d.artist)}"><span>${esc(d.artist)}</span></p>`;
+const words = s => `<div class="words"><p class="kick">${esc(s.say.kicker)}</p>${head(s.say.head)}</div>`;
+/** Pictures with blocks of their colours dropped in, never two blocks together. */
+const tiles = (ids, d, n) => { const out = []; let k = 0; for (let i = 0; i < n; i++) out.push([1, 5, 9, 11, 14].includes(i) && i < n ? `<span class="flat b${[1, 5, 9, 11, 14].indexOf(i) % 4 + 1}" style="--k:${i}"></span>` : `<span style="--k:${i}">${pic(ids[k++ % ids.length], d.clips[ids[(k - 1) % ids.length]])}</span>`); return out.join(''); };
+/** Six ways to lay a cover out. Which ones an artist gets depends on what they have to show. */
+const CUT = {
+  face: (s, d) => `<div class="cv face">${words(s)}<div class="shot">${own(d.avatar, 900)}</div>${aname(d)}</div>`,
+  wall: (s, d, l) => `<div class="cv wall"><div class="side">${aname(d)}${words(s)}</div><div class="tiles" aria-hidden="true">${tiles(l.ids, d, 15)}</div></div>`,
+  full: (s, d) => `<div class="cv full"><div class="bleed">${d.banner ? own(d.banner, 2120) : pic(s.art, d.clips[s.art])}</div><div class="foot2">${aname(d)}${words(s)}</div></div>`,
+  slices: (s, d, l) => `<div class="cv slices"><div class="cuts" aria-hidden="true">${l.ids.slice(0, 5).map((v, k) => `<span style="--k:${k + 1}">${pic(v, d.clips[v])}</span>`).join('')}</div><div class="foot2">${aname(d)}${words(s)}</div></div>`,
+  rack: (s, d, l) => `<div class="cv rack">${aname(d)}<div class="row2" aria-hidden="true">${l.ids.map((v, k) => pic(v, d.clips[v]).replace('class="ph"', `class="ph" style="--k:${k + 1};--r:${[-2, 1.5, -1, 2.5, -1.5, 1][k % 6]}deg"`)).join('')}</div>${words(s)}</div>`,
+  card: (s, d) => `<div class="cv card"><div class="side">${aname(d)}${words(s)}</div><div class="shot">${own(d.avatar, 900)}</div></div>`,
+};
+/** Sets the name like a gig poster: broken where it lands best, every line as wide as the last. */
+export function fitNames(root) {
+  root.querySelectorAll('.aname').forEach(p => {
+    const say = p.dataset.name.split(/\s+/).filter(Boolean).slice(0, 6), W = p.clientWidth, S = p.closest('.slide').clientHeight, narrow = p.ownerDocument.defaultView.innerWidth <= 820, tall = p.closest('.wall,.card') ? .5 : p.closest('.face') ? .4 : .34, H = S * (narrow ? .3 : tall);
+    if (!W) return;
+    p.innerHTML = '<span></span>'; const m = p.firstChild; m.style.fontSize = '100px';
+    const wide = t => { m.textContent = t; return m.offsetWidth; }, ways = [];
+    for (let b = 0; b < 1 << Math.max(0, say.length - 1); b++) { const lines = [[say[0] ?? '']]; say.slice(1).forEach((x, i) => (b >> i & 1 ? lines.push([x]) : lines[lines.length - 1].push(x))); if (lines.length < 4) ways.push(lines.map(l => l.join(' '))); }
+    const best = ways.map(ls => { const f = ls.map(l => W / wide(l) * 100), h = f.reduce((a, x) => a + x * .86, 0), k = Math.min(1, H / h); return { ls, f: f.map(x => x * k), size: k * W * Math.min(h * k, H) }; }).sort((a, b) => b.size - a.size)[0];
+    p.innerHTML = best.ls.map((l, i) => `<span style="font-size:${best.f[i].toFixed(1)}px">${esc(l)}</span>`).join('');
+  });
 }
 
 /** What to do about it. Same place each time, so people learn where to look. */
 const nextUp = s => (s.next ? `<aside class="next"><span class="nk">Do this<em>${esc(s.next.effort)}</em></span><div><h3>${esc(s.say.move ?? s.next.title)}</h3><p>${esc(s.next.do)}</p></div><p class="yts"><a href="${esc(s.next.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(s.next.guide)}</p></aside>` : '');
 
 const SCENE = {
-  /** Arriving. The size of it, what's on the shelves, and whether anyone's in. */
+  /** Where they are. Everything on the shelves, and the size of it. */
   today(s, d) {
-    const x = s.data, n = x.wall.length, cols = n >= 24 ? 6 : n >= 15 ? 5 : n >= 12 ? 4 : 3, wall = x.wall.slice(0, n - n % cols);
-    return `<div class="sheetwall" style="--c:${cols}">${wall.map((c, k) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" style="--k:${k}" aria-label="${esc(d.clips[c.id]?.title)}, ${esc(c.when)}">${pic(c.id, d.clips[c.id])}</a>`).join('')}</div>
-      <div class="arrive"><div><p class="kick">${esc(s.say.kicker)}</p>${head(s.say.head)}</div><div class="total"><p class="huge">${esc(x.views)}</p><p class="of">views since ${esc(x.since)}</p></div><dl>${x.stats.map(q => `<div><dt>${esc(q.n)}</dt><dd>${esc(q.label)}</dd></div>`).join('')}</dl></div>`;
+    const x = s.data, wall = Array.from({ length: 24 }, (_, i) => x.wall[i % x.wall.length]);
+    return `<div class="sheetwall">${wall.map((c, k) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" style="--k:${(k * 7) % 24}"${k >= x.wall.length ? ' aria-hidden="true" tabindex="-1"' : ` aria-label="${esc(d.clips[c.id]?.title)}, ${esc(c.when)}"`}>${pic(c.id, d.clips[c.id])}</a>`).join('')}</div>
+      <div class="arrive"><div><p class="huge">${esc(x.views)}</p><p class="of">views since ${esc(x.since)}</p></div><div class="tell"><p class="kick">${esc(s.say.kicker)}</p>${head(s.say.head)}</div><dl>${x.stats.map(q => `<div><dt>${esc(q.n)}</dt><dd>${esc(q.label)}</dd></div>`).join('')}</dl></div>`;
   },
-/** One idea, one picture, one number. What's happening, why, what to do. */
+  /** Twelve months of uploads, stacked in the month they went up. */
+  rhythm(s, d) {
+    const x = s.data;
+    return `${top(s.say)}<div class="yr">${x.months.map((m, k) => `<div class="mo${m.n ? '' : ' nil'}" style="--k:${k}"><strong>${m.n}</strong>${m.n ? `<div class="stack" aria-hidden="true">${m.shorts.map(v => pic(v, d.clips[v])).join('')}${m.long.map(v => pic(v, d.clips[v]).replace('class="ph"', 'class="ph lg"')).join('')}</div>` : '<div class="none"></div>'}<small>${esc(m.name)}</small></div>`).join('')}</div>
+      <div class="pace">${x.facts.map(f => `<div class="${f.ok ? 'ok' : 'miss'}"><strong>${esc(f.big)}</strong><span>${esc(f.label)}</span><em>${esc(f.ask)}</em></div>`).join('')}</div>`;
+  },
+  /** One idea, one picture, one number. What's happening, why, what to do. */
   idea(s, d) {
     const x = s.data, q = x.does, word = /[a-z]{3}/i.test(x.big);
     return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div><div class="say1"><p class="kick">${esc(s.say.kicker)}</p><p class="mega${word ? ' word' : ''}">${esc(x.big)}</p>${head(s.say.head)}</div>
@@ -104,7 +127,7 @@ const SCENE = {
   /** The campaign part by part: what landed, what half landed, what never came. */
   score(s, d) {
     const x = s.data, M = { done: ['✓', 'Landed'], partly: ['~', 'Partly'], missing: ['✕', 'Missing'], next: ['→', 'Still to come'] };
-    return `${top(s.say)}<div class="pans n5 score">${x.cols.map((c, k) => `<div class="pan ${c.verdict}" style="--k:${k}">${c.clip ? pic(c.clip, d.clips[c.clip], '') : ''}<i class="tick" aria-hidden="true">${M[c.verdict][0]}</i><div class="pm"><em>${M[c.verdict][1]}</em><b>${esc(c.name)}</b><p>${esc(c.proof)}</p></div></div>`).join('')}</div>${x.said.length ? `<div class="said"><h3>What we said to do</h3><ul>${x.said.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><div><b>${esc(q.title)}</b><p>${esc(q.proof)}</p></div></li>`).join('')}</ul></div>` : ''}`;
+    return `${top(s.say)}<div class="pans n5 score">${x.cols.map((c, k) => `<div class="pan ${c.verdict}" style="--k:${k}">${c.clip ? pic(c.clip, d.clips[c.clip], '') : ''}<i class="tick" aria-hidden="true">${M[c.verdict][0]}</i><div class="pm"><em>${esc(c.tag ?? M[c.verdict][1])}</em><b>${esc(c.name)}</b><p>${esc(c.proof)}</p></div></div>`).join('')}</div>${x.said.length ? `<div class="said"><h3>What we said to do</h3><ul>${x.said.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><div><b>${esc(q.title)}</b><p>${esc(q.proof)}</p></div></li>`).join('')}</ul></div>` : ''}`;
   },
   /** Last time and this time, half a screen each. */
   versus(s, d) {
@@ -132,14 +155,7 @@ const SCENE = {
   shorts(s, d) {
     return `<div class="sh2"><div>${top(s.say)}${body(s.say)}<div class="sky" role="img" aria-label="Recent Shorts, oldest to newest. The tallest are the four best.">${s.data.bars.map((b, k) => `<i class="${b.hit ? 'hit' : ''}" style="--v:${(b.v * 100).toFixed(1)}%;--w:${k}"></i>`).join('')}</div></div><div class="reel">${s.data.clips.map((c, i) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${i ? '' : 'first'}">${pic(c.id, d.clips[c.id], c.label, true)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span></a>`).join('')}</div></div>`;
   },
-  cover(s, d) {
-    const x = s.data, from = Date.parse(x.from), span = Date.parse(x.to) - from;
-    const names = x.eras.map(e => ({ n: e.name, at: Math.max(0, (Date.parse(e.from) - from) / span * 100) }));
-    // The newest record gets its name first. An older one is named only where there is room for it.
-    const wide = Math.min(innerWidth, 1300) * 0.9, taken = [];
-    const fits = names.filter(e => e.at < 88).reverse().filter(e => { const w = (e.n.length * 8.5 + 24) / wide * 100, a = e.at > 72 ? e.at - w : e.at, b = a + w; const ok = a >= 0 && b <= 100 && !taken.some(([x, y]) => a < y && b > x); if (ok) taken.push([a, b]); return ok; });
-    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="beat">${beat(squash(x.strip, innerWidth < 820 ? 122 : 365))}<div class="names">${fits.map(e => `<span${e.at > 72 ? ` class="end" style="right:${100 - e.at}%"` : ` style="left:${e.at}%"`}>${esc(e.n)}</span>`).join('')}</div></div>${body(s.say)}`;
-  },
+  cover(s, d, look) { const has = { face: d.avatar, card: d.avatar, wall: look.ids?.length, slices: look.ids?.length, rack: look.ids?.length }; return CUT[has[look.cut] ? look.cut : 'full'](s, d, look); },
   noshorts(s, d) {
     return `${top(s.say)}<div class="crops">${s.data.clips.map(c => { const p = pic(c.id, d.clips[c.id], c.label); return `<div class="crop">${p.replace('</span>', `<span class="win">${p.match(/<img[^>]+>/)[0]}</span></span>`)}<p>${esc(c.label)}</p></div>`; }).join('')}</div>${body(s.say)}${punch(s.say)}`;
   },
@@ -163,21 +179,22 @@ const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 /** The accent as it needs to be on the flipped slide, where the page colour is the text colour. */
 function onFlip(acc, on) { let c = acc; for (let k = 0; k < 14 && ratio(c, on) < 4.5; k++) { const to = lum(on) > .35 ? 0 : 255; c = `#${[1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .86 + to * .14).toString(16).padStart(2, '0')).join('')}`; } return c; }
 export function dress(look) {
-  return `color-scheme:${lum(look.bg) > .35 ? 'light' : 'dark'};--bg:${look.bg};--ink:${look.ink};--acc:${look.accent};--sec:${look.second};--font:'${look.font === 'Archivo Expanded' ? 'Archivo' : look.font}';--onacc:${ratio('#ffffff', look.accent) > ratio('#0b0b0b', look.accent) ? '#ffffff' : '#0b0b0b'};--accflip:${onFlip(look.accent, look.ink)}`;
+  return `color-scheme:${lum(look.bg) > .35 ? 'light' : 'dark'};--bg:${look.bg};--ink:${look.ink};--acc:${look.accent};--sec:${look.second};--font:'${look.font === 'Archivo Expanded' ? 'Archivo' : look.font}';--onacc:${ratio('#ffffff', look.accent) > ratio('#0b0b0b', look.accent) ? '#ffffff' : '#0b0b0b'};--accflip:${onFlip(look.accent, look.ink)};--pop:${look.pop ?? look.accent};--onpop:${look.onpop ?? (ratio('#ffffff', look.accent) > ratio('#0b0b0b', look.accent) ? '#ffffff' : '#0b0b0b')};--pop2:${look.pop2 ?? look.second};--onpop2:${look.onpop2 ?? '#0b0b0c'};--p3:${look.pal?.[2] ?? look.ink};--p4:${look.pal?.[3] ?? look.pop2 ?? look.second};--lit:${onFlip(look.pop && ratio(look.pop, '#0b0b0c') > ratio(look.pop2, '#0b0b0c') ? look.pop : look.pop2 ?? look.accent, '#0b0b0c')}`;
 }
 const got = new Set(['Archivo', 'Archivo Expanded']);
 export function font(name) {
   if (got.has(name)) return; got.add(name);
-  const w = { 'Bricolage Grotesque': ':wght@800', 'Familjen Grotesk': ':wght@700', Syne: ':wght@800', Unbounded: ':wght@800', 'Big Shoulders Display': ':wght@900' }[name] ?? '';
-  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}${w}&display=swap`; document.head.append(l);
+  const w = { 'Bricolage Grotesque': ':wght@800', 'Familjen Grotesk': ':wght@700', Syne: ':wght@800', Unbounded: ':wght@800', 'Big Shoulders Display': ':wght@900', 'Londrina Solid': ':wght@900' }[name] ?? '';
+  // The little covers live in their own frames, so they need the address too.
+  const l = document.createElement('link'); l.dataset.face = name; l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}${w}&display=swap`; document.head.append(l);
 }
-export const weight = f => ({ 'Big Shoulders Display': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
+export const weight = f => ({ 'Big Shoulders Display': 900, 'Londrina Solid': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
 
 /** Pages that already have a picture filling them. The rest get a glow of theirs. */
-const FULL = new Set(['cover', 'idea', 'fans', 'three', 'today', 'versus', 'moved']);
+const FULL = new Set(['cover', 'idea', 'fans', 'three', 'today', 'versus', 'moved', 'rhythm']);
 export function slideHtml(s, d, base) {
   const flip = false, look = { ...base, ...(s.tint?.[base.style] ?? {}) }, says = d.casing && d.casing !== 'mixed' ? ` says-${d.casing}` : '';
-  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${s.art && !FULL.has(s.scene) ? `<div class="amb" aria-hidden="true">${pic(s.art, d.clips[s.art])}</div>` : ''}${SCENE[s.scene]?.(s, d) ?? top(s.say)}${nextUp(s)}</section>`;
+  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${ratio('#ffffff', look.bg) < 9 && ratio('#0b0b0c', look.bg) < 15 ? ' bright' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango|Caprasimo|Bagel/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders|Londrina/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango|Caprasimo|Bagel/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${s.art && !FULL.has(s.scene) && ratio('#ffffff', look.bg) > 11 ? `<div class="amb" aria-hidden="true">${pic(s.art, d.clips[s.art])}</div>` : ''}${SCENE[s.scene]?.(s, d, look) ?? top(s.say)}${nextUp(s)}</section>`;
 }
 
 export function showDeck(root, d, make) {
@@ -209,7 +226,7 @@ export function showDeck(root, d, make) {
     document.documentElement.style.background = look.bg;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', look.bg);
     root.innerHTML = `<div class="bar${pill ? ' two' : ''}"><b>${esc(d.artist)}</b>${pill}<div><button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></div>
-      <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
+      <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.pop ?? l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
       ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
       ${cycle()}
       <div class="count"></div>
@@ -221,6 +238,7 @@ export function showDeck(root, d, make) {
   /** On a projector or a small laptop, shrink a full slide a touch rather than cut it off. */
   /** Every artist gets their own font, and some are twice as wide. A long word shrinks its headline rather than leave the screen. */
   const snug = () => {
+    fitNames(root);
     const heads = Array.from(root.querySelectorAll('.slide h2,.mega,.loud b,.tools strong')); heads.forEach(h => { h.style.fontSize = ''; });
     const long = heads.map(h => {
       const s = h.closest('.slide'), r = document.createRange(); r.selectNodeContents(h);

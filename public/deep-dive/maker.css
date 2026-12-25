@@ -53,6 +53,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .squares{grid-template-columns:repeat(5,1fr);gap:14px}
 .squares .lead{grid-area:span 2/span 2;aspect-ratio:auto}.squares .lead b{font-size:clamp(2.6rem,5.4vw,5.2rem);margin:5% 5% 0}.squares .lead small{font-size:clamp(1.05rem,1.5vw,1.4rem);line-height:1.2;margin:12px 5% 0;font-stretch:100%;max-width:26ch}.or{display:none}
 .squares button:last-child:nth-child(odd):not(.lead){grid-column:span 2;aspect-ratio:auto}
+@media(min-width:821px){.squares:has(.j-moment){grid-template-columns:repeat(6,1fr);gap:12px}.squares:has(.j-moment) button:not(.lead) b{font-size:clamp(1.5rem,2.5vw,2.7rem)}.squares:has(.j-moment) .lead b{font-size:clamp(2.4rem,4.8vw,4.9rem)}.squares:has(.j-moment) button:last-child{grid-column:span 2;aspect-ratio:auto}}
 .squares button{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;aspect-ratio:1/.86;padding:0;border-radius:5px;min-height:0;animation:deal .5s calc(var(--n,0)*50ms) cubic-bezier(.2,.85,.25,1) backwards}
 @keyframes deal{from{opacity:0;transform:translateY(40px) rotate(2deg)}}
 .squares button:nth-child(2){--n:1}.squares button:nth-child(3){--n:2}.squares button:nth-child(4){--n:3}.squares button:nth-child(5){--n:4}.squares button:nth-child(6){--n:5}.squares button:nth-child(7){--n:6}
@@ -79,7 +80,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,28px)}
 .looks>button{display:grid;gap:12px;border-radius:4px}
 .looks .mini{aspect-ratio:16/10;overflow:hidden;position:relative;border-radius:4px;box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent)}
-.looks .mini .slide{position:absolute;top:0;left:0;width:1280px;height:800px;min-height:0;transform-origin:0 0}
+.looks .mini iframe{position:absolute;top:0;left:0;width:1280px;height:800px;border:0;transform-origin:0 0;pointer-events:none}
 .looks b{font-size:1.7rem;font-weight:800;font-stretch:75%;line-height:1}
 @media(max-width:760px){.looks{grid-template-columns:1fr;max-width:520px}.looks>button{grid-template-columns:1fr}.looks .mini{aspect-ratio:16/9}}
 
@@ -141,5 +142,4 @@ button{cursor:pointer;background:none;border:0;text-align:left}
   .end{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:10px 0 max(10px,env(safe-area-inset-bottom));margin-bottom:-12px}.end .go{flex:1}
   .looks{gap:12px}.looks .mini{aspect-ratio:2.2!important}.looks>button b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-/* The little covers always show the wide version, even on a phone. */
-.looks .mini .sleeve.s-cover{display:grid;padding-top:80px}.looks .mini .sleeve.s-cover .bleed{order:0;left:auto;bottom:auto}.looks .mini .sleeve.s-cover h2{align-self:center;font-size:100px}.looks .mini .slide h2{font-size:120px}.looks .mini .screen.s-cover .bleed{left:34%;bottom:0}
+

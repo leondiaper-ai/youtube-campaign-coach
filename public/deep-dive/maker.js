@@ -1,5 +1,5 @@
 /** The way in: who, a few taps, a look, done. */
-import { dress, esc, font, pic, showDeck, slideHtml } from './deck.js';
+import { dress, esc, fitNames, font, hook, pic, showDeck, slideHtml } from './deck.js';
 import { reel } from './reel.js';
 import { FLAT, flick, rackHtml, sleeveHtml } from './rack.js';
 
@@ -139,10 +139,19 @@ function when(kind) {
   app.querySelector('.skip').onclick = () => { delete answers.nextName; delete answers.nextDate; stepAt++; ask(); };
 }
 function looks(q) {
-  const strip = Array.from({ length: 365 }, (_, i) => (i % 29 === 0 || i % 47 === 3 ? 'l' : i % 11 === 0 ? 's' : ''));
-  const s = l => ({ id: `m-${l.id}`, scene: 'cover', art: l.cover, say: { kicker: `${brief.artist} on YouTube`, head: `${brief.artist}\n${answers.eraName || 'Deep dive'}` }, data: { strip, from: '2026-01-01', to: '2026-12-31', eras: [] } });
-  frame(`<div><h1>${esc(q.ask)}</h1><p class="help">${esc(q.help)}</p></div><div class="looks">${brief.looks.map(l => `<button data-look="${esc(l.id)}"><span class="mini dd">${slideHtml(s(l), { clips: { [l.cover]: brief.clips[l.cover] ?? { hd: true, frame: brief.frames[l.cover]?.[0] ?? 0, zoom: brief.frames[l.cover]?.[1] } } }, l)}</span><b>${esc(l.name)}</b></button>`).join('')}</div>`, stepAt);
-  const size = () => app.querySelectorAll('.mini').forEach(m => { const k = m.clientWidth / 1280; m.firstElementChild.style.transform = `scale(${k})`; m.firstElementChild.style.height = `${m.clientHeight / k}px`; });
+  const s = l => ({ id: `m-${l.id}`, scene: 'cover', art: l.cover, say: { kicker: 'On YouTube', head: answers.nextName || answers.eraName || brief.questions[0].options.find(o => o.value === answers.job)?.label.replace(/\n/g, ' ') || 'Deep dive' } });
+  const shot = id => brief.clips[id] ?? { hd: true, frame: brief.frames[id]?.[0] ?? 0, zoom: brief.frames[id]?.[1] };
+  frame(`<div><h1>${esc(q.ask)}</h1><p class="help">Made from what’s on the channel. You can change it later.</p></div><div class="looks">${brief.looks.map(l => `<button data-look="${esc(l.id)}"><span class="mini"><iframe tabindex="-1" aria-hidden="true" title=""></iframe></span><b>${esc(l.name)}</b></button>`).join('')}</div>`, stepAt);
+  const minis = [...app.querySelectorAll('.mini')];
+  // Each one is the real cover at laptop size, shrunk, so what they pick is what they get.
+  minis.forEach((m, i) => {
+    const l = brief.looks[i], f = m.firstElementChild, doc = f.contentDocument, d = { artist: brief.artist, avatar: brief.avatar, banner: brief.banner, clips: Object.fromEntries([l.cover, ...(l.ids ?? [])].map(id => [id, shot(id)])) };
+    hook(f.contentWindow);
+    doc.open(); doc.write(`<!doctype html><html lang="en"><head>${[...document.querySelectorAll('link[rel=stylesheet]')].filter(x => !x.dataset.face || x.dataset.face === l.font).map(x => `<link rel="stylesheet" href="${esc(x.href)}">`).join('')}<style>html,body{margin:0;overflow:hidden}</style></head><body><div class="dd">${slideHtml(s(l), d, l)}</div></body></html>`); doc.close();
+    const fit = () => fitNames(doc); f.onload = fit; doc.fonts?.ready.then(fit); doc.fonts?.addEventListener?.('loadingdone', fit); setTimeout(fit, 60);
+    f.fit = fit;
+  });
+  const size = () => minis.forEach(m => { const f = m.firstElementChild, k = m.clientWidth / 1280; f.style.transform = `scale(${k})`; f.style.height = `${m.clientHeight / k}px`; f.fit?.(); });
   size(); addEventListener('resize', size);
   app.querySelectorAll('[data-look]').forEach(b => { b.onclick = () => { removeEventListener('resize', size); answers.look = b.dataset.look; wear(brief.looks.find(l => l.id === answers.look)); make(); }; });
 }

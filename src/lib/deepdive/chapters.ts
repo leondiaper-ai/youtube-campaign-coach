@@ -3,8 +3,7 @@
  * see what's strong, see what's missing, look at the Shorts, listen to the fans. Each stop shows one thing,
  * says what it means, and gives the next move.
  */
-import { cap, DAY, dateKey, day, days, FORMAT_NAME, list, median, month, short, t, thingOf, words, type Analysis } from './analyse';
-import { seedOf } from './intel';
+import { cap, DAY, dateKey, day, days, FORMAT_NAME, list, median, month, plural, short, t, thingOf, words, type Analysis } from './analyse';
 import { guideLink, PRACTICE, type PracticeKey } from './practice';
 import type { Extras } from './story';
 import type { Answers, ChannelRead, Clip, Era, Move, Next, Slide, StageCheck } from './types';
@@ -72,7 +71,7 @@ export function feelOf({ A, W, read }: Pick<Ctx, 'A' | 'W' | 'read'>) {
 }
 
 export function today(x: Ctx): Slide {
-  const { A, read, era } = x, seed = seedOf(read.channel.id), f = feelOf(x), ch = read.channel;
+  const { A, read, era } = x, f = feelOf(x), ch = read.channel;
   const last = A.last!, since = ch.since ? year(ch.since) : year(A.clips[0].at);
   const stats = [
     ...(ch.subs ? [{ n: short(ch.subs), label: 'subscribers' }] : []),
@@ -89,12 +88,45 @@ export function today(x: Ctx): Slide {
   return {
     id: 'today', scene: 'today', art: last.id,
     say: { kicker: 'The channel today', head: f.head },
-    data: { v: seed % 3, views: short(ch.views), since, stats, wall: wall.map(c => ({ id: c.id, short: c.short, when: day(c.at) })), note: 'Recent uploads, newest first.' },
+    data: { views: short(ch.views), since, stats, wall: wall.map(c => ({ id: c.id, short: c.short, when: day(c.at) })), note: 'Recent uploads, newest first.' },
     next: next({
       key: 'front', title: old ? 'Show new visitors the best one first' : 'Make the front page say what’s on now', effort: 'This week', practice: 'spotlight', clips: [front.id], score: 3.4,
       do: `${ch.trailer ? `${front.label} should be the first video new visitors see. Check it is` : `Set ${front.label} as the video new visitors see first`}. ${old ? 'Put the next show or release on the banner.' : name === front.label ? 'Same song on the banner.' : `${name} on the banner.`}`,
       start: `Start with the front page.\nIt’s an afternoon.`,
     }),
+  };
+}
+
+/* ── 2. The rhythm ───────────────────────────────────────────────── */
+
+/** "ten weeks", "nine days". */
+const spell = (d: number) => (d < 1.5 ? 'day' : d < 13 ? `${words(Math.round(d))} days` : d < 70 ? `${words(Math.round(d / 7))} weeks` : `${words(Math.round(d / 30.4))} months`);
+/** The last twelve months as they happened: every upload, in the month it went up. The gaps are part of the picture. */
+export function rhythmSlide(x: Ctx, said: boolean): Slide | null {
+  const { A } = x, now = new Date(A.now), cols = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1)));
+  const from = +cols[0], xs = A.clips.filter(c => t(c.at) >= from), long = xs.filter(c => !c.short), sh = xs.filter(c => c.short), span = Math.max(1, (A.now - from) / DAY);
+  if (xs.length < 3) return null;
+  const months = cols.map((m, i) => {
+    const to = i < 11 ? +cols[i + 1] : Infinity, mine = xs.filter(c => t(c.at) >= +m && t(c.at) < to), l = by(mine.filter(c => !c.short)), s = by(mine.filter(c => c.short));
+    return { name: m.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' }), n: mine.length, long: l.slice(0, 3).map(c => c.id), shorts: s.slice(0, 9).map(c => c.id) };
+  });
+  // An album landing in one day is one moment, so waits are counted between days and not between videos.
+  const on = Array.from(new Set(long.map(c => dateKey(c.at)))).map(d => t(d)).sort((p, q) => p - q), stops = [Math.max(from, t(A.clips[0].at)), ...on, A.now], wait = Math.round(Math.max(...stops.slice(1).map((d, i) => (d - stops[i]) / DAY)));
+  const ld = on.length ? span / on.length : 0, sd = sh.length ? span / sh.length : 0, empty = months.filter(m => !m.n).length, okL = !!ld && ld <= 32 && wait <= 60, okS = !!sd && sd <= 9;
+  const head = okL && okS ? `${cap(plural(xs.length, 'upload'))} in a year.\nThat’s a proper rhythm.`
+    : !long.length ? `${cap(plural(sh.length, 'Short'))} in a year.\nNo full-length videos.`
+    : !sh.length ? `${cap(plural(long.length, 'full video'))} in a year.\nNo Shorts.`
+    : sh.length >= long.length * 4 ? `${cap(plural(sh.length, 'Short'))} in a year.\n${cap(plural(long.length, 'full video'))}.`
+    : empty >= 3 ? `${cap(words(empty))} of the last twelve\nmonths had nothing new.` : `${cap(plural(xs.length, 'upload'))} in a year.\nThe longest wait was ${spell(wait)}.`;
+  return {
+    id: 'rhythm', scene: 'rhythm', art: (long.length ? by(long) : by(sh))[0].id, say: { kicker: 'How often something goes up', head },
+    data: { months, facts: [
+      { big: ld ? `Every ${spell(ld)}` : 'None', label: 'a day with a full-length video', ask: 'YouTube says every few weeks', ok: okL },
+      { big: sd ? `Every ${spell(sd)}` : 'None', label: 'a Short', ask: 'YouTube says one a week', ok: okS },
+      { big: wait < 13 ? plural(wait, 'day') : `${Math.round(wait / 7)} weeks`, label: 'the longest wait for a full-length video', ask: 'Keep it under six weeks', ok: wait <= 42 },
+    ] },
+    next: said || (okL && okS) ? undefined : okL ? next({ key: 'pace', title: 'One Short a week, every week', do: 'Pick a day and keep to it. Cut the first four from videos already on the channel.', effort: 'Nothing new to film', practice: 'shorts', clips: [], score: 4 })
+      : next({ key: 'pace', title: 'One full-length video every three weeks', do: 'It doesn’t have to be a shoot. A lyric video, a live take or a visualiser all count.', effort: 'Uses what you have', practice: 'longform', clips: [], score: 4.2 }),
   };
 }
 
