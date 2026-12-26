@@ -43,6 +43,15 @@ html { scroll-behavior: smooth; }
 .tall { font-family: var(--font-big), "Bricolage Grotesque", Archivo, system-ui, sans-serif; font-weight: 800; font-stretch: 75%; letter-spacing: -.008em; }
 /* Black edge to edge from inside a centred column, without making the page scroll sideways. */
 .band { position: relative; margin-top: -1px; background: #111; color: #f6efe0; box-shadow: 0 0 0 100vmax #111; clip-path: inset(0 -100vmax); }
+.band:has(details[open]) { clip-path: inset(0 -100vmax -240px); box-shadow: 100vmax 0 #111, -100vmax 0 #111; }
 .act > button { background: #f6efe0 !important; color: #111 !important; min-height: 40px; border-radius: 22px !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 13px !important; white-space: nowrap; }
 .rail { scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }
+
+/* The artist's picture in the doorway, beside their name. */
+.crown { padding: 14px 0 34px; min-height: 230px; }
+.crown > :not(h1, .gate) { max-width: 54%; }
+.crown .gate { position: absolute; right: 0; bottom: 0; width: min(46%, 300px); aspect-ratio: 4/3; }
+.crown .gate svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ff3b2f; }
+.crown .gate img { position: absolute; left: 24%; top: 29.3%; width: 52%; height: 70.7%; object-fit: cover; border-radius: 999px 999px 0 0; background: #111; }
+@media (max-width: 640px) { .crown { min-height: 270px; } }

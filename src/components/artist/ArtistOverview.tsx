@@ -24,6 +24,7 @@
    LIFETIME NEVER TAKES THE BIG TYPE. See FormatBlock.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { Gate } from '@/components/coach/CoachStage';
 import { formatPerformance, ROSTER_SUPPORT_BENCHMARK, FORMAT_LABEL, FORMAT_PLURAL, PROVISIONAL_AT } from '@/lib/formatPerformance';
 import { readCatalogue, catalogueAsUploads } from '@/lib/catalogueStore';
 import { commentDemand, ROSTER_COMMENTS_PER_1K } from '@/lib/commentDemand';
@@ -60,7 +61,7 @@ export interface ArtistOverviewProps {
   workspaceName?: string;
   slug: string;
   artist: Artist;
-  snap: { channelId?: string; views?: number | null; lastUploadAt?: string | null; recentUploads?: RecentUpload[] } | null;
+  snap: { thumbnail?: string | null; channelId?: string; views?: number | null; lastUploadAt?: string | null; recentUploads?: RecentUpload[] } | null;
   nc: {
     views: number | null;
     subs: number | null;
@@ -154,14 +155,14 @@ export default async function ArtistOverview({
   return (
     <>
       {/* ═══ 1. WHO, AND IS IT HEALTHY ═══════════════════════════ */}
-      <header>
+      <header className="band crown">
         {/* No "Tracked project" badge and no second Watcher mark here: the
             action bar directly above already carries both, and on the live
             page they read as a stutter rather than as emphasis. */}
-        <Eyebrow>{workspaceName}</Eyebrow>
+        {workspaceName && <p className="m-0 text-[14px] font-semibold text-[#b9b3a6]">{workspaceName}</p>}
         <h1
-          className="font-black tracking-[-0.045em] leading-[0.9] mt-4"
-          style={{ fontSize: 'clamp(2.8rem,8vw,6rem)' }}
+          className="tall m-0 mt-2 leading-[.86] text-balance [overflow-wrap:anywhere]"
+          style={{ fontSize: 'clamp(3.6rem,11vw,8rem)' }}
         >
           {artist.name}
         </h1>
@@ -178,18 +179,18 @@ export default async function ArtistOverview({
                 : null;
           if (!url) return null;
           return <div className="flex flex-wrap items-center gap-3 mt-4 text-[13px]">
-            {handle && <span className="font-semibold text-ink/65">{handle}</span>}
-            {!handle && id && <span className="font-mono text-[11px] text-ink/55">{id}</span>}
-            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 text-[#2458CC] hover:text-[#163c93]">
+            {handle && <span className="font-semibold text-[#b9b3a6]">{handle}</span>}
+            {!handle && id && <span className="font-mono text-[11px] text-[#b9b3a6]">{id}</span>}
+            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 text-[#f6efe0]">
               View YouTube channel <span aria-hidden="true">↗</span>
             </a>
           </div>;
         })()}
-        {/* ═══ 2. HOW PEOPLE ARE REACTING ════════════════════════ */}
-        <AudienceLine slug={slug} />
+        <p className="m-0 mt-3 text-[14px] font-semibold"><span style={{ color: statusTheme.dot }}>●</span> {activityLabel.charAt(0) + activityLabel.slice(1).toLowerCase()} <span className="text-[#b9b3a6]">· {uploads30d} {uploads30d === 1 ? 'upload' : 'uploads'} in 30 days</span></p>
+        {snap?.thumbnail && <Gate src={snap.thumbnail.replace(/=[^=/]*$/, '=s400')} />}
       </header>
-
-      <div className="mt-4 flex items-center gap-2 text-[11px]"><span className="font-bold uppercase tracking-wider" style={{color: statusTheme.fg}}>● {activityLabel}</span><span className="text-ink/50">· {uploads30d} {uploads30d === 1 ? "upload" : "uploads"} in 30 days</span></div>
+      {/* ═══ 2. HOW PEOPLE ARE REACTING ════════════════════════ */}
+      <AudienceLine slug={slug} />
 
       {/* ═══ NEXT ACTION — removed for now ══════════════════════
           The "Next action" / "Then" block used to sit here, printing
@@ -208,7 +209,7 @@ export default async function ArtistOverview({
           sentences around them are templates. ══════════════════════ */}
 
       {/* ═══ MOMENTUM ═══════════════════════════════════════════ */}
-      <section className="mt-12 pt-8" style={{ borderTop: `1px solid ${RULE}` }}>
+      <section className="mt-10">
         <Eyebrow>Channel momentum</Eyebrow>
         <div className="grid gap-7 mt-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
           <Metric

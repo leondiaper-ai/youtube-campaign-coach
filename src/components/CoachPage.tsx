@@ -1,7 +1,8 @@
 'use client';
 
 import { getLabelWorkspace } from '@/lib/labels';
-import { AppHeader } from '@/components/ui/AppHeader';
+import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
+import { SectionHead } from '@/components/ui';
 
 import { useState, useCallback, useRef, useTransition } from 'react';
 import Link from 'next/link';
@@ -188,39 +189,31 @@ export default function CoachPage({
   return (
     <div className="min-h-screen" style={{ background: PAPER, color: INK }}>
       <Nav market={market} />
-      <div className="max-w-[800px] mx-auto px-6 py-10">
-
-        {/* Page Title */}
-        <div style={{ marginTop: 40, marginBottom: 32 }}>
-          <h1
-            style={{
-              fontSize: 36,
-              fontWeight: 900,
-              lineHeight: 1.15,
-              color: INK,
-              margin: 0,
-            }}
-          >
-            Content Planner
-          </h1>
-          <p
-            style={{
-              fontSize: 15,
-              color: '#5A5650',
-              lineHeight: 1.6,
-              marginTop: 8,
-              maxWidth: 480,
-            }}
-          >
-            Paste a campaign timeline. Get a YouTube rollout.
-          </p>
-          {/* Whose planner this is. Quiet, but it has to be unambiguous —
-              saving a campaign into the wrong market is silent and annoying
-              to unpick. */}
-          <div style={{ marginTop: 10, fontSize: 11, color: MUTED, letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 700 }}>
-            {marketName} workspace
-          </div>
-        </div>
+      <div className="max-w-[1180px] mx-auto px-6 pb-16">
+        <PageTitle title="Coach" lede={`Open a campaign to see what it needs next, or paste release dates to plan a new one. ${marketName} workspace.`} />
+        {visiblePlans.length > 0 && <section className="mb-14">
+          <SectionHead title="Campaigns" meta={`${visiblePlans.length} saved`} />
+          <ul className="m-0 list-none p-0">
+            {(allPlans ? visiblePlans : visiblePlans.slice(0, 8)).map((p) => (
+              <li key={p.slug} className="flex items-center gap-2 border-b border-line">
+                <Link href={`/coach/${p.slug}${q}`} className="group grid min-w-0 flex-1 items-center gap-x-6 gap-y-1 py-4 text-ink no-underline sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+                  <span className="tall text-[clamp(1.9rem,4vw,2.7rem)] leading-[.94] group-hover:underline [overflow-wrap:anywhere]">{p.artist}</span>
+                  <span className="text-[15px] font-semibold">{p.campaignName && p.campaignName !== p.artist && p.campaignName !== `${p.artist} Campaign` ? p.campaignName : ''}</span>
+                  <span className="text-[13px] font-semibold text-secondary">{p.eventCount} {p.eventCount === 1 ? 'date' : 'dates'}, updated {new Date(p.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                </Link>
+                <DeleteCampaignButton slug={p.slug} name={p.campaignName} onDeleted={() => {
+                  setDeletedSlugs(prev => [...prev, p.slug]); router.refresh();
+                }} />
+              </li>
+            ))}
+          </ul>
+          {visiblePlans.length > 8 && <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)}
+            className="mt-5 min-h-[44px] rounded-full border-2 border-ink px-5 text-body font-bold text-ink hover:bg-ink hover:text-white">
+            {allPlans ? 'Show recent only' : `Show all ${visiblePlans.length}`}
+          </button>}
+        </section>}
+        <div className="max-w-[800px]">
+        <SectionHead title="Plan a new campaign" />
 
         {/* A market with no roster cannot use the dropdown below, and the
             free-text fallback gives no hint that adding a channel is even
@@ -436,93 +429,6 @@ export default function CoachPage({
           </button>}
         </div>
 
-        {visiblePlans.length > 0 && (
-          <div style={{ marginBottom: 32 }}>
-            <Label text="Saved Campaigns" />
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 4,
-              }}
-            >
-              {(allPlans ? visiblePlans : visiblePlans.slice(0, 8)).map((p) => (
-                <div key={p.slug} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Link
-                  href={`/coach/${p.slug}${q}`}
-                  style={{
-                    flex: 1, minWidth: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 14px',
-                    borderRadius: 8,
-                    background: '#FFFFFF',
-                    border: `1px solid ${BORDER}`,
-                    textDecoration: 'none',
-                    color: INK,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700 }}>
-                      {p.artist}
-                    </span>
-                    {p.campaignName && p.campaignName !== p.artist && p.campaignName !== `${p.artist} Campaign` && (
-                      <span style={{ fontSize: 13, color: '#625E56' }}>{p.campaignName}</span>
-                    )}
-                    {p.channelState && (
-                      <span
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 600,
-                          color: MUTED,
-                          textTransform: 'uppercase',
-                          letterSpacing: '0.04em',
-                        }}
-                      >
-                        {p.channelState}
-                      </span>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span style={{ fontSize: 11, color: MUTED }}>
-                      {p.eventCount} moments · {p.totalWeeks}w
-                    </span>
-                    <span style={{ fontSize: 10, color: MUTED }}>
-                      {new Date(p.updatedAt).toLocaleDateString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                      })}
-                    </span>
-                    <span style={{ fontSize: 11, color: MUTED }}>→</span>
-                  </div>
-                </Link>
-                <DeleteCampaignButton slug={p.slug} name={p.campaignName} onDeleted={() => {
-                  setDeletedSlugs(prev => [...prev, p.slug]); router.refresh();
-                }} />
-                </div>
-              ))}
-            </div>
-            {visiblePlans.length > 8 && (
-              <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)}
-                style={{ marginTop: 10, minHeight: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${BORDER}`, background: '#FFFFFF', color: INK, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
-                {allPlans ? 'Show recent only' : `Show all ${visiblePlans.length}`}
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Footer */}
-        <div
-          style={{
-            marginTop: 32,
-            fontSize: 10,
-            letterSpacing: '0.18em',
-            textTransform: 'uppercase',
-            color: '#D1C9BD',
-          }}
-        >
-          Watcher watches · Coach plans · Campaigns track
         </div>
       </div>
     </div>
@@ -639,23 +545,13 @@ function Nav({ market = 'uk' }: { market?: string }) {
      borrowing the board's name. */
   const href = team ? teamUrl(team) : `/campaigns${q}`;
   const label = team ? 'Campaign Board' : 'Active Campaigns';
-  return (
-    <div
-      className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em]"
-      style={{ color: MUTED }}
-    >
-      <span>YouTube Campaign System</span>
-      <span style={{ color: '#D1C9BD' }}>·</span>
-      <a
-        href={href}
-        className="px-3 py-1.5 rounded-md text-[13px] font-bold hover:bg-[#F6F1E7] transition-colors"
-        style={{ color: MUTED }}
-      >
-        ← {label}
-      </a>
-      {directoryMarket && <Link href={labelsDirectoryHref(directoryMarket)} className="px-3 py-1.5 text-[13px] text-secondary hover:text-electric">Labels</Link>}
-    </div>
-  );
+  return <AppHeader workspace={m?.orgName} nav={[
+    ...(team ? [] : [{ href: `/growth${q}`, label: 'Channel Health' }]),
+    { href, label },
+    { href: `/coach${q}`, label: 'Coach' },
+    ...(directoryMarket ? [{ href: labelsDirectoryHref(directoryMarket), label: 'Labels' }] : []),
+    ...(team ? [] : [{ href: `/resources${q}`, label: 'Resources' }]),
+  ]} />;
 }
 
 function Label({ text }: { text: string }) {
@@ -663,11 +559,9 @@ function Label({ text }: { text: string }) {
     <label
       style={{
         display: 'block',
-        fontSize: 11,
+        fontSize: 15,
         fontWeight: 700,
-        color: MUTED,
-        textTransform: 'uppercase',
-        letterSpacing: '0.12em',
+        color: INK,
         marginBottom: 6,
       }}
     >

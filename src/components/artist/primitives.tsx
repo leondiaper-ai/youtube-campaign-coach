@@ -41,7 +41,7 @@ export const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg
 
 export function Eyebrow({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-[10px] font-black uppercase tracking-[0.2em] text-ink/35">{children}</div>
+    <h2 className="tall m-0 text-[clamp(1.7rem,3vw,2.2rem)] leading-none text-ink text-balance">{children}</h2>
   );
 }
 
@@ -52,13 +52,13 @@ export function Metric({
   return (
     <div>
       <div
-        className="text-[28px] sm:text-[34px] font-black leading-none tracking-[-0.03em] tabular-nums"
+        className="tall text-[44px] sm:text-[56px] leading-[.9] tabular-nums"
         style={{ color: tone ?? INK }}
       >
         {value}
       </div>
-      <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-ink/55 mt-2">{label}</div>
-      <div className="text-[10px] text-ink/35 mt-0.5">{period}</div>
+      <div className="text-[14px] font-bold text-ink mt-2">{label}</div>
+      <div className="text-[13px] text-[#5d574e] mt-0.5">{period}</div>
     </div>
   );
 }
