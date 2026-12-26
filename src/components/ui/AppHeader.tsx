@@ -73,44 +73,44 @@ export function AppHeader({
   ] : marketItems;
 
   return (
-    <header className="border-b border-line bg-surface">
+    <header className="bg-[#111] text-[#f6efe0]">
       <div className="max-w-[1180px] mx-auto px-6">
         {/* Identity rail. The wordmark follows the hub: one word in ink,
             one in the accent, so the product has a mark rather than a
             sentence. */}
-        <div className="flex items-center justify-between gap-6 h-[52px] border-b border-line-faint">
+        <div className="flex items-center justify-between gap-6 min-h-[60px]">
           <div className="flex items-center gap-3 min-w-0">
             {/* The wordmark is a mark, not navigation. It linked to "/",
                 a separate landing page that is not where anybody working
                 wants to end up — and every destination that matters is
                 already one click away in the nav directly below it. */}
             {label ? <span className="flex items-center gap-3 shrink-0">
-              {label.logo && <img src={label.logo} width={36} height={36} alt="" className="h-9 w-9 object-contain" />}
+              {label.logo && <img src={label.logo} width={36} height={36} alt="" className="h-9 w-9 rounded bg-[#f6efe0] object-contain p-0.5" />}
               <span className="text-[14px] font-black tracking-[0.03em]">{label.name}</span>
-              <span className="text-[10px] font-bold tracking-[0.12em] text-muted">YOUTUBE</span>
+              <span className="text-[13px] font-bold text-[#b9b3a6]">YouTube</span>
             </span> : <span className="shrink-0">
-              <span className="text-[13px] font-black tracking-[0.1em] text-ink">VMG</span>
-              <span className="text-[13px] font-black tracking-[0.1em] text-signal ml-1.5">YOUTUBE</span>
+              <span className="text-[14px] font-extrabold">VMG</span>
+              <span className="text-[14px] font-extrabold text-[#ff3b2f] ml-1">YouTube</span>
             </span>}
             {workspace && !label && (
               <>
-                <span className="w-px h-3.5 bg-line-strong shrink-0" aria-hidden />
-                <span className="text-[11px] font-bold uppercase tracking-label text-muted truncate">
+                <span className="w-px h-3.5 bg-white/25 shrink-0" aria-hidden />
+                <span className="text-[13px] font-semibold text-[#b9b3a6] truncate">
                   {workspace}
                 </span>
               </>
             )}
           </div>
           <div className="flex items-center gap-4 shrink-0">
-            {meta && <div className="text-[11px] text-faint text-right leading-snug">{meta}</div>}
-            {actions}
+            {meta && <div className="hidden sm:block text-[12px] text-[#b9b3a6] text-right leading-snug">{meta}</div>}
+            {actions && <div className="act">{actions}</div>}
           </div>
         </div>
 
         {/* Navigation rail. Active state is a weight and an underline that
             meets the header's bottom edge — a filled pill competes with
             the page's own cards for attention. */}
-        <nav className="flex flex-wrap items-center gap-1 -mb-px">
+        <nav className="rail flex items-center gap-1 -mx-6 px-6 overflow-x-auto">
           {items.map((item) => {
             const target = item.match ?? item.href.split('?')[0];
             const isActive = pathname === target || (label && pathname === '/growth' && target === `/labels/${label.slug}`) || (target === '/growth/owned' && pathname.startsWith('/growth/owned/'));
@@ -120,15 +120,15 @@ export function AppHeader({
                 href={withMarket(item.href)}
                 aria-current={isActive ? 'page' : undefined}
                 className={[
-                  'relative px-3 py-3 text-body no-underline transition-colors',
+                  'relative shrink-0 px-3 first:pl-0 py-3 text-body no-underline transition-colors',
                   isActive
-                    ? 'font-bold text-ink'
-                    : 'font-semibold text-muted hover:text-ink',
+                    ? 'font-bold text-[#f6efe0]'
+                    : 'font-semibold text-[#b9b3a6] hover:text-[#f6efe0]',
                 ].join(' ')}
               >
                 {item.label}
                 {isActive && (
-                  <span className="absolute left-3 right-3 -bottom-px h-[2px] bg-signal rounded-full" />
+                  <span className="absolute left-3 right-3 bottom-1 h-[3px] bg-[#ff3b2f]" />
                 )}
               </Link>
             );
@@ -151,12 +151,12 @@ export function PageTitle({
   aside?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-8 pt-8 pb-6">
+    <div className="band flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-6 pb-8 mb-8">
       <div className="min-w-0">
-        <h1 className="text-h1 font-black text-ink">{title}</h1>
-        {lede && <p className="text-bodyLg text-secondary mt-2 max-w-[62ch]">{lede}</p>}
+        <h1 className="tall m-0 text-[clamp(3rem,9vw,5.6rem)] leading-[.88] text-balance">{title}</h1>
+        {lede && <p className="text-bodyLg font-medium text-[#b9b3a6] mt-3 mb-0 max-w-[56ch]">{lede}</p>}
       </div>
-      {aside && <div className="shrink-0">{aside}</div>}
+      {aside && <div className="act shrink-0">{aside}</div>}
     </div>
   );
 }

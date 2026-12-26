@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Bricolage_Grotesque, Inter } from 'next/font/google';
 import './globals.css';
 
 /* Both tailwind.config.ts and globals.css have named Inter since the
@@ -13,6 +13,9 @@ const inter = Inter({
   display: 'swap',
   variable: '--font-inter',
 });
+
+/* The tall type shared by Coach, Watcher and the hub. */
+const big = Bricolage_Grotesque({ subsets: ['latin', 'latin-ext'], axes: ['wdth', 'opsz'], display: 'swap', variable: '--font-big' });
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://youtube-campaign-coach.vercel.app'),
@@ -46,7 +49,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${big.variable}`}>
       <body className="min-h-screen bg-paper text-ink antialiased">{children}</body>
     </html>
   );

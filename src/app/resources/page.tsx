@@ -34,29 +34,10 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
             what is behind it: campaigns and artist intelligence as they
             stand today rather than as they stood on the day a deck was
             exported. */}
-        <a
-          href="/intelligence"
-          className="group block no-underline rounded-card overflow-hidden mb-10 border border-ink/80 bg-ink"
-        >
-          <div className="px-6 py-5 flex flex-wrap items-center justify-between gap-5">
-            <div className="min-w-0">
-              <div className="text-[11px] font-black uppercase tracking-eyebrow">
-                <span className="text-paper">VMG</span>
-                <span className="text-signal ml-1.5">YOUTUBE HUB</span>
-              </div>
-              <div className="text-h3 font-extrabold text-paper mt-2">
-                Campaigns and artist intelligence, live
-              </div>
-              <p className="text-body mt-1.5 max-w-[62ch]" style={{ color: 'rgba(250,247,242,0.62)' }}>
-                Every active campaign and what we have gathered on each artist —
-                across Virgin Music Group and the wider YouTube ecosystem, kept
-                current rather than exported once.
-              </p>
-            </div>
-            <span className="text-[11px] font-bold uppercase tracking-label text-signal shrink-0 group-hover:translate-x-0.5 transition-transform">
-              Open the hub →
-            </span>
-          </div>
+        <a href="/intelligence" className="flex min-h-[240px] flex-col items-start rounded-card bg-[#111] p-6 sm:p-8 mb-10 text-[#f6efe0] no-underline">
+          <h2 className="tall m-0 text-[clamp(2.6rem,7vw,4.6rem)] leading-[.88] text-balance">The YouTube Hub</h2>
+          <p className="mt-3 mb-6 max-w-[46ch] text-bodyLg font-medium text-[#b9b3a6]">Every live campaign, and what we’ve learned about each artist.</p>
+          <span className="mt-auto inline-flex min-h-[48px] items-center rounded-full bg-[#f6efe0] px-6 text-[15px] font-bold text-[#111]">Open the hub</span>
         </a>
 
         {/* ─── The list is gone, deliberately ──────────────────────────

@@ -306,10 +306,10 @@ export default async function YouTubeUKSharedView({
         </header>}
         <PageTitle
           title="YouTube UK · Channel Health"
+          aside={partnerBriefing ? <PartnerAddChannelButton /> : undefined}
           lede="Agreed UK priority artists · Same Watcher metrics and format intelligence · Roster reviewed every six months."
         />
 
-        {partnerBriefing && <div className="flex justify-end mb-4"><PartnerAddChannelButton /></div>}
         {/* Client-side board with toggle */}
         <PartnerLinkGuard allowedSlugs={rows.map(r => r.slug)}><ChannelHealthBoard rosterMode="unified" partnerRemovable={true} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} marketFormatStats={marketFormatStats} pinnedSlugs={[]} /></PartnerLinkGuard>
 

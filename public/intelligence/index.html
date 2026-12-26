@@ -5,369 +5,155 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VMG YouTube Hub</title>
 <meta name="description" content="Active YouTube campaigns and the intelligence we've gathered for each Virgin Music Group artist.">
+<meta name="theme-color" content="#111111">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wdth,wght@62..125,100..900&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Inter:wght@400..800&display=swap" rel="stylesheet">
 <style>
-/* ══════════════════════════════════════════════════════════════════════
-   VMG YOUTUBE INTELLIGENCE
-
-   The page opens on the work, not on an explanation of the work.
-
-   An earlier version led with an editorial section on what we were
-   seeing, a demonstration of the deep-dive → campaign → case-study loop,
-   a mixed intelligence feed and five category doors. All of it was true
-   and none of it was what someone in Sydney or Stockholm opens this for.
-   They come to find an artist. So: campaigns first, then every artist
-   with whatever work exists for them.
-
-   Deep dives and case studies are no longer destinations. They are kinds
-   of work attached to an artist, which is what they always were — the
-   loop explains itself when someone uses it, and needs no diagram.
-
-   The display face is Anton and the corners are rounded, both lifted
-   from the Amyl deck — large type reads as a statement rather than as
-   enlarged body text, and soft edges make the page read as a product
-   rather than a printed layout. Tokens, colour and structure are
-   otherwise unchanged.
-   ══════════════════════════════════════════════════════════════════════ */
-
-:root{
-  --ink:#08080A;
-  --ink-2:#0E0E13;
-  --ink-3:#15151C;
-  --paper:#F4F2ED;
-  --bone:#C6C2B9;
-  --dim:#7A766E;
-  --line:rgba(244,242,237,.11);
-
-  --signal:#FFE24A;
-
-  /* Three kinds of work, three colours. Consistent everywhere they
-     appear so the tag is readable at a glance rather than needing a key. */
-  --c-live:#FF4A33;    /* LIVE CAMPAIGN — running now */
-  --c-deep:#FFE24A;    /* DEEP DIVE     — our analysis */
-  --c-case:#E8E3D6;    /* POST CAMPAIGN CASE STUDY — finished, outcome measured */
-  --c-fdy:#A98BFF;     /* FOUNDRY       — the external cohort */
-  --c-spot:#5FD9A6;    /* SPOTLIGHT     — this week across the roster */
-
-  --pad:clamp(1.4rem,5vw,5rem);
-}
-
+/* The hub. Same family as Coach and Watcher: black, cream, tall type, one thing lit.
+   It opens on the work: what's live, then every artist. People come here to find an artist, so names are big and there's a search. */
+:root{--lit:#ff3b2f;--lift:#ff8f5a;--night:#111;--cream:#f6efe0;--page:#f7f4ec;--dim:#b9b3a6;--soft:#5d574e;--rule:#dcd6c8;--edge:clamp(18px,4vw,40px);--big:"Bricolage Grotesque",Archivo,system-ui,sans-serif}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--ink);color:var(--bone);
-  font-family:'Instrument Sans',system-ui,sans-serif;
-  font-size:clamp(15px,1.02vw,17px);line-height:1.55;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-img{display:block;max-width:100%}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--night);font:500 16px/1.45 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--lit);outline-offset:3px;border-radius:4px}
+h1,h2,h3,.big{font-family:var(--big);font-weight:800;font-stretch:75%;letter-spacing:-.008em;margin:0;text-wrap:balance}
+.in{width:100%;max-width:1200px;margin:0 auto;padding:0 var(--edge)}
+.dark{position:relative;isolation:isolate;overflow:hidden;background:var(--night);color:var(--cream)}
+.dark::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:url(/deep-dive/grain.png) 0 0/160px;opacity:.7}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
-/* ── display type ──────────────────────────────────────────────────────
-   Anton, taken from the Amyl deck. A single-weight condensed face, so
-   there is no weight to choose and nothing to tune — it is heavy and
-   narrow by construction, which is what makes large type read as a
-   statement rather than as a bigger version of the body text.
+.stage{padding:14px 0 clamp(34px,5vw,60px)}
+.stage::before{content:'';position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 70% at 8% 92%,color-mix(in srgb,var(--lit) 44%,transparent),color-mix(in srgb,var(--lit) 12%,transparent) 58%,transparent)}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;min-height:44px;font-size:14px;font-weight:600}
+.nav .mark{font-weight:800;margin-right:auto}.nav .mark b{color:var(--lit)}
+.nav a{display:inline-flex;align-items:center;min-height:44px}.nav a:not(.mark){color:var(--dim)}.nav a:hover{color:var(--cream)}
+h1{font-size:clamp(3.6rem,12.4vw,9rem);line-height:.84;margin-top:clamp(16px,3vw,32px);padding-bottom:.1em;background:linear-gradient(180deg,#fffaf0 24%,color-mix(in srgb,var(--lift) 42%,#f6efe0) 104%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stage .sub{margin:8px 0 0;font-size:16px;font-weight:600;color:var(--dim);max-width:44ch}
 
-   It sets tighter than Archivo at the same size, so everything here is
-   set larger than the values it replaced. line-height under 1 is safe
-   because Anton has short descenders and no ascender clash in caps.
+/* What's live. One is lit, the rest wear their own picture. */
+.live{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px;margin-top:clamp(22px,3vw,34px)}
+.live>:only-child{grid-column:1/-1}
+.camp{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;min-height:430px;padding:clamp(18px,2.2vw,26px);border-radius:10px;background:#1b1a19;color:var(--cream)}
+.camp .art{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.camp::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(#111d,#1117 34%,#111c 60%,#111 94%)}
+.camp .eye{font-size:14px;font-weight:700;margin:0 0 8px}
+.camp h2{font-size:clamp(2.2rem,3.4vw,3.1rem);line-height:.88}
+.camp .title{margin:6px 0 0;font-size:15px;font-weight:600}
+.camp .foot{margin-top:auto;padding-top:22px}
+.camp .big{display:block;font-size:clamp(2.6rem,4.2vw,3.6rem);line-height:.88}
+.camp .foot small{display:block;margin-top:5px;font-size:13px;font-weight:600}
+.camp .nx{margin:12px 0 0;font-size:15px;font-weight:600;line-height:1.35;max-width:32ch}
+.camp .go{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.camp.lit{color:var(--night);background:radial-gradient(110% 90% at 18% 0,var(--lift),transparent 82%),linear-gradient(180deg,var(--lit) 40%,color-mix(in srgb,#111 12%,var(--lit)));box-shadow:inset 0 1.5px 0 #ffffff70}
+.camp.lit::before{display:none}.camp.lit h2{font-size:clamp(3rem,5.4vw,4.8rem)}
+.camp.lit .go{padding:0 22px;min-height:48px;border-radius:26px;background:var(--night);color:var(--cream);font:800 1.2rem var(--big);font-stretch:75%;text-decoration:none}
+.camp.lit .gate{position:absolute;z-index:-1;right:12px;bottom:0;width:min(56%,350px);aspect-ratio:4/3}
+.gate svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#111}.gate img{position:absolute;left:24%;top:29.3%;width:52%;height:70.7%;object-fit:cover;border-radius:999px 999px 0 0;background:#111}
+.camp.lit .foot{max-width:46%}
+@media(hover:hover){.camp:not(.lit):hover .art{transform:scale(1.04)}}
+.camp.wait{background:#ffffff12;color:var(--dim)}.camp.wait::before{display:none}
 
-   Archivo stays loaded: the masthead brand still uses it, and /foundry
-   is built on its variable width axis. */
-.display{font-family:'Anton',Impact,sans-serif;font-weight:400;
-  text-transform:uppercase;line-height:.92;letter-spacing:.004em;color:var(--paper);margin:0}
-h2.display{font-size:clamp(1.9rem,4vw,3.1rem)}
-h3.display{font-size:clamp(1.25rem,2.1vw,1.8rem)}
-.label{font-family:'DM Mono',monospace;font-size:.64rem;letter-spacing:.17em;
-  text-transform:uppercase;color:var(--dim)}
-.body{color:var(--bone);max-width:56ch}
+/* Every artist. A name you can find, and the one thing worth knowing. */
+.part{padding:clamp(38px,6vw,72px) 0}
+.part h2.t{font-size:clamp(2.6rem,6vw,4.4rem);line-height:.9}
+.find{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0 18px}
+.find input{flex:1 1 230px;max-width:340px;min-height:48px;padding:0 20px;border:0;border-radius:26px;background:#fff;box-shadow:inset 0 0 0 2px var(--night);font-size:16px;font-weight:600}
+.find input::placeholder{color:var(--soft)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--edge)*-1);padding:2px var(--edge)}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:44px;padding:0 17px;border:0;border-radius:24px;background:none;box-shadow:inset 0 0 0 2px var(--night);font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}.chips button[aria-pressed=true]{background:var(--night);color:var(--cream)}
+.list{list-style:none;margin:0;padding:0;border-top:2px solid var(--night)}
+.list a{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 9rem;gap:4px 28px;align-items:center;padding:14px 0;border-bottom:1px solid var(--rule)}
+.list h3{font-size:clamp(2rem,3.9vw,3rem);line-height:.92;overflow-wrap:anywhere}
+.list .on{display:inline-block;vertical-align:.4em;margin-left:10px;padding:3px 10px;border-radius:20px;background:var(--lit);color:#111;font:700 12px/1.3 Inter,system-ui,sans-serif;font-stretch:normal;letter-spacing:0;white-space:nowrap}
+.list p{margin:0;font-size:15px;line-height:1.35;font-weight:600}.list p span{color:var(--soft)}
+.list small{font-size:13px;font-weight:600;color:var(--soft);text-align:right;white-space:nowrap}
+@media(hover:hover){.list a:hover h3{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}}
+.none{padding:26px 0;font-size:17px;font-weight:600}
 
-.wrap{padding-inline:var(--pad);max-width:1680px;margin:0 auto}
-section{padding-block:clamp(2.6rem,5vw,5rem)}
-.eyebrow{display:flex;align-items:baseline;gap:.9rem;margin-bottom:clamp(1.2rem,2.6vw,2rem)}
-.eyebrow .bar{flex:1;height:1px;background:var(--line)}
+/* This week. */
+.week{padding:clamp(38px,6vw,72px) 0}
+.week .sub{margin:10px 0 0;color:var(--dim);font-size:15px;font-weight:600;max-width:52ch}
+.spot{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px clamp(28px,5vw,72px);margin-top:26px;align-items:end}
+.spot .top{display:block}.spot .top img{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin-bottom:16px}
+.spot .top h3{font-size:clamp(2.8rem,6.6vw,5.4rem);line-height:.86}
+.spot .top p{margin:12px 0 0;font-size:16px;font-weight:600}.spot .top p+p{margin-top:4px;color:var(--dim);font-size:14px}
+.spot ol{list-style:none;margin:0;padding:0;border-top:2px solid var(--cream)}
+.spot li>*{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff2b}
+.spot li img,.spot li i{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#ffffff1c}
+.spot li b{display:block;font-family:var(--big);font-weight:800;font-stretch:75%;font-size:1.55rem;line-height:1}.spot li small{display:block;margin-top:3px;font-size:13px;font-weight:600;color:var(--dim)}
 
-/* ── masthead ── */
-.mast{position:sticky;top:0;z-index:60;background:rgba(8,8,10,.86);
-  backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.mast-in{display:flex;align-items:center;gap:1.6rem;padding:.8rem var(--pad);max-width:1680px;margin:0 auto}
-.brand{font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 100,'wght' 800;
-  text-transform:uppercase;font-size:.86rem;color:var(--paper);white-space:nowrap}
-.brand b{color:var(--signal);font-weight:inherit}
-.mast nav{display:flex;gap:1.5rem;margin-left:auto;flex-wrap:wrap}
-.mast nav a{font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--dim);padding-block:.3rem;border-bottom:1px solid transparent}
-.mast nav a:hover{color:var(--paper);border-bottom-color:var(--signal)}
-@media(max-width:700px){.mast nav{gap:1rem}.mast nav a{font-size:.6rem}}
+/* Outside the roster. */
+.out{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.out a{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;min-height:270px;padding:clamp(18px,2.4vw,28px);border-radius:10px;background:var(--night);color:var(--cream)}
+.out a+a{background:none;color:var(--night);box-shadow:inset 0 0 0 2.5px var(--night)}
+.out h3{font-size:clamp(2.2rem,4vw,3.4rem);line-height:.9;max-width:12ch}.out p{margin:12px 0 0;font-size:15px;font-weight:600;max-width:38ch;line-height:1.4}.out .go{margin-top:auto;padding-top:20px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.out .big{position:absolute;z-index:-1;right:16px;bottom:-.08em;font-size:clamp(8rem,17vw,13rem);line-height:.8;color:#ffffff1f}
+footer{padding:0 0 44px;font-size:13px;font-weight:600;color:var(--soft)}
 
-/* ── intro ──
-   Four lines. Enough to say what this is; not enough to delay the work. */
-.intro{padding-top:clamp(1.8rem,3.4vw,2.8rem);padding-bottom:0}
-.intro p{margin:.5rem 0 0;max-width:54ch;font-size:clamp(1rem,1.3vw,1.14rem);color:var(--bone)}
-
-/* ── campaigns ── */
-.live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(1.2rem,2.6vw,2.2rem)}
-/* Rounded to match the Amyl deck — 14px on the large cards, 12px on the
-   smaller ones, pills on anything tag-sized. Hard corners read as a print
-   layout; these read as a product, which is what this is. */
-.camp{position:relative;overflow:hidden;background:var(--ink-3);border:1px solid var(--line);
-  border-radius:14px;
-  display:flex;flex-direction:column;min-height:430px;transition:border-color .35s}
-.camp:hover{border-color:rgba(244,242,237,.26)}
-.camp .art{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.5;
-  transition:transform 1.1s cubic-bezier(.2,.7,.2,1),opacity .6s}
-.camp:hover .art{transform:scale(1.045);opacity:.62}
-.camp .veil{position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(8,8,10,.45) 0%,rgba(8,8,10,.78) 46%,rgba(8,8,10,.96) 100%)}
-.camp .inner{position:relative;padding:clamp(1.2rem,2.4vw,1.9rem);display:flex;flex-direction:column;flex:1}
-.pulse{display:inline-flex;align-items:center;gap:.5rem;font-family:'DM Mono',monospace;
-  font-size:.62rem;letter-spacing:.17em;text-transform:uppercase;color:var(--c-live)}
-.pulse::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--c-live);
-  animation:beat 2.1s ease-in-out infinite}
-@keyframes beat{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
-.camp .who{margin-top:.75rem;font-family:'DM Mono',monospace;font-size:.7rem;letter-spacing:.2em;
-  text-transform:uppercase;color:var(--bone)}
-.camp .what{margin-top:.3rem}
-.camp .said{margin-top:auto;padding-top:1.3rem}
-.camp .said .hl{font-size:clamp(1rem,1.5vw,1.2rem);line-height:1.3;color:var(--paper);max-width:28ch}
-.camp .said .nx{margin-top:.5rem;font-size:.88rem;color:var(--bone);max-width:40ch}
-.camp .nums{display:flex;gap:clamp(1.2rem,3vw,2.4rem);margin-top:1.3rem;padding-top:1.1rem;border-top:1px solid var(--line)}
-.camp .nums .n{font-family:'Anton',Impact,sans-serif;font-weight:400;
-  font-size:clamp(1.5rem,2.4vw,2rem);line-height:1;color:var(--paper)}
-.camp .nums .k{margin-top:.3rem}
-.camp .go{margin-top:1.2rem;display:inline-flex;align-items:center;gap:.5rem;
-  font-family:'DM Mono',monospace;font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;color:var(--signal)}
-.camp .go::after{content:'→';transition:transform .3s}
-.camp:hover .go::after{transform:translateX(5px)}
-.camp.skel{align-items:center;justify-content:center;color:var(--dim);min-height:430px}
-
-/* ── artist directory ──
-   One row per artist, tags showing what exists. The row is the whole
-   target: a team member looking for CHVRCHES clicks CHVRCHES, and lands
-   wherever their most current work is. */
-.artists{border-top:1px solid var(--line)}
-.arow{display:grid;grid-template-columns:minmax(0,1.5fr) auto minmax(0,1.2fr) auto;
-  gap:clamp(.8rem,2.4vw,2rem);align-items:center;
-  padding:clamp(1rem,2vw,1.35rem) 0;border-bottom:1px solid var(--line);
-  border-left:2px solid transparent;transition:border-left-color .3s,padding-left .35s}
-.arow:hover{border-left-color:var(--signal);padding-left:.7rem}
-.arow h3{margin:0}
-.arow .note{font-size:.9rem;color:var(--bone);max-width:40ch}
-.arow .go{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--dim);white-space:nowrap}
-.arow:hover .go{color:var(--paper)}
-.tags{display:flex;gap:.4rem;flex-wrap:wrap}
-.tag{font-family:'DM Mono',monospace;font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;
-  padding:.32rem .68rem;border:1px solid currentColor;border-radius:100px;white-space:nowrap}
-.tag.live{color:var(--c-live)}
-.tag.deep{color:var(--c-deep)}
-.tag.review{color:var(--c-deep)}  /* CHANNEL REVIEW — a label channel, not an artist campaign */
-.tag.case{color:var(--c-case)}
-@media(max-width:940px){
-  .arow{grid-template-columns:minmax(0,1fr) auto;row-gap:.6rem}
-  .arow .note{grid-column:1/-1;max-width:none}
-  .arow .tags{grid-column:1/-1}
-  .arow .go{display:none}
+@media(max-width:820px){
+  .nav{gap:0 15px;font-size:13px;flex-wrap:nowrap;white-space:nowrap}
+  .live{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-left:var(--edge);margin-inline:calc(var(--edge)*-1);padding:0 var(--edge) 10px;scrollbar-width:none}.live::-webkit-scrollbar{display:none}
+  .camp{flex:0 0 min(84vw,360px);scroll-snap-align:start;min-height:470px}.live>:only-child{flex-basis:100%}
+  .camp h2,.camp.lit h2{font-size:3.2rem}.camp .big{font-size:3.2rem}
+  .camp.lit .gate{width:66%;right:-7%}.camp.lit .foot{max-width:none;padding-bottom:min(46vw,190px)}
+  .find input{max-width:none;flex-basis:100%}
+  .list a{grid-template-columns:minmax(0,1fr);padding:15px 0}.list h3{font-size:2.5rem}.list small{text-align:left}
+  .spot,.out{grid-template-columns:minmax(0,1fr)}.out a{min-height:240px}
 }
-
-/* ── channel spotlight ─────────────────────────────────────────────────
-   The weekly roster-wide read, rendered here rather than linked to. It
-   answers a different question from the rest of the page: not "what do we
-   know about this artist" but "who executed well this week", across all
-   115 managed channels — including artists with no page of their own.
-
-   One lead channel, four alongside it. The figures shown are the durable
-   ones — total subscribers, upload cadence, format range. Week-on-week
-   percentages are deliberately left to the full spotlight page: a channel
-   Watcher has only recently started following produces enormous swings
-   that say more about history depth than about the campaign. */
-.spot .lede{max-width:60ch;margin:0 0 clamp(1.2rem,2.4vw,1.8rem);color:var(--bone)}
-.spot-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:1px;
-  background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.sp-lead{background:var(--ink-3);padding:clamp(1.3rem,2.6vw,2rem);display:flex;flex-direction:column}
-.sp-rest{background:var(--ink-2);display:flex;flex-direction:column}
-.sp-head{display:flex;align-items:center;gap:.9rem}
-.sp-av{width:52px;height:52px;border-radius:50%;background:var(--ink);background-size:cover;
-  background-position:center;flex:0 0 auto;border:1px solid var(--line)}
-.sp-rest .sp-av{width:34px;height:34px}
-/* The API also returns a letter grade per channel. It is not shown: the
-   weighting is not yet defensible — an all-Shorts channel currently grades
-   above one publishing across five formats — and a letter is read as a
-   verdict. The cadence line says what the channel did; that stands up. */
-.sp-lead .why{margin:1.1rem 0 0;font-size:clamp(1rem,1.4vw,1.14rem);line-height:1.34;color:var(--paper);max-width:32ch}
-.sp-lead .cad{margin-top:.55rem;font-size:.9rem;color:var(--bone)}
-.sp-fmts{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:1.1rem}
-.sp-fmt{font-family:'DM Mono',monospace;font-size:.55rem;letter-spacing:.14em;text-transform:uppercase;
-  padding:.28rem .62rem;border:1px solid var(--line);border-radius:100px;color:var(--dim)}
-.sp-nums{display:flex;gap:clamp(1.2rem,3vw,2.2rem);margin-top:auto;padding-top:1.3rem;border-top:1px solid var(--line)}
-.sp-nums .n{font-family:'Anton',Impact,sans-serif;font-weight:400;
-  font-size:clamp(1.4rem,2.3vw,1.9rem);line-height:1;color:var(--paper)}
-.sp-nums .k{margin-top:.3rem}
-.sp-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.85rem;align-items:center;
-  padding:clamp(.8rem,1.6vw,1.05rem) clamp(1rem,2vw,1.5rem);border-bottom:1px solid var(--line)}
-.sp-row:last-child{border-bottom:none}
-.sp-row .nm{font-family:'Anton',Impact,sans-serif;font-weight:400;
-  text-transform:uppercase;font-size:1.05rem;letter-spacing:.004em;color:var(--paper);line-height:1.1}
-.sp-row .sub{margin-top:.2rem;font-size:.82rem;color:var(--dim)}
-/* Each channel links to its own YouTube channel — the lead card and every
-   row are whole link targets, so the hover state is the affordance. */
-.sp-lead,.sp-row{transition:background .3s}
-.sp-lead:hover{background:#191922}
-.sp-row:hover{background:var(--ink-3)}
-.sp-go{margin-top:1.1rem;font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--dim)}
-.sp-lead:hover .sp-go{color:var(--c-spot)}
-.spot .note{margin-top:clamp(1rem,2vw,1.4rem);font-size:.82rem;color:var(--dim);max-width:60ch}
-.sp-skel{padding:clamp(1.3rem,2.6vw,2rem);color:var(--dim);background:var(--ink-3)}
-@media(max-width:900px){.spot-grid{grid-template-columns:1fr}}
-
-/* ── the two non-artist destinations ── */
-.beyond{background:var(--ink-2);border-block:1px solid var(--line)}
-.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:1px;
-  background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.bcard{background:var(--ink-2);padding:clamp(1.4rem,2.8vw,2.2rem);display:flex;flex-direction:column;
-  min-height:210px;transition:background .3s}
-.bcard:hover{background:var(--ink-3)}
-.bcard .k{color:var(--c-fdy)}
-.bcard.res .k{color:var(--signal)}
-.bcard h3{margin:.6rem 0 .5rem}
-.bcard p{margin:0;font-size:.93rem;color:var(--bone);max-width:38ch}
-.bcard .n{font-family:'Anton',Impact,sans-serif;font-weight:400;
-  font-size:clamp(2.2rem,3.8vw,3.1rem);line-height:.85;color:var(--c-fdy);margin-bottom:.2rem}
-.bcard .go{margin-top:auto;padding-top:1.2rem;font-family:'DM Mono',monospace;font-size:.62rem;
-  letter-spacing:.16em;text-transform:uppercase;color:var(--dim);display:inline-flex;gap:.45rem}
-.bcard .go::after{content:'→';transition:transform .3s}
-.bcard:hover .go{color:var(--paper)}
-.bcard:hover .go::after{transform:translateX(5px)}
-
-footer{padding-block:clamp(2.2rem,4vw,3.4rem);border-top:1px solid var(--line)}
-.foot{display:flex;flex-wrap:wrap;gap:1.4rem;justify-content:space-between;align-items:baseline}
-
-.reveal{opacity:0;transform:translateY(14px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
-.reveal.in{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){
-  .reveal{opacity:1;transform:none;transition:none}
-  .pulse::before{animation:none}
-  .camp .art{transition:none}
-}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.camp .art{transition:none}}
 </style>
 </head>
 <body>
 
-<header class="mast">
-  <div class="mast-in">
-    <a class="brand" href="/intelligence">VMG <b>YouTube Hub</b></a>
-    <nav>
-      <a href="#campaigns">Campaigns</a>
-      <a href="#artists">Artists</a>
-      <a href="/foundry">Foundry</a>
-      <a href="https://youtube-insights-pi.vercel.app/preview.html" target="_blank" rel="noopener">Analysis</a>
-    </nav>
-  </div>
-</header>
+<div class="dark stage"><div class="in">
+  <nav class="nav" aria-label="Hub">
+    <a class="mark" href="/intelligence">VMG&nbsp;<b>YouTube Hub</b></a>
+    <a href="#artists">Artists</a>
+    <a href="#spotlight">This week</a>
+    <a href="/foundry">Foundry</a>
+  </nav>
+  <h1>What’s live.<br>What worked.</h1>
+  <p class="sub">Every active campaign, then everything we’ve learned about each artist on YouTube.</p>
 
-<section class="intro wrap">
-  <p class="reveal">
-    Active YouTube campaigns, and the intelligence we've gathered for each artist —
-    across Virgin Music Group and the wider YouTube ecosystem.
-  </p>
-</section>
+  <!-- Filled from the same endpoint the campaign pages use, so a figure here can't disagree with one there. -->
+  <section id="campaigns" aria-label="Live campaigns">
+    <div class="live" id="liveGrid" aria-busy="true"><div class="camp wait">Loading campaigns…</div><div class="camp wait"></div><div class="camp wait"></div></div>
+  </section>
+</div></div>
 
-<!-- ═══ ACTIVE CAMPAIGNS ═══
-     First thing on the page. Filled at load from the same endpoint the
-     campaign pages use, so a figure here cannot disagree with one there. -->
-<section id="campaigns" class="wrap">
-  <div class="eyebrow reveal">
-    <span class="label" style="color:var(--c-live)">Active campaigns</span><span class="bar"></span>
-    <span class="label" id="liveStamp">Loading</span>
+<main>
+<section id="artists" class="part"><div class="in">
+  <h2 class="t">Find an artist</h2>
+  <div class="find">
+    <input id="q" type="search" placeholder="Search artists or findings" aria-label="Search artists or findings" autocomplete="off">
+    <div class="chips" id="chips" role="group" aria-label="Filter by kind of work"></div>
   </div>
-  <div class="live-grid" id="liveGrid">
-    <div class="camp skel"><span class="label">Loading…</span></div>
-    <div class="camp skel"><span class="label">Loading…</span></div>
-  </div>
-</section>
+  <p class="sr" id="found" aria-live="polite"></p>
+  <ul class="list" id="artistList"></ul>
+</div></section>
 
-<!-- ═══ ALL ARTIST INTELLIGENCE ═══ -->
-<section id="artists" class="wrap">
-  <div class="eyebrow reveal">
-    <span class="label">All artist intelligence</span><span class="bar"></span>
-    <span class="label" id="artistCount"></span>
-  </div>
-  <div class="artists" id="artistList"></div>
-</section>
+<!-- Live, and removed entirely if the API is unavailable, rather than showing an empty frame. -->
+<section id="spotlight" class="dark week"><div class="in">
+  <h2 class="t big" style="font-size:clamp(2.6rem,6vw,4.4rem);line-height:.9">Best run this week</h2>
+  <p class="sub">Scored on how often they post, how many formats they use and how well views turn into subscribers. Size doesn’t count.</p>
+  <div class="spot" id="spotGrid"><p>Loading this week…</p></div>
+  <p class="sub" id="spotNote"></p>
+</div></section>
 
-<!-- ═══ CHANNEL SPOTLIGHT ═══
-     Sits after the artist directory because it is a different cut of the
-     same roster: not our written work on an artist, but how every managed
-     channel executed this week. Rendered live; removed entirely if the
-     API is unavailable, rather than showing an empty frame. -->
-<section id="spotlight" class="spot wrap">
-  <div class="eyebrow reveal">
-    <span class="label" style="color:var(--c-spot)">Channel spotlight</span><span class="bar"></span>
-    <span class="label" id="spotWeek">This week</span>
-  </div>
-  <p class="lede reveal">
-    The best-executed channels across the VMG roster this week — scored on upload cadence,
-    format range and how efficiently views convert to subscribers. Not on audience size.
-  </p>
-  <div class="spot-grid reveal" id="spotGrid">
-    <div class="sp-skel">Loading this week's spotlight…</div>
-  </div>
-  <p class="note reveal" id="spotNote"></p>
-</section>
+<section class="part"><div class="in out">
+  <!-- Same tab, unlike the artist pages: Foundry carries the same navigation as this page. -->
+  <a href="/foundry"><h3>YouTube’s Foundry artists</h3>
+    <p>How developing artists in the 2026 cohorts build a channel, use formats and keep a campaign going.</p>
+    <span class="go">Open Foundry</span><span class="big" id="fdyCount" aria-hidden="true"></span></a>
+  <a href="https://youtube-insights-pi.vercel.app/preview.html" target="_blank" rel="noopener"><h3>How campaigns could be built</h3>
+    <p>What 138 channels and 3,554 videos suggest about planning a release, its order and the follow-up, read against YouTube’s own advice.</p>
+    <span class="go">Open the analysis ↗</span></a>
+</div></section>
+</main>
 
-<!-- ═══ FOUNDRY + RESOURCES ═══
-     The two destinations that aren't a VMG artist. Side by side because
-     they answer the same shape of question — what's outside our roster,
-     and what have we written that isn't about one artist. -->
-<section class="beyond">
-  <div class="wrap">
-    <div class="bgrid">
-      <!-- Same tab, unlike the artist pages: Foundry now carries the same
-           navigation as this page, so it is somewhere you move to inside the
-           product rather than a document you open alongside it. -->
-      <a class="bcard reveal" href="/foundry">
-        <span class="k label">Foundry watch</span>
-        <div class="n" id="fdyCount">—</div>
-        <h3 class="display">Developing artists</h3>
-        <p>YouTube's 2026 Foundry cohorts, followed for how they build channels,
-           use formats and sustain campaigns.</p>
-        <span class="go">Explore Foundry ↗</span>
-      </a>
-      <!-- Points at the Observatory, which is the market analysis every
-           artist page is measured against — 138 channels, 3,554 videos.
-           It lives on its own deployment, so this leaves the Hub. The
-           previous target, /resources, was a folder of documents with no
-           index page behind it. -->
-      <a class="bcard res reveal" href="https://youtube-insights-pi.vercel.app/preview.html"
-         target="_blank" rel="noopener">
-        <!-- "how campaigns ARE built" claims a finished answer. What this
-             study actually did is observe 138 channels and ask what the
-             patterns suggest a campaign COULD do differently — measured
-             against YouTube's own published best practice rather than
-             against a theory of ours. The conditional is not hedging; it
-             is the difference between a rule and an observation, and this
-             is an observation. -->
-        <span class="k label">The analysis</span>
-        <h3 class="display" style="margin-top:.9rem">How YouTube campaigns<br>could be built</h3>
-        <p>What 138 channels and 3,554 videos suggest about release planning,
-           sequencing and the follow-up window — observed behaviour, read against
-           YouTube's own best practice, for the changes actually within reach.</p>
-        <span class="go">Open the analysis ↗</span>
-      </a>
-    </div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap foot">
-    <div>
-      <div class="brand">VMG <b>YouTube Hub</b></div>
-      <p class="label" style="margin-top:.6rem">Campaigns · Artists · Foundry · Analysis</p>
-    </div>
-    <p class="label" id="footStamp">Public YouTube data</p>
-  </div>
-</footer>
+<footer><div class="in" id="footStamp">Public YouTube data</div></footer>
 
 <script src="/live/second-surface.js"></script>
 <script>
@@ -501,46 +287,46 @@ const ARTISTS = [
    these are written after a campaign has finished and the outcome is
    measurable. "Live campaign" means running right now — it is only ever
    applied from the API's CAMPAIGN_LIVE state, never typed by hand. */
-const TAG = { live:'Live campaign', deep:'Deep dive', review:'Channel review', case:'Post campaign case study' };
+const TAG = { live:'Live campaign', deep:'Deep dive', review:'Channel review', case:'Case study' };
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
   ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 const num = n => typeof n === 'number' ? n.toLocaleString('en-GB') : '—';
 
-/* Live campaigns first, then everything else in roster order — so the
-   artists someone is most likely to be looking for sit at the top.
+const compact = n => {
+  if (typeof n !== 'number' || !isFinite(n)) return '—';
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'K';
+  return String(n);
+};
 
-   Every destination on this page opens in a new tab. The artist and
-   campaign pages are self-contained documents with no route back here,
-   so following one in place strands the reader. Keeping the Hub open
-   also matches how it actually gets used — scanning the list, opening
-   two or three artists, comparing them. The ↗ on each row says so
-   before the click rather than after. */
+/* Live campaigns first, then roster order. Artist pages open in a new tab: they have no way back here,
+   and people open two or three to compare. */
+const KIND = { live:'Live now', case:'Case studies', deep:'Deep dives', review:'Channel reviews' };
+const SORTED = [...ARTISTS].map(a => ({ ...a, kind: a.work.includes('live') ? 'live' : a.work[0] }))
+  .sort((a, b) => (b.kind === 'live') - (a.kind === 'live'));
+let kind = '';
+/* The part before the dash is the record or the figure. The rest is what we found. */
+const noteHtml = note => { const i = note.indexOf(' — '); return i < 0 ? esc(note) : `${esc(note.slice(0, i))}<br><span>${esc(note[i + 3].toUpperCase() + note.slice(i + 4))}</span>`; };
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '');
+
 function renderArtists() {
-  const sorted = [...ARTISTS].sort((a, b) =>
-    (b.work.includes('live') ? 1 : 0) - (a.work.includes('live') ? 1 : 0));
-
-  document.getElementById('artistList').innerHTML = sorted.map(a => {
-    /* A live campaign is the only label a live artist carries. The deep
-       dive and the case study still exist and still sit on the artist's
-       page — but on this list, what matters is that it is running now.
-       Two tags on one row read as two parallel states rather than one
-       current one. */
-    const work = a.work.includes('live') ? ['live'] : a.work;
-    return `
-    <a class="arow reveal" href="${esc(a.href)}" target="_blank" rel="noopener">
-      <h3 class="display">${esc(a.name)}</h3>
-      <div class="tags">
-        ${work.map(w => `<span class="tag ${w}">${esc(TAG[w])}</span>`).join('')}
-      </div>
-      <div class="note">${esc(a.note)}</div>
-      <span class="go">Open ↗</span>
-    </a>`;
-  }).join('');
-
-  document.getElementById('artistCount').textContent = `${ARTISTS.length} artists`;
-  observe(document.querySelectorAll('#artistList .reveal'));
+  const q = plain(document.getElementById('q').value.trim());
+  const shown = SORTED.filter(a => (!kind || a.kind === kind) && (!q || plain(`${a.name} ${a.note}`).includes(q)));
+  document.getElementById('artistList').innerHTML = shown.map(a => `<li><a href="${esc(a.href)}" target="_blank" rel="noopener">
+      <h3>${esc(a.name)}${a.kind === 'live' ? '<span class="on">Live</span>' : ''}</h3>
+      <p>${noteHtml(a.note)}</p>
+      <small>${esc(TAG[a.kind])} ↗</small></a></li>`).join('') || '<li class="none">Nobody by that name here yet.</li>';
+  document.getElementById('found').textContent = `${shown.length} artists`;
+  document.getElementById('chips').innerHTML = [['', 'All', SORTED.length], ...Object.entries(KIND).map(([k, name]) => [k, name, SORTED.filter(a => a.kind === k).length])]
+    .filter(c => c[2]).map(([k, name, n]) => `<button type="button" data-k="${k}" aria-pressed="${kind === k}">${name} ${n}</button>`).join('');
 }
+document.getElementById('q').addEventListener('input', renderArtists);
+document.getElementById('chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const left = e.currentTarget.scrollLeft; kind = b.dataset.k; renderArtists();
+  e.currentTarget.scrollLeft = left; e.currentTarget.querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+});
 
 /* ── live campaigns, from the campaign-cover API ── */
 const LIVE_SLUGS = ['chvrches', 'kings-of-leon', 'palayeroyale'];
@@ -562,43 +348,22 @@ function campaignTitle(d) {
   return ms.length ? ms[ms.length - 1].title : '';
 }
 
-function campCard(d) {
-  const m = d.metrics || {};
-  const a = (d.assets && d.assets.heroes || [])[0];
-  const art = a && a.thumb ? a.thumb : '';
-  const name = (d.artist && d.artist.name) || d.slug;
-  const title = campaignTitle(d);
-  const read = d.read || {};
-  const nextStage = (d.stages || []).find(s => s.status === 'NEXT')
-                 || (d.stages || []).find(s => s.status === 'IN MOTION');
-
-  return `<a class="camp reveal" href="/${esc(d.pageSlug)}" target="_blank" rel="noopener">
-    ${art ? `<div class="art" style="background-image:url('${esc(art)}')"></div>` : ''}
-    <div class="veil"></div>
-    <div class="inner">
-      ${/* The state, not a blanket "Live". The API distinguishes a
-             confirmed campaign from uploads appearing, and so does the
-             read underneath — a card that says LIVE above a line saying
-             nobody has confirmed the campaign has started is arguing with
-             itself. */''}
-      <span class="pulse">${d.state === 'CAMPAIGN_LIVE' ? 'Live' : 'New activity'
-        } · Day ${esc(m.campaignDay ?? '—')}</span>
-      <div class="who">${esc(name)}</div>
-      <h3 class="display what">${esc(title)}</h3>
-      <div class="said">
-        <div class="hl">${esc(read.headline || '')}</div>
-        ${nextStage ? `<div class="nx">Next: ${esc(nextStage.action)}.</div>`
-                    : (read.line ? `<div class="nx">${esc(read.line)}</div>` : '')}
-        <div class="nums">
-          <div><div class="n">${num(m.campaignViews)}</div><div class="k label">Campaign views</div></div>
-          <div><div class="n">${num(m.campaignAssets)}</div><div class="k label">Assets</div></div>
-          ${typeof m.baselineDormantDays === 'number'
-            ? `<div><div class="n">${num(m.baselineDormantDays)}</div><div class="k label">Days quiet before</div></div>` : ''}
-        </div>
-        <span class="go">View live campaign ↗</span>
-      </div>
-    </div>
-  </a>`;
+function campCard(d, i) {
+  const m = d.metrics || {}, a = (d.assets && d.assets.heroes || [])[0], art = a && a.thumb ? a.thumb : '';
+  const name = (d.artist && d.artist.name) || d.slug, title = campaignTitle(d);
+  const next = (d.stages || []).find(s => s.status === 'NEXT') || (d.stages || []).find(s => s.status === 'IN MOTION');
+  const lit = i === 0;
+  /* The API tells a confirmed campaign from uploads appearing, so the card says which. */
+  return `<a class="camp ${lit ? 'lit' : ''}" href="/${esc(d.pageSlug)}" target="_blank" rel="noopener">
+    ${!art ? '' : lit ? `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" stroke-width="8">${[60, 76, 92].map(r => `<path d="M${100 - r} 150V96a${r} ${r} 0 0 1 ${2 * r} 0V150"/>`).join('')}</svg><img src="${esc(art)}" alt=""></span>` : `<img class="art" src="${esc(art)}" alt="" loading="lazy">`}
+    <p class="eye">${d.state === 'CAMPAIGN_LIVE' ? 'Live' : 'New activity'}, day ${esc(m.campaignDay ?? '—')}</p>
+    <h2>${esc(name)}</h2>
+    ${title ? `<p class="title">${esc(title)}</p>` : ''}
+    <div class="foot">
+      <span class="big">${compact(m.campaignViews)}</span><small>views on ${num(m.campaignAssets)} campaign uploads</small>
+      ${next ? `<p class="nx">Next: ${esc(next.action)}.</p>` : ''}
+      <span class="go">Open campaign</span>
+    </div></a>`;
 }
 
 async function loadLive() {
@@ -626,36 +391,15 @@ async function loadLive() {
   if (!live.length) { document.getElementById('campaigns').style.display = 'none'; return; }
 
   grid.innerHTML = live.map(campCard).join('');
-  document.getElementById('liveStamp').textContent =
-    live.length === 1 ? '1 campaign' : `${live.length} campaigns`;
-  observe(grid.querySelectorAll('.reveal'));
+  grid.removeAttribute('aria-busy');
 }
 
-/* ── channel spotlight ──────────────────────────────────────────────
-   Reads /api/channel-spotlight, the same endpoint the full spotlight
-   page uses, so the two never disagree. Shown fields are chosen for
-   durability: totals and cadence hold up whatever depth of history
-   Watcher has for a channel, where a week-on-week percentage does not.
-   If the endpoint fails or returns nothing, the section is removed —
-   an empty spotlight is worse than no spotlight. */
-const compact = n => {
-  if (typeof n !== 'number' || !isFinite(n)) return '—';
-  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
-  if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'K';
-  return String(n);
-};
-
-/* "19 uploads — 15 longform, 4 Shorts", skipping whichever half is zero. */
-function cadenceLine(c) {
-  const parts = [];
-  if (c.longform30d) parts.push(`${c.longform30d} longform`);
-  if (c.shorts30d) parts.push(`${c.shorts30d} Shorts`);
-  const split = parts.length ? ` — ${parts.join(', ')}` : '';
-  return `${c.uploads30d} upload${c.uploads30d === 1 ? '' : 's'} in 30 days${split}`;
-}
-
-const avatar = url => url ? ` style="background-image:url('${esc(url)}')"` : '';
-
+/* ── This week, from /api/channel-spotlight ─────────────────────────
+   Shows totals and how often they post, which hold up however long we've followed a channel. Week-on-week swings don't,
+   and neither does the letter grade the API returns. If it fails the section goes: an empty one is worse than none. */
+const spread = c => [c.longform30d && `${c.longform30d} long-form`, c.shorts30d && `${c.shorts30d} ${c.shorts30d === 1 ? 'Short' : 'Shorts'}`].filter(Boolean).join(', ');
+const posts = c => `${c.uploads30d} ${c.uploads30d === 1 ? 'upload' : 'uploads'} in 30 days`;
+const face = c => c.thumbnail ? `<img src="${esc(c.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
 /* The channel itself is the destination. Watcher's handle is the only
    identifier we hold for these channels that resolves to a YouTube URL,
    and three of the five are not VMG artists with a page here — so the
@@ -671,59 +415,19 @@ const ytHref = c => {
 };
 const openTab = href => href ? ` href="${esc(href)}" target="_blank" rel="noopener"` : '';
 
-function spotLead(c) {
-  const fmts = (c.contentFormats || []).slice(0, 5);
-  const href = ytHref(c);
-  return `<${href ? 'a' : 'div'} class="sp-lead"${openTab(href)}>
-    <div class="sp-head">
-      <div class="sp-av"${avatar(c.thumbnail)}></div>
-      <div>
-        <h3 class="display">${esc(c.name)}</h3>
-        <div class="label" style="margin-top:.3rem;color:var(--c-spot)">${esc(c.ecosystemSignal || c.classification || '')}</div>
-      </div>
-    </div>
-    <p class="why">${esc(c.scoreLabel || '')}</p>
-    <div class="cad">${esc(cadenceLine(c))}</div>
-    ${fmts.length ? `<div class="sp-fmts">${fmts.map(f => `<span class="sp-fmt">${esc(f)}</span>`).join('')}</div>` : ''}
-    <div class="sp-nums">
-      <div><div class="n">${compact(c.subs)}</div><div class="k label">Subscribers</div></div>
-      <div><div class="n">${compact(c.views7d)}</div><div class="k label">Views this week</div></div>
-      <div><div class="n">${c.uploads30d}</div><div class="k label">Uploads (30d)</div></div>
-    </div>
-    ${href ? `<span class="sp-go">${esc(c.channelHandle)} on YouTube ↗</span>` : ''}
-  </${href ? 'a' : 'div'}>`;
-}
-
-function spotRow(c) {
-  const href = ytHref(c);
-  return `<${href ? 'a' : 'div'} class="sp-row"${openTab(href)}>
-    <div class="sp-av"${avatar(c.thumbnail)}></div>
-    <div>
-      <div class="nm">${esc(c.name)}</div>
-      <div class="sub">${esc(cadenceLine(c))}</div>
-    </div>
-  </${href ? 'a' : 'div'}>`;
-}
-
 async function loadSpotlight() {
   const section = document.getElementById('spotlight');
   try {
     const r = await fetch('/api/channel-spotlight');
     if (!r.ok) throw new Error(String(r.status));
-    const d = await r.json();
-    const ch = (d.channels || []).filter(c => c && c.name);
+    const d = await r.json(), ch = (d.channels || []).filter(c => c && c.name);
     if (!ch.length) throw new Error('empty');
-
-    if (d.weekRange) document.getElementById('spotWeek').textContent = d.weekRange;
+    const box = (c, html, cls = '') => { const h = ytHref(c), t = h ? 'a' : 'div'; return `<${t} class="${cls}"${openTab(h)}>${html}</${t}>`; }, c = ch[0];
     document.getElementById('spotGrid').innerHTML =
-      spotLead(ch[0]) + `<div class="sp-rest">${ch.slice(1).map(spotRow).join('')}</div>`;
-    if (d.totalManaged) {
-      document.getElementById('spotNote').textContent =
-        `${ch.length} of ${d.totalManaged} Virgin-managed channels. Scored on execution, not popularity.`;
-    }
-  } catch {
-    section.remove();
-  }
+      box(c, `${face(c)}<h3>${esc(c.name)}</h3><p>${posts(c)}${spread(c) ? `: ${spread(c)}` : ''}</p><p>${compact(c.subs)} subscribers · ${compact(c.views7d)} views this week</p>`, 'top')
+      + `<ol>${ch.slice(1).map(x => `<li>${box(x, `${face(x) || '<i></i>'}<span><b>${esc(x.name)}</b><small>${posts(x)}</small></span>`)}</li>`).join('')}</ol>`;
+    document.getElementById('spotNote').textContent = [d.weekRange, d.totalManaged && `${ch.length} of ${d.totalManaged} Virgin-managed channels`].filter(Boolean).join(' · ');
+  } catch { section.remove(); }
 }
 
 /* ── Foundry count only — the cohort itself lives on /foundry ──────
@@ -741,19 +445,11 @@ async function loadFoundry() {
   } catch { /* the card still reads fine without the number */ }
 }
 
-const io = new IntersectionObserver(es => {
-  es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-}, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
-function observe(nodes){ nodes.forEach((n,i)=>{ n.style.transitionDelay = `${Math.min(i*45,300)}ms`; io.observe(n); }); }
-
 renderArtists();
-observe(document.querySelectorAll('.reveal'));
 loadLive();
 loadSpotlight();
 loadFoundry();
-
-document.getElementById('footStamp').textContent =
-  'Public YouTube data · ' + new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
+document.getElementById('footStamp').textContent = 'Public YouTube data · ' + new Date().toLocaleDateString('en-GB', { day:'numeric', month:'long', year:'numeric' });
 </script>
 </body>
 </html>

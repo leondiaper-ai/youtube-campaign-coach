@@ -297,7 +297,7 @@ export default async function ControlPage({
       <div className="max-w-[1180px] mx-auto px-6">
         <PageTitle
           title="Channel Health"
-          lede="Which channels are growing, which are converting attention into audience, and which need feeding."
+          lede="Who’s growing, who’s gone quiet, and who to start with this week."
         />
 
 

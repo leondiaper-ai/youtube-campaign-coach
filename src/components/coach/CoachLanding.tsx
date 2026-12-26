@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Bricolage_Grotesque } from 'next/font/google';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui';
@@ -19,9 +18,6 @@ import {
   actionAnchor, compact, exact, fullDate, PHASE_LABEL, releasePhase, shortDate, SLOT_LABEL, slotAnchor,
   type CoverageMetric, type LandingAction, type LandingModel, type SlotState, type TimelineItem, type UploadRef,
 } from '@/lib/coach/landingModel';
-
-/* The tall type from the deep dive tool and Channel Surf. */
-const big = Bricolage_Grotesque({ subsets: ['latin', 'latin-ext'], axes: ['wdth', 'opsz'], display: 'swap', variable: '--font-big' });
 
 const linkStyle = 'font-semibold text-electric underline decoration-electric/30 underline-offset-2 hover:decoration-electric';
 const targetStyle = 'scroll-mt-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-electric target:ring-2 target:ring-electric target:ring-offset-2';
@@ -541,7 +537,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const quotes = model.fan?.quotes ?? [];
 
   return (
-    <main className={`cst ${big.variable}`} style={look ? { '--lit': look.lit, '--lift': look.lift } as CSSProperties : undefined}>
+    <main className="cst" style={look ? { '--lit': look.lit, '--lift': look.lift } as CSSProperties : undefined}>
       <div className="stage"><div className="in">
         {!shared && <nav aria-label="Coach navigation" className="nav">
           <a href={watcherHref}>← Back to Watcher</a>

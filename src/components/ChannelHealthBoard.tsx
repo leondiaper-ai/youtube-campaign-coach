@@ -11,6 +11,8 @@ import { fmtNum, subsReadFlat, subsStep, trustedViewDelta, type ChannelState, ty
 import Sparkline from './Sparkline';
 import ChannelAuditButton from './ChannelAuditButton';
 import { SectionHead } from './ui';
+import { Gate, Sign } from './coach/CoachStage';
+import './coach/coach.css';
 import { publishingActivity } from '@/lib/publishingActivity';
 // WeeklySpotlight has moved to its own page at /weekly-pulse/channel-spotlight
 
@@ -101,6 +103,8 @@ export type RowData = {
 };
 
 type ViewMode = 'managed' | 'market';
+/** YouTube serves the same picture at any size. The list keeps the small one. */
+const sizedAvatar = (url: string) => /(googleusercontent|ggpht)\.com\//.test(url) ? `${url.replace(/=[^=/]*$/, '')}=s400` : url;
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -384,16 +388,6 @@ function computeInsights(rows: RowData[], topVideos: TopVideo[] = []): Insight[]
   }
   return insights;
 }
-
-// Colour indicates the kind of finding, not simply a positive or negative number.
-const INSIGHT_ICON: Record<Insight['category'], { dot: string; color: string }> = {
-  growth:     { dot: '#1FBE7A', color: '#0C6A3F' },
-  catalogue:  { dot: '#487FCA', color: '#315D9D' },
-  conversion: { dot: '#E99A3B', color: '#985319' },
-  cadence:    { dot: '#E99A3B', color: '#985319' },
-  momentum:   { dot: '#398A8B', color: '#226C6D' },
-  formats:    { dot: '#8C72C6', color: '#684D9C' },
-};
 
 // ─── Top Movers ──────────────────────────────────────────────────────────────
 
@@ -693,7 +687,8 @@ export default function ChannelHealthBoard({
      filters precisely because the next question is always "which ones?".
      So each card can open to its full list. */
   const [latentPage, setLatentPage] = useState(1);
-  const [insightsPage, setInsightsPage] = useState(1);
+  /** Which finding is lit. */
+  const [pick, setPick] = useState(0);
   const [videoPageLong, setVideoPageLong] = useState(1);
   const [videoPageShort, setVideoPageShort] = useState(1);
   const [stacksPage, setStacksPage] = useState(1);
@@ -826,7 +821,17 @@ export default function ChannelHealthBoard({
 
   // Insights & movers (managed view only)
   const insights = groupWeeklyInsights(view === 'managed' ? computeInsights(managedRows, topVideos ?? []) : []);
-  const currentInsightsPage = Math.min(insightsPage, Math.max(1, Math.ceil(insights.length / 3)));
+  const leadIndex = Math.min(pick, Math.max(0, insights.length - 1));
+  const lead = insights[leadIndex];
+  const leadRow = lead ? activeRows.find(r => r.slug === lead.slug) : undefined;
+  const queue = insights.map((ins, i) => ({ ins, i })).slice(leadIndex + 1, leadIndex + 4);
+  /** The finding without the name in front, because the name is already the heading. */
+  const finding = (ins: Insight) => { const text = ins.text.slice(ins.text.indexOf(': ') + 2); return text.charAt(0).toUpperCase() + text.slice(1); };
+  const insightHref = (ins: typeof insights[number]) => `${linkPrefix}/${ins.slug}${linkSuffix}${linkSuffix.includes('?') ? '&' : '?'}${new URLSearchParams({
+    weeklyCategory: ins.category, weeklySignal: ins.text, weeklyAction: ins.action,
+    weeklyFindings: JSON.stringify([ins, ...ins.related].map(({ category, text, action, videoId, videoTitle }) => ({ category, text, action, videoId, videoTitle }))),
+    ...(ins.videoId ? { weeklyVideoId: ins.videoId, weeklyTitle: ins.videoTitle ?? '' } : {}),
+  }).toString()}`;
   const topMovers = view === 'managed' ? computeTopMovers(managedRows) : null;
 
   // Market benchmark read (market view)
@@ -842,187 +847,64 @@ export default function ChannelHealthBoard({
         <span className="text-meta font-semibold tabular-nums text-secondary">{managedRows.length} {managedRows.length === 1 ? 'channel' : 'channels'}</span>
       </div>}
 
-      {/* ─── VIEW TOGGLE + HELPER LINE ──────────────────────────────────── */}
-      {!singleTab && (
-        <>
-          {/* Flat tabs on a rule, not pills in a tray. Two buttons inside a
-              filled container with their own fill and a drop shadow is three
-              surfaces to say one thing. The underline carries it. */}
-          {/* Sentence case on the type scale, with the count demoted to a
-              secondary weight. In all-caps black with wide tracking these
-              two read louder than the page title above them. */}
-          <div className="flex items-center gap-6 border-b border-line">
+      {/* The dark stage: one channel to start with, and who's posting. Styles come from Coach. */}
+      <div className="cst wst band">
+      {!singleTab && <div className="views">
+        {([['managed', 'Virgin Managed', managedRows.length], ['market', 'Market Watch', marketRows.length]] as const).map(([key, label, count]) => (
+          <button key={key} type="button" aria-pressed={view === key}
+            onClick={() => { setView(key); setExpandedRow(null); setSearch(''); setClassFilter(null); setMfFilter(null); setPage(1); }}>{label} <span>{count}</span></button>
+        ))}
+        <p>{view === 'managed' ? 'Channels we can act on.' : 'Other channels, for patterns and comparison.'}</p>
+      </div>}
+
+      <div className="duo">
+        {view === 'managed' && (lead ? <section className={`lit ${leadRow?.thumbnail ? 'has-gate' : 'has-sign'}`} aria-labelledby="start-here" aria-live="polite">
+          <p className="eye">Start here this week{insights.length > 1 ? ` · ${leadIndex + 1} of ${insights.length}` : ''}</p>
+          <h2 id="start-here">{leadRow?.name ?? finding(lead)}</h2>
+          {leadRow && <p className="why">{finding(lead)}.</p>}
+          <p className="far">{lead.action}</p>
+          {lead.related.length > 0 && <p className="far"><strong>Also:</strong> {lead.related.map(finding).join('. ')}.</p>}
+          <div className="do">
+            <Link className="go" href={insightHref(lead)}>Open channel</Link>
+            {insights.length > 1 && <button type="button" className="txt" onClick={() => setPick((leadIndex + 1) % insights.length)}>Next channel</button>}
+          </div>
+          {leadRow?.thumbnail ? <Gate src={sizedAvatar(leadRow.thumbnail)} /> : <Sign name={['growth', 'momentum'].includes(lead.category) ? 'good' : lead.category === 'formats' ? 'missing' : 'wake'} />}
+        </section> : <section className="lit has-sign" aria-labelledby="start-here">
+          <p className="eye">Start here this week</p>
+          <h2 id="start-here">Nothing certain yet</h2>
+          <p className="why">No change this week is backed by enough recent data to act on. That isn’t an all-clear.</p>
+          <Sign name="good" />
+        </section>)}
+
+        <section className="make tap" aria-labelledby="posting">
+          <h2 id="posting">Who’s posting</h2>
+          <p>Tap one to see the channels</p>
+          <div className="picks">
             {([
-              ['managed', 'Virgin Managed', managedRows.length],
-              ['market', 'Market Watch', marketRows.length],
-            ] as const).map(([key, label, count]) => (
-              <button
-                key={key}
-                onClick={() => { setView(key); setExpandedRow(null); setSearch(''); setClassFilter(null); setMfFilter(null); setPage(1); }}
-                aria-pressed={view === key}
-                className={`relative pb-2.5 -mb-px text-h4 transition-colors ${
-                  view === key ? 'font-extrabold text-ink' : 'font-semibold text-muted hover:text-ink'
-                }`}
-              >
-                {label}
-                <span className={`ml-1.5 tabular-nums font-semibold ${view === key ? 'text-muted' : 'text-faint'}`}>
-                  {count}
-                </span>
-                {view === key && (
-                  <span className="absolute left-0 right-0 -bottom-px h-[2px] bg-ink rounded-full" />
-                )}
-              </button>
-            ))}
+              ['ACTIVE', activeCount, 'Active', '4 or more uploads in 30 days'],
+              ['OCCASIONAL', occasionalCount, 'Now and then', '1 to 3 uploads'],
+              ['INACTIVE', inactiveCount, 'Quiet', 'Nothing in 30 days'],
+            ] as const).map(([key, count, label, hint]) => {
+              const isOn = classFilter === key;
+              return <button key={key} type="button" disabled={!count} aria-pressed={isOn} onClick={() => {
+                setClassFilter(isOn ? null : key); setQuietDemandOnly(false);
+                /* One filter at a time, so the line above the list is the whole truth. */
+                setMfFilter(null); setExpandedRow(null); setPage(1); scrollToRoster();
+              }}><b>{count}</b><span>{label}<small>{hint}</small></span></button>;
+            })}
+            <button type="button" disabled={quietDemandCount === 0} aria-pressed={quietDemandOnly} onClick={() => {
+              setQuietDemandOnly(!quietDemandOnly); setClassFilter(null); setMfFilter(null); setExpandedRow(null); setPage(1); scrollToRoster();
+            }}><b>{quietDemandCount}</b><span>Still being watched<small>2 uploads or fewer, 100K+ views this week</small></span></button>
           </div>
-          <div className="text-meta text-muted mt-2.5 mb-7">
-            {view === 'managed'
-              ? 'Owned and priority channels we can act on.'
-              : 'External channels used to spot patterns, benchmarks and rollout signals.'}
-          </div>
-        </>
-      )}
-
-      {/* ─── SUMMARY BAR ──────────────────────────────────────────────────
-          The four health states, as one analytical component rather than
-          four numbers spaced across a page. They share a surface and are
-          separated by dividers because they are one measurement of one
-          roster — read across, they always sum to the active count, and
-          the old layout gave no hint of that.
-
-          Each state keeps the colour it carries everywhere else in the
-          product, and the definition is now visible rather than hidden in
-          a title attribute nobody hovers. */}
-      <div className="bg-surface border border-line rounded-card shadow-card mb-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 divide-x-0 sm:divide-x divide-line">
-          {([
-            ['ACTIVE', activeCount, 'Active', '#0C6A3F', '4 or more uploads in the last 30 days'],
-            ['OCCASIONAL', occasionalCount, 'Occasional', '#946500', '1–3 uploads in the last 30 days'],
-            ['INACTIVE', inactiveCount, 'Inactive', '#625E56', 'No uploads in the last 30 days'],
-          ] as const).map(([key, count, label, fg, hint]) => {
-            const isOn = classFilter === key;
-            /* A figure of zero is not a filter worth offering — it would
-               select an empty table and look broken. */
-            const selectable = count > 0;
-            return (
-              <button
-                key={label}
-                type="button"
-                disabled={!selectable}
-                aria-pressed={isOn}
-                onClick={() => {
-                  setClassFilter(isOn ? null : key);
-                  scrollToRoster();
-                  setQuietDemandOnly(false);
-                  /* Clears the other cut, so the banner's single sentence
-                     is always the whole truth about what is listed. */
-                  setMfFilter(null);
-                  setExpandedRow(null);
-                  setPage(1);
-                }}
-                className={`text-left px-5 py-4 border-t border-line first:border-t-0 sm:border-t-0 transition-colors ${
-                  selectable ? 'cursor-pointer hover:bg-raised/70' : 'cursor-default'
-                } ${isOn ? 'bg-raised' : ''}`}
-                title={selectable ? (isOn ? 'Show all channels' : `Show only ${label.toLowerCase()} channels`) : undefined}
-              >
-                <div className="flex items-baseline gap-2">
-                  <span
-                    className="text-kpiLg font-black tabular-nums"
-                    style={{ color: count > 0 ? fg : 'rgba(14,14,14,0.18)' }}
-                  >
-                    {count}
-                  </span>
-                  <span className="text-micro text-faint tabular-nums">
-                    / {activeRows.length}
-                  </span>
-                </div>
-                <div className="flex items-center gap-1.5 mt-2">
-                  <span className="text-[11px] font-bold uppercase tracking-label text-secondary">{label}</span>
-                  {isOn && (
-                    <span className="text-[11px] font-bold" style={{ color: fg }} aria-hidden>●</span>
-                  )}
-                </div>
-                <div className="text-[11px] text-muted mt-1 leading-snug">{hint}</div>
-              </button>
-            );
-          })}
-        </div>
-
-        <button
-          type="button"
-          disabled={quietDemandCount === 0}
-          aria-pressed={quietDemandOnly}
-          onClick={() => {
-            setQuietDemandOnly(!quietDemandOnly);
-            scrollToRoster();
-            setClassFilter(null);
-            setMfFilter(null);
-            setExpandedRow(null);
-            setPage(1);
-          }}
-          className={`w-full flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-5 py-4 text-left transition-colors ${quietDemandCount ? 'hover:bg-raised/70 cursor-pointer' : 'cursor-default'} ${quietDemandOnly ? 'bg-raised' : ''}`}
-          title="Channels with no more than 2 uploads in 30 days and at least 100,000 verified views gained in 7 days"
-        >
-          <span className="text-3xl font-black tabular-nums text-[#477BA7]">{quietDemandCount}</span>
-          <span className="text-xs font-bold uppercase tracking-label text-secondary">Audience still watching</span>
-          <span className="text-xs text-muted">Few uploads, but 100K+ views this week</span>
-          <span className="ml-auto text-xs font-semibold text-[#477BA7]">{quietDemandOnly ? 'Show all' : 'View artists →'}</span>
-        </button>
+        </section>
+      </div>
+      {view === 'managed' && queue.length > 0 && <ul className="then">{queue.map(({ ins, i }) => <li key={ins.slug}>
+        <b>Then</b><button type="button" onClick={() => setPick(i)}>{activeRows.find(r => r.slug === ins.slug)?.name ?? finding(ins)}</button>
+      </li>)}</ul>}
       </div>
 
-      {/* ─── MANAGED VIEW: the week's findings, each with one next step ── */}
-      {view === 'managed' && (
-        <div className="mb-8">
-          <SectionHead title="Start here this week" meta={`${insights.length} artists`} />
-          {/* Same surface as the health figures. These sections were sitting
-              on the page background with only a rule above them, so a long
-              board read as one undifferentiated column — the card is what
-              tells you where one answer ends and the next begins. */}
-          <div className="bg-surface border border-line rounded-card shadow-card divide-y divide-line-faint">
-            {insights.length === 0 && (
-              <div className="px-5 py-5 text-body text-muted">
-                <div className="font-semibold text-ink">No verified weekly changes to highlight yet</div>
-                <div className="mt-1 text-micro">This is not a clean bill of health. Only meaningful changes backed by recent data appear here; channels without comparable snapshots cannot be assessed reliably.</div>
-              </div>
-            )}
-            {insights.slice((currentInsightsPage - 1) * 3, currentInsightsPage * 3).map((ins, i) => {
-              const ic = INSIGHT_ICON[ins.category];
-              const body = (
-                <>
-                  <span className="w-1.5 h-1.5 rounded-full mt-[7px] shrink-0" style={{ background: ic.dot }} />
-                  <span className="min-w-0">
-                    <span className="block font-bold text-ink">{ins.text}</span>
-                    <span className="block text-meta mt-0.5 text-secondary">{ins.action}</span>
-                    {ins.related.length > 0 && <span className="block text-micro mt-1 text-muted">
-                      Also: {ins.related.map(other => other.text.replace(`${ins.text.split(': ')[0]}: `, '')).join(' · ')}
-                    </span>}
-                  </span>
-                </>
-              );
-              const cls = 'flex items-start gap-2.5 px-5 py-3 text-body leading-snug';
-              /* A signal names an artist, and the next thing anybody does is
-                 go and look at them. Only the ones WITH a subject become
-                 links — the aggregate cadence row stays plain text rather
-                 than carrying a hover state that leads nowhere. */
-              return ins.slug ? (
-                <Link
-                  key={i}
-                  scroll={true}
-                  href={`${linkPrefix}/${ins.slug}${linkSuffix}${linkSuffix.includes('?') ? '&' : '?'}${new URLSearchParams({weeklyCategory: ins.category, weeklySignal: ins.text, weeklyAction: ins.action, weeklyFindings: JSON.stringify([ins, ...ins.related].map(({category,text,action,videoId,videoTitle}) => ({category,text,action,videoId,videoTitle}))), ...(ins.videoId ? {weeklyVideoId: ins.videoId, weeklyTitle: ins.videoTitle ?? ''} : {})}).toString()}`}
-                  className={`${cls} transition-colors hover:bg-raised`}
-                  style={{ textDecoration: 'none' }}
-                >
-                  {body}
-                </Link>
-              ) : (
-                <div key={i} className={cls}>
-                  {body}
-                </div>
-              );
-            })}
-            <VideoPager count={insights.length} page={currentInsightsPage} onPage={setInsightsPage} pageSize={3} inset />
-          </div>
-        </div>
-      )}
+      <div className="wbd">
+      <SectionHead title={view === 'managed' ? 'Every channel' : 'The market'} meta={`${filtered.length} of ${activeRows.length}`} />
 
       {/* ─── EXPLAINER ─────────────────────────────────────────────────── */}
       <div className="mb-3">
@@ -1052,7 +934,7 @@ export default function ChannelHealthBoard({
       {/* A bordered control rather than an underlined one: on a page of
           hairline rules an underlined input is indistinguishable from a
           divider until you click it. */}
-      {(classFilter || mfFilter) && (
+      {(classFilter || mfFilter || quietDemandOnly) && (
         /* The table below is no longer the whole roster, and that has to
            be said in words rather than implied by a highlighted tile
            further up the page. One banner for both filters, because only
@@ -1062,11 +944,11 @@ export default function ChannelHealthBoard({
             Showing <strong className="text-ink">{filtered.length}</strong>{' '}
             {classFilter
               ? classFilter.toLowerCase()
-              : MF_LABEL[mfFilter!]}{' '}
+              : mfFilter ? MF_LABEL[mfFilter] : 'quiet but still watched'}{' '}
             channel{filtered.length === 1 ? '' : 's'}
           </span>
           <button
-            onClick={() => { setClassFilter(null); setMfFilter(null); setPage(1); }}
+            onClick={() => { setClassFilter(null); setMfFilter(null); setQuietDemandOnly(false); setPage(1); }}
             className="text-micro font-semibold px-2.5 py-1 rounded-control border border-line text-secondary hover:text-ink hover:border-line-strong transition-colors"
           >
             Show all
@@ -1130,7 +1012,7 @@ export default function ChannelHealthBoard({
           page and they are the key to everything under them. */}
       <div className="bg-surface border border-line rounded-card shadow-card overflow-x-auto">
         <div
-          className={`grid ${partnerRemovable ? 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 min-w-[1110px] px-5 py-3 text-[11px] font-bold uppercase tracking-label text-muted border-b border-line bg-raised/60 sticky top-0 z-10`}
+          className={`grid ${partnerRemovable ? 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 whead min-w-[1110px] px-5 py-3 text-[13px] font-semibold text-secondary border-b border-line`}
         >
           <div>Artist</div>
           <div title="Subscriber trend over the last 30 days">30d trend</div>
@@ -1192,7 +1074,7 @@ export default function ChannelHealthBoard({
                 /* hover:brightness dimmed the text along with the row, which
                    made the thing you were pointing at the hardest to read.
                    A background change leaves the content alone. */
-                className={`group/row grid ${partnerRemovable ? 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 min-w-[1110px] px-5 py-3.5 items-center transition-colors cursor-pointer hover:bg-raised ${
+                className={`group/row grid ${partnerRemovable ? 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 wrow min-w-[1110px] px-5 py-3.5 items-center transition-colors cursor-pointer hover:bg-raised ${
                   i === paged.length - 1 && !isExpanded ? '' : 'border-b border-line-faint'
                 }`}
                 onClick={() => setExpandedRow(isExpanded ? null : r.slug)}
@@ -1204,12 +1086,12 @@ export default function ChannelHealthBoard({
                     outlier — and the avatar is already on the row, so it
                     costs nothing to show. */}
                 <div className="min-w-0 relative flex items-center gap-2.5">
-                  <ChannelAvatar src={r.thumbnail} name={r.name} size={30} />
+                  <ChannelAvatar src={r.thumbnail} name={r.name} size={44} />
                   <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <Link
                       href={`${linkPrefix}/${r.slug}${linkSuffix}`}
-                      className="font-black text-[14px] truncate hover:underline"
+                      className="tall text-[24px] leading-none truncate hover:underline"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {r.name}
@@ -1242,7 +1124,7 @@ export default function ChannelHealthBoard({
                     )}
                     <span className="text-[9px] text-ink/25 shrink-0">{isExpanded ? '▲' : '▼'}</span>
                   </div>
-                  <div className="text-[11px] text-muted mt-0.5 leading-snug truncate">{r.reason}</div>
+                  <div className="text-[13px] text-secondary mt-1 leading-snug truncate">{r.reason}</div>
                   {/* The pin used to live here as a hover-only 📍 on the row.
                       Two problems: it was invisible until hover, so nobody
                       found it, and it sat a few pixels from the ✕ that removes
@@ -1272,7 +1154,7 @@ export default function ChannelHealthBoard({
                 </div>
                 <div>
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-[0.1em] whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-bold capitalize whitespace-nowrap"
                     style={{ background: st.bg, color: st.fg }}
                     title={`${r.uploads30d} uploads in the last 30 days; publishing activity only`}
                   >
@@ -1281,12 +1163,12 @@ export default function ChannelHealthBoard({
                   </span>
                 </div>
                 <MultiformatCell multiformat={r.multiformat} formatSplit={r.formatSplit} uploads30d={r.uploads30d} />
-                <div className="text-right text-[13px] font-bold tabular-nums">{subsTotal}</div>
-                <div className="text-right text-[13px] tabular-nums font-bold" style={subsColor ? { color: subsColor } : { color: 'rgba(14,14,14,0.35)' }}
+                <div data-l="Subs" className="text-right text-[14px] font-bold tabular-nums">{subsTotal}</div>
+                <div data-l="Subs, 7 days" className="text-right text-[14px] tabular-nums font-bold" style={subsColor ? { color: subsColor } : { color: 'rgba(14,14,14,0.35)' }}
                   title={hiddenStep ? 'YouTube rounds public subscriber counts, so a smaller change than this can’t be seen' : undefined}>
                   {fmtSubs7Label}
                 </div>
-                <div className="text-right text-[13px] tabular-nums font-bold" style={viewsColor ? { color: viewsColor } : { color: 'rgba(14,14,14,0.35)' }}>
+                <div data-l="Views, 7 days" className="text-right text-[14px] tabular-nums font-bold" style={viewsColor ? { color: viewsColor } : { color: 'rgba(14,14,14,0.35)' }}>
                   {fmtViews7}
                 </div>
                 <div className="text-right text-[11px] tabular-nums font-bold" style={{ color: wowColor(r.viewsWoW) }}>
@@ -1412,7 +1294,7 @@ export default function ChannelHealthBoard({
           — and a reader who wants them has already found what they came
           for. They used to sit between the health figures and the table,
           which put four screens of reading in front of the list. */}
-      <div className="mt-12 mb-8 border-t border-line" />
+      <div className="mt-14" />
 
       {/* ─── MANAGED VIEW: Top Performing Videos (split) ──────────────── */}
       {view === 'managed' && topVideos && topVideos.length > 0 && (() => {
@@ -1704,6 +1586,7 @@ export default function ChannelHealthBoard({
         </div>
       )}
 
+      </div>
     </>
   );
 }
