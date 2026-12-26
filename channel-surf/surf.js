@@ -338,6 +338,15 @@
   });
   $('.glass').onclick = () => { if (pending) form.requestSubmit(); };
   addEventListener('resize', () => { if (pending && tv.on) tv.inGlass(); });
+  // Opens an email, and shows the address too, for anyone whose phone has no mail app or is inside another app's browser.
+  $('#hi').onclick = async e => {
+    const b = e.currentTarget;
+    try {
+      const { to } = await (await fetch('/api/hi')).json(); if (!to) throw new Error();
+      b.textContent = to; location.href = `mailto:${to}?subject=channel%20surf`;
+    } catch { b.textContent = 'not right now, sorry'; }
+  };
+
   let lastLucky;
   const lucky = arriving => { lastLucky = pick(LUCKY.filter(x => x !== lastLucky)); at.value = lastLucky; tune(lastLucky, true, arriving === true); };
   $('#lucky').onclick = () => { if (!pending) return lucky(); standby(null); tv.away(); at.value = ''; at.focus(); };
