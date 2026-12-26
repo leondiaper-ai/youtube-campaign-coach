@@ -12,9 +12,6 @@ const say = {
   older: 'This one was made before campaign mode. Make a new deep dive to use it.',
   missing: 'That channel isn’t there any more.', broke: 'Something went wrong at our end. Try again in a minute.', soon: 'The new campaign isn’t on the channel yet. Come back once the first single’s up.', early: 'Nothing new has gone up since the first deep dive. Try again once it has.', stale: 'It’s been a while, so we need to read the channel again.',
 };
-// Some videos have no picture at any size. Their card does without, rather than showing YouTube's grey one.
-const bare = e => { const i = e.target; if (i.tagName === 'IMG' && !i.dataset.next && i.complete && i.naturalWidth <= 120) i.closest('.opts .pic')?.remove(); };
-app.addEventListener('load', bare, true); app.addEventListener('error', bare, true);
 const get = async (path, opts) => { const r = await fetch(API + path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'broke'), { info: j }); return j; };
 const ticks = (on, n = 60) => `<div class="ticks" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
 const fmt = n => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : n;
@@ -154,8 +151,7 @@ function looks(q) {
   // Each one is the real cover at laptop size, shrunk, so what they pick is what they get.
   minis.forEach((m, i) => {
     const l = brief.looks[i], f = m.firstElementChild, doc = f.contentDocument, d = { artist: brief.artist, avatar: brief.avatar, banner: brief.banner, clips: Object.fromEntries([l.cover, ...(l.ids ?? [])].map(id => [id, shot(id)])) };
-    hook(f.contentWindow);
-    doc.open(); doc.write(`<!doctype html><html lang="en"><head>${[...document.querySelectorAll('link[rel=stylesheet]')].filter(x => !x.dataset.face || x.dataset.face === l.font).map(x => `<link rel="stylesheet" href="${esc(x.href)}">`).join('')}<style>html,body{margin:0;overflow:hidden}</style></head><body><div class="dd">${slideHtml(s(l), d, l)}</div></body></html>`); doc.close();
+    doc.open(); hook(f.contentWindow); doc.write(`<!doctype html><html lang="en"><head>${[...document.querySelectorAll('link[rel=stylesheet]')].filter(x => !x.dataset.face || x.dataset.face === l.font).map(x => `<link rel="stylesheet" href="${esc(x.href)}">`).join('')}<style>html,body{margin:0;overflow:hidden}</style></head><body><div class="dd">${slideHtml(s(l), d, l)}</div></body></html>`); doc.close();
     const fit = () => fitNames(doc); 
     // Some of these fonts are twice as wide as the stand-in, so the name is measured again once the real one's here.
     const real = () => { fit(); doc.fonts?.load(`${weight(l.font)} 100px "${l.font}"`, brief.artist).then(fit).catch(() => {}); };

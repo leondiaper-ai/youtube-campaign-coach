@@ -12,7 +12,8 @@ export function pic(id, clip, alt = '', tall = false) {
   return `<span class="ph${tall ? ' tall' : ''}"><img src="${V}${esc(id)}/${seen[0]}.jpg" data-next="${seen.slice(1).join(',')}" class="${/^hq/.test(seen[0]) ? 'bars' : ''}"${clip?.short ? ' data-short' : ''}${clip?.zoom > 1 ? ` style="transform:scale(${Number(clip.zoom)})"` : ''} alt="${esc(alt)}" loading="lazy" decoding="async"></span>`;
 }
 /** YouTube answers a missing size with a tiny grey picture, not an error, so check what arrived. */
-export const hook = w => { w.addEventListener('load', e => step(e.target, false), true); w.addEventListener('error', e => step(e.target, true), true); };
+// A picture's load event stops at the document and never reaches the window, so listen there.
+export const hook = w => { w.document.addEventListener('load', e => step(e.target, false), true); w.document.addEventListener('error', e => step(e.target, true), true); };
 hook(window);
 function step(img, failed) {
   if (img?.tagName !== 'IMG' || !img.dataset.next || (!failed && img.naturalWidth > 120)) return;
