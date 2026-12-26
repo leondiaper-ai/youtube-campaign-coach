@@ -9,6 +9,7 @@ const say = {
   empty: 'Type an artist’s name to start.', none: 'We couldn’t find that channel. Try the @ from their YouTube page, or paste a link.',
   slow: 'That’s a lot of deep dives in one go. Give it an hour.', full: 'We’ve used today’s YouTube allowance. It starts again at 8am, UK time.',
   thin: 'There isn’t enough on this channel yet to tell a proper story. It needs at least one release with a few videos around it.',
+  older: 'This one was made before campaign mode. Make a new deep dive to use it.',
   missing: 'That channel isn’t there any more.', broke: 'Something went wrong at our end. Try again in a minute.', soon: 'The new campaign isn’t on the channel yet. Come back once the first single’s up.', early: 'Nothing new has gone up since the first deep dive. Try again once it has.', stale: 'It’s been a while, so we need to read the channel again.',
 };
 const get = async (path, opts) => { const r = await fetch(API + path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'broke'), { info: j }); return j; };
@@ -181,7 +182,7 @@ async function open(slug, goto, extra) {
     document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live');
     showDeck(app, d, again, { camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
       fetch: async p => get(`live?id=${encodeURIComponent(p)}`).catch(e => ({ sorry: say[e.message] ?? say.broke })),
-      set: (p, v) => get('live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p, ...v }) }).catch(e => { throw Object.assign(e, { words: say[e.message] }); }) });
+      set: (now.on || now.can) && ((p, v) => get('live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p, ...v }) }).catch(e => { throw Object.assign(e, { words: say[e.message] }); })) });
   }
   catch { start('That deep dive isn’t here. Make a new one?'); history.replaceState({}, '', '/deep-dive'); }
 }

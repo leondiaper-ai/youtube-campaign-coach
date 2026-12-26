@@ -32,7 +32,7 @@ async function guess(deck: Deck): Promise<{ name?: string; dates: CampDate[] } |
 /** GET ?id=slug → the live page for a deep dive, or { on: false } when campaign mode is off. */
 export async function GET(req: NextRequest) {
   const at = await planOf(req.nextUrl.searchParams.get('id') ?? ''); if (!at) return json({ error: 'missing' }, 404);
-  const { plan, deck } = at, camp = await load<Camp>(`dd:camp:${plan}`); if (!camp) return json({ on: false, guess: await guess(deck) });
+  const { plan, deck } = at, camp = await load<Camp>(`dd:camp:${plan}`); if (!camp) return json(deck.canGoLive ? { on: false, can: true, guess: await guess(deck) } : { on: false });
   const key = `dd:now:${plan}`, had = await load<{ camp: string; live: Live }>(key), same = had?.camp === camp.on;
   if (had && same && Date.now() - Date.parse(had.live.checked) < HALF_HOUR) return json({ on: true, camp, live: had.live });
   // The deck draws straight away with the last page we had, then asks again for a new one.
@@ -76,6 +76,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as { id?: string; off?: boolean; name?: unknown; dates?: unknown } | null, at = await planOf(body?.id ?? '');
   if (!body || !at) return json({ error: 'missing' }, 404);
   if (!await mayEdit(visitor(req.headers))) return json({ error: 'slow' }, 429);
+  if (!at.deck.canGoLive && !await load<Camp>(`dd:camp:${at.plan}`)) return json({ error: 'older' }, 403);
   if (body.off) { await save(`dd:camp:${at.plan}`, null, 1); return json({ on: false }); }
   const camp = cleanCamp(body, Date.now()); await save(`dd:camp:${at.plan}`, camp, YEAR);
   return json({ on: true, camp });

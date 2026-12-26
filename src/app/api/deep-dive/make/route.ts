@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
         deck = { ...w.deck, plain: undefined };
       } catch (e) { console.error('[deep-dive/write]', e instanceof Error ? e.message : e); }
     }
-    deck = await inEnglish(deck, paid ? askClaude(req.headers) : null);
+    deck = { ...await inEnglish(deck, paid ? askClaude(req.headers) : null), canGoLive: true };
     await save(`dd:deck:${slug}`, deck, DAY * 365);
     // The first deck is never touched. The link between them is kept beside it.
     if (mark) await save(`dd:${deck.phase === 'during' ? 'live' : 'after'}:${mark.id}`, slug, DAY * 365);
