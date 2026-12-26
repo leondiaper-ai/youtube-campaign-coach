@@ -17,7 +17,7 @@ export function tagged(page: string, d: Pick<Shared, 'id' | 'artist'>, origin: s
 
 /** How wide each letter is in our type, so the name can be as big as it'll go. */
 const WIDE: Record<string, number> = { i: .28, j: .28, l: .27, I: .29, '1': .35, J: .37, f: .4, t: .4, r: .43, ' ': .23, '.': .23, '-': .35, "'": .18, '’': .2, m: .95, w: .86, M: .94, W: .99, N: .78, '&': .75 };
-const wide = (s: string) => Array.from(s).reduce((n, c) => n + (WIDE[c] ?? (c.charCodeAt(0) > 0x2e80 ? 1 : c !== c.toLowerCase() ? .7 : .63)) - .035, 0);
+const wide = (s: string) => Array.from(s).reduce((n, c) => n + (WIDE[c] ?? (c.charCodeAt(0) > 0x2e80 ? 1 : c !== c.toLowerCase() ? .7 : .63)) - .015, 0);
 /** One line or up to four, whichever lets it be biggest. */
 export function fit(name: string, w = 560, h = 340): { lines: string[]; size: number } {
   const words = name.trim().split(/\s+/), LINE = .92; let best = { lines: [name], size: 0 };

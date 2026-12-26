@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
       h('img', { src: uri('image/svg+xml', Buffer.from(backdrop(d.look))), width: 1200, height: 630, style: { position: 'absolute', left: 0, top: 0 } }),
       img && h('img', { src: img, width: FACE.size, height: FACE.size, style: { position: 'absolute', left: FACE.left, top: FACE.top, borderRadius: FACE.size } }),
       h('div', { style: { ...at, left: 60, top: 40, width: 600, height: 460, flexDirection: 'column', justifyContent: 'center' } },
-        ...lines.map((l, i) => h('div', { key: i, style: { display: 'flex', whiteSpace: 'nowrap', fontSize: size, lineHeight: .92, letterSpacing: -size * .035 } }, l)),
+        ...lines.map((l, i) => h('div', { key: i, style: { display: 'flex', whiteSpace: 'nowrap', fontSize: size, lineHeight: .92, letterSpacing: -size * .015 } }, l)),
         h('div', { style: { display: 'flex', fontSize: 42, letterSpacing: -.8, marginTop: 24 } }, 'YouTube deep dive')),
       h('div', { style: { ...at, left: 118, top: 531, fontSize: 28, letterSpacing: -.4 } }, 'Made with Bloom')),
     { width: 1200, height: 630, fonts: [{ name: 'Bricolage', data: font, weight: 700, style: 'normal' }] }).arrayBuffer();
