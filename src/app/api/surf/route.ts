@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  artistName, buildSurf, chooseChannel, nameKey, parseArtistName, parseChannelInput, parseIsoDuration, pickComments, songName,
-  isLive, isPast, type Found, type RawComment, type SurfChannel, type SurfKind, type SurfVideo,
+  archetype, artistName, buildSurf, chooseChannel, nameKey, parseArtistName, parseChannelInput, parseIsoDuration, pickComments, songName,
+  isLive, isPast, type Found, type RawComment, type SurfChannel, type SurfKind, type SurfResult, type SurfVideo,
 } from '@/lib/surf';
 
 /**
@@ -257,7 +257,8 @@ export async function GET(req: NextRequest) {
   if (!who && !name) return say(400, 'handle');
 
   const keepKey = (w: { handle?: string; id?: string }) => `surf:v12:${w.id ?? w.handle!.toLowerCase()}`;
-  const send = (body: unknown) => NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=600' } });
+  // The title is worked out fresh, so better jokes do not wait for a saved copy to run out.
+  const send = (r: Saved) => NextResponse.json({ ...r, type: archetype(r) }, { headers: { 'Cache-Control': 'public, max-age=600' } });
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
   if (!store) return say(503, 'off');
@@ -266,7 +267,7 @@ export async function GET(req: NextRequest) {
     const nameAt = name ? `surf:name:${name.toLowerCase()}` : who?.handle ? `surf:find:@${who.handle.toLowerCase()}` : null;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
-    type Saved = { at: string; edition?: number; channel: { id: string; name: string } };
+    type Saved = SurfResult & { edition?: number };
     const fresh = (x: Saved | null) => !!x && x.edition === EDITION && Date.now() - Date.parse(x.at) < FRESH_MS;
     let saved = who && await store.get<Saved>(keepKey(who));
     if (fresh(saved)) return send(saved);

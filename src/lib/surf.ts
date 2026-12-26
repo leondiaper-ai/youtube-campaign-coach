@@ -385,19 +385,40 @@ function stickers(ch: SurfChannel, recent: SurfVideo[], now: number): Sticker[] 
   ];
 }
 
-function archetype(d: { hits: SurfVideo[]; share: number | null; quiet: number | null; weeks: ReturnType<typeof weeklyPattern>; topShort: number; now: number; past?: boolean }) {
-  if (d.past) return { name: 'a legend', line: 'still being played, all these years later' };
-  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-  const total = sum(d.weeks.video) + sum(d.weeks.short) + sum(d.weeks.live);
-  const top = d.hits[0];
-  const old = d.hits.slice(0, 5).filter(v => d.now - Date.parse(v.at) > 8 * 365 * DAY).length;
-  if (d.quiet !== null && d.quiet > 180) return { name: 'due a comeback', line: 'and the fans are ready' };
-  if (top && d.topShort > top.views) return { name: 'a shorts superstar', line: 'small videos, massive numbers' };
-  if (total >= 48) return { name: 'always posting', line: 'do they ever sleep? we hope so' };
-  if (d.share !== null && d.share >= 0.35) return { name: 'home of a giant hit', line: 'you know the one' };
-  if (old >= 3) return { name: 'a classic', line: 'the old songs are still the big songs' };
-  if (d.hits.length >= 5 && d.hits[4].views > d.hits[0].views * 0.4) return { name: 'all hits', line: 'good luck picking a favourite' };
-  return { name: 'a fan favourite', line: 'and it’s easy to see why' };
+/** What the title is worked out from. All of it is in a saved copy, so new jokes reach every artist without asking YouTube again. */
+type Told = { channel: Pick<SurfChannel, 'id' | 'subs' | 'past'>; hits: SurfVideo[]; share: number | null; quiet: number | null; weeks: ReturnType<typeof weeklyPattern>; shorts: { top: SurfVideo[] }; at: string };
+
+/**
+ * The title on the card people share. Cheeky, never cruel, and always true of the channel.
+ * The age jokes are about the fans. Someone who has died or stopped is a legend, and that is all.
+ * An artist keeps the same one while their channel stays the same, because it is picked by their id.
+ */
+export function archetype(d: Told): { name: string; line: string } {
+  if (d.channel.past) return { name: 'a legend', line: 'still being played, all these years later' };
+  const one = (...all: [string, string][]) => { const [name, line] = all[Array.from(d.channel.id).reduce((a, x) => a + x.charCodeAt(0), 0) % all.length]; return { name, line }; };
+  const now = Date.parse(d.at), years = (v: SurfVideo) => Math.floor((now - Date.parse(v.at)) / (365.25 * DAY));
+  const top = d.hits[0], five = d.hits.slice(0, 5), ages = five.map(years).sort((a, b) => a - b), middle = ages[Math.floor(ages.length / 2)] ?? 0;
+  const posts = d.weeks.video.map((n, i) => n + d.weeks.short[i] + d.weeks.live[i]), total = posts.reduce((a, b) => a + b, 0);
+  const active = (d.quiet ?? 999) <= 21 && posts.filter(Boolean).length >= 8;
+  if (d.quiet !== null && d.quiet > 365) return one(['left us on read', `${d.quiet.toLocaleString('en-GB')} days since a video. we’re fine. totally fine.`]);
+  if (d.quiet !== null && d.quiet > 90) return one(['gen zzz', `no new video for ${d.quiet} days. shh, they’re napping.`], ['gen zzz', `asleep for ${d.quiet} days. wake them gently.`]);
+  if (top && (d.shorts.top[0]?.views ?? 0) > top.views) return one(['doomscroll royalty', 'you came for one short. that was an hour ago.']);
+  if (total >= 48) return one(['chronically online', `${total} posts in ${WEEKS} weeks. somebody hide their phone.`]);
+  if (d.share !== null && d.share >= .35) return one(['a walking earworm', 'one song did this. you’re humming it now.']);
+  if (middle >= 14 && active) return one(['unc with aura', 'old enough to know better. posting like a teenager.']);
+  if (middle >= 14) return one(
+    ['unc approved', `their biggest video is ${years(top)}. stretch before you dance.`],
+    ['boomer approved', 'your nan knows every word. ask her.'],
+  );
+  if (middle >= 10) return one(
+    ['millennial royalty', 'side partings and skinny jeans welcome.'],
+    ['peak millennial', `their biggest video is ${years(top)}. yes, really. sorry.`],
+  );
+  if (active) return one(['major aura', 'always posting, never missing. +1,000 aura.'], ['major aura', 'still posting. still got it. +1,000 aura.']);
+  if (five.length === 5 && five[4].views > top.views * .4) return one(['no skips', 'good luck picking a favourite.']);
+  if (ages.filter(a => a < 3).length >= 3) return one(['let them cook', 'the new ones are the big ones. nobody interrupt.']);
+  if (d.channel.subs !== null && d.channel.subs < 150_000) return one(['before it was cool', 'you were here early. never let anyone forget it.']);
+  return one(['main character', 'the rest of us are just extras.']);
 }
 
 export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVideo[], comments: SurfComment[], now: number, oldest: SurfVideo | null = null) {
@@ -414,8 +435,7 @@ export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVid
   const raw = hits[0] && ch.views > 0 ? hits[0].views / ch.views : null;
   const share = raw !== null && raw <= 1 ? raw : null;
   const weeks = weeklyPattern(ordered, now);
-  const topShort = ranked.find(v => v.kind === 'short')?.views ?? 0;
-  return {
+  const told = {
     channel: ch,
     hits,
     share,
@@ -432,9 +452,9 @@ export function buildSurf(ch: SurfChannel, recent: SurfVideo[], popular: SurfVid
     quiet,
     comments,
     stickers: stickers(ch, ordered, now),
-    type: archetype({ past: ch.past, hits, share, quiet, weeks, topShort, now }),
     at: new Date(now).toISOString(),
   };
+  return { ...told, type: archetype(told) };
 }
 
 export type SurfResult = ReturnType<typeof buildSurf>;

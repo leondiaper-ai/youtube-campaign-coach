@@ -1035,9 +1035,9 @@
     const c = d.channel;
     // What gets shared is the site, not this artist: the picture shows who they surfed, the words invite a friend to pick their own.
     // The address is in the words and on the picture, because some apps drop a link sent beside a picture.
-    const site = 'channel-surf.vercel.app', invite = `i just flipped through ${clip(c.name, 30)}’s youtube like an old telly 📺 pick your favourite artist and have a go: https://${site}`;
+    const site = 'channel-surf.vercel.app', invite = `${clip(c.name, 30)} got “${d.type.name}” on channel surf 📺 what will your favourite artist get? https://${site}`;
     const s = slide('share it', 'var(--lilac)', 'var(--ink)', `
-      <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name} is ${d.type.name}: ${d.type.line}`)}"></canvas>
+      <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name}: ${d.type.name}. ${d.type.line}`)}"></canvas>
       <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">pick another artist</button></div>
       <a class="pill join" href="${join(c.id)}" target="_blank" rel="noopener"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-84 52C-62 30-62 6-58-20C-52-60-30-80 0-80S52-60 58-20C62 6 62 30 84 52Z"/><circle cy="70" r="22"/></svg>subscribe to ${esc(clip(c.name.toLowerCase(), 18))} ↗</a>
       <small>public numbers from youtube, ${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper</small></div></div>`, el => {
@@ -1054,7 +1054,10 @@
         if (img) x.drawImage(img, 342, 192, 396, 396); else { x.fillStyle = '#c9f53a'; x.fillRect(342, 192, 396, 396); }
         x.restore();
         x.fillStyle = '#111'; x.textAlign = 'center'; text(d.type.name, 540, 728, 920, 150); x.textAlign = 'left';
-        x.fillStyle = '#f6efe0'; text(d.type.line, 64, 884, 950, 60);
+        x.fillStyle = '#f6efe0';
+        // The set-up on one line and the punchline under it, big enough to read in a chat.
+        const cut = d.type.line.indexOf('. ') + 1, said = cut ? [d.type.line.slice(0, cut), d.type.line.slice(cut + 1)] : [d.type.line];
+        said.forEach((t, i) => text(t, 64, said.length > 1 ? 868 + i * 66 : 890, 950, 62));
         const stats = [[short(c.views), 'views'], c.subs !== null ? [short(c.subs), 'subscribers'] : [full(c.uploads), 'uploads'], [short(d.hits[0].views), 'biggest video']];
         stats.forEach(([n, l], i) => { const X = 64 + i * 330; x.fillStyle = ['#c9f53a', '#ff9fce', '#ffb81f'][i]; text(n, X, 1080, 300, 142); x.fillStyle = '#f6efe0'; text(l, X, 1140, 300, 44); });
         x.fillStyle = '#f6efe0'; text(`biggest song: ${d.hits[0].song.toLowerCase()}`, 64, 1244, 950, 50, 34); x.fillStyle = '#c9f53a'; text(`pick yours at ${site}`, 64, 1306, 950, 44);
