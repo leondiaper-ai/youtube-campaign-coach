@@ -270,7 +270,7 @@ export async function GET(req: NextRequest) {
     if (knownId) who = { id: knownId };
     const fresh = (x: Saved | null) => !!x && x.edition === EDITION && Date.now() - Date.parse(x.at) < FRESH_MS;
     let saved = who && await store.get<Saved>(keepKey(who));
-    if (fresh(saved)) return send(saved);
+    if (saved && fresh(saved)) return send(saved);
 
     const now = new Date(), dayKey = `surf:day:${quotaDay(now)}`;
     // On a busy day, turns are kept for artists nobody has looked up yet, unless the saved copy is missing something new.
@@ -296,7 +296,7 @@ export async function GET(req: NextRequest) {
       if (go.aka && nameKey(go.aka) !== nameKey(go.name)) await store.hset('surf:called', { [go.id]: go.aka });
       await store.set(nameAt!, go.id, { ex: 30 * 86_400 });
       saved = await store.get<Saved>(keepKey(who));
-      if (fresh(saved)) { await store.decr(dayKey); return send(saved); }
+      if (saved && fresh(saved)) { await store.decr(dayKey); return send(saved); }
     }
 
     const read = await readChannel(who, id => store.hget<string>('surf:called', id), async (id, find) => {
