@@ -92,7 +92,7 @@ export function today(x: Ctx): Slide {
     data: { views: short(ch.views), since, stats, wall: wall.map(c => ({ id: c.id, short: c.short, when: day(c.at) })), note: 'Recent uploads, newest first.' },
     next: next({
       key: 'front', title: old ? 'Show new visitors the best one first' : 'Make the front page say what’s on now', effort: 'This week', practice: 'spotlight', clips: [front.id], score: 3.4,
-      do: `${ch.trailer ? `${front.label} should be the first video new visitors see. Check it is` : `Set ${front.label} as the video new visitors see first`}. ${old ? 'Put the next show or release on the banner.' : name === front.label ? 'Same song on the banner.' : `${name} on the banner.`}`,
+      do: `${ch.featured === front.id ? `${front.label} is already the top video` : ch.trailer ? `${front.label} should be the first video new visitors see. Check it is` : `Set ${front.label} as the video new visitors see first`}. ${old ? 'Put the next show or release on the banner.' : name === front.label ? 'Same song on the banner.' : `${name} on the banner.`}`,
       start: `Start with the front page.\nIt’s an afternoon.`,
     }),
   };

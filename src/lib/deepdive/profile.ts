@@ -19,11 +19,12 @@ const KIND = /official|video|visuali[sz]er|audio|lyric|live|session|acoustic|rem
 export const SEEN = 'The top is the first three lines of the description.';
 export type Tune = { cols: { name: string; short: string; gone: string; do: string }[]; rows: { id: string; label: string; views: number; ok: (boolean | null)[] }[]; fixes: number };
 export function tuneRows(A: Analysis): Tune {
-  const latest = A.signs.latest, top = A.signs.checked.length ? A.signs.checked : A.top.slice(0, 10);
+  // A record announced under two spellings is still announced. The wrong spelling has its own page.
+  const latest = A.signs.latest, said = (c: Clip) => has(c.desc, latest!.name) || (!!A.coming?.other && has(c.desc, A.coming.other.name)), top = A.signs.checked.length ? A.signs.checked : A.top.slice(0, 10);
   // Older saved reads kept the first 1,200 characters. If the answer could be further down, we don't call it missing.
   const cut = (c: Clip) => c.desc.length === 1200;
   const all: { name: string; short: string; gone: string; do: string; test: (c: Clip) => boolean | null }[] = [
-    ...(latest ? [{ name: `Mentions ${latest.name.length <= 26 ? latest.name : 'the new one'}`, short: 'don’t mention what’s new', gone: latest.name.length <= 26 ? `don’t mention ${latest.name}` : 'don’t mention what’s new', do: `Put ${latest.name} in the first line`, test: (c: Clip) => (c.at >= latest.start ? true : has(c.desc, latest.name) ? true : cut(c) ? null : false) }] : []),
+    ...(latest ? [{ name: `Mentions ${latest.name.length <= 26 ? latest.name : 'the new one'}`, short: 'don’t mention what’s new', gone: latest.name.length <= 26 ? `don’t mention ${latest.name}` : 'don’t mention what’s new', do: `Put ${latest.name} in the first line`, test: (c: Clip) => (c.at >= latest.start || said(c) ? true : cut(c) ? null : false) }] : []),
     { name: 'Link at the top', short: 'have no link at the top', gone: 'have no link at the top', do: 'Put a link at the top', test: c => /https?:\/\/|\b\w+\.(?:lnk\.to|ffm\.to|com|co\.uk)\b/i.test(topOf(c)) },
     { name: 'Links to a playlist', short: 'don’t link to a playlist', gone: 'don’t link to a playlist', do: 'Add the playlist link', test: c => (/[?&]list=|\/playlist\b/i.test(c.desc) ? true : /https?:\/\/(?:youtu\.be|bit\.ly|yt\.be|smarturl|\w+\.lnk\.to|found\.ee|ffm\.to)/i.test(c.desc) || cut(c) ? null : false) },
     { name: 'Title says what it is', short: 'have a title that doesn’t say what it is', gone: 'don’t say “Official Video”, or what they are', do: 'Add “Official Video” or “Live”', test: c => KIND.test(c.title) },
@@ -74,7 +75,7 @@ export function homeSlide(read: ChannelRead, A: Analysis, era: Era, ans: Answers
   const bio = ch.about.split('\n').map(l => l.trim()).find(Boolean) ?? '', bioOk = !!bio && has(bio, R.name), known = read.channel.featured !== undefined, now = known && ch.featured ? A.clips.find(c => c.id === ch.featured) : undefined;
   const changes = [
     { what: 'Banner', now: null as string | null, to: `${R.name}${R.when ? `. ${R.when}` : ''}`, state: ch.banner ? 'check' : 'todo' },
-    { what: 'First line of the bio', now: bio ? `“${bio.length > 64 ? `${bio.slice(0, 62).trim()}…` : bio}”` : 'Empty today', to: R.line, state: bioOk ? 'done' : 'todo' },
+    { what: 'First line of the bio', now: bio ? `“${bio.length > 64 ? `${bio.slice(0, 62).trim()}…` : bio}”` : 'Empty', to: R.line, state: bioOk ? 'done' : 'todo' },
     { what: 'Top video', now: now ? now.label : known && ch.trailer ? 'An older pick' : null, to: lead.label, state: now?.id === lead.id ? 'done' : now ? 'todo' : 'check' },
     { what: 'First shelf', now: lists ? `${lists.length >= 50 ? '50 or more' : lists.length} ${lists.length === 1 ? 'playlist' : 'playlists'}${ch.shelves ? `, ${ch.shelves} ${ch.shelves === 1 ? 'shelf' : 'shelves'}` : ''}` : null, to: shelves[0].title, state: shelves[0].tag === null ? 'done' : listed(shelves[0].title) === false ? 'todo' : 'check' },
   ];

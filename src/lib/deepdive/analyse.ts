@@ -626,7 +626,7 @@ export function signposts(clips: Clip[], eras: Era[], artist: string, now: numbe
   const newest = [...eras].reverse().find(e => e.drop) ?? eras[eras.length - 1];
   const latest: { name: string; start: string } | null = coming ? { name: coming.name, start: new Date(now).toISOString() } : newest?.named ? newest : null;
   const signs: Sign[] = [];
-  const quiet = latest ? checked.filter(c => c.at < latest.start && !nameKey(c.desc).includes(nameKey(latest.name))) : [];
+  const quiet = latest ? checked.filter(c => c.at < latest.start && !nameKey(c.desc).includes(nameKey(latest.name)) && !(coming?.other && nameKey(c.desc).includes(nameKey(coming.other.name)))) : [];
   for (const c of checked) {
     const lines = c.desc.split('\n').map(l => l.trim()).filter(Boolean);
     const stranger = lines.findIndex(l => { const m = l.match(STRANGER); return !!m && !same(m[1], artist); });
