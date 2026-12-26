@@ -35,7 +35,7 @@ export const sign = job => { const [c, hi] = tint(job); return `<svg class="sign
 const plain = s => s.replace(/[&<>"]/g, q => `&#${q.charCodeAt(0)};`);
 /** The same signs as cards, once we know who it's about. The small line is what we've already found. */
 export const cardHtml = o => { const [job, name, c, hi] = JOBS.find(s => s[0] === o.value); return `<button class="j-${job}${o.why ? ' lead' : ''}" data-v="${job}" style="--c:${c};--hi:${hi}"><b>${o.title ? plain(o.title).replace('\n', '<br>') : name}</b>${o.why ? `<small>${plain(o.why)}</small>` : o.tag ? `<small>${plain(o.tag)}</small>` : ''}${sign(job)}</button>${o.why ? '<p class="or">Or pick one</p>' : ''}`; };
-/** What the tool is called. Change it here, and in the title of index.html. Never put YouTube in it: their rules. What it makes is still a deep dive. */
+/** What the tool is called. Change it here, and in index.html, where the share card's words and picture live too. Never put YouTube in it: their rules. What it makes is still a deep dive. */
 export const NAME = 'Bloom';
 /** YouTube's own badge exactly as they supply it: never recoloured or redrawn, and it has to link to them. */
 export const credit = (by = '') => `<p class="credit">${by && `<span>${by}</span>`}<a class="ytd" href="https://www.youtube.com/" target="_blank" rel="noopener"><img src="https://developers.google.com/static/youtube/images/developed-with-youtube-sentence-case-light.png" width="280" height="100" alt="Developed with YouTube"></a></p>`;
