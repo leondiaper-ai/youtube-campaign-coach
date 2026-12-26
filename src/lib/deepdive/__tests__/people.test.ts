@@ -59,3 +59,8 @@ test('a lesson needs enough campaigns on both sides, and a real difference', () 
   assert.equal(l.key, 'release'); assert.match(l.proof, /^6 of 8 campaigns .* Without it, 1 of 7\.$/); assert.doesNotMatch(l.proof, /because|caused|thanks to/);
   assert.deepEqual(advice([row('done', true), row('missing', null)]), { given: 2, done: 1, partly: 0 });
 });
+test('only a campaign that is over teaches anything', () => {
+  const { finished } = require('../learn'), now = Date.parse('2026-12-26'), clip = at => ({ at: `${at}T12:00:00Z` }), coming = { name: 'x' };
+  assert.ok(!finished({ now, coming: null }, { drop: '2026-12-20T00:00:00Z', clips: [] })); assert.ok(finished({ now, coming: null }, { drop: '2026-12-01T00:00:00Z', clips: [] }));
+  assert.ok(!finished({ now, coming }, { drop: null, clips: [clip('2026-05-01')] }), 'the record is still on its way'); assert.ok(!finished({ now, coming: null }, { drop: null, clips: [clip('2026-05-01'), clip('2026-12-10')] })); assert.ok(finished({ now, coming: null }, { drop: null, clips: [clip('2026-05-01')] }));
+});

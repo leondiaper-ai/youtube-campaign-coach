@@ -24,11 +24,17 @@ const PART: Record<StageCheck['key'], [string, string]> = {
   always: ['something new in the weeks after', 'Book the weeks after release before release day.'],
 };
 
+const caseId = (channelId: string, era: Era) => `c-${hash(`${channelId}:${era.id}`).slice(0, 20)}`;
+/** Out for two weeks. A run of singles is only over once it's been quiet for eight, with no record on the way. */
+export function finished(A: Analysis, era: Era): boolean {
+  const gone = (s: string) => (A.now - Date.parse(s)) / 86_400_000;
+  return era.drop ? gone(era.drop) >= 14 : !A.coming && era.clips.every(c => gone(c.at) >= 56);
+}
 /** One campaign, with everything that says whose it was left out. */
 export function caseOf(channelId: string, A: Analysis, era: Era, stages: StageCheck[], said: { key: string; verdict: Verdict }[], planned: boolean): { case: Case; went: Went | null } {
   const s = sides(A, era), both = !!s.then && s.then.vids.length > 0 && s.now.vids.length > 0;
   // The older videos have had longer, so being ahead already means something. Being behind may only mean it's early.
-  return { case: { id: `c-${hash(`${channelId}:${era.id}`).slice(0, 20)}`, at: new Date(A.now).toISOString().slice(0, 7), kind: era.kind, planned, said: said.map(({ key, verdict }) => ({ key, verdict })), parts: stages.map(q => ({ key: q.key, verdict: q.verdict as Verdict })) }, went: both ? { ahead: s.now.views > s.then!.views * 1.05 } : null };
+  return { case: { id: caseId(channelId, era), at: new Date(A.now).toISOString().slice(0, 7), kind: era.kind, planned, said: said.map(({ key, verdict }) => ({ key, verdict })), parts: stages.map(q => ({ key: q.key, verdict: q.verdict as Verdict })) }, went: both ? { ahead: s.now.views > s.then!.views * 1.05 } : null };
 }
 export async function remember(got: ReturnType<typeof caseOf>) {
   const s = store(); if (!s) return;
@@ -60,5 +66,7 @@ export const lessons = async () => Object.values(await approved()).map(l => l.th
 /** Never in the way: if this fails, the deck is still made. */
 export async function learnFrom(read: ChannelRead, deck: Deck, planned: boolean) {
   const A = analyse(read), l = deck.learnt; if (deck.phase !== 'after' || !l || !SLUG.test(deck.id)) return;
-  const era = A.eras.find(e => e.id === l.era); if (era) await remember(caseOf(read.channel.id, A, era, l.stages as StageCheck[], l.said, planned));
+  const era = A.eras.find(e => e.id === l.era), s = store(); if (!era || !s) return;
+  if (!finished(A, era)) { const id = caseId(read.channel.id, era); await Promise.all([s.del(`dd:case:${id}`, `dd:went:${id}`), s.zrem('dd:cases', id)]); console.log('[deep-dive/learn] not over yet'); return; }
+  await remember(caseOf(read.channel.id, A, era, l.stages as StageCheck[], l.said, planned)); console.log('[deep-dive/learn] kept');
 }
