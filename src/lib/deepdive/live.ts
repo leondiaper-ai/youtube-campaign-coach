@@ -39,7 +39,7 @@ export function windowOf(camp: Camp, now: number): Window {
   return { mode: 'campaign', from, start, day: Math.floor((now - from) / DAY) + 1, out: album, stage };
 }
 
-export type Reading = { at: string; views: number | null; subs: number | null };
+export type Reading = { at: string; views: number | null; subs: number | null; /** Views on the campaign's own uploads, and the day it was counted from. */ camp?: { from: number; views: number } };
 /** The change since the reading nearest to `days` ago, and how long ago that reading really was. */
 export function gain(log: Reading[], now: Reading, days: number, field: 'views' | 'subs'): { n: number; days: number } | null {
   const at = t(now.at), v = now[field], old = log.filter(r => r[field] != null && at - t(r.at) >= DAY * 0.9).sort((p, q) => t(q.at) - t(p.at)); if (v == null || !old.length) return null;
@@ -60,7 +60,7 @@ export function focusOf(clips: Clip[]): Clip | null {
 export type Asset = { id: string; name: string; what: string; views: number; at: string; short: boolean; hd: boolean };
 export type Live = {
   name: string | null; checked: string; window: Window; dates: CampDate[];
-  focus: Asset | null; /** Nothing's gone up in the window, so this is the last thing that did. */ stale: boolean; assets: Asset[]; total: number; shorts: number; long: number; views: number;
+  focus: Asset | null; /** Nothing's gone up in the window, so this is the last thing that did. */ stale: boolean; assets: Asset[]; total: number; shorts: number; long: number; views: number; /** How far those views moved in about a week. */ week: { n: number; days: number } | null;
   channel: { views: number; subs: number | null; gained: { n: number; days: number } | null; subsUp: { n: number; days: number } | null };
   quotes: { text: string; likes: number; on: string; at: string; from?: string; was?: string }[];
   next: (CampDate & { in: number })[]; todo: { title: string; do: string; verdict: 'done' | 'partly' | 'missing' | null; proof: string }[];
@@ -76,12 +76,15 @@ export function buildLive(read: ChannelRead, camp: Camp, deck: Deck | null, log:
   const fresh = { ...read, remarks: read.remarks.filter(r => t(r.at) >= Math.min(win.from, now - 30 * DAY)) }, lines = fanLines(fresh, clips, 3), late = (r: { at: string }) => Number(now - t(r.at) < 14 * DAY);
   const moves = (deck?.slides.find(s => s.id === 'moves')?.data?.moves ?? []) as { title: string; do: string }[], kept = new Map(mark ? promises({ clips, now } as unknown as Analysis, mark).map(p => [p.title, p]) : []);
   const seen = mark && daysBetween(mark.at, read.at) >= 3;
+  const views = inside.reduce((n, c) => n + c.views, 0), ran = log.flatMap(r => (win.mode === 'campaign' && r.camp?.from === win.from ? [{ at: r.at, views: r.camp.views, subs: null }] : []));
+  // A date with no name takes it from the video that came out that day.
+  const dates = camp.dates.map(d => { const near = d.name || d.kind === 'album' ? null : focusOf(inside.filter(c => c.song && Math.abs(t(c.at) - t(d.date)) < 3 * DAY)); return near ? { ...d, name: near.label } : d; });
   return {
-    name: camp.name ?? null, checked: read.at, window: win, dates: camp.dates, focus: focus ? asset(focus) : null, stale,
-    assets: inside.filter(c => c.id !== focus?.id).slice(0, 60).map(asset), total: inside.length, shorts: inside.filter(c => c.short).length, long: inside.filter(c => !c.short).length, views: inside.reduce((n, c) => n + c.views, 0),
+    name: camp.name ?? null, checked: read.at, window: win, dates, focus: focus ? asset(focus) : null, stale,
+    assets: inside.filter(c => c.id !== focus?.id).slice(0, 60).map(asset), total: inside.length, shorts: inside.filter(c => c.short).length, long: inside.filter(c => !c.short).length, views, week: gain(ran, { at: read.at, views, subs: null }, 7, 'views'),
     channel: { views: read.channel.views, subs: read.channel.subs, gained: gain(log, reading, 7, 'views'), subsUp: gain(log, reading, Math.max(7, span), 'subs') },
     quotes: lines.sort((p, q) => late(q) - late(p)).slice(0, 4).map(l => ({ text: l.text, likes: l.likes, on: l.label, at: l.at })),
-    next: camp.dates.map(d => ({ ...d, in: Math.ceil((t(d.date) - now) / DAY) })).filter(d => d.in >= 0),
+    next: dates.map(d => ({ ...d, in: Math.ceil((t(d.date) - now) / DAY) })).filter(d => d.in >= 0),
     // A verdict in the first few days would only say nothing's happened yet.
     todo: moves.slice(0, 3).map(m => { const p = seen ? kept.get(m.title) : undefined; return { title: m.title, do: m.do, verdict: p?.verdict ?? null, proof: p?.proof ?? '' }; }),
   };

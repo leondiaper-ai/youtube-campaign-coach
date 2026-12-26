@@ -584,5 +584,8 @@ test('the live page counts what went up in the window and leads with the officia
   const camp = { on: 'x', name: 'Night Bus', dates: [{ kind: 'first', date: on(now, -20) }, { kind: 'album', date: on(now, 30) }] }, l = buildLive(read, camp, null, []);
   assert.equal(l.focus.id, 'newomv00000'); assert.equal(l.focus.what, 'Official video'); assert.equal(l.views, 1_390_000); assert.deepEqual([l.total, l.shorts, l.long], [3, 1, 2]);
   assert.equal(l.assets.length, 2); assert.equal(l.next[0].kind, 'album'); assert.equal(l.channel.gained, null);
+  assert.equal(l.dates[0].name, 'Ember'); assert.equal(l.week, null);
+  const from = l.window.from, moved = buildLive(read, camp, null, [{ at: new Date(now - 7 * DAYMS).toISOString(), views: 1, subs: 1, camp: { from, views: 1_000_000 } }, { at: new Date(now - 5 * DAYMS).toISOString(), views: 1, subs: 1, camp: { from: from - 1, views: 5 } }]);
+  assert.deepEqual(moved.week, { n: 390_000, days: 7 });
   const quiet = buildLive(read, { on: 'x', dates: [] }, null, []); assert.equal(quiet.stale, true); assert.equal(quiet.views, 0); assert.ok(quiet.focus);
 });

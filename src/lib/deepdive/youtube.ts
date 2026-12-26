@@ -93,10 +93,11 @@ export async function readSince(id: string, since: number, focus: (list: Upload[
   const want = got.filter((g, i) => i < 10 || !g.at || Date.parse(g.at) >= since).map(g => g.id), shorts = await maybe(ids(`UUSH${key}`, Math.max(50, want.length)));
   const batches: string[][] = []; for (let i = 0; i < want.length; i += 50) batches.push(want.slice(i, i + 50));
   const set = shorts ? new Set(shorts) : null, uploads = (await Promise.all(batches.map(b => yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails', id: b.join(',') })))).flatMap(j => j.items ?? []).flatMap(v => upload(v, set));
-  const ask = focus(uploads).slice(0, 4), threads = await Promise.all(ask.map(v => maybe(yt('commentThreads', { part: 'snippet', videoId: v, order: 'relevance', maxResults: '60', textFormat: 'plainText' }))));
+  // The best-liked on each, plus the newest on the main one, so the page has something new to say.
+  const top = focus(uploads).slice(0, 4), ask = [...top.map(v => [v, 'relevance', '60']), ...top.slice(0, 1).map(v => [v, 'time', '100'])], threads = await Promise.all(ask.map(([videoId, order, maxResults]) => maybe(yt('commentThreads', { part: 'snippet', videoId, order, maxResults, textFormat: 'plainText' }))));
   const th = c.snippet.thumbnails ?? {};
   return {
-    at: new Date().toISOString(), uploads, playlists: null, pulse: {}, remarks: threads.flatMap((j, i) => (j?.items ?? []).map((x: any) => remark(x, ask[i], c.id))),
+    at: new Date().toISOString(), uploads, playlists: null, pulse: {}, remarks: Array.from(new Map(threads.flatMap((j, i) => (j?.items ?? []).map((x: any) => [x.id as string, remark(x, ask[i][0], c.id)] as const))).values()),
     channel: { id: c.id, name: artistName(c.snippet.title), handle: c.snippet.customUrl ?? '', avatar: (th.medium ?? th.default)?.url ?? '', banner: '', subs: c.statistics.hiddenSubscriberCount ? null : Number(c.statistics.subscriberCount ?? 0), views: Number(c.statistics.viewCount ?? 0), since: c.snippet.publishedAt, about: '', trailer: false, genres: [] },
   };
 }

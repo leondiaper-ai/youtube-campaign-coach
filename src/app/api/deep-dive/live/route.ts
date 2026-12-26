@@ -61,7 +61,7 @@ export async function GET(req: NextRequest) {
     live.quotes = live.quotes.flatMap(q => { const v = shown.get(q.text); return v ? [{ ...q, ...v, ...(v.from ? { was: q.text } : {}) }] : []; });
     await Promise.all([
       save(key, { camp: camp.on, live }, 7 * 86_400),
-      save(`dd:log:${deck.channelId}`, [...mine.filter(r => r.at.slice(0, 10) !== day), { at: read.at, views: read.channel.views, subs: read.channel.subs }].slice(-400), YEAR),
+      save(`dd:log:${deck.channelId}`, [...mine.filter(r => r.at.slice(0, 10) !== day), { at: read.at, views: read.channel.views, subs: read.channel.subs, ...(win.mode === 'campaign' ? { camp: { from: win.from, views: live.views } } : {}) }].slice(-400), YEAR),
     ]);
     return json({ on: true, camp, live });
   } catch (e) {
