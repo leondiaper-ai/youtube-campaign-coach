@@ -223,21 +223,23 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .bub{background:var(--c);color:#111;border-radius:34px 34px 34px 5px;padding:24px 24px 28px;line-height:.96;overflow-wrap:anywhere;letter-spacing:-.026em;white-space:pre-line;animation:slap .4s cubic-bezier(.2,1.7,.4,1);max-width:1000px;transform:rotate(var(--r))}
 @keyframes slap{from{transform:scale(.5) rotate(9deg);opacity:0}}
 .talk small{font-size:min(4.8vw,24px);font-weight:600;letter-spacing:-.02em;padding:16px 6px 0;line-height:1.1}
-/* request line */
-.asks{height:100%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:9px}
-.asks button{position:relative;overflow:hidden;min-height:0;min-width:0;border-radius:16px;background:var(--cream);color:var(--ink);text-align:left;padding:4px 12px 6px;font-size:min(5.3vw,calc(var(--v,1svh)*2.7),34px);line-height:.95;letter-spacing:-.015em;display:flex;align-items:center;gap:10px;transition:transform .15s}
-.asks button::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w,0%);background:var(--gold);transition:width .6s cubic-bezier(.2,1.2,.4,1)}
-.asks button>*{position:relative}.asks span{overflow-wrap:anywhere}.asks span{flex:1}
-/* how everyone voted, tucked under the box so the words stay where they are */
-.asks button>b{position:absolute;left:12px;width:2.1em;text-align:center;top:calc(50% + .42em);font-size:.86em;line-height:1;font-weight:800;visibility:hidden}.asks.voted b{visibility:visible}.asks.voted i{transform:translateY(-.5em)}
-/* a ballot box: empty until you tick it */
-.asks i{transition:transform .25s;flex:none;width:1.5em;height:1.5em;border:4px solid var(--ink);border-radius:7px;background:#fff;display:grid;place-items:center}
-.asks svg{width:150%;height:150%;margin:-35% -10% 0 0;overflow:visible;fill:none;stroke:var(--red);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
-.asks [aria-pressed=true] svg{visibility:visible;animation:stamp .28s cubic-bezier(.3,1.6,.5,1)}
-@keyframes stamp{from{transform:scale(2.6) rotate(-18deg);opacity:0}}
-.asks.hint i{animation:hint .5s calc(.5s + var(--i,0)*.09s) both}.asks button:nth-child(2){--i:1}.asks button:nth-child(3){--i:2}.asks button:nth-child(4){--i:3}.asks button:nth-child(5){--i:4}.asks button:nth-child(6){--i:5}.asks button:nth-child(7){--i:6}.asks button:nth-child(8){--i:7}
-@keyframes hint{50%{transform:scale(1.3) rotate(8deg);background:var(--gold)}}
-.asks button:active{transform:scale(.95)}
+/* the fan letter */
+.letter{position:relative;height:100%;width:100%;max-width:860px;margin:0 auto;container-type:size;background:linear-gradient(90deg,transparent 45px,#ff9fce 45px 47px,transparent 47px) #fffaf0;color:#111;border-radius:10px;box-shadow:0 0 0 4px #111}
+.dear,.asks span{font-family:"Gochi Hand","Marker Felt","Comic Sans MS",cursive;font-weight:400;font-stretch:100%;letter-spacing:0;line-height:1;white-space:nowrap}
+.dear{position:absolute;left:56px;top:0;height:12%;display:flex;align-items:center;font-size:min(6.6cqw,8.4cqh,38px)}
+.asks{position:absolute;inset:12% 0 0;display:grid;grid-template-rows:repeat(8,1fr)}
+.asks button{position:relative;min-height:0;min-width:0;color:#111;text-align:left;border-top:2px solid #b5d8f7;display:flex;align-items:center;padding:0 10px 0 0}
+.asks button::before{content:"";position:absolute;left:52px;right:52px;top:14%;bottom:14%;background:#ffe45c;transform:scaleX(var(--w,0));transform-origin:0 50%;transition:transform .6s cubic-bezier(.2,1.2,.4,1)}
+.asks button>*{position:relative}.asks span{font-size:min(7.4cqw,8.6cqh,42px)}
+.asks b{margin-left:auto;font-size:min(4.6cqw,6cqh,26px);line-height:1;visibility:hidden}.asks.voted b{visibility:visible}
+.asks i{flex:none;width:45px;margin-right:11px;display:grid;place-items:center}
+.asks svg{height:min(6cqh,26px);overflow:visible;fill:#fff;stroke:#111;stroke-width:.24}
+.asks [aria-pressed=true] svg{fill:#ff2e93;animation:beat .45s cubic-bezier(.3,1.6,.5,1)}@keyframes beat{40%{transform:scale(1.7) rotate(-10deg)}}
+.asks button:focus-visible{outline:4px solid var(--blue);outline-offset:-4px}
+.ink,.fx{position:absolute;left:0;top:0;width:100%;height:100%}.ink{touch-action:none;cursor:none;border-radius:10px}
+.fx{top:-90px;height:calc(100% + 90px);pointer-events:none}
+.pen{position:absolute;left:0;top:0;pointer-events:none;transition:transform .35s cubic-bezier(.3,1.2,.4,1)}.pen.busy{transition:none}
+.pen svg{position:absolute;left:-2px;bottom:-2px;width:68px;height:68px;overflow:visible}
 .tell{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;min-height:88px}
 /* 10 slot */
 .s:has(.dream){background:linear-gradient(#8fd6ff 15%,#cfc4ff 60%,var(--bg))}
@@ -289,7 +291,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
   .tunes .s>.say:first-child{font-size:min(4vw,calc(var(--v,1svh)*7))}
   .tunes .s>.stage:first-child{margin-top:0;margin-left:calc(var(--tw) + 40px)}.tunes .end canvas{height:min(100%,calc(var(--v,1svh)*66))}
   .tunes .bill{width:auto;max-width:26%}.tunes .reels{font-size:min(3vw,calc(var(--v,1svh)*4.4),46px)}.tunes .frame{width:min(100%,calc((calc(var(--v,1svh)*100) - var(--th) - 310px)*1.6))}
-  .asks{grid-template:1fr 1fr/repeat(4,1fr);gap:16px}.asks button{padding:12px 20px 16px;font-size:min(2.3vw,34px)}.tell{flex-direction:row;align-items:center;justify-content:flex-start;gap:24px}.tell br{display:none}
+  .pen svg{width:92px;height:92px}.tell{flex-direction:row;align-items:center;justify-content:flex-start;gap:24px}.tell br{display:none}
 }
 /* a video that only plays on youtube: a little cartoon where the bottom line was. Nothing else on the screen moves */
 .gag{position:absolute;z-index:2;left:22px;right:22px;bottom:calc(var(--bar) + env(safe-area-inset-bottom) + 8px);min-height:76px;background:var(--bg);display:flex;align-items:center;gap:12px;animation:gag .3s ease-out}
