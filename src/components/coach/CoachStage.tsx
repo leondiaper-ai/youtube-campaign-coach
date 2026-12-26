@@ -108,14 +108,16 @@ export function Strip({ start, end, today, uploads, marks }: { start?: string; e
   const byDay = new Map<number, UploadRef[]>();
   for (const u of uploads) byDay.set(nth(u.publishedAt), [...(byDay.get(nth(u.publishedAt)) ?? []), u]);
   const releases = new Map(marks.map(m => [nth(m.date), m] as const));
-  // Names go in only where there's room. Today and the next release get first pick.
-  const shown: { left: number; mark?: Mark }[] = [];
-  const place = (left: number, mark?: Mark) => { if (shown.every(s => Math.abs(s.left - left) > 13)) shown.push({ left, mark }); };
+  // Names go in only where there's room, and the next release gets first pick.
+  const shown: { left: number; mark: Mark }[] = [];
+  const place = (left: number, mark: Mark) => { if (shown.every(s => Math.abs(s.left - left) > 7)) shown.push({ left, mark }); };
   const next = marks.find(m => m.next);
   if (next) place(nth(next.date) / days * 100, next);
-  if (n >= 0 && n < days) place(n / days * 100);
   for (const m of marks) if (m !== next) place(nth(m.date) / days * 100, m);
+  const room = (left: number) => left > 84 ? 22 : Math.min(100, ...shown.map(s => s.left).filter(l => l > left)) - left - 1;
+  const now100 = n / days * 100;
   return <div className="strip">
+    <p className="now">{n >= 0 && n < days && <span className={now100 > 90 ? 'end' : ''} style={{ left: `${now100}%` }}>Today</span>}</p>
     <svg viewBox={`0 0 ${days} 46`} preserveAspectRatio="none" role="img" aria-label={`${uploads.length} uploads and ${marks.length} releases between ${fullDate(new Date(first).toISOString())} and ${fullDate(new Date(last).toISOString())}`}>
       {Array.from({ length: days }, (_, i) => {
         const up = byDay.get(i), out = releases.get(i), tall = up?.some(u => u.shape === 'long');
@@ -127,9 +129,7 @@ export function Strip({ start, end, today, uploads, marks }: { start?: string; e
       })}
     </svg>
     <div className="names">{shown.map(({ left, mark }) => {
-      const spot = { style: { left: `${left}%` }, className: `${left > 84 ? 'end' : ''} ${mark && !mark.next ? 'minor' : ''}` };
-      return mark ? <a key={mark.id} href={`#${mark.id}`} {...spot}><b>{mark.name}</b><small>{shortDate(mark.date)}</small></a>
-        : <span key="today" {...spot}><b>Today</b><small>{shortDate(today)}</small></span>;
+      return <a key={mark.id} href={`#${mark.id}`} style={{ left: `${left}%`, maxWidth: mark.next ? undefined : `${room(left)}%` }} className={`${left > 84 ? 'end' : ''} ${mark.next ? '' : 'minor'}`}><b>{mark.name}</b><small>{shortDate(mark.date)}</small></a>;
     })}</div>
     <p className="key">One tick a day. {uploads.length > 0 ? 'Tall is a video, short is a Short, colour is a release.' : 'Colour is a release.'}</p>
   </div>;

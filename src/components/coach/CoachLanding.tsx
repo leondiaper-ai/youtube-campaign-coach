@@ -280,7 +280,8 @@ function ReleaseDetail({ item, metricIds, controls, uploads, today, expected, ex
     : missedPhase ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)) : [];
   const anchor = item.releaseAnchor ?? (isRelease ? item.date : undefined);
   // Nothing has happened in an upcoming phase until there's an upload or a decision in it.
-  const phases = item.state === 'upcoming' ? item.phases.filter(phase => phase.uploads.length || phase.channelUploads?.length || phase.note
+  const ahead = item.state === 'upcoming';
+  const phases = ahead ? item.phases.filter(phase => phase.uploads.length || phase.channelUploads?.length || phase.note
     || (phase.action && phase.action.slotId !== leadSlot)) : item.phases;
   return (
     <>
@@ -309,9 +310,9 @@ function ReleaseDetail({ item, metricIds, controls, uploads, today, expected, ex
                 : phase.phase === 'release' ? shortDate(anchor) : `After ${shortDate(anchor)}` : undefined;
               return (
               <section key={phase.phase + index} aria-label={phase.label ?? PHASE_LABEL[phase.phase]} className={`min-w-0 ${hasCompactSlots ? 'flex-[1_1_0%] min-w-[220px]' : 'w-full'}`}>
-                <h3 className="m-0 font-bold text-bodyLg text-ink">{phase.label ?? PHASE_LABEL[phase.phase]}</h3>
+                <h3 className={`m-0 font-bold text-bodyLg text-ink ${ahead ? 'mb-2' : ''}`}>{ahead && !phase.action ? 'Posted so far' : phase.label ?? PHASE_LABEL[phase.phase]}</h3>
 
-                {dateLabel && <p className="mb-2 mt-0 text-meta text-secondary">{dateLabel}</p>}
+                {dateLabel && !ahead && <p className="mb-2 mt-0 text-meta text-secondary">{dateLabel}</p>}
                 {expectedShorts > 0 && <p className="mb-2 mt-0 text-meta text-secondary">
                   {actualShorts} of {expectedShorts} planned Shorts found in this stage
                 </p>}
@@ -322,7 +323,7 @@ function ReleaseDetail({ item, metricIds, controls, uploads, today, expected, ex
                   ghosts={ghosts} showDate={!!anchor}
                   heroId={phase.phase === 'release' && isRelease ? lead?.id : undefined} />
                 {!!phase.channelUploads?.length && <div className="mt-2">
-                  <p className="mb-1 mt-0 text-meta font-semibold text-secondary">Channel uploads · by date</p>
+                  {!ahead && <p className="mb-1 mt-0 text-meta font-semibold text-secondary">Channel uploads · by date</p>}
                   <MediaStrip uploads={phase.channelUploads} limit={3} showDate />
                 </div>}
                 {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
@@ -429,7 +430,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const planGaps: { tone: 'bad' | 'warn'; text: string; links: { label: string; href: string }[] }[] = [];
   if (followOverride && followGot < followTarget) {
     const n = followTarget - followGot;
-    planGaps.push({ tone: model.trackingComplete ? 'bad' : 'warn', text: `${n} planned follow-up ${n === 1 ? 'format' : 'formats'} ${notFound}`, links: followLinks });
+    planGaps.push({ tone: model.trackingComplete ? 'bad' : 'warn', text: `${n} follow-up ${n === 1 ? 'video' : 'videos'} ${model.trackingComplete ? 'not posted yet' : 'we can’t find'}`, links: followLinks });
   }
   for (const metric of model.metrics) {
     if (metric.due.target <= 0) continue;
@@ -445,7 +446,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const shortsPace = Number(shortsFigure?.period.match(/([\d.]+)\/week observed/)?.[1] ?? NaN);
   const shortsAim = scheduleScope?.shortsPerWeek;
   if (shortsAim && Number.isFinite(shortsPace) && shortsPace < shortsAim) {
-    planGaps.push({ tone: 'warn', text: `Shorts at ${shortsPace}/week, plan is ${shortsAim}/week`, links: [] });
+    planGaps.push({ tone: 'warn', text: `${shortsPace} ${shortsPace === 1 ? 'Short' : 'Shorts'} a week. The plan is ${shortsAim}`, links: [] });
   }
   const planVerdict = !hasDueCoverage ? null : planGaps.some(gap => gap.tone === 'bad') ? { text: 'Behind plan', ...stateColors.overdue }
     : planGaps.length ? { text: 'Gaps to check', ...stateColors.due } : { text: 'On track with the plan', ...stateColors.published };
@@ -478,6 +479,8 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
 
   const next = model.nextMoment;
   const days = next ? daysUntil(next.date, model.today) : null;
+  // The date already says it's a release.
+  const plain = (name: string) => name.replace(/\s*[-–—]\s*(album|single|EP) release$/i, '');
   const project = model.project !== `${model.artist} Campaign` && model.project !== model.artist ? model.project : null;
   const channelUrl = channel?.id && /^UC[A-Za-z0-9_-]{22}$/.test(channel.id) ? `https://www.youtube.com/channel/${channel.id}`
     : channel?.handle && /^@[A-Za-z0-9._-]+$/.test(channel.handle) ? `https://www.youtube.com/${channel.handle}` : null;
@@ -492,7 +495,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const figures = [
     ...(views ? [{ value: views.value, label: 'Views on campaign videos', note: views.period }] : []),
     ...(uploaded ? [{ value: uploaded.value, label: 'Campaign uploads', note: `${uploaded.period}${since ? ` · since ${since}` : ''}` }] : []),
-    ...(shortsFigure ? [{ value: shortsFigure.value, label: 'Shorts in the last 28 days', note: shortsAim && Number.isFinite(shortsPace) ? `${shortsPace} a week. The plan is ${shortsAim}` : shortsFigure.period }] : []),
+    ...(shortsFigure ? [{ value: shortsFigure.value, label: 'Shorts in the last 28 days', note: shortsAim && Number.isFinite(shortsPace) ? `${shortsPace} a week` : shortsFigure.period }] : []),
   ];
 
   // The one thing this page is for.
@@ -518,7 +521,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     const count = (match: (format: AssetFormat) => boolean) => totals.filter(t => match(t.format)).reduce((sum, t) => sum + t.count, 0);
     const videos = count(format => FOLLOW_UP_FORMATS.includes(format)), shorts = count(format => format === 'short');
     const missing = done && release && followUps.got < followUps.expected;
-    return <Row key={item.id} id={item.id} date={item.date} name={item.title} small={!release} open={item.id === next?.id && !!next}
+    return <Row key={item.id} id={item.id} date={item.date} name={plain(item.title)} small={!release} open={item.id === next?.id && !!next}
       tip={item.id === next?.id ? 'Next' : item.state === 'today' ? 'Today' : biggest?.id === item.id ? 'Biggest so far' : undefined}
       missing={missing}
       tell={done ? followUps.expected ? `${followUps.got} of ${followUps.expected} follow-ups found` : undefined
@@ -543,9 +546,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         </nav>}
 
         <header className="who">
-          <h1 className={model.artist.length > 13 ? 'long' : undefined}>{model.artist}</h1>
+          <h1 className={model.artist.length > 13 ? 'long' : undefined} style={{ '--len': Math.max(...model.artist.split(/\s+/).map(word => word.length), Math.ceil(model.artist.length / (model.artist.length > 13 ? 2 : 1))) } as CSSProperties}>{model.artist}</h1>
           {next && days !== null && days >= 0 && <a className="count" href={`#${next.id}`}>
-            <b>{days === 0 ? 'Today' : exact(days)}</b>{days === 0 ? <span>{next.name} is out</span> : <span>{days === 1 ? 'day' : 'days'} to {next.name}</span>}
+            <b>{days === 0 ? 'Today' : exact(days)}</b>{days === 0 ? <span>{plain(next.name)} is out</span> : <span>{days === 1 ? 'day' : 'days'} to {plain(next.name)}</span>}
           </a>}
         </header>
         <p className="meta">
@@ -589,7 +592,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         </li>)}</ul>}
 
         <Strip start={scheduleScope?.start ?? undefined} end={scheduleScope?.end ?? undefined} today={model.today} uploads={model.assets}
-          marks={model.timeline.filter(isRelease).map(item => ({ id: item.id, name: item.title, date: item.date, next: item.id === next?.id }))} />
+          marks={model.timeline.filter(isRelease).map(item => ({ id: item.id, name: plain(item.title), date: item.date, next: item.id === next?.id }))} />
       </div></div>
 
       <div className="in">
