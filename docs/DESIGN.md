@@ -17,9 +17,10 @@ Quiet and quick to read. The data is the interest.
 
 A dark stage on top, a quiet working page underneath. Same family as Bloom and Channel Surf. Styles are in `src/components/coach/coach.css`.
 
-- **The stage** is black and cream with the tall Bricolage type. One block is lit, and it holds the one next move. Nothing else on the page uses that colour as a fill, except the small “Next” tag.
+- **The stage** is black and cream with the tall Bricolage type. One block is lit, and it holds the one next move. Nothing else on the page uses that colour as a fill, except the small “Next” tag and the release video in the plan.
 - **The lit colour is the artist's own**, picked from their channel picture by `src/lib/coach/campaignLook.ts`. Red when the picture has no colour.
 - **The strip** is one tick a day: tall is a video, short is a Short, lit is a release.
+- **The plan is a storyboard.** Each thing to make is a frame in the shape it goes out in: tall for a Short, wide for a video, square for a post. The release video is lit, and anything already up shows its real picture. Swipe it, or jump by stage. Never a list of dates.
 - **Under the stage** it's light: one line per release, open it for detail. No boxes inside boxes.
 - **Share this plan** sends `?share=1`: no menus, no delete, no links to our tools. It's tidier, not locked, so never call it private.
 - Nothing on a campaign page links to or names Bloom until Leon says so.

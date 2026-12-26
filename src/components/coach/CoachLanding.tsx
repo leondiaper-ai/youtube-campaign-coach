@@ -5,12 +5,13 @@ import { Bricolage_Grotesque } from 'next/font/google';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui';
-import CoachUploadSchedule from './CoachUploadSchedule';
+import PlanReel, { MiniReel } from './PlanReel';
 import { daysUntil, Gate, LitControls, Row, ShareButton, Sign, Strip, useReveal } from './CoachStage';
 import './coach.css';
 import type { CampaignLook } from '@/lib/coach/campaignLook';
 import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
 import { ASSET_FORMATS, explicitVideoFormat, type AssetFormat } from '@/lib/coach/uploadFormats';
+import { planScenes, type Scene } from '@/lib/coach/planReel';
 import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
@@ -253,9 +254,9 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
 }
 
 /** What opens under a release: what's delivered, what's missing and what's planned. */
-function ReleaseDetail({ item, metricIds, controls, uploads, today, expected, expectedGroup, biggest, launchFormat, trackingComplete = true, leadSlot }: {
+function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expected, expectedGroup, biggest, launchFormat, trackingComplete = true, leadSlot }: {
   item: TimelineItem; metricIds: Map<string, string>; controls: PlanControls; today: string;
-  /** Upcoming upload dates. */ uploads?: TimelineUploadGroup;
+  /** What's still to make, and what's already up. */ scenes?: Scene[]; name: string;
   /** What a past release should have had. */ expected?: TimelineUploadGroup['totals']; expectedGroup?: TimelineUploadGroup;
   biggest?: UploadRef; launchFormat?: AssetFormat; trackingComplete?: boolean;
   /** Already on the lit block, so it isn't asked twice. */ leadSlot?: string;
@@ -281,8 +282,9 @@ function ReleaseDetail({ item, metricIds, controls, uploads, today, expected, ex
   const anchor = item.releaseAnchor ?? (isRelease ? item.date : undefined);
   // Nothing has happened in an upcoming phase until there's an upload or a decision in it.
   const ahead = item.state === 'upcoming';
-  const phases = ahead ? item.phases.filter(phase => phase.uploads.length || phase.channelUploads?.length || phase.note
-    || (phase.action && phase.action.slotId !== leadSlot)) : item.phases;
+  // Its uploads are in the storyboard already, when there is one.
+  const phases = !ahead ? item.phases : (scenes ? item.phases.map(phase => ({ ...phase, uploads: [], channelUploads: [] })) : item.phases)
+    .filter(phase => phase.uploads.length || phase.channelUploads?.length || phase.note || (phase.action && phase.action.slotId !== leadSlot));
   return (
     <>
       {item.note && <p className="m-0 mb-3 text-bodyLg text-secondary">{item.note}</p>}
@@ -298,9 +300,9 @@ function ReleaseDetail({ item, metricIds, controls, uploads, today, expected, ex
           </li>;
         })}
       </ul>}
-      {uploads && <CoachUploadSchedule group={uploads} anchorDate={isRelease ? item.date : undefined} />}
+      {scenes && <PlanReel scenes={scenes} name={name} />}
       {!!phases.length && (
-        <div className={`flex flex-wrap gap-5 ${uploads ? 'mt-5' : ''}`}>
+        <div className={`flex flex-wrap gap-5 ${scenes ? 'mt-5' : ''}`}>
             {phases.map((phase, index) => {
               const expectedShorts = anchor ? dueAssets.filter(asset =>
                 asset.assetFormat === 'short' && releasePhase(asset.dateISO, item.date) === phase.phase).length : 0;
@@ -341,7 +343,7 @@ function ReleaseDetail({ item, metricIds, controls, uploads, today, expected, ex
             })}
           </div>
         )}
-      {!uploads && !phases.length && !checklist.length && !item.note && <p className="m-0 text-bodyLg text-secondary">No uploads planned around this date.</p>}
+      {!scenes && !phases.length && !checklist.length && !item.note && <p className="m-0 text-bodyLg text-secondary">No uploads planned around this date.</p>}
     </>
   );
 }
@@ -517,16 +519,18 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const row = (item: TimelineItem) => {
     const group = expectedAssets?.[item.id], release = isRelease(item), done = item.state === 'past';
     const { followUps } = assetChecklist(item, done && release ? group?.totals : undefined, group?.launchFormat, model.trackingComplete);
-    const totals = timelineUploads?.[item.id]?.totals ?? [];
+    const todo = done ? undefined : timelineUploads?.[item.id], totals = todo?.totals ?? [];
+    const scenes = todo && planScenes(todo, { anchor: release ? item.date : undefined, weekly: item.kind === 'post-album',
+      posted: item.phases.flatMap(phase => [...phase.uploads, ...(phase.channelUploads ?? [])]) });
     const count = (match: (format: AssetFormat) => boolean) => totals.filter(t => match(t.format)).reduce((sum, t) => sum + t.count, 0);
     const videos = count(format => FOLLOW_UP_FORMATS.includes(format)), shorts = count(format => format === 'short');
     const missing = done && release && followUps.got < followUps.expected;
-    return <Row key={item.id} id={item.id} date={item.date} name={plain(item.title)} small={!release} open={item.id === next?.id && !!next}
+    return <Row key={item.id} id={item.id} date={item.date} name={plain(item.title)} small={!release && !scenes} plan={!done} mini={scenes && <MiniReel scenes={scenes} />} open={item.id === next?.id && !!next}
       tip={item.id === next?.id ? 'Next' : item.state === 'today' ? 'Today' : biggest?.id === item.id ? 'Biggest so far' : undefined}
       missing={missing}
       tell={done ? followUps.expected ? `${followUps.got} of ${followUps.expected} planned follow-ups found` : undefined
         : [videos && `${videos} ${videos === 1 ? 'video' : 'videos'}`, shorts && `${shorts} ${shorts === 1 ? 'Short' : 'Shorts'}`].filter(Boolean).join(' · ') || undefined}>
-      <ReleaseDetail item={item} metricIds={metricIds} controls={controls} today={model.today} uploads={timelineUploads?.[item.id]}
+      <ReleaseDetail item={item} metricIds={metricIds} controls={controls} today={model.today} scenes={scenes} name={plain(item.title)}
         expected={done && release ? group?.totals : undefined} expectedGroup={done ? group : undefined} launchFormat={group?.launchFormat}
         biggest={biggest?.id === item.id ? biggest.top : undefined} trackingComplete={model.trackingComplete} leadSlot={lead?.slotId} />
     </Row>;

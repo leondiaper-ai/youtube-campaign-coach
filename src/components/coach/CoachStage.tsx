@@ -49,16 +49,17 @@ export function useReveal(ref: RefObject<HTMLDetailsElement | null>) {
 }
 
 /** One release per line. Open it for the detail. */
-export function Row({ id, date, name, tip, tell, missing = false, small = false, open = false, children }: {
+export function Row({ id, date, name, tip, tell, missing = false, small = false, plan = false, mini, open = false, children }: {
   id: string; date: string; name: string; tip?: string; tell?: string; missing?: boolean; small?: boolean; open?: boolean; children?: ReactNode;
+  /** Still to come: the date leads, and `mini` shows what there is to make. */ plan?: boolean; mini?: ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useReveal(ref);
-  return <details ref={ref} id={id} className={`row ${small ? 'small' : ''}`} open={open || undefined}>
+  return <details ref={ref} id={id} className={`row ${small ? 'small' : ''} ${plan ? 'ahead' : ''}`} open={open || undefined}>
     <summary>
-      <time dateTime={date} title={fullDate(date)}>{shortDate(date)}</time>
+      <time dateTime={date} title={fullDate(date)}>{plan ? shortDate(date).split(' ').map((part, i) => i ? <small key={i}> {part}</small> : <b key={i}>{part}</b>) : shortDate(date)}</time>
       <span className="name">{name}{tip && <span className="tip">{tip}</span>}</span>
-      <span className={`tell ${missing ? 'miss' : ''}`}>{tell}</span>
+      <span className={`tell ${missing ? 'miss' : ''}`}>{mini}{tell}</span>
       <span className="plus" aria-hidden="true" />
     </summary>
     <div className="body">{children}</div>
