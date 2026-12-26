@@ -5,7 +5,7 @@
 import { sides } from './after';
 import { analyse, type Analysis } from './analyse';
 import type { ChannelRead, Deck, Era, StageCheck } from './types';
-import { collect, isApproved } from './market';
+import { channels, collect, isApproved } from './market';
 import { hash, SLUG } from './people';
 import { load, save, store } from './store';
 
@@ -78,14 +78,12 @@ export async function learnFrom(read: ChannelRead, deck: Deck, planned: boolean)
 /** Every channel anyone has made a deep dive on, so the market can catch up on all of them the day it's switched on. */
 export const bank = async (read: ChannelRead) => { await store()?.zadd('dd:used', { score: Date.parse(read.at), member: read.channel.id }); await collect(read, analyse(read)); };
 export const banked = async () => await store()?.zrange<string[]>('dd:used', 0, 1999, { rev: true }) ?? [];
-/** Once: the decks made before there was a list. */
+/** Once: every channel listed, or with a deck, before we kept figures. Marked as due, so the next few visits bring them up to date. */
 export async function bankOld() {
-  const s = store(); if (!s || !await s.set('dd:used:old2', '1', { nx: true })) return;
-  for (const slug of await s.zrange<string[]>('dd:all', 0, 99, { rev: true })) {
-    const d = await load<Deck>(`dd:deck:${slug}`); if (!d?.channelId) continue;
-    // Marked as due, so the next few people to make a deck bring these up to date.
-    if (await s.zscore('dd:used', d.channelId) === null) await s.zadd('dd:used', { score: 1, member: d.channelId });
-  }
+  const s = store(); if (!s || !await s.set('dd:used:old3', '1', { nx: true })) return;
+  const have = await channels(), ids = await banked();
+  for (const slug of await s.zrange<string[]>('dd:all', 0, 99, { rev: true })) { const d = await load<Deck>(`dd:deck:${slug}`); if (d?.channelId) ids.push(d.channelId); }
+  for (const id of Array.from(new Set(ids))) if (!(id in have)) await s.zadd('dd:used', { score: 1, member: id });
 }
 /** YouTube lets a figure stay past 30 days only if it's read again. The one looked at longest ago gets a fresh look. */
 export const STALE = 20;

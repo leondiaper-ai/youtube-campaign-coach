@@ -3,7 +3,7 @@ import { after, NextRequest, NextResponse } from 'next/server';
 import { cleanAnswers } from '@/lib/deepdive/answers';
 import { buildLooks } from '@/lib/deepdive/look';
 import { askClaude, writerOn } from '@/lib/deepdive/claude';
-import { bank, learnFrom, lessons, lookAgain } from '@/lib/deepdive/learn';
+import { bank, bankOld, learnFrom, lessons, lookAgain } from '@/lib/deepdive/learn';
 import { accessOf, canOpen, canSee, claim, keep, ours, stamp, whois, type Access } from '@/lib/deepdive/people';
 import { beside, facts, isApproved, keepFact } from '@/lib/deepdive/market';
 import { hideable, veil } from '@/lib/deepdive/veil';
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     await keep(card, own); if (!own.team && y.me) await claim(slug, own, y.me, card);
     await count(ticksFor(answers, deck, yes), !!y.me?.owner).catch(() => {});
     // Once they have their deck, look after what's been learned.
-    after(async () => { try { await bank(read); for (let i = 0; i < 2 && await lookAgain(readChannel, mayFill); i++) console.log('[deep-dive/learn] looked again'); } catch (e) { console.error('[deep-dive/learn]', e instanceof Error ? e.message : e); } });
+    after(async () => { try { await bank(read); await bankOld(); for (let i = 0; i < 2 && await lookAgain(readChannel, mayFill); i++) console.log('[deep-dive/learn] looked again'); } catch (e) { console.error('[deep-dive/learn]', e instanceof Error ? e.message : e); } });
     return res;
   } catch (e) {
     console.error('[deep-dive/make]', e instanceof Error ? e.message : e);
