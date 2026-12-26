@@ -44,6 +44,7 @@ export type Answers = {
   /** What they came for. Decides which pages are in the deck. */ job?: 'fix' | 'good' | 'fans' | 'audit' | 'plan' | 'after' | 'moment' | 'all'; /** The video that's taking off. */ clip?: string;
   /** The record's already out, so look back at it and forward from it. */ out?: boolean;
   nextName?: string; nextDate?: string;
+  /** The thing they'd build on. Their view, so it shapes what we suggest and never what we say is true. */ asset?: 'song' | 'live' | 'people' | 'look' | 'fans';
   /** For a record: how many singles come first, and what the big moment is. */
   singles?: '0' | '1' | '2' | '3'; moment?: 'show' | 'film' | 'none';
   era?: string; eraName?: string;
@@ -76,7 +77,7 @@ export type Look = { id: string; name: string; style: 'poster' | 'sleeve' | 'scr
 export type Frame = { n: 0 | 1 | 2 | 3; colours: string[]; light: number; /** How far to zoom in to lose cinema bars. 1 is not at all. */ zoom?: number };
 
 /** What to do about the thing on this slide. Every finding has one. */
-export type Next = { key: string; title: string; do: string; why: string; effort: Move['effort']; practice: string; guide: string; link: string; clips: string[]; score: number; start: string; /** Weeks from now, or before the next release. */ when: number | 'release' };
+export type Next = { key: string; title: string; do: string; why: string; effort: Move['effort']; practice: string; guide: string; link: string; clips: string[]; score: number; start: string; /** Weeks from now, or before the next release. */ when: number | 'release'; /** The songs it names and what to make for each, so the calendar says the same. */ makes?: { song: string; name: string; fmt: Format }[]; /** The kind of video it asks for, when it's a habit and not a song. */ fmt?: Format };
 export type Say = { kicker: string; head: string; body?: string; punch?: string; };
 export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown>; next?: Next; /** Colours from the video this slide is about, one set per look. */ tint?: Record<Look['style'], Paint> };
 export type Deck = {

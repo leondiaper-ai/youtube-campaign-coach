@@ -15,7 +15,7 @@ export const allowed = (e: unknown): e is string => typeof e === 'string' && (['
 /** One deep dive, as ticks on a sheet. */
 export function ticksFor(ans: Answers, deck: Pick<Deck, 'phase' | 'slides' | 'before'>, approved = false): string[] {
   const back = !!deck.before, moves = (deck.slides.find(s => s.id === 'moves')?.data?.moves ?? []) as { practice?: string }[];
-  return ['made', ...(back ? [`back:${deck.phase}`] : [`job:${ans.job ?? 'all'}`, ...(ans.next !== 'none' ? [`next:${ans.next}`] : []), ...ans.have.map(h => `have:${h}`), ...(ans.planned ?? []).map(p => `plan:${p}`)]),
+  return ['made', ...(back ? [`back:${deck.phase}`] : [`job:${ans.job ?? 'all'}`, ...(ans.next !== 'none' ? [`next:${ans.next}`] : []), ...(ans.asset ? [`asset:${ans.asset}`] : []), ...ans.have.map(h => `have:${h}`), ...(ans.planned ?? []).map(p => `plan:${p}`)]),
     // What channels are missing comes from YouTube's data, and adding that up across owners needs YouTube's yes first.
     ...(approved ? moves.filter(m => m.practice && KEYS.includes(m.practice)).map(m => `needs:${m.practice}`) : [])];
 }
@@ -31,13 +31,14 @@ export type Need = { heading: string; rows: Row[] };
 const JOB: Record<string, string> = { plan: 'Planning a release', after: 'Comparing the last one', fix: 'What’s wrong', moment: 'A video that went viral', good: 'What’s working', audit: 'What’s missing', fans: 'What fans love', all: 'The full deep dive' };
 const DO: Record<PracticeKey, string> = { tease: 'Tease with Shorts and a trailer', premiere: 'Premiere the video', spread: 'Spread release day out', formats: 'Make another version of a song', longform: 'Full-length videos more often', shorts: 'A Short a week', related: 'Link Shorts to the full video', tour: 'Shorts from the tour', refresh: 'Update old descriptions', playlists: 'Sort out playlists', spotlight: 'Set the top video', covers: 'Post covers', anniversary: 'Mark an anniversary', more: 'Do more of what works', comments: 'Reply to and pin comments', collab: 'Add collaborators' };
 const PAGE: Record<string, string> = { 'pre-release-strategy': 'Before release', 'release-day-strategy': 'Release day', 'post-release-strategy': 'After release', 'shorts-for-artists': 'Shorts', 'channel-optimization': 'The channel page', 'growing-your-fanbase': 'Growing a fanbase' };
+const ASSET: Record<string, string> = { song: 'A big song', live: 'The live show', people: 'The artist on camera', look: 'The visuals', fans: 'The fans' };
 const PLAN: Record<string, string> = { omv: 'Official videos', lyric: 'Lyric videos', visualiser: 'Visualisers', live: 'Live', bts: 'Behind the scenes', shorts: 'Shorts' };
 
 /** Small numbers say nothing and could point at someone, so a group stays out until it's big enough. */
 export const ENOUGH = SURE;
 export function read(all: Record<string, number>, fans: Record<string, number> = {}) {
   const n = (k: string) => Number(all[k] ?? 0), group = (heading: string, pre: string, names: Record<string, string>): Need => ({ heading, rows: Object.keys(names).map(k => ({ name: names[k], n: n(`${pre}:${k}`) })).filter(r => r.n > 0).sort((p, q) => q.n - p.n) });
-  const needs = [group('What they start with', 'job', JOB), group('What they plan to make', 'plan', PLAN), group('What they say they’ll do', 'do', DO), group('YouTube guides they open', 'guide', PAGE), group('What channels need most', 'needs', DO)].filter(g => g.rows.length);
+  const needs = [group('What they start with', 'job', JOB), group('Their best asset', 'asset', ASSET), group('What they plan to make', 'plan', PLAN), group('What they say they’ll do', 'do', DO), group('YouTube guides they open', 'guide', PAGE), group('What channels need most', 'needs', DO)].filter(g => g.rows.length);
   return { made: n('made'), back: n('back:during') + n('back:after'), opens: n('open'), shared: n('share'), needs, lens: lens(all, fans, DO) };
 }
 /** Something to paste into an email. Only the groups with enough behind them. */

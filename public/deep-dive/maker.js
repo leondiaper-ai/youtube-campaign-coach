@@ -114,10 +114,11 @@ function ask() {
   if (q.key === 'look') return answers.job === 'after' ? (answers.look = brief.looks[0].id, make()) : looks(q);
   if (q.key === 'name') return called(q);
   if (q.key === 'job') glow(app, (q.options.find(o => o.why) ?? q.options[0]).value, 20);
-  const picked = new Set([].concat(answers[q.key] ?? []));
+  // Nobody has to answer anything. A plan does need to know what it's for.
+  const picked = new Set([].concat(answers[q.key] ?? [])), jump = !['job', 'clip'].includes(q.key) && !(q.key === 'next' && answers.job === 'plan');
   const card = (o, i) => q.key === 'job' ? cardHtml(o) : `<button data-v="${esc(o.value)}" ${q.many ? `aria-pressed="${picked.has(o.value)}"` : ''} style="${flat(i)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`;
-  frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><div class="${q.key === 'job' ? 'opts squares' : `opts${q.many ? ' many' : ''}${q.options.length > 6 ? ' two' : ''}`}">${q.options.filter(o => !o.for || o.for.includes(answers.job)).map(card).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);
-  const next = () => { stepAt++; ask(); };
+  frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><div class="${q.key === 'job' ? 'opts squares' : `opts${q.many ? ' many' : ''}${q.options.length > 6 ? ' two' : ''}`}">${q.options.filter(o => !o.for || o.for.includes(answers.job)).map(card).join('')}</div>${q.many ? `<div class="end"><button class="go">Next</button>${jump ? '<button class="skip">Skip the rest</button>' : ''}</div>` : jump ? '<div class="end just"><button class="skip">Skip the questions</button></div>' : ''}`, stepAt);
+  const next = () => { stepAt++; ask(); }, over = app.querySelector('.skip'); if (over) over.onclick = () => { stepAt = steps().length - 1; ask(); };
   app.querySelectorAll('.opts [data-v]').forEach(b => {
     b.onclick = () => {
       const v = b.dataset.v;

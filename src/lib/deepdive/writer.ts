@@ -4,6 +4,7 @@
  * back is checked here. A line that adds a number, a name or an absolute we can't back up is dropped, and the plain
  * line it was replacing stays. So the worst a bad answer can do is nothing.
  */
+import { digits as digits_ } from './agree';
 import { analyse } from './analyse';
 import { LESSONS } from './intel';
 import { PAST, pastFor, type Past } from './library';
@@ -191,7 +192,7 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
       const line = want[k]?.trim(); if (!line || line === s.say[k]) return;
       const parts = line.split('\n');
       const digits = (x: string) => (x.match(/\d[\d.,]*/g) ?? []).length;
-      const bad = k === 'head' && s.id !== 'cover' && digits(line) > digits(s.say.head) ? 'reads out the numbers' : k === 'head' && (parts.length > 2 || parts.some(p => p.length > 38)) ? 'too long' : k === 'head' && heads.has(bare(line)) ? 'said already' : wrong(line, max);
+      const bad = k === 'head' && s.id !== 'cover' && digits(line) > digits(s.say.head) ? 'reads out the numbers' : k === 'head' && (parts.length > 2 || parts.some(p => p.length > 38)) ? 'too long' : k === 'head' && heads.has(bare(line)) ? 'said already' : k === 'punch' && digits_(s.say.body).some(d => digits_(line).includes(d)) ? 'repeats a figure from the line above' : wrong(line, max);
       if (bad) { dropped.push({ id: s.id, line, why: bad }); return; }
       if (k === 'head') heads.add(bare(line));
       say[k] = line.replace(/(\w)'(?=\w)/g, '$1’'); used = true;

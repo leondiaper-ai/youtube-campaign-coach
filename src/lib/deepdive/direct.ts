@@ -6,6 +6,7 @@
  * A live version is never the default. It's one moment in a campaign, given to the songs that earn it.
  */
 import { cap, DAY, day, daysBetween, FORMAT_NAME, list, median, month, planStart, short, t, words, type Analysis } from './analyse';
+import { type Make } from './agree';
 import { followUps } from './angle';
 import { fanThemes, kindsOf, next } from './chapters';
 import { guideLink, PRACTICE, type PracticeKey } from './practice';
@@ -37,9 +38,10 @@ export function standing(A: Analysis, fmt: Format): { is: Standing; mid: number;
   return { is: k >= 1 ? 'best' : k >= 0.5 ? 'good' : k >= 0.2 ? 'some' : 'low', mid: f.mid, n: f.n, best: f.best };
 }
 /** The quick one that needs no shoot: whichever of the two does better here. */
-const quick = (A: Analysis): Format => { const l = standing(A, 'lyric'), v = standing(A, 'visualiser'); return v.n >= 3 && v.mid > l.mid ? 'visualiser' : 'lyric'; };
+const quick = (A: Analysis, ans?: Answers): Format => { const l = standing(A, 'lyric'), v = standing(A, 'visualiser'); return v.n >= 3 && v.mid > l.mid || ans?.asset === 'look' && l.is !== 'best' && v.is !== 'low' ? 'visualiser' : 'lyric'; };
 /** The other take, when live isn't it. */
 const other = (A: Analysis, ans: Answers): Format => {
+  if (ans.asset === 'people' && standing(A, 'bts').is !== 'low') return 'bts';
   const pool = (['acoustic', 'bts', 'remix'] as Format[]).map(f => ({ f, s: standing(A, f) })).filter(q => q.s.n >= 2 && q.s.is !== 'low').sort((p, q) => q.s.mid - p.s.mid);
   return pool[0]?.f ?? (ans.have.includes('bts') ? 'bts' : 'acoustic');
 };
@@ -57,15 +59,26 @@ export function bigSongs(A: Analysis, n = 6): Big[] {
   }).filter((s): s is Big => !!s).sort((p, q) => q.views - p.views).slice(0, n);
 }
 
+const make = (s: { key: string; name: string }, fmt: Format): Make => ({ song: s.key, name: s.name, fmt });
+/** Which hole to fill first: the one most of the big songs have, weighed by how that kind of video does on this channel. */
+const WORTH: Record<Standing, number> = { best: 1.5, good: 1.25, some: 1, few: 0.95, new: 0.95, low: 0.35 };
+export function gapOf(A: Analysis, songs: Big[], ans: Answers, only?: 1 | 2 | 3): { i: 1 | 2 | 3; n: number; fmt: Format; songs: Big[]; makes: Make[] } {
+  const film = ans.have.includes('live') || ans.have.includes('archive'), qf = quick(A, ans), live = Math.max(WORTH[standing(A, 'live').is], standing(A, 'acoustic').n >= 3 ? WORTH[standing(A, 'acoustic').is] : 0);
+  const all = ([[2, live + (film ? 0.15 : 0) + (ans.asset === 'live' && standing(A, 'live').is !== 'low' ? 0.5 : 0)], [1, WORTH[standing(A, qf).is]], [3, 1]] as [1 | 2 | 3, number][]).map(([i, w]) => { const xs = songs.filter(s => !s.slots[i]); return { i, w, n: xs.length, songs: xs }; });
+  const g = all.find(q => q.i === only) ?? [...all].sort((p, q) => q.n * q.w - p.n * p.w)[0], fmt: Format = g.i === 2 ? 'live' : g.i === 1 ? qf : 'short' as Format;
+  return { i: g.i, n: g.n, fmt, songs: g.songs, makes: g.i === 3 ? [] : g.songs.slice(0, 2).map(s => make(s, fmt)) };
+}
+
 /** Only the songs from this campaign. */
 export const eraBig = (A: Analysis, era: Era, n = 5) => bigSongs(A, 999).filter(s => era.clips.some(c => c.song === s.key) && Math.min(...A.songs.get(s.key)!.versions.filter(v => v.fmt !== 'trailer').map(v => t(v.at))) >= t(era.start) - 30 * DAY).slice(0, n);
 
 export function songsSlide(x: Ctx, songs: Big[], taken: boolean): Slide | null {
-  const gone = [2, 1, 3].map(i => ({ i, n: songs.filter(s => !s.slots[i]).length })), hole = gone.find(g => g.n >= Math.ceil(songs.length / 2)) ?? [...gone].sort((p, q) => q.n - p.n)[0];
+  // When the big idea is live versions, this is the page that proves it.
+  const hole = gapOf(x.A, songs, x.ans, taken ? 2 : undefined);
   if (songs.length < 3 || hole.n < 2) return null;
   const what = ['', 'lyric video or visualiser', 'live version', 'Short'][hole.i], first = songs.filter(s => !s.slots[hole.i]).slice(0, 2).map(s => s.name), all = hole.n === songs.length;
-  const fix = hole.i === 2 ? next({ key: 'gap', title: `Put up ${list(first)}, live`, do: 'Filmed properly, three weeks apart. The best songs get it, not every single.', effort: x.ans.have.includes('live') || x.ans.have.includes('archive') ? 'Uses what you have' : 'Needs a small shoot', practice: 'formats', clips: [songs.find(s => !s.slots[2])!.id], score: 5, start: '' }) : hole.i === 1 ? next({ key: 'gap', title: `Give ${list(first)} ${AN[quick(x.A)]}`, do: 'No shoot. The words, the record’s artwork, done this month.', effort: 'Nothing new to film', practice: 'formats', clips: [songs.find(s => !s.slots[1])!.id], score: 5, start: '' })
-    : next({ key: 'gap', title: `Cut the first Shorts from ${list(first)}`, do: 'The ten seconds people sing back. Link each one to the full video.', effort: 'Nothing new to film', practice: 'related', clips: [songs.find(s => !s.slots[3])!.id], score: 5, start: '' });
+  const fix = hole.i === 2 ? next({ key: 'gap', title: `Put up ${list(first)}, live`, do: 'Filmed properly, three weeks apart. The best songs get it, not every single.', effort: x.ans.have.includes('live') || x.ans.have.includes('archive') ? 'Uses what you have' : 'Needs a small shoot', practice: 'formats', clips: [songs.find(s => !s.slots[2])!.id], score: 5, start: '', makes: hole.makes }) : hole.i === 1 ? next({ key: 'gapwords', title: `Give ${list(first)} ${AN[quick(x.A, x.ans)]}`, do: 'No shoot. The words, the record’s artwork, done this month.', effort: 'Nothing new to film', practice: 'formats', clips: [songs.find(s => !s.slots[1])!.id], score: 5, start: '', makes: hole.makes })
+    : next({ key: 'gapshorts', title: `Cut the first Shorts from ${list(first)}`, do: 'The ten seconds people sing back. Link each one to the full video.', effort: 'Nothing new to film', practice: 'related', clips: [songs.find(s => !s.slots[3])!.id], score: 5, start: '' });
   return {
     id: 'songs', scene: 'holes', art: songs.find(s => !s.slots[hole.i])!.id,
     say: { kicker: 'The biggest songs, and what each one has', head: `${all ? 'None' : cap(words(hole.n))} of the ${words(songs.length)} biggest\n${all ? 'has' : 'have no'}${all ? ` a ${what}` : ` ${what}`} here.` },
@@ -92,7 +105,8 @@ export function pattern(A: Analysis, era: Era): Pattern {
   let quiet: Pattern['quiet'] = null; for (let i = first, run = 0; i < weeks; i++) { run = full[i] ? 0 : run + 1; if (run > (quiet?.n ?? 0)) quiet = { from: i - run + 1, n: run, real: run }; }
   if (quiet && quiet.from + quiet.n >= weeks) {
     const edge = start + weeks * WEEK, then = A.long.find(c => t(c.at) >= edge && c.fmt !== 'trailer');
-    quiet.real = Math.max(quiet.n, Math.floor(((then ? t(then.at) : A.now) - (start + quiet.from * WEEK)) / WEEK));
+    const prev = A.long.filter(c => t(c.at) < start + quiet!.from * WEEK && c.fmt !== 'trailer').pop();
+    quiet.real = Math.round(((then ? t(then.at) : A.now) - (prev ? t(prev.at) : start + quiet.from * WEEK)) / WEEK);
   }
   if (quiet) { const from = start + quiet.from * WEEK; quiet.after = A.long.filter(c => t(c.at) < from && c.fmt !== 'trailer').pop()?.label; }
   const names = vids.filter((c, i) => vids.findIndex(q => q.label === c.label) === i && at(c) < weeks).map(c => ({ at: at(c), name: c.label }));
@@ -145,7 +159,7 @@ export function worksSlide(x: Ctx, taken: boolean): Slide | null {
     id: 'works', scene: 'loud', art: (top ?? rows[0]).best.id,
     say: { kicker: 'What works on this channel, by typical views', head: loud ? 'People press play\nwithout a picture.' : clear && low.fmt === 'live' ? `${cap(n1)} work.\nLive has to be an event.` : clear ? (['bts', 'remix', 'interview', 'documentary'].includes(low.fmt) ? `More ${n1}.\nFewer ${FORMAT_NAME[low.fmt][1]}.` : `${cap(n1)}\nbeat ${FORMAT_NAME[low.fmt][1]} here.`) : top ? `After the official video,\n${n1} ${rest.length > 1 ? 'do best' : 'are all there is'}.` : `Official videos,\nand not much else yet.` },
     data: { rows: rows.map(f => { const s = standing(A, f.fmt).is; return { name: cap(FORMAT_NAME[f.fmt][1]), mid: short(f.mid), size: Math.sqrt(f.mid / max), tag: f.fmt === 'omv' ? 'The main event' : f.fmt === 'audio' ? 'Doing its job' : f.fmt === 'live' && s === 'low' ? 'Make it an event' : TAG[s], tone: f.fmt === 'omv' ? 'main' : s, clip: f.best.id }; }), untried: untried.map(f => cap(FORMAT_NAME[f][1])) },
-    next: taken ? undefined : top && top.fmt !== 'audio' ? next({ key: 'habit', title: top.fmt === 'live' ? 'Give each campaign one live moment' : `Make ${AN[top.fmt] ?? 'one'} for every single`, do: top.fmt === 'live' ? 'Film it properly, once. Two or three songs from it, weeks apart, and Shorts from the rest.' : 'Finished before release day. Out in week two.', effort: 'For the next release', practice: 'formats', clips: [top.best.id], score: 4.6, start: '' })
+    next: taken ? undefined : top && top.fmt !== 'audio' ? next({ key: 'habit', title: top.fmt === 'live' ? 'Give each campaign one live moment' : `Make ${AN[top.fmt] ?? 'one'} for every single`, do: top.fmt === 'live' ? 'Film it properly, once. Two or three songs from it, weeks apart, and Shorts from the rest.' : 'Finished before release day. Out in week two.', effort: 'For the next release', practice: 'formats', clips: [top.best.id], score: 4.6, start: '', fmt: top.fmt })
       : next({ key: 'try', title: `Test ${untried.length ? list(untried.slice(0, 2).map(f => AN[f] ?? FORMAT_NAME[f][0])) : 'one new format'} on ${up}`, do: 'One of each, two weeks apart. Then do more of the one people go for.', effort: 'For the next release', practice: 'more', clips: [], score: 4.6, start: '' }),
   };
 }
@@ -155,30 +169,31 @@ export function worksSlide(x: Ctx, taken: boolean): Slide | null {
 export type Idea = { key: string; fam: string; score: number; big: string; cover: [string, string]; head: string; what: string; why: string; next: Next; art: string };
 export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
   const { read, A, era, E, ans, moves } = x, out: Idea[] = [], has = (k: Answers['have'][number]) => ans.have.includes(k), name = eraLabel(era);
-  const mk = (key: string, practice: PracticeKey, effort: Move['effort'], title: string, act: string, clip: string): Next => next({ key, title, do: act, effort, practice, clips: [clip], score: 9, start: title });
+  const mk = (key: string, practice: PracticeKey, effort: Move['effort'], title: string, act: string, clip: string, makes?: Make[]): Next => next({ key, title, do: act, effort, practice, clips: [clip], score: 9, start: title, ...(makes?.length ? { makes } : {}) });
 
   /* Big songs with no live version. */
-  const bare = songs.filter(s => !s.slots[2]), L = standing(A, 'live'), themes = fanThemes(read), fansWant = themes[0]?.key === 'live';
-  if (ans.out ? songs.length >= 3 && bare.length >= 2 : songs.length >= 4 && bare.length >= 3) {
+  const bare = songs.filter(s => !s.slots[2]), L = standing(A, 'live'), themes = fanThemes(read), fansWant = themes[0]?.key === 'live', gap = gapOf(A, songs, ans);
+  // Where live does worst, and another kind of version is missing too, live isn't the thing to lead with.
+  if (L.is === 'low' && gap.i !== 2) { /* The other ideas have it. */ } else if (ans.out ? songs.length >= 3 && bare.length >= 2 : songs.length >= 4 && bare.length >= 3) {
     const [p, q] = bare, face = bare.find(s => s.name.length <= 24), weak = L.is === 'low', strong = L.is === 'best' || L.is === 'good';
     out.push({
       key: 'nolive', fam: 'mix', score: 4.6 + (bare.length - 3) * 0.35 + (strong ? 1.5 : 0) + (fansWant ? 0.9 : 0) + (has('live') || has('archive') ? 0.6 : 0) - (weak ? 1 : 0), big: `${bare.length}/${songs.length}`, art: p.id,
       cover: face ? [`${stop(face.name)} ${short(face.views)} views.`, 'No live version here.'] : ['Big songs.', bare.length === songs.length ? 'No live versions.' : 'Most have no live version.'], head: bare.length === songs.length ? 'The biggest songs\nhave no live version.' : bare.length * 2 > songs.length ? 'Most of the biggest songs\nhave no live version.' : `${cap(words(bare.length))} of the ${words(songs.length)} biggest songs\nhave no live version.`,
       what: `${p.name} has ${short(p.views)} views. ${q.name} has ${short(q.views)}. Neither has a live video of its own.`,
       why: L.is === 'best' ? `After the official video, live is what does best here: ${short(L.mid)} typical.` : fansWant ? `Fans bring up the live shows more than anything else: ${themes[0].n} of ${themes[0].of} comments.` : weak ? `Live gets a typical ${short(L.mid)} here. So this is about two great ones, not ten quick ones.` : 'A live version gives people who love the song a reason to come back to it.',
-      next: mk('nolive', 'formats', has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot', `Put up ${p.name} and ${q.name}, live`, `${has('live') || has('archive') ? 'Check what’s already filmed.' : 'One session, both songs, filmed properly.'} Three weeks apart. Not every single needs one.`, p.id),
+      next: mk('nolive', 'formats', has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot', `Put up ${p.name} and ${q.name}, live`, `${has('live') || has('archive') ? 'Check what’s already filmed.' : 'One session, both songs, filmed properly.'} Three weeks apart. Not every single needs one.`, p.id, [make(p, 'live'), make(q, 'live')]),
     });
   }
 
   /* One video each, then nothing. */
   const recent = Array.from(new Set(era.clips.filter(c => c.song && !c.short).map(c => c.song!))).map(k => A.songs.get(k)!).filter(s => s && s.versions.some(v => v.fmt === 'omv')), once = recent.filter(s => s.versions.filter(v => !v.short).length === 1);
-  const never = !A.long.some(c => c.fmt === 'lyric' || c.fmt === 'visualiser'), qf = quick(A);
+  const never = !A.long.some(c => c.fmt === 'lyric' || c.fmt === 'visualiser'), qf = quick(A, ans);
   if (recent.length >= 3 && once.length / recent.length >= 0.6) out.push({
     key: 'onefmt', fam: 'mix', score: 4.8 + once.length / recent.length * 1.5 + (never ? 1 : 0), big: `${once.length}/${recent.length}`, art: by(once.map(s => s.versions[0]))[0].id,
     cover: once.length === recent.length ? [`${cap(words(recent.length))} songs. ${cap(words(recent.length))} videos.`, 'Then it’s over.'] : [`${cap(words(once.length))} songs got one video.`, 'Then it was over.'], head: `${once.length === recent.length ? 'Every' : 'Most'} ${once.length === recent.length ? 'song gets' : 'songs get'} one video.\nThen it’s over.`,
     what: `${once.length === recent.length ? `All ${words(recent.length)}` : `${cap(words(once.length))} of the ${words(recent.length)}`} songs from ${name} got an official video and no second version.${never ? ' There isn’t one lyric video or visualiser on the channel.' : ''}`,
     why: 'YouTube’s advice is to keep a song going with other versions. Each one is another chance to find it.',
-    next: ans.out ? mk('onefmt', 'formats', 'Nothing new to film', `Give ${list(by(once.map(s => s.versions[0])).slice(0, 2).map(c => c.label))} a second version`, `${NAME[qf]} first, then one different take. Two weeks apart, on the record people have just met.`, by(once.map(s => s.versions[0]))[0].id) : mk('onefmt', 'formats', 'For the next release', 'Give each single three versions', `Official video. ${NAME[qf]} in week two. One different take in week four.`, by(once.map(s => s.versions[0]))[0].id),
+    next: ans.out ? mk('onefmt', 'formats', 'Nothing new to film', `Give ${list(by(once.map(s => s.versions[0])).slice(0, 2).map(c => c.label))} a second version`, `${cap(AN[qf]!)} for the first${once.length > 1 ? `, ${AN[other(A, ans)]} for the second` : ''}. Two weeks apart, on the record people have just met.`, by(once.map(s => s.versions[0]))[0].id, by(once.map(s => s.versions[0])).slice(0, 2).map((c, i) => ({ song: c.song!, name: c.label, fmt: i ? other(A, ans) : qf }))) : mk('onefmt', 'formats', 'For the next release', 'Give each single three versions', `Official video. ${NAME[qf]} in week two. One different take in week four.`, by(once.map(s => s.versions[0]))[0].id),
   });
 
   /* The format that's already winning. */
@@ -198,18 +213,19 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
     cover: [`${u.song.name}.`, 'No official video. Still flew.'], head: `${u.song.name}\ndid it without a video.`,
     what: `${short(u.clip.views)} views on ${AN[u.clip.fmt] ?? 'the audio'} alone.${u.clip.views > E.heroes[E.heroes.length - 1].views && t(u.clip.at) < t(E.heroes[E.heroes.length - 1].at) + 45 * DAY ? ` That’s more than ${E.heroes[E.heroes.length - 1].label}, which had an official one.` : ''}`,
     why: 'When a song does this well with this little, it’s the one to back.',
-    next: mk('unsung', 'formats', later ? 'Nothing new to film' : has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot', `Give ${u.song.name} a second run`, later ? 'The live version is already up. Three Shorts from it, one a week, each one linked.' : 'One new version, filmed properly. Two Shorts from it, both linked.', (later ?? u.clip).id),
+    next: mk('unsung', 'formats', later ? 'Nothing new to film' : has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot', `Give ${u.song.name} a second run`, later ? 'The live version is already up. Three Shorts from it, one a week, each one linked.' : `${cap(AN[L.is === 'low' ? other(A, ans) : 'live']!)}, done properly. Two Shorts from it, both linked.`, (later ?? u.clip).id, later ? undefined : [make(u.song, L.is === 'low' ? other(A, ans) : 'live')]),
   });
 
   /* The quiet. */
   const now = A.quietLong ?? 0, after = era.drop ? A.long.find(c => t(c.at) > t(era.drop!) + DAY) : undefined, wait = era.drop ? (after ? daysBetween(era.drop, after.at) : daysBetween(era.drop, A.now)) : 0, f = followUps(A, era), fast = f.filter(g => g.gap !== null && g.gap <= 14).length;
-  const pick = songs.filter(s => s.slots.slice(0, 3).filter(Boolean).length === 1).slice(0, 2), lastLong = A.long[A.long.length - 1];
+  // The same songs and the same kind of video as the page that shows what's missing.
+  const fill = gap.i === 3 ? gapOf(A, songs, ans, L.is === 'low' ? 1 : 2) : gap, pick = fill.songs.slice(0, 2), lastLong = A.long[A.long.length - 1];
   const seldom = 'YouTube’s advice is a full-length video every few weeks.';
   if (now >= 70 && lastLong) out.push({
     key: 'quiet', fam: 'rhythm', score: 4.6 + Math.min(2.2, now / 90), big: `${now} days`, art: lastLong.id, cover: [`${now} days without`, 'a full-length video.'], head: 'No full-length video\nsince ' + month(lastLong.at) + '.',
     what: `The last one was ${lastLong.label}.${A.shorts.some(c => t(c.at) > t(lastLong.at)) ? ' There have been Shorts since, with nothing longer behind them.' : ' Nothing longer has gone up since.'}`,
     why: `${seldom}${E.alive && E.alive.n >= 10 ? ` People are still here: ${E.alive.n >= 100 ? 'more than 100' : E.alive.n} new comments on ${E.alive.clip.label} last month.` : ''}`,
-    next: mk('quiet', 'longform', 'Nothing new to film', 'One full-length video every three weeks', `Start with songs people already love${pick.length ? `: ${list(pick.map(s => s.name))}` : ''}. New versions, not new songs.`, (pick[0] ?? songs[0])?.id ?? lastLong.id),
+    next: mk('quiet', 'longform', fill.i === 1 || !pick.length ? 'Nothing new to film' : has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot', 'One full-length video every three weeks', pick.length ? `Start with ${AN[fill.fmt]} for ${list(pick.map(s => s.name))}. New versions, not new songs.` : 'Start with songs people already love. New versions, not new songs.', (pick[0] ?? songs[0])?.id ?? lastLong.id, fill.makes),
   });
   else if (wait >= 40) out.push({
     key: 'quiet', fam: 'rhythm', score: 4.3 + Math.min(1.8, wait / 60), big: `${wait} days`, art: era.cover.id, cover: ['Great run-up.', 'Then silence.'], head: 'Release day.\nThen a long wait.',
@@ -256,9 +272,11 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
   const second = out.find(i => i.fam !== out[0]?.fam), pair = [out[0], second].filter((i): i is Idea => !!i), quiet = pair.find(i => i.key === 'quiet');
   // Each names songs of its own, so the page of three reads as a plan and not as the same line twice.
   if (quiet && now >= 70 && pair.some(i => i.key === 'nolive')) {
-    const more = songs.filter(s => !s.slots[1] && !bare.slice(0, 2).includes(s)).slice(0, 2).map(s => s.name);
-    quiet.next = { ...quiet.next, do: `The two live versions first.${more.length ? ` Then ${AN[qf]} for ${list(more)}.` : ' Then one new version of a song people love.'}` };
+    const rest = songs.filter(s => !s.slots[1] && !bare.slice(0, 2).includes(s)).slice(0, 2), more = rest.map(s => s.name);
+    quiet.next = { ...quiet.next, makes: [...bare.slice(0, 2).map(s => make(s, 'live')), ...rest.map(s => make(s, qf))], do: `The two live versions first.${more.length ? ` Then ${AN[qf]} for ${list(more)}.` : ' Then one new version of a song people love.'}` };
   }
+  // Said once. The same fact under both ideas reads as if there's nothing else to say.
+  const alive = E.alive && `new comments on ${E.alive.clip.label}`, last = pair[1]; if (alive && last && pair[0].why.includes(alive) && last.why.includes(alive)) last.why = last.key === 'old' ? 'Anyone who lands on an old song should be one tap from the new one.' : last.why.split(' People are still here')[0];
   return pair;
 }
 
@@ -271,7 +289,7 @@ export const ideaSlide = (i: Idea, n: number, of: number, out = false): Slide =>
 
 const EV: Record<Standing, string> = { best: 'Works here', good: 'Works here', some: 'Does OK here', low: 'Quiet here', few: 'Barely tried here', new: 'New here' };
 export function rolloutSlide(x: Ctx): Slide {
-  const { A, ans, read, E } = x, L = standing(A, 'live'), qf = quick(A), alt = other(A, ans), liveLead = L.is !== 'low', kinds = kindsOf(A, read.channel.name).filter(k => k.k !== 'news'), up = ans.next === 'none' || ans.next === 'tour' ? 'the next song' : ans.next === 'single' && ans.nextName ? ans.nextName : 'each single';
+  const { A, ans, read, E } = x, L = standing(A, 'live'), qf = quick(A, ans), alt = other(A, ans), liveLead = L.is !== 'low', kinds = kindsOf(A, read.channel.name).filter(k => k.k !== 'news'), up = ans.next === 'none' || ans.next === 'tour' ? 'the next song' : ans.next === 'single' && ans.nextName ? ans.nextName : 'each single';
   const step = (when: string, f: Format | null, name: string, how: string, clip?: string) => { const s = f ? standing(A, f) : null; return { when, name, how, clip: clip ?? s?.best?.id, tag: s ? (f === 'omv' ? 'The main event' : EV[s.is]) : 'Every time', views: s && s.n >= 2 ? `${short(s.mid)} typical` : '', tone: s?.is ?? 'good' }; };
   const heroes = by(A.long.filter(c => c.fmt === 'omv')), sh = by(A.shorts).slice(0, 2), third: Format = liveLead ? 'live' : alt;
   return {
@@ -287,11 +305,38 @@ export function rolloutSlide(x: Ctx): Slide {
   };
 }
 
+/* ── The best thing they have, made the most of ─────────────────────────── */
+
+/** They tell us what they'd build on. This is one of it, made once, turned into everything the channel can use. */
+export function assetSlide(x: Ctx, told: Make[]): Slide | null {
+  const { A, ans, E } = x, k = ans.asset; if (!k) return null;
+  const qf = quick(A, ans), L = standing(A, 'live'), sh = by(A.shorts)[0]?.id, omv = by(A.long.filter(c => c.fmt === 'omv')), up = ans.next !== 'none' && ans.nextName && ans.next !== 'tour' ? ans.nextName : '';
+  type S = { when: string; name: string; how: string; clip?: string; tag: string; views: string; tone: string };
+  const of = (when: string, f: Format, name: string, how: string): S => { const s = standing(A, f); return { when, name, how, clip: s.best?.id, tag: f === 'omv' ? 'The main event' : EV[s.is], views: s.n >= 2 ? `${short(s.mid)} typical` : '', tone: s.is }; };
+  const shorts = (when: string, name: string, how: string): S => ({ when, name, how, clip: sh, tag: A.shorts.length ? 'Keep going' : 'New here', views: '', tone: 'good' }), plain = (when: string, name: string, how: string, clip?: string): S => ({ when, name, how, clip, tag: 'Costs nothing', views: '', tone: 'good' });
+  // Making-of films and quiet takes that don't travel here as full videos still work as Shorts.
+  const small = (when: string, f: Format, name: string, how: string): S => (standing(A, f).is === 'low' ? shorts(when, name, `${how.replace(/^Two minutes on how/, 'How')} As a Short.`) : of(when, f, name, how));
+  // Their song, starting with the version the rest of the deck says to make.
+  const songs = bigSongs(A, 5), firstOf = (s?: Big) => told.find(m => m.song === s?.key)?.fmt;
+  const waysOf = (s: Big): Format[] => [firstOf(s) as Format, ...([qf, 'live', 'acoustic', 'bts', 'remix'] as Format[]).filter(f => standing(A, f).is !== 'low' && !A.songs.get(s.key)?.versions.some(v => v.fmt === f))].filter((f, i, l) => f && l.indexOf(f) === i).slice(0, 3);
+  const song = songs.find(firstOf) ?? songs.find(s => waysOf(s).length >= 2) ?? songs[0], ways = song ? waysOf(song) : [];
+  const how: Partial<Record<Format, string>> = { lyric: 'No shoot. The words, in the record’s artwork.', visualiser: 'One strong image that moves, for the whole song.', live: 'One room, one take, filmed properly.', acoustic: 'One take, up close.', bts: 'Two minutes on how it was made.', remix: 'Somebody else’s take, somebody else’s fans.' };
+  const T: Record<NonNullable<Answers['asset']>, { kicker: string; head: string; punch: string; steps: S[] } | null> = {
+    song: song ? { kicker: 'Your best asset: a big song', head: `${song.name.length <= 30 ? song.name : 'One song'}.\n${cap(words(ways.length + 2))} more ways in.`, punch: 'People already love it. Give them a new reason to press play.', steps: [...ways.map((f, i) => of(['First', 'Three weeks on', 'Then'][i], f, NAME[f]!, how[f] ?? '')), shorts('In between', 'Three Shorts', 'A different moment each time, all linked to the full song.'), plain('Same day', 'A pinned comment', 'Point everyone who’s already there at the newest version.', song.id)] } : null,
+    live: { kicker: 'Your best asset: the live show', head: 'Film one show.\nGet ten videos.', punch: L.is === 'low' ? `Live gets a typical ${short(L.mid)} here, so make this one big night and not a habit.` : 'One night, filmed properly, can feed the channel for two months.', steps: [shorts('Before doors', 'Two Shorts', 'Soundcheck, and the walk to the stage.'), of('The night', 'live', 'The whole show', 'Film it all, or stream it as it happens.'), of('Week one', 'live', 'The best song', 'Cut out as its own video, with its own title.'), shorts('Weeks two to six', 'A Short a week', 'Five in all. One moment each, linked to the song it’s from.'), small('Week six', 'bts', 'The day of the show', 'Everything from the van to the encore.')] },
+    people: { kicker: `Your best asset: ${A.artist} on camera`, head: 'One afternoon.\nSix videos.', punch: 'People come for the songs and stay for who’s singing them.', steps: [small('Film first', 'bts', 'The story of one song', `${up ? `Where ${up} came from` : 'Where it came from'}, told to camera.`), small('Same room', 'acoustic', 'One acoustic take', 'The same song, played straight after the story.'), shorts('Same room', 'Four Shorts', 'One good answer in each. Ask what fans ask in the comments.'), plain('Any week', 'Replies to comments', 'Ten minutes from the artist’s own account.', E.alive?.clip.id ?? omv[0]?.id), plain('On release day', 'In the Premiere chat', 'Be there when the video goes up.', omv[1]?.id ?? omv[0]?.id)] },
+    look: { kicker: 'Your best asset: the visuals', head: 'One shoot.\nSix videos.', punch: 'The world’s already built. Use all of it.', steps: [of('Day one', 'omv', 'Official video', 'The main event, as a Premiere.'), shorts('That week', 'Three Shorts', 'The three best shots, each linked to the video.'), of('Week two', qf, NAME[qf]!, 'Made from the shots that didn’t get used.'), small('Week four', 'bts', 'How it was made', 'The set, the clothes, the mistakes.'), plain('Same day', 'The channel page', 'Banner and thumbnails from the same shoot.', omv[1]?.id ?? omv[0]?.id)] },
+    fans: { kicker: 'Your best asset: the fans', head: 'Give the fans\na part in it.', punch: 'They already talk about the music. Talk back.', steps: [plain('This week', 'Ask them something', `Pin a question under ${E.alive?.clip.label ?? songs[0]?.name ?? 'the biggest video'}.`, E.alive?.clip.id ?? songs[0]?.id), shorts('Next week', 'Answer in a Short', 'Read out the best reply. Do one a week.'), of('Release day', 'omv', 'Watch it together', 'Premiere the video, with the artist in the chat.'), of('Week two', qf, NAME[qf]!, 'Use the lines they quote most.'), plain('Every upload', 'A thank you', 'Reply to the first ten comments.', omv[1]?.id ?? omv[0]?.id)] },
+  };
+  const S = T[k]; if (!S || S.steps.length < 3) return null;
+  return { id: 'asset', scene: 'roll', art: S.steps.find(q => q.clip)?.clip, say: { kicker: S.kicker, head: S.head, punch: S.punch }, data: { steps: S.steps, guide: PRACTICE.formats.line, link: guideLink('formats') } };
+}
+
 /* ── Next time ───────────────────────────────────────────────────── */
 
 type Ev = { w: number; lane: string; name: string; what: string };
-export function planSlide(x: Ctx, songs: Big[], out8?: { songs: Big[]; name: string; /** Still in the run-up. */ waiting?: boolean }): Slide {
-  const { A, ans } = x, L = standing(A, 'live'), qf = quick(A), alt = other(A, ans), weak = L.is === 'low', lane = (f: Format) => LANES.find(l => l.fmts.includes(f))!.key;
+export function planSlide(x: Ctx, songs: Big[], said: Make[] = [], out8?: { songs: Big[]; name: string; /** Still in the run-up. */ waiting?: boolean }): Slide {
+  const { A, ans } = x, L = standing(A, 'live'), qf = quick(A, ans), alt = other(A, ans), weak = L.is === 'low', lane = (f: Format) => LANES.find(l => l.fmts.includes(f))!.key;
   const start = planStart(A.now), R = ans.nextDate ? t(`${ans.nextDate}T12:00:00Z`) : null, dated = !!R && R > A.now + 5 * DAY, release = ans.next === 'album' || ans.next === 'single';
   const ev: Ev[] = []; let weeks: number, out: number | null = null, zero = start;
   const cards: { when: string; name: string; what: string; hot?: boolean; clip?: string }[] = [];
@@ -314,10 +359,13 @@ export function planSlide(x: Ctx, songs: Big[], out8?: { songs: Big[]; name: str
     cards.push({ when: `${when(out + 2)} on`, name: 'Keep it going', what: `Something full-length every ${album ? 'two to three' : 'three'} weeks. Live once or twice, not every time.` });
   } else {
     // Nothing new to put out, so the songs people already love get another way in. Never the same format twice running.
-    const step = out8 ? 2 : 3; weeks = out8 ? 9 : 16; const tour = ans.next === 'tour', left = out8 ? [...out8.songs, ...bigSongs(A, 24).filter(s => !out8.songs.some(q => q.key === s.key))] : bigSongs(A, 24), rota: Format[] = tour ? ['live', qf, 'live', alt, 'live'] : weak ? [qf, 'live', alt, qf, 'visualiser'] : ['live', qf, 'live', alt, qf];
-    rota.forEach((f, i) => {
-      const lacks = (s: Big) => (LIVE.includes(f) ? !s.slots[2] : WORDS.includes(f) ? !s.slots[1] : !A.songs.get(s.key)?.versions.some(v => v.fmt === f)), s = left.find(lacks); if (!s) return;
-      left.splice(left.indexOf(s), 1); ev.push({ w: i * step, lane: lane(f), name: s.name, what: NAME[f]! });
+    const step = out8 ? 2 : 3; weeks = out8 ? 9 : 16; const tour = ans.next === 'tour', left = out8 ? [...out8.songs, ...bigSongs(A, 24).filter(s => !out8.songs.some(q => q.key === s.key))] : bigSongs(A, 24), rota: Format[] = tour ? ['live', qf, 'live', alt, 'live'] : weak ? [qf, alt, 'live', qf, alt] : ['live', qf, 'live', alt, qf];
+    // What we've already said to make comes first, in the order we said it. Then the rest, leaving out anything that does badly here.
+    const every = bigSongs(A, 9999), told = said.filter((m, i) => said.findIndex(q => q.song === m.song) === i && every.some(s => s.key === m.song)).slice(0, 5), fair = (f: Format): Format => (f === 'live' || standing(A, f).is !== 'low' ? f : f === qf ? (weak ? alt : 'live') : qf);
+    const rest = rota.slice(told.length).map(fair); if (told.length && rest.length > 1 && rest[0] === told[told.length - 1].fmt) rest.push(rest.shift()!);
+    [...told.map(m => m.fmt), ...rest].forEach((f, i) => {
+      const lacks = (s: Big) => (LIVE.includes(f) ? !s.slots[2] : WORDS.includes(f) ? !s.slots[1] : !A.songs.get(s.key)?.versions.some(v => v.fmt === f)), s = told[i] ? every.find(q => q.key === told[i].song) : left.find(q => lacks(q) && !told.some(m => m.song === q.key)); if (!s) return;
+      const spot = left.findIndex(q => q.key === s.key); if (spot >= 0) left.splice(spot, 1); ev.push({ w: i * step, lane: lane(f), name: s.name, what: NAME[f]! });
       const n = s.slots.slice(0, 3).filter(Boolean).length; cards.push({ clip: s.id, when: day(start + i * step * WEEK), name: s.name, what: `${NAME[f]}. ${short(s.views)} views, ${n === 1 ? 'one version so far' : `no ${f === 'live' ? 'live version' : f === 'lyric' ? 'lyric video' : f === 'bts' ? 'film of it being made' : NAME[f]!.toLowerCase()} yet`}.`, hot: !i });
     });
   }
@@ -337,6 +385,6 @@ export function threeSlide(ideas: Idea[], more: (Next | undefined)[], first: str
   const order = xs, when = (n: Next) => (n.when === 0 ? 'This week' : n.when === 'release' ? 'Next release' : `From ${first}`);
   return { moves: order, slide: {
     id: 'moves', scene: 'three', say: { kicker: 'If you only remember one page', head: `Do these ${words(order.length)}.` },
-    data: { moves: order.map(n => ({ key: n.key, title: n.title, do: n.do, when: when(n), effort: n.effort, practice: n.practice, guide: n.guide, link: n.link, clip: n.clips[0] })) },
+    data: { moves: order.map(n => ({ key: n.key, title: n.title, do: n.do, when: when(n), effort: n.effort, practice: n.practice, guide: n.guide, link: n.link, clip: n.clips[0], ...(n.makes ? { makes: n.makes } : {}) })) },
   } };
 }

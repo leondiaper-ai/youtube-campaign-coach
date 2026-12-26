@@ -3,6 +3,7 @@
  * see what's strong, see what's missing, look at the Shorts, listen to the fans. Each stop shows one thing,
  * says what it means, and gives the next move.
  */
+import { leadOf, releaseOf } from './agree';
 import { cap, DAY, dateKey, day, days, FORMAT_NAME, list, median, month, plural, short, t, thingOf, words, type Analysis } from './analyse';
 import { guideLink, PRACTICE, type PracticeKey } from './practice';
 import { readable } from './tongue';
@@ -82,10 +83,8 @@ export function today(x: Ctx): Slide {
   // The front page as it looks right now: newest first.
   // An album landing in one day would fill it with the same sleeve, so two from any day.
   const perDay = new Map<string, number>(), wall = [...A.clips].reverse().filter(c => { const k = dateKey(c.at), n = (perDay.get(k) ?? 0) + 1; perDay.set(k, n); return n <= 2; }).slice(0, 24);
-  const front = by(A.long.filter(c => c.id !== A.top[0]?.id && A.now - t(c.at) < 540 * DAY && ['omv', 'live'].includes(c.fmt)))[0] ?? by(era.clips.filter(c => !c.short))[0] ?? A.top[0];
-  const name = x.ans.next !== 'none' && x.ans.nextName ? x.ans.nextName : A.coming?.name ?? (era.named ? era.name : front.label);
-  // A record from years ago isn't what's on now, so the banner points forward instead.
-  const old = name === era.name && t(era.drop ?? era.start) < A.now - 540 * DAY;
+  // The same video and the same release as the mock-up of the page. With nothing recent out, the banner points forward instead.
+  const R = releaseOf(A, era, x.ans), front = R ? leadOf(A, era) : by(era.clips.filter(c => !c.short && c.fmt !== 'trailer'))[0] ?? leadOf(A, era), name = R?.name ?? front.label, old = !R;
   return {
     id: 'today', scene: 'today', art: last.id,
     say: { kicker: 'The channel today', head: f.head },

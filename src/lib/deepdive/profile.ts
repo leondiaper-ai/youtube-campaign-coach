@@ -2,6 +2,7 @@
  * The channel page as it could look for what's coming next, and the ten biggest videos checked against YouTube's own
  * advice. Everything marked as a change is one we can see from outside. What we can't see, we say to check.
  */
+import { leadOf, releaseOf } from './agree';
 import { cap, day, DAY, short, t, words, type Analysis } from './analyse';
 import { next } from './chapters';
 import { bigSongs, standing } from './direct';
@@ -46,22 +47,10 @@ export function tuneSlide(A: Analysis, taken: boolean): Slide | null {
 
 /* ── The channel page ────────────────────────────────────────────── */
 
-type Release = { name: string; line: string; when: string | null; out: boolean };
-const date = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-/** What the page should be about: the release they told us, the one the channel's trailing, or the newest thing out. */
-export function releaseOf(A: Analysis, era: Era, ans: Answers): Release | null {
-  if (ans.next !== 'none' && ans.nextName) { const w = ans.nextDate ? `${ans.next === 'tour' ? 'From' : 'Out'} ${date(ans.nextDate)}` : null; return { name: ans.nextName, line: `${ans.nextName}. ${{ album: 'The new album', single: 'The new single', tour: 'The tour' }[ans.next]}${w ? `, ${w.toLowerCase().replace(/ (january|february|march|april|may|june|july|august|september|october|november|december)/, m => ` ${cap(m.trim())}`)}` : ', coming soon'}.`, when: w ?? 'Coming soon', out: false }; }
-  if (A.coming) { const on = A.coming.date ? new Date(A.coming.date).toISOString() : null, w = on ? `Out ${date(on)}` : null; return { name: A.coming.name, line: `${A.coming.name}. The new ${A.coming.kind}${w ? `, out ${date(on!)}` : ', coming soon'}.`, when: w ?? 'Coming soon', out: false }; }
-  const fresh = A.now - t(era.drop ?? era.start) < 540 * DAY;
-  if (era.named && fresh) return { name: era.name, line: `${era.name}. ${era.kind === 'singles' ? '' : `The new ${era.kind}. `}Out now.`, when: 'Out now', out: true };
-  const song = fresh ? by(era.clips.filter(c => c.song && ['omv', 'visualiser', 'lyric', 'live'].includes(c.fmt)))[0] : null;
-  return song ? { name: song.label, line: `${song.label}. Out now.`, when: 'Out now', out: true } : null;
-}
 export function homeSlide(read: ChannelRead, A: Analysis, era: Era, ans: Answers, taken: boolean): Slide | null {
   const R = releaseOf(A, era, ans), ch = read.channel; if (!R) return null;
   const mine = era.clips.filter(c => !c.short && c.fmt !== 'trailer'), pool = mine.filter(c => A.now - t(c.at) < 540 * DAY);
-  // The newest official video, or the best of what's recent. What YouTube says: lead with recent work.
-  const vids = pool.filter(c => c.fmt === 'omv' && c.song), most = by(vids)[0], lead = vids.filter(c => c.views >= most.views * 0.2).sort((p, q) => t(q.at) - t(p.at))[0] ?? by(pool.filter(c => c.song))[0] ?? by(pool)[0] ?? A.top[0]; if (!lead) return null;
+  const lead = leadOf(A, era); if (!lead) return null;
   const songs = bigSongs(A, 5).map(s => A.clips.find(c => c.id === s.id)!), one = (cs: Clip[]) => { const seen = new Set<string>(); return cs.filter(c => { const k = c.song ?? c.id; if (seen.has(k)) return false; seen.add(k); return true; }); };
   const kind = (['live', 'lyric', 'acoustic', 'visualiser'] as const).map(f => ({ f, s: standing(A, f), xs: one(by(A.long.filter(c => c.fmt === f))) })).filter(k => k.xs.length >= 4).sort((p, q) => q.s.mid - p.s.mid)[0];
   const lists = read.playlists, listed = (n: string) => (lists === null || lists.length >= 50 ? null : lists.some(p => has(p.title, n))), KINDS = { live: 'Live', lyric: 'Lyric videos', acoustic: 'Acoustic', visualiser: 'Visualisers' };

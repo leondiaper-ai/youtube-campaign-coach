@@ -3,7 +3,7 @@
  * the campaigns we found, and the things we noticed while reading.
  */
 import { cleanAnswers } from './answers';
-import { eraLabel, standing } from './direct';
+import { bigSongs, eraLabel, standing } from './direct';
 import { analyse, cap, day, days, isNews, plural, short, words } from './analyse';
 import { auditSlide, favesSlide, jobCover } from './jobs';
 import { buildLooks } from './look';
@@ -19,6 +19,8 @@ export type Question = { key: string; ask: string; help?: string; many?: boolean
 
 /** The first big idea in a few words, when it's a problem. */
 const WRONG: Record<string, string> = { nolive: 'Missing live versions', onefmt: 'One version per song', quiet: 'Long gaps', old: 'Out-of-date descriptions', noshorts: 'No Shorts', stopped: 'Shorts have stopped', busy: 'Too few full videos', build: 'No warm-up' };
+/** Everyone gets the same few questions, unless the clock's running or the campaign's already over. */
+const ASKED = ['plan', 'fix', 'good', 'fans', 'audit', 'all'];
 const tagged = (s?: string) => (s && s.length <= 24 ? s : undefined);
 
 export function buildBrief(read: ChannelRead) {
@@ -65,15 +67,16 @@ export function buildBrief(read: ChannelRead) {
   if (lead[0] === 'moment') jobs[0].title = 'This one’s\nflying'; if (lead[0] === 'after') jobs[0].title = 'How did\nit do?'; if (lead[0] === 'plan') jobs[0].title = 'Plan the\nnext one';
   const live = standing(A, 'live').is === 'best' ? 'Does best on this channel' : firstIdea === 'nolive' ? 'What’s missing most' : undefined;
 
+  const big = bigSongs(A, 1), pics = A.top.filter(c => c.fmt === 'omv' && c.id !== big[0]?.id);
   const questions: Question[] = [
     { key: 'job', ask: 'We’d start here.', options: jobs },
     { key: 'clip', for: ['moment'], ask: 'Which one?', help: hot ? undefined : 'Pick the one that’s moving.', options: picks.map(p => ({ value: p.clip.id, label: nameOf(p.clip), hint: pickHint(p), clip: p.clip.id })) },
     // The deck reads far better with the real title, so this is the one thing we ask them to type.
     ...(last && !last.named && last.drop && last.kind !== 'singles' ? [{ key: 'name', for: ['all', 'after'], ask: `What’s ${eraLabel(last)} called?`, options: [] }] : []),
     {
-      key: 'next', for: ['plan', 'all'], ask: 'What’s coming next?', options: [
+      key: 'next', for: ASKED, ask: 'What’s coming next?', options: [
         ...(A.coming ? [{ value: 'found', label: A.coming.name, hint: A.coming.date ? `${A.coming.kind === 'EP' ? 'EP' : cap(A.coming.kind)}, out ${day(A.coming.date, true)}` : 'It’s already in the descriptions' }] : []),
-        { value: 'album', label: 'Album or EP' }, { value: 'single', label: 'Single' }, { value: 'tour', label: 'Tour' }, { value: 'none', label: 'Nothing planned', for: ['all'] },
+        { value: 'album', label: 'Album or EP' }, { value: 'single', label: 'Single' }, { value: 'tour', label: 'Tour' }, { value: 'none', label: 'Nothing planned', for: ASKED.filter(j => j !== 'plan') },
       ],
     },
     {
@@ -82,12 +85,22 @@ export function buildBrief(read: ChannelRead) {
       ],
     },
     {
-      key: 'planned', release: true, for: ['plan', 'all'], ask: 'Which videos are planned?', help: 'Tap any. We’ll check it against last time.', many: true, options: [
+      key: 'planned', release: true, for: ASKED, ask: 'Which videos are planned?', help: 'Tap any. We’ll check it against last time.', many: true, options: [
         ...KINDS.map(k => ({ value: k.key, label: k.name, hint: lastTime(madeLast(last, k)) })), { value: 'none', label: 'Nothing yet' },
       ],
     },
     {
-      key: 'have', release: false, for: ['fix', 'plan', 'all'], ask: 'What footage have you got?', help: 'Tap any that fit.', many: true, options: [
+      // Their call, not ours. Under each one, what the channel says about it.
+      key: 'asset', for: ASKED, ask: 'What’s your best asset?', help: 'We’ll show you how to get more out of it.', options: [
+        ...(big[0] ? [{ value: 'song', label: 'A big song', hint: `${big[0].name}, ${short(big[0].views)} views`, clip: big[0].id }] : []),
+        { value: 'live', label: 'The live show', clip: standing(A, 'live').best?.id ?? standing(A, 'acoustic').best?.id, ...(live ? { hint: live } : {}) },
+        { value: 'people', label: 'The artist on camera', clip: standing(A, 'bts').best?.id ?? standing(A, 'interview').best?.id ?? pics[2]?.id },
+        { value: 'look', label: 'The visuals', clip: pics[0]?.id },
+        { value: 'fans', label: 'The fans', ...(read.remarks.length >= 20 ? { hint: `${read.remarks.length.toLocaleString('en-GB')} comments read` } : {}), clip: pics[1]?.id },
+      ],
+    },
+    {
+      key: 'have', release: false, for: ASKED, ask: 'What footage have you got?', help: 'Tap any that fit.', many: true, options: [
         { value: 'live', label: 'Live', ...(live ? { hint: live } : {}) }, { value: 'bts', label: 'Behind the scenes' }, { value: 'archive', label: 'Old, unseen clips' }, { value: 'phone', label: 'Just a phone' }, { value: 'none', label: 'Nothing yet' },
       ],
     },

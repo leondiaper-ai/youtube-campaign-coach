@@ -16,6 +16,14 @@ export const PAGES: Partial<Record<Job, string[]>> = {
   audit: ['cover', 'today', 'rhythm', 'audit', 'songs', 'tune', 'signs', 'tools', 'home', 'works', 'noshorts', 'moves'],
   plan: ['cover', 'today', 'rhythm', 'versus', 'last', 'lessons', 'compare', 'tools', 'rollout', 'plan', 'home', 'tune', 'check', 'moves'],
 };
+/** With a record, a single or a tour on the way, or something to build on, the plan comes too, just before the last page. */
+export function pagesFor(job: Job, ans: Answers): string[] | undefined {
+  const p = PAGES[job]; if (!p) return undefined;
+  const out = p.filter(q => q !== 'moves'), add = (q: string) => { if (!out.includes(q)) out.push(q); };
+  if (ans.asset) out.splice(out.includes('rollout') ? out.indexOf('rollout') + 1 : out.length, 0, 'asset');
+  if (ans.next !== 'none') ['compare', 'plan', 'check'].forEach(add);
+  return [...out, 'moves'];
+}
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
 
 /** Songs by how hard people react, not by how many watched. */
@@ -28,7 +36,7 @@ export function favesSlide(A: Analysis): Slide | null {
     id: 'faves', scene: 'faves', art: a.c.id,
     say: { kicker: 'The fan favourites, by likes for every 100 views', head: top && top.key !== a.key ? `${a.name} is the one they love.\n${top.name} is the one they watch.` : `${a.name} is the favourite.\nIt’s the biggest one too.` },
     data: { rows: xs.map(x => ({ id: x.c.id, song: x.name, love: x.love.toFixed(1), views: short(x.c.views) })) },
-    next: next({ key: 'fave', title: lone ? `Give ${a.name} another version` : `Put ${a.name} in front of new people`, do: lone ? 'It has one so far. A live take or a lyric video, then two Shorts from it.' : 'Two Shorts from it, linked to the full video. Then add it to the first playlist on the channel.', effort: lone ? 'Needs a small shoot' : 'Nothing new to film', practice: 'more', clips: [a.c.id], score: 5, start: '' }),
+    next: next({ key: 'fave', title: lone ? `Give ${a.name} another version` : `Put ${a.name} in front of new people`, do: lone ? `It has one so far. ${standing(A, 'live').is === 'low' ? 'A lyric video' : standing(A, 'lyric').is === 'low' ? 'A live take' : 'A live take or a lyric video'}, then two Shorts from it.` : 'Two Shorts from it, linked to the full video. Then add it to the first playlist on the channel.', effort: lone && standing(A, 'live').is !== 'low' ? 'Needs a small shoot' : 'Nothing new to film', practice: 'more', clips: [a.c.id], score: 5, start: '' }),
   };
 }
 
@@ -55,4 +63,8 @@ export function jobCover(job: Job, A: Analysis, ans: Answers, faves: Slide | nul
   if (job === 'plan') return [ans.nextName ? `${ans.nextName}.` : ans.next === 'none' ? 'The next few months.' : `The next ${ans.next}.`, 'Here’s the plan.'];
   return null;
 }
-export const jobMoves = (job: Job, n: Record<string, Next | undefined>): (Next | undefined)[] | null => job === 'good' ? [n.works, n.shorts, n.faves, n.front] : job === 'fans' ? [n.faves, n.fans, n.shorts, n.works] : job === 'audit' ? [n.songs, n.signs, n.works, n.front] : null;
+/** With a record coming, what to add to the plan is one of the three, whatever they came for. */
+export const jobMoves = (job: Job, n: Record<string, Next | undefined>): (Next | undefined)[] | null => {
+  const own = job === 'good' ? [n.works, n.shorts, n.faves, n.front] : job === 'fans' ? [n.faves, n.fans, n.shorts, n.works] : job === 'audit' ? [n.songs, n.signs ?? n.tune, n.pace, n.works?.fmt && n.works.fmt === n.songs?.makes?.[0]?.fmt ? undefined : n.works, n.front] : null;
+  return own && n.mix ? [own.find(Boolean), n.mix, ...own.filter(Boolean).slice(1)] : own;
+};

@@ -185,7 +185,9 @@ test('planning a record fills in the pattern: every format, no long gaps, and li
   const none = build({ next: 'none' }); assert.equal(none.slides.some(s => s.id === 'check'), false);
   // With nothing coming, the plan is real songs that are missing something, and never the same format twice running.
   const cards = none.slides.find(s => s.id === 'plan').data.cards; assert.ok(cards.length >= 3 && cards.every(c => c.name));
-  cards.slice(1).forEach((c, i) => assert.notEqual(c.what.split('.')[0], cards[i].what.split('.')[0]));
+  // The songs the last page names come first, in the kind of video it names. After those, never the same kind twice running.
+  const told = none.slides.at(-1).data.moves.flatMap(m => m.makes ?? []).length;
+  cards.slice(1).forEach((c, i) => assert.ok(i + 1 < told || c.what.split('.')[0] !== cards[i].what.split('.')[0], c.what));
 });
 
 test('big songs with no live version are one of the big ideas, with two to film and not ten', () => {
@@ -454,7 +456,7 @@ test('the tool says where it would start, and why, before anything else', () => 
   assert.ok(jobs[0].why, 'no reason on the first one'); assert.equal(jobs.filter(o => o.why).length, 1);
   // What's planned and what footage there is are the same question, so nobody gets both.
   assert.equal(questions.find(q => q.key === 'planned').release, true); assert.equal(questions.find(q => q.key === 'have').release, false);
-  for (const o of jobs) { const asked = questions.filter(q => !q.for || q.for.includes(o.value)); assert.ok(asked.length <= 5, `${asked.length} questions for ${o.value}`); }
+  for (const o of jobs) { for (const next of ['none', 'album', 'single']) { const asked = questions.filter(q => (!q.for || q.for.includes(o.value)) && (!q.album || next === 'album') && (q.release === undefined || q.release === (next !== 'none'))); assert.ok(asked.length <= 5, `${asked.length} questions for ${o.value}`); if (!['after', 'moment'].includes(o.value)) assert.ok(asked.length >= 4, `only ${asked.length} for ${o.value}`); } }
   // The record's name is only asked for when the channel doesn't say it.
   assert.equal(questions.some(q => q.key === 'name'), false);
 });
@@ -646,4 +648,16 @@ test('an audit keeps its numbers on the cover, whatever the headline writer send
 test('each channel is collected with its own figures, dated from when it was read', () => {
   const { channelOf, HOLD } = require('../market'), read = channel(); read.channel.subs = 50_000; const c = channelOf(read, analyse(read));
   assert.equal(c.name, read.channel.name); assert.equal(c.read, read.at); assert.equal(HOLD, 30); assert.ok(c.of >= 3 && c.words <= c.of); assert.deepEqual(Object.keys(c).sort(), ['full', 'live', 'name', 'of', 'read', 'short', 'shorts', 'subs', 'wait', 'words']);
+});
+
+test('one deck, one opinion: no two pages disagree, whatever they came for', () => {
+  const { clashes } = require('../agree'), low = channel(); // Live does worst here and lyric videos do best, so live is never what it leads with.
+  const base = low.uploads[2]; low.uploads.push(...['Glass', 'Orchard', 'Velvet', 'Sundial'].map((s, i) => ({ ...base, id: `lowlive000${i}`, title: `Mara Vale - ${s} (Live)`, at: `2024-0${i + 1}-10T12:00:00Z`, views: 2000 })), ...['Glass', 'Orchard', 'Velvet', 'Sundial'].map((s, i) => ({ ...base, id: `lyricup000${i}`, title: `Mara Vale - ${s} (Lyric Video)`, at: `2024-0${i + 5}-10T12:00:00Z`, views: 300_000 })));
+  for (const read of [channel(), low]) for (const job of ['fix', 'good', 'fans', 'audit', 'plan', 'all']) for (const next of ['none', 'album', 'single', 'tour']) for (const have of [['live'], [], ['bts']]) for (const asset of [undefined, 'song', 'live', 'people', 'look', 'fans']) {
+    const deck = buildDeck(read, answers({ job, next, have, asset, ...(next === 'none' ? {} : { nextName: 'Slow Train', nextDate: '2027-04-16', planned: ['omv'] }) }), buildLooks(read, {}), 'x');
+    assert.deepEqual(clashes(deck), [], `${job} ${next} ${have} ${asset}`);
+  }
+  const fix = buildDeck(low, answers({ job: 'fix' }), buildLooks(low, {}), 'x'); assert.doesNotMatch(JSON.stringify(fix.slides.at(-1).data.moves), /, live"/);
+  // And the checker does notice.
+  const bent = JSON.parse(JSON.stringify(fix)); bent.slides.find(s => s.id === 'plan').data.cards.forEach(c => { c.what = c.what.replace('Lyric video', 'Remix'); }); assert.ok(clashes(bent).length);
 });

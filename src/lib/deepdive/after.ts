@@ -74,13 +74,14 @@ export function promises(A: Analysis, mark: Mark): { key: string; title: string;
   const label = (cs: Clip[]) => list(Array.from(new Set(cs.map(c => c.label))).slice(0, 3));
   const check: Record<string, () => { verdict: 'done' | 'partly' | 'missing'; proof: string }> = {
     nolive: () => { const l = long.filter(c => c.fmt === 'live' || c.fmt === 'acoustic'); return { verdict: grade(l.length >= 2, l.length > 0), proof: l.length ? `${cap(plural(l.length, 'live or acoustic video'))} since: ${label(l)}.` : 'No live or acoustic video has gone up since.' }; },
+    words: () => { const l = long.filter(c => c.fmt === 'lyric' || c.fmt === 'visualiser'); return { verdict: grade(l.length >= 2, l.length > 0), proof: l.length ? `${cap(plural(l.length, 'lyric video or visualiser', 'lyric videos or visualisers'))} since: ${label(l)}.` : 'No lyric video or visualiser has gone up since.' }; },
     onefmt: () => { const v = long.filter(c => c.fmt === 'omv' && c.song), two = v.filter(c => long.some(q => q.song === c.song && q.id !== c.id)); return { verdict: grade(v.length > 0 && two.length >= v.length * 0.75, two.length > 0), proof: v.length ? `${cap(words(two.length))} of ${words(v.length)} new ${v.length === 1 ? 'song' : 'songs'} got a second version.` : 'No new official video since.' }; },
     quiet: () => { let gap = 0, last = t(mark.at); for (const c of long) { gap = Math.max(gap, t(c.at) - last); last = t(c.at); } gap = Math.round(Math.max(gap, A.now - last) / DAY); return { verdict: grade(gap <= 28, gap <= 45), proof: `The longest wait for a full-length video since was ${days(gap)}.` }; },
     shorts: () => { const w = new Set(shorts.map(c => Math.floor((t(c.at) - t(mark.at)) / WEEK))).size; return { verdict: grade(w >= weeks * 0.75, w >= weeks * 0.35), proof: `Shorts in ${words(w)} of ${words(Math.ceil(weeks))} weeks.` }; },
     build: () => { const n = shorts.length; return { verdict: grade(n >= 8, n >= 3), proof: `${cap(plural(n, 'Short'))} since.` }; },
   };
-  const as: Record<string, string> = { stopped: 'shorts', noshorts: 'shorts', spike: 'shorts', busy: 'shorts', winner: 'onefmt', gap: 'nolive' };
-  return mark.moves.flatMap(m => { const f = check[as[m.key] ?? m.key]; return f ? [{ key: m.key, title: m.title, ...f() }] : []; }).slice(0, 3);
+  const as: Record<string, string> = { stopped: 'shorts', noshorts: 'shorts', spike: 'shorts', busy: 'shorts', winner: 'onefmt', gap: 'nolive', gapwords: 'words', gapshorts: 'shorts', pace: 'quiet' };
+  return mark.moves.flatMap(m => { const f = check[m.key === 'gap' && !/live/.test(m.title) ? 'words' : as[m.key] ?? m.key]; return f ? [{ key: m.key, title: m.title, ...f() }] : []; }).slice(0, 3);
 }
 
 /** Two campaigns, side by side. */
