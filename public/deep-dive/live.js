@@ -43,8 +43,8 @@ export function liveHtml(l, d, plan, x) {
   const title = l.name || d.artist, todo = l.todo.find(m => m.verdict !== 'done');
   return `<section class="slide ${x.style} s-live in" id="live">
     ${f ? `<div class="lbg" aria-hidden="true">${pic(f.id, clip(f))}</div>` : ''}
-    <header class="lh"><div><p class="lk"><i></i><b>${state}</b><span>${title === d.artist ? '' : `${esc(d.artist)} on YouTube. `}${checked}</span></p><h2><span>${esc(title)}</span></h2></div>${news ? `<p class="ln"><b>Since you looked, ${news.when}</b>${[news.views > 0 && `+${short(news.views)} views`, news.ups > 0 && `${news.ups} new upload${news.ups === 1 ? '' : 's'}`].filter(Boolean).join(', ')}</p>` : ''}</header>
-    <div class="lg2"><div class="lf">${f ? `<a class="lead" href="${link(f)}" target="_blank" rel="noopener">${pic(f.id, clip(f), '')}<span><b>${esc(f.name)}</b><em>${esc(f.what)}, ${day(f.at)}</em><strong>${short(f.views)} views</strong></span></a>${l.stale ? `<p class="lq">Nothing new ${week ? 'in 7 days' : 'yet'}. This was the last one.</p>` : ''}` : ''}
+    <header class="lh"><div><p class="lk"><i></i><b>${state}</b><span>${title === d.artist ? '' : `${esc(d.artist)} on YouTube. `}${checked}</span></p><h2><span>${esc(title)}</span></h2></div>${news ? `<p class="lnew"><b>Since you looked, ${news.when}</b>${[news.views > 0 && `+${short(news.views)} views`, news.ups > 0 && `${news.ups} new upload${news.ups === 1 ? '' : 's'}`].filter(Boolean).join(', ')}</p>` : ''}</header>
+    <div class="lg2"><div class="lf">${f ? `<a class="lmain" href="${link(f)}" target="_blank" rel="noopener">${pic(f.id, clip(f), '')}<span><b>${esc(f.name)}</b><em>${esc(f.what)}, ${day(f.at)}</em><strong>${short(f.views)} views</strong></span></a>${l.stale ? `<p class="lq">Nothing new ${week ? 'in 7 days' : 'yet'}. This was the last one.</p>` : ''}` : ''}
       ${rest.length ? `<div class="lt${rest.length > SHOW ? ' cut' : ''}">${rest.map((a, i) => `<a href="${link(a)}" target="_blank" rel="noopener" class="${i >= SHOW - 1 && rest.length > SHOW ? 'x' : ''}" title="${esc(a.name)}">${pic(a.id, clip(a), a.name)}<em>${short(a.views)}</em></a>`).join('')}${rest.length > SHOW ? `<button data-a="more">+${l.total - 1 - (SHOW - 1)}</button>` : ''}</div>` : ''}</div>
       <div class="lr">
         <dl>${nums.filter(Boolean).map(([n, k, u]) => `<div><dt>${esc(n)}</dt><dd><b>${esc(k)}</b>${esc(u)}</dd></div>`).join('')}</dl>
@@ -66,10 +66,10 @@ export function campSheet(camp, guess, esc) {
     ${g?.dates?.length ? '<p class="cg">We found these on the channel. Change anything that’s wrong.</p>' : ''}
     <label>What’s it called?<input data-name maxlength="60" autocomplete="off" value="${esc(camp?.name ?? g?.name ?? '')}" placeholder="Album or single"></label>
     <div class="cpr"><label>First single<input data-first type="date" value="${val('first', 'date')}"></label><label>Album out<input data-album type="date" value="${val('album', 'date')}"></label></div>
-    <p class="ch">We count from two weeks before the first single, so the warm-up is in.</p>
+    <p class="cnote">We count from two weeks before the first single, so the warm-up is in.</p>
     <div class="more2">${(camp?.dates ?? []).filter(d => d.kind === 'single' || d.kind === 'other').map(row).join('')}</div><button type="button" class="ca" data-a="campadd">+ Add another date</button>
     <button class="cgo">${camp ? 'Save' : 'Turn it on'}</button>${camp ? '<button type="button" class="cs" data-a="campoff">Turn campaign mode off</button>' : '<button type="button" class="cs" data-a="campweek">No dates yet? Just show the last 7 days</button>'}
-    <p role="status"></p><p class="ch">Anyone with this link can see the dates.</p></div></form>` };
+    <p role="status"></p><p class="cnote">Anyone with this link can see the dates.</p></div></form>` };
 }
 export function campFrom(form) {
   const v = s => form.querySelector(s)?.value.trim() ?? '', dates = [];
