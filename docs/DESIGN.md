@@ -17,7 +17,7 @@ Quiet and quick to read. The data is the interest.
 
 Coach, Watcher and the hub (`/intelligence`) share one look: black on top, cream underneath, tall Bricolage type for names and headings, one lit block that says where to start.
 
-- The shell is `AppHeader` and `PageTitle` (`.band`, `.tall` and `.act` in `globals.css`), so every internal page gets it. Section headings are `SectionHead`.
+- The shell is `AppHeader` and `PageTitle` (`.band`, `.bigtype` and `.act` in `globals.css`), so every internal page gets it. Section headings are `SectionHead`.
 - Watcher's stage reuses `coach.css` (`.wst` on top, `.wbd` underneath). The lit block is this week's first channel, with its picture in the doorway. On a phone each channel is a card with three figures, never a sideways table.
 - The hub is one static page, `public/intelligence/index.html`. Live campaigns come first, then a search across every artist.
 

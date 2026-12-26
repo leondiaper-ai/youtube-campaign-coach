@@ -161,7 +161,7 @@ export default async function ArtistOverview({
             page they read as a stutter rather than as emphasis. */}
         {workspaceName && <p className="m-0 text-[14px] font-semibold text-[#b9b3a6]">{workspaceName}</p>}
         <h1
-          className="tall m-0 mt-2 leading-[.86] text-balance [overflow-wrap:anywhere]"
+          className="bigtype m-0 mt-2 leading-[.86] text-balance [overflow-wrap:anywhere]"
           style={{ fontSize: 'clamp(3.6rem,11vw,8rem)' }}
         >
           {artist.name}

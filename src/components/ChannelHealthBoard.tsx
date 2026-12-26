@@ -1090,7 +1090,7 @@ export default function ChannelHealthBoard({
                   <div className="flex items-center gap-2">
                     <Link
                       href={`${linkPrefix}/${r.slug}${linkSuffix}`}
-                      className="tall text-[24px] leading-none truncate hover:underline"
+                      className="bigtype text-[24px] leading-none truncate hover:underline"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {r.name}

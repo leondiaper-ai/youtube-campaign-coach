@@ -153,7 +153,7 @@ export function PageTitle({
   return (
     <div className="band flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-6 pb-8 mb-8">
       <div className="min-w-0">
-        <h1 className="tall m-0 text-[clamp(3rem,9vw,5.6rem)] leading-[.88] text-balance">{title}</h1>
+        <h1 className="bigtype m-0 text-[clamp(3rem,9vw,5.6rem)] leading-[.88] text-balance">{title}</h1>
         {lede && <p className="text-bodyLg font-medium text-[#b9b3a6] mt-3 mb-0 max-w-[56ch]">{lede}</p>}
       </div>
       {aside && <div className="act shrink-0">{aside}</div>}
