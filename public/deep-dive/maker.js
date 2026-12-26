@@ -1,7 +1,7 @@
 /** The way in: who, a few taps, a look, done. */
 import { dress, esc, fitNames, font, hook, pic, showDeck, slideHtml, weight } from './deck.js';
 import { reel } from './reel.js';
-import { FLAT, cardHtml, flick, gate, glow, rackHtml, sign, tint } from './rack.js';
+import { FLAT, cardHtml, flick, gate, glow, rackHtml, shine, sign, tint } from './rack.js';
 
 const app = document.getElementById('app');
 const API = '/api/deep-dive/';
@@ -54,6 +54,7 @@ function choose(found, typed) {
     ? `<button class="hit" data-id="${esc(found[0].id)}">${door(found[0].avatar)}<span class="card${found[0].name.length <= 8 ? ' brief' : ''}"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
     : `<div class="opts">${found.map((f, i) => `<button data-id="${esc(f.id)}" style="${flat(i + 1)}">${f.avatar ? `<img class="face" src="${esc(f.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="txt"><b>${esc(f.name)}</b><small>${line(f)}</small></span></button>`).join('')}</div>`}
     <p class="help">Not here? Go back and paste the link to their YouTube channel.</p></div>`;
+  shine(app);
   app.querySelector('[data-back]').onclick = () => { start(); const q = app.querySelector('#q'); q.value = typed; };
   app.querySelectorAll('[data-id]').forEach(b => { b.onclick = () => readIt(found.find(f => f.id === b.dataset.id)); });
 }
@@ -61,7 +62,7 @@ function choose(found, typed) {
 /* ── Read ── */
 async function readIt(f) {
   app.className = 'mk'; coat();
-  app.innerHTML = `<div class="top"><span></span></div><div class="mid making">${door(f.avatar)}<div><h1>Reading the channel.</h1><p class="help" role="status">${f.uploads ? `${f.uploads} videos by ${esc(f.name)}` : esc(f.name)}, and the comments. About ten seconds.</p></div></div>`;
+  app.innerHTML = `<div class="top"><span></span></div><div class="mid making">${door(f.avatar)}<div><h1>Reading the channel.</h1><p class="help" role="status">${f.uploads ? `${f.uploads} videos by ${esc(f.name)}` : esc(f.name)}, and the comments. About ten seconds.</p></div></div>`; shine(app);
   try {
     brief = await get(`read?id=${encodeURIComponent(f.id)}`);
     answers = {}; stepAt = 0;
@@ -101,7 +102,7 @@ function frame(inner, at) {
   const on = at > 0 && tint(answers.job); coat(on || undefined); app.className = `mk${on ? ' in' : ''}`;
   app.innerHTML = `${on ? sign(answers.job) : ''}<div class="top"><button data-back>← Back</button><span class="who">${brief.avatar ? `<img src="${esc(brief.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span>${esc(brief.artist)}</span></span></div><div class="far" role="img" aria-label="Step ${at + 1} of ${all.length}">${all.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div><div class="mid">${inner}</div>`;
   app.querySelector('[data-back]').onclick = () => { if (!stepAt) start(); else { stepAt--; ask(); } };
-  scrollTo(0, 0);
+  shine(app, on ? answers.job : undefined); scrollTo(0, 0);
 }
 function ask() {
   const q = steps()[stepAt];

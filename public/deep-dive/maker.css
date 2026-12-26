@@ -26,8 +26,12 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .mk .looks,.mk .opts .pic{z-index:6}.mk .looks,.mk .top,.mk .ask form,.mk .does,.mk .msg,.mk .help{position:relative}.mk .top,.mk .ask form,.mk .does,.mk .msg,.mk .help{z-index:6}
 @keyframes film{0%{transform:translate(0,0)}14%{transform:translate(-61px,38px)}28%{transform:translate(47px,-83px)}42%{transform:translate(-112px,-29px)}56%{transform:translate(88px,71px)}70%{transform:translate(-33px,119px)}85%{transform:translate(121px,-47px)}}
 @keyframes bulb{0%,41%,47%,72%,100%{opacity:1}20%{opacity:.88}44%{opacity:.8}60%{opacity:.93}86%{opacity:.86}}
+.metal{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}.mk>.metal{position:fixed;z-index:-2}
+.booth .metal{width:max(100%,480px);animation:strike .75s linear}.squares .lead .metal{z-index:-1;border-radius:inherit}
+.gate .metal{-webkit-mask:var(--door) 0 0/100% 100%;mask:var(--door) 0 0/100% 100%}.gate:has(.metal) svg{visibility:hidden}.gate{--door:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150' fill='none' stroke='%23000' stroke-width='8'%3E%3Cpath d='M40 150V96a60 60 0 0 1 120 0V150M24 150V96a76 76 0 0 1 152 0V150M8 150V96a92 92 0 0 1 184 0V150'/%3E%3C/svg%3E")}
+.making .metal{animation:breathe 2.4s ease-in-out infinite}@keyframes breathe{50%{opacity:.45}}
 .sign{--p:var(--fade);fill:none;stroke:var(--p)}.sign .f{fill:var(--p);stroke:none}
-.mk>.sign{--p:#111;opacity:.1;position:absolute;z-index:-1;right:-9vh;bottom:-9vh;width:min(88vh,92vw);height:min(88vh,92vw);pointer-events:none}
+.mk>.sign{--p:#111;opacity:.075;position:absolute;z-index:-1;right:-9vh;bottom:-9vh;width:min(88vh,92vw);height:min(88vh,92vw);pointer-events:none}
 .help{color:var(--dim);max-width:46ch;margin-top:16px}
 
 /* One tick per upload day is how every deep dive reads a channel. Here it counts you through. */
@@ -39,7 +43,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .ask form{display:flex;align-items:center;gap:12px}
 .ask input{flex:1;min-width:0;border:0;background:none;padding:10px 0;font-size:clamp(1.5rem,4.6vw,3rem);font-weight:600;letter-spacing:-.015em;outline:0}
 .ask input::placeholder{color:#948c83;opacity:1}
-.go{box-shadow:var(--gloss);background:var(--gb,linear-gradient(180deg,var(--lift),var(--lit) 70%));color:var(--gk,var(--night));font-weight:800;font-stretch:75%;font-size:1.4rem;padding:0 40px;min-height:62px;border-radius:32px;white-space:nowrap;text-align:center}
+.go{box-shadow:var(--gloss);background:var(--gb,linear-gradient(174deg,color-mix(in srgb,var(--lift) 60%,#fff),var(--lift) 30%,var(--lit) 62%,var(--lift) 118%));color:var(--gk,var(--night));font-weight:800;font-stretch:75%;font-size:1.4rem;padding:0 40px;min-height:62px;border-radius:32px;white-space:nowrap;text-align:center}
 .go[disabled]{opacity:.35;cursor:default}
 .msg{min-height:1.5em;color:var(--dim)}
 

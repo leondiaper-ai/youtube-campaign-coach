@@ -1,4 +1,6 @@
 /** The first page: eight panels, one for each thing you can ask for. Each has a striped sign, the way Expo 67 and Mexico 68 marked their pavilions. */
+import { pour } from './metal.js';
+
 const INK = '#111111';
 const n = i => `style="--n:${i}"`, fill = 'class="f"';
 const arch = (x, y, r, i) => `<path ${n(i)} d="M${x - r} 100V${y}a${r} ${r} 0 0 1 ${2 * r} 0V100"/>`;
@@ -20,14 +22,15 @@ const SIGNS = {
   // The whole world of it.
   all: `<circle ${n(2)} cx="50" cy="50" r="46.5"/><ellipse ${n(1)} cx="50" cy="50" rx="30" ry="46.5"/><ellipse ${n(0)} cx="50" cy="50" rx="12" ry="46.5"/><path ${n(1)} d="M4 50H96"/>`,
 };
-// Each colour, and the lighter one it fades up into.
+// Each colour, the lighter one it fades up into, and the one that catches the edge of the metal.
 const JOBS = [
-  ['plan', 'Release<br>coming?', '#ff3b2f', '#ff8f5a'], ['after', 'Compare<br>the last one', '#a88bff', '#ddceff'], ['fix', 'What’s<br>wrong?', '#ffa51a', '#ffe08a'], ['moment', 'Gone<br>viral?', '#b4ec2f', '#efffa3'],
-  ['good', 'What’s<br>working?', '#62c0fa', '#c4ebff'], ['audit', 'What’s<br>missing?', '#ff6a1c', '#ffb868'], ['fans', 'Fan<br>favourites', '#ff86c0', '#ffd2e6'], ['all', 'The full<br>deep dive', '#e6d8b8', '#fffdf7'],
+  ['plan', 'Release<br>coming?', '#ff3b2f', '#ff8f5a', '#ffb0dc'], ['after', 'Compare<br>the last one', '#a88bff', '#ddceff', '#a5ecff'], ['fix', 'What’s<br>wrong?', '#ffa51a', '#ffe08a', '#ffab8a'], ['moment', 'Gone<br>viral?', '#b4ec2f', '#efffa3', '#93f7d6'],
+  ['good', 'What’s<br>working?', '#62c0fa', '#c4ebff', '#cdbcff'], ['audit', 'What’s<br>missing?', '#ff6a1c', '#ffb868', '#ff9db4'], ['fans', 'Fan<br>favourites', '#ff86c0', '#ffd2e6', '#ffcf9e'], ['all', 'The full<br>deep dive', '#e6d8b8', '#fffdf7', '#c4e6ff'],
 ];
 export const FLAT = JOBS.map(([, , c]) => [c, INK]);
 export const tint = job => JOBS.find(j => j[0] === job)?.slice(2);
-const fade = (id, a, b, y) => `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${y}"><stop style="stop-color:${a}"/><stop offset="1" style="stop-color:${b}"/></linearGradient></defs>`;
+// Light, dark, light: the banding that makes a flat shape read as metal.
+const fade = (id, a, b, y) => `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${y * .3}" y1="0" x2="${y * .7}" y2="${y}">${[[0, a], [.3, b], [.47, `color-mix(in srgb,${a} 45%,#fff)`], [.56, a], [.8, b], [1, a]].map(([o, k]) => `<stop offset="${o}" style="stop-color:${k}"/>`).join('')}</linearGradient></defs>`;
 export const sign = job => { const [c, hi] = tint(job); return `<svg class="sign" style="--fade:url(#s-${job})" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true" stroke-width="7">${fade(`s-${job}`, hi, c, 100)}${SIGNS[job]}</svg>`; };
 const plain = s => s.replace(/[&<>"]/g, q => `&#${q.charCodeAt(0)};`);
 /** The same signs as cards, once we know who it's about. The small line is what we've already found. */
@@ -36,14 +39,19 @@ export const rackHtml = want => `<div class="signs" role="group" aria-label="Or 
 /** Their picture in a doorway, with the stripes going out from it. */
 export const gate = img => `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" fill="none" stroke="url(#s-gate)" stroke-width="8">${fade('s-gate', 'var(--lift)', 'var(--lit)', 150)}${[60, 76, 92].map((r, i) => `<path ${n(i)} d="M${100 - r} 150V96a${r} ${r} 0 0 1 ${2 * r} 0V150"/>`).join('')}</svg>${img}</span>`;
 
-/** The mist takes the colour of whatever's lit, and sits behind it. */
-export function glow(el, job, x) { const [c, hi] = tint(job); el?.style.setProperty('--lit', c); el?.style.setProperty('--lift', hi); if (x !== undefined) el?.style.setProperty('--x', `${x.toFixed(1)}%`); }
+/** The mist takes the colour of whatever's lit, and sits behind it. The metal goes inside it. */
+let now = 'plan';
+export function glow(el, job, x) { const [c, hi] = tint(job); now = job; el?.style.setProperty('--lit', c); el?.style.setProperty('--lift', hi); if (x !== undefined) el?.style.setProperty('--x', `${x.toFixed(1)}%`); }
+export function shine(app, job = now) {
+  const door = app.querySelector('.gate'), page = app.classList.contains('in');
+  pour(page ? app : door ?? app.querySelector('.booth.on,.squares .lead'), tint(job), { calm: page ? 2 : door ? 0 : 1, big: page ? .95 : door ? 1.35 : 1.05 });
+}
 
 /** Lights one panel every few seconds until someone takes over. The Start button takes its colour. */
 export function flick(el, pick) {
   const all = [...el.children]; let at = Math.max(0, all.findIndex(b => b.classList.contains('on'))), timer = 0;
   const face = (i, move = true) => {
-    at = i; all.forEach((b, k) => b.classList.toggle('on', k === i)); glow(el.parentElement, JOBS[i][0], el.scrollWidth > el.clientWidth + 4 ? 36 : (i + .5) / all.length * 100);
+    at = i; all.forEach((b, k) => b.classList.toggle('on', k === i)); glow(el.parentElement, JOBS[i][0], el.scrollWidth > el.clientWidth + 4 ? 36 : (i + .5) / all.length * 100); if (el.parentElement) shine(el.parentElement);
     // On a phone the lit panel is wider than the rest, so its place is worked out from the narrow width.
     if (move && el.scrollWidth > el.clientWidth + 4) { const w = Math.min(...all.map(b => b.offsetWidth)); el.scrollTo({ left: Math.max(0, i * w), behavior: 'smooth' }); }
   };
