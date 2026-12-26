@@ -42,7 +42,7 @@ html { scroll-behavior: smooth; }
 /* The shell every tool shares: black on top, cream underneath, tall type for names and headings. The colour does one job per page. */
 .tall { font-family: var(--font-big), "Bricolage Grotesque", Archivo, system-ui, sans-serif; font-weight: 800; font-stretch: 75%; letter-spacing: -.008em; }
 /* Black edge to edge from inside a centred column, without making the page scroll sideways. */
-.band { background: #111; color: #f6efe0; box-shadow: 0 0 0 100vmax #111; clip-path: inset(0 -100vmax); }
+.band { position: relative; margin-top: -1px; background: #111; color: #f6efe0; box-shadow: 0 0 0 100vmax #111; clip-path: inset(0 -100vmax); }
 .act > button { background: #f6efe0 !important; color: #111 !important; min-height: 40px; border-radius: 22px !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 13px !important; white-space: nowrap; }
 .rail { scrollbar-width: none; }
 .rail::-webkit-scrollbar { display: none; }

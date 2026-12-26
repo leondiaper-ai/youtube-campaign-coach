@@ -355,9 +355,8 @@ function computeInsights(rows: RowData[], topVideos: TopVideo[] = []): Insight[]
     }
 
   }
-  // Supplement channel-level changes with independently measurable video activity.
-  // The supplied velocity is average views/day since upload, NOT a measured
-  // 7-day delta. Never describe it as views gained in the past week.
+  // Add single videos that moved. `velocity` is the measured views gained in the last 7 days (see
+  // rankWeeklyVideoGains), so say it that way: calling it a daily average overstated videos about tenfold.
   const roster = new Set(rows.map(r => r.slug));
   for (const video of [...topVideos].sort((a, b) => b.velocity - a.velocity)) {
     if (!roster.has(video.artistSlug) || !Number.isFinite(video.velocity) || video.velocity < 500) continue;
@@ -366,7 +365,7 @@ function computeInsights(rows: RowData[], topVideos: TopVideo[] = []): Insight[]
       videoId: video.videoId,
       videoTitle: video.title,
       category: video.daysAgo > 30 ? 'catalogue' : 'momentum',
-      text: `${video.artistName}: “${video.title}” averages ${fmtNum(video.velocity)} views/day since upload`,
+      text: `${video.artistName}: “${video.title}” gained ${fmtNum(video.velocity)} views this week`,
       action: video.daysAgo > 30
         ? 'Existing catalogue demand is worth reviewing. Check relevant playlists and end screens before connecting it to a current release.'
         : 'Review whether a related Short or follow-up asset could build on this video.',
@@ -1012,7 +1011,7 @@ export default function ChannelHealthBoard({
           page and they are the key to everything under them. */}
       <div className="bg-surface border border-line rounded-card shadow-card overflow-x-auto">
         <div
-          className={`grid ${partnerRemovable ? 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 whead min-w-[1110px] px-5 py-3 text-[13px] font-semibold text-secondary border-b border-line`}
+          className={`grid ${partnerRemovable ? 'grid-cols-[minmax(250px,2.4fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(250px,2.4fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 whead min-w-[1110px] px-5 py-3 text-[13px] font-semibold text-secondary border-b border-line`}
         >
           <div>Artist</div>
           <div title="Subscriber trend over the last 30 days">30d trend</div>
@@ -1074,7 +1073,7 @@ export default function ChannelHealthBoard({
                 /* hover:brightness dimmed the text along with the row, which
                    made the thing you were pointing at the hardest to read.
                    A background change leaves the content alone. */
-                className={`group/row grid ${partnerRemovable ? 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 wrow min-w-[1110px] px-5 py-3.5 items-center transition-colors cursor-pointer hover:bg-raised ${
+                className={`group/row grid ${partnerRemovable ? 'grid-cols-[minmax(250px,2.4fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(250px,2.4fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 wrow min-w-[1110px] px-5 py-3.5 items-center transition-colors cursor-pointer hover:bg-raised ${
                   i === paged.length - 1 && !isExpanded ? '' : 'border-b border-line-faint'
                 }`}
                 onClick={() => setExpandedRow(isExpanded ? null : r.slug)}

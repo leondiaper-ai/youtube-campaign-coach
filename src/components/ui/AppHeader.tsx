@@ -120,7 +120,7 @@ export function AppHeader({
                 href={withMarket(item.href)}
                 aria-current={isActive ? 'page' : undefined}
                 className={[
-                  'relative shrink-0 px-3 first:pl-0 py-3 text-body no-underline transition-colors',
+                  'group relative shrink-0 px-3 first:pl-0 py-3 text-body no-underline transition-colors',
                   isActive
                     ? 'font-bold text-[#f6efe0]'
                     : 'font-semibold text-[#b9b3a6] hover:text-[#f6efe0]',
@@ -128,7 +128,7 @@ export function AppHeader({
               >
                 {item.label}
                 {isActive && (
-                  <span className="absolute left-3 right-3 bottom-1 h-[3px] bg-[#ff3b2f]" />
+                  <span className="absolute left-3 group-first:left-0 right-3 bottom-1 h-[3px] bg-[#ff3b2f]" />
                 )}
               </Link>
             );
