@@ -66,7 +66,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 @keyframes deal{from{opacity:0;transform:translateY(40px) rotate(2deg)}}
 .squares button:nth-child(2){--n:1}.squares button:nth-child(3){--n:2}.squares button:nth-child(4){--n:3}.squares button:nth-child(5){--n:4}.squares button:nth-child(6){--n:5}.squares button:nth-child(7){--n:6}
 .squares b,.squares small{position:relative;display:block;margin:0 7%}.squares b{margin-top:6%;font-size:clamp(1.8rem,3.1vw,3rem);line-height:.88}.squares small{margin-top:7px;font-weight:700;font-stretch:80%;font-size:clamp(.95rem,1.15vw,1.15rem);line-height:1.15}
-.squares svg{position:absolute;z-index:-1;right:0;left:0;bottom:0;width:100%;height:47%}.squares .lead svg{left:auto;right:3%;width:62%;height:60%}
+.squares svg{position:absolute;z-index:-1;right:0;left:0;bottom:0;width:100%;height:47%}.squares .lead svg{left:auto;right:3%;width:62%;height:49%}.squares button:last-child:nth-child(odd):not(.lead) svg{left:auto;right:4%;width:44%;height:84%}
 
 /* Is this them: their picture as the globe, and a ticket in */
 .orb{display:block;position:relative;aspect-ratio:1;color:var(--ink)}.orb img{position:absolute;inset:14%;width:72%;height:72%;border-radius:50%;object-fit:cover;background:var(--line)}
