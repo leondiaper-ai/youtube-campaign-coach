@@ -340,11 +340,11 @@
   addEventListener('resize', () => { if (pending && tv.on) tv.inGlass(); });
   // Opens an email, and shows the address too, for anyone whose phone has no mail app or is inside another app's browser.
   $('#hi').onclick = async e => {
-    const b = e.currentTarget;
+    const b = e.currentTarget, say = t => { b.previousElementSibling.hidden = true; b.textContent = t; }; // swaps the line, so the telly stays put
     try {
       const { to } = await (await fetch('/api/hi')).json(); if (!to) throw new Error();
-      b.textContent = to; location.href = `mailto:${to}?subject=channel%20surf`;
-    } catch { b.textContent = 'not right now, sorry'; }
+      say(to); location.href = `mailto:${to}?subject=channel%20surf`;
+    } catch { say('not right now, sorry'); }
   };
 
   let lastLucky;
