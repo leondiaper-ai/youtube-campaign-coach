@@ -796,9 +796,55 @@
     });
   }
 
-  /* the request line: fans tap what they want, and the totals show for everyone, the artist included */
+  /* a glitter gel pen. ink(...) draws on one canvas and stays; hearts float off the nib on another, which only runs while there are any */
+  const HEART = 'M0 .3C0 .3-1-.32-1-.86-1-1.3-.68-1.6-.36-1.6-.16-1.6 0-1.46 0-1.26 0-1.46 .16-1.6 .36-1.6 .68-1.6 1-1.3 1-.86 1-.32 0 .3 0 .3Z';
+  function glitter(cv, fx, pen, up) {
+    const c = cv.getContext('2d'), f = fx.getContext('2d'), heart = new Path2D(HEART), k = Math.min(2, devicePixelRatio || 1);
+    let bits = [], run = 0, far = 0, since = 0, fat = 7;
+    const dot = () => { c.fillStyle = pick(['#fff', '#fff', '#ffe27a', '#ffc3ec', '#dcc8ff']); };
+    const loop = () => {
+      f.setTransform(k, 0, 0, k, 0, 0); f.clearRect(0, 0, fx.width, fx.height);
+      bits = bits.filter(b => (b.t += 1 / 60) < b.life);
+      bits.forEach(b => {
+        b.x += b.vx + Math.sin(b.t * 5 + b.s) * .7; b.y += b.vy; b.vy *= .985;
+        const z = b.r * Math.min(1, b.t * 9) * Math.min(1, (b.life - b.t) * 3.5);
+        f.save(); f.translate(b.x, b.y + up); f.rotate(Math.sin(b.t * 4 + b.s) * .3); f.scale(z, z); f.fillStyle = b.c; f.fill(heart); f.fillStyle = 'rgba(255,255,255,.75)'; f.beginPath(); f.ellipse(-.48, -1.12, .2, .13, -.7, 0, 7); f.fill(); f.restore();
+      });
+      run = bits.length ? requestAnimationFrame(loop) : 0;
+    };
+    const g = {
+      size(w, h, nib) { fat = nib; cv.width = w * k; cv.height = h * k; fx.width = fx.clientWidth * k; fx.height = fx.clientHeight * k; c.setTransform(k, 0, 0, k, 0, 0); c.lineCap = c.lineJoin = 'round'; },
+      love(x, y, n = 1) { if (calm) return; while (n--) bits.push({ x, y, vx: Math.random() * 2.2 - 1.1, vy: -1.3 - Math.random() * 1.7, r: 6 + Math.random() * 8, t: 0, life: .9 + Math.random() * .7, s: rand(6), c: pick(['#ff2e93', '#ff5db1', '#ff3b2f', '#ffb81f', '#b06bff']) }); if (!run) run = requestAnimationFrame(loop); },
+      move(x, y, on) { pen.style.transform = `translate(${x}px,${y}px)`; pen.classList.toggle('busy', !!on); },
+      ink(x0, y0, x, y, quiet) {
+        const d = Math.hypot(x - x0, y - y0); far += d; since += d;
+        c.strokeStyle = `hsl(${318 + Math.sin(far / 70) * 26} 100% 58%)`; c.lineWidth = fat; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x, y); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0 - 1.4, y0 - 1.6); c.lineTo(x - 1.4, y - 1.6); c.stroke();
+        for (let i = 0; i < d * 1.1; i++) {
+          const t = Math.random(), a = x0 + (x - x0) * t + Math.random() * 10 - 5, b = y0 + (y - y0) * t + (Math.random() - .5) * fat * 1.4; dot();
+          if (rand(16)) { const z = .7 + Math.random() * 1.5; c.fillRect(a, b, z, z); }
+          else { const z = 2.5 + Math.random() * 3; c.fillStyle = pick(['#fff', '#ffd23e']); c.beginPath(); for (let q = 0; q < 8; q++) { const w = q * Math.PI / 4, m = q % 2 ? z * .28 : z; c.lineTo(a + Math.cos(w) * m, b + Math.sin(w) * m); } c.fill(); }
+        }
+        if (since > 24 && !quiet) { since = 0; g.love(x, y); tone(pick([1047, 1175, 1319, 1568, 1760, 2093]), .2, 'sine', .07); }
+      },
+      /** Draws a shape by itself: at(0..1) gives each point. */
+      draw(at, ms, done) {
+        let last = at(0), t0 = 0, off = false;
+        if (calm || !ms) { for (let i = 1; i <= 60; i++) { const q = at(i / 60); g.ink(...last, ...q, true); last = q; } done?.(); return () => {}; }
+        const step = now => {
+          if (off) return; t0 = t0 || now; const t = Math.min(1, (now - t0) / ms);
+          const q = at(t); g.ink(...last, ...q); last = q; g.move(...q, true);
+          if (t < 1) requestAnimationFrame(step); else done?.();
+        };
+        requestAnimationFrame(step); return () => { off = true; };
+      },
+    };
+    return g;
+  }
+
+  /* the fan letter: circle what you want with the glitter pen, or just tap it. The totals show for everyone, the artist included */
   function requests(d) {
-    const cut = s => clip(s.toLowerCase(), 22), old = [...d.hits].sort((a, b) => (a.at < b.at ? -1 : 1)).find(v => v.id !== d.hits[0].id) || d.hits[0];
+    const cut = s => clip(s.toLowerCase().replace(/\s*[([].*$/, '') || s.toLowerCase(), 22), old = [...d.hits].sort((a, b) => (a.at < b.at ? -1 : 1)).find(v => v.id !== d.hits[0].id) || d.hits[0];
     // [saved as, on the button, in the comment]
     // Someone who has stopped, or died, is never asked for new music or a gig. Same keys, so the counts still line up.
     const WISHES = d.channel.past ? [
@@ -812,8 +858,8 @@
       ['wait', 'i still play them all the time', 'i still play them all the time'],
     ] : [
       ['live', 'more live videos', 'more live videos please'],
-      ['like', `more songs like “${cut(d.hits[0].song)}”`, `more songs like “${d.hits[0].song}” please`],
-      ['back', `play “${cut(old.song)}” again`, `play “${old.song}” again`],
+      ['like', `more like “${cut(d.hits[0].song)}”`, `more songs like “${d.hits[0].song}” please`],
+      ['back', `“${cut(old.song)}” again`, `play “${old.song}” again`],
       ['new', 'new music!', 'new music please'],
       ['tour', 'a gig near me', 'come and play near me'],
       ['bts', 'behind the scenes', 'more behind the scenes'],
@@ -822,29 +868,77 @@
     ];
     // The latest video that takes comments is where a message is most likely to be seen.
     const post = [d.last, ...d.hits].find(v => v && v.comments !== null) || d.hits[0], picked = new Set();
-    return slide('vote', 'var(--red)', 'var(--ink)', `
-      <h2>vote! what ${d.channel.past ? 'would you love to see' : 'do you want more of'}?</h2>
-      <div class="stage"><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false" aria-label="vote for: ${esc(t)}"><i aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M5 16l7 8L26 4"/></svg></i><span>${esc(t)}</span><b></b></button>`).join('')}</div></div>
-      <div class="tell"><p class="say" aria-live="polite">tick a box to vote. <br>tick as many as you like.</p><button class="pill" type="button" hidden>tell them on youtube ↗</button></div>`, el => {
-      const btns = $$('.asks button', el), say = $('.say', el);
-      const box = $('.asks', el), tellBtn = $('.pill', el);
+    const s = slide('vote', 'var(--red)', 'var(--ink)', `
+      <h2>${d.channel.past ? 'circle what you’d love to see.' : 'circle what you want!'}</h2>
+      <div class="stage"><div class="letter"><p class="dear">${d.channel.past ? 'we’d love…' : `dear ${esc(clip(d.channel.name.toLowerCase(), 18))}, please can we have…`}</p><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false" aria-label="vote for: ${esc(t)}"><i aria-hidden="true"><svg viewBox="-1.3 -1.9 2.6 2.5"><path d="${HEART}"/></svg></i><span>${esc(t)}</span><b></b></button>`).join('')}</div>
+        <canvas class="ink" aria-hidden="true"></canvas><canvas class="fx" aria-hidden="true"></canvas>
+        <div class="pen" aria-hidden="true"><svg viewBox="0 0 90 90"><g stroke="#111" stroke-width="4" stroke-linejoin="round"><path d="M3 87L11 66 24 79Z" fill="#ffd23e"/><path d="M11 66L62 15 75 28 24 79Z" fill="#ff5db1"/><path d="M52 25L62 15 75 28 65 38Z" fill="#b06bff"/></g><path d="M20 66L54 32" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><g transform="translate(75 20) rotate(45) scale(11)"><path d="${HEART}" fill="#ff3b2f" stroke="#111" stroke-width=".36"/></g></svg></div></div></div>
+      <div class="tell"><p class="say" aria-live="polite">circle as many as you like, <br>or just tap them.</p><button class="pill" type="button" hidden>tell them on youtube ↗</button></div>`, el => {
+      const btns = $$('.asks button', el), say = $('.say', el), paper = $('.letter', el), cv = $('.ink', el);
+      const box = $('.asks', el), tellBtn = $('.pill', el), g = glitter(cv, $('.fx', el), $('.pen', el), 90);
+      let W = 0, H = 0, stop = () => {}, queue = Promise.resolve();
+      const at = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+      const spot = n => { const a = paper.getBoundingClientRect(), b = n.getBoundingClientRect(); return { l: b.left - a.left, r: b.right - a.left, t: b.top - a.top, h: b.height, y: b.top - a.top + b.height / 2 }; };
+      const rest = () => { const h = spot($('.dear', el)); g.move(W - 50, h.t + h.h * .8); };
+      // A loop round the words, a bit wonky, the way you would do it by hand.
+      const loop = (b, ms, done) => {
+        const w = spot($('span', b)), row = spot(b), l = Math.max(row.l + 8, w.l - 13), r = Math.min(W - 6, w.r + 15), cx = (l + r) / 2, rx = (r - l) / 2, ry = Math.min(row.h * .6, 36), k = Math.random();
+        return g.draw(t => { const a = -2.5 + t * Math.PI * 2.16, z = 1 + Math.sin(t * 5 + k * 6) * .035; return [cx + Math.cos(a) * rx * z, row.y + Math.sin(a) * ry * (z + t * .08)]; }, ms, done);
+      };
+      const size = () => {
+        if (paper.clientWidth === W && paper.clientHeight === H) return;
+        W = paper.clientWidth; H = paper.clientHeight; g.size(W, H, Math.max(4.5, Math.min(7, H / 9 * .17)));
+        [...btns.map(b => $('span', b)), $('.dear', el)].forEach(n => { n.style.fontSize = ''; const room = n.parentElement === paper ? W - 122 : n.parentElement.clientWidth - 112; const wide = n.scrollWidth; if (wide > room) n.style.fontSize = parseFloat(getComputedStyle(n).fontSize) * room / wide + 'px'; });
+        btns.filter(b => picked.has(b.dataset.k)).forEach(b => loop(b, 0)); rest();
+      };
+      s.fit = () => { if (W) size(); };
       // Like any poll: vote first, then see how everyone else voted.
       const paint = w => {
         const sum = Object.values(w).reduce((a, b) => a + b, 0);
-        btns.forEach(b => { const pc = sum ? Math.round((w[b.dataset.k] || 0) / sum * 100) : 0; b.style.setProperty('--w', pc + '%'); $('b', b).textContent = pc + '%'; });
+        btns.forEach(b => { const pc = sum ? Math.round((w[b.dataset.k] || 0) / sum * 100) : 0; b.style.setProperty('--w', pc / 100); $('b', b).textContent = pc ? pc + '%' : ''; });
         box.classList.add('voted'); tellBtn.hidden = false;
         say.textContent = sum > 1 ? `you voted! ${plural(sum, 'vote')} so far.` : 'you voted! and you’re the first.';
       };
       const call = async opts => { const r = await fetch('/api/wish', opts); if (!r.ok) throw new Error(); return (await r.json()).wishes; };
-      btns.forEach((b, i) => {
-        b.onclick = async () => {
-          if (picked.has(b.dataset.k)) return;
-          sfx.stamp(); tone(scale[i + 1], .3, 'triangle', .4, .08); tone(scale[i + 1] * 1.5, .3, 'triangle', .25, .17);
-          picked.add(b.dataset.k); b.setAttribute('aria-pressed', 'true');
+      const choose = b => {
+        if (picked.has(b.dataset.k)) return;
+        picked.add(b.dataset.k); b.setAttribute('aria-pressed', 'true');
+        const h = spot($('i', b)), n = btns.indexOf(b); g.love((h.l + h.r) / 2, h.y, 7);
+        [0, .08, .16].forEach((t, i) => tone(scale[Math.min(9, n + i * 2)] * 2, .3, 'triangle', .2, t));
+        queue = queue.then(async () => {
           try { paint(await call({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: d.channel.id, wish: b.dataset.k }) })); }
           catch { picked.delete(b.dataset.k); b.setAttribute('aria-pressed', 'false'); say.textContent = 'that vote didn’t go through. try again?'; }
-        };
-      });
+        });
+      };
+      const tap = b => { stop(); if (!picked.has(b.dataset.k)) stop = loop(b, 480, () => setTimeout(rest, 350)); choose(b); };
+      btns.forEach(b => { b.onclick = () => tap(b); });
+      let pts = null; const before = document.createElement('canvas');
+      const undo = () => { const c = cv.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); if (before.width) c.drawImage(before, 0, 0); c.restore(); };
+      cv.onpointerdown = e => {
+        stop(); before.width = cv.width; before.height = cv.height; before.getContext('2d').drawImage(cv, 0, 0);
+        pts = [at(e)]; g.move(...pts[0], true); try { cv.setPointerCapture(e.pointerId); } catch { /* fine without it */ }
+      };
+      cv.onpointermove = e => {
+        if (!pts) return;
+        const all = e.getCoalescedEvents?.() ?? [];
+        (all.length ? all : [e]).forEach(x => { const q = at(x), l = pts[pts.length - 1]; if (Math.hypot(q[0] - l[0], q[1] - l[1]) < 1.5) return; g.ink(...l, ...q); pts.push(q); });
+        g.move(...pts[pts.length - 1], true);
+      };
+      cv.onpointercancel = () => { if (pts) { undo(); pts = null; rest(); } };
+      cv.onpointerup = () => {
+        if (!pts) return;
+        const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), top = Math.min(...ys), low = Math.max(...ys), wide = Math.max(...xs) - Math.min(...xs), dy = ys[ys.length - 1] - ys[0]; pts = null;
+        const rows = btns.map(b => ({ b, ...spot(b) }));
+        // Straight up or down is someone moving on, not drawing.
+        if (Math.abs(dy) > 55 && wide < Math.abs(dy) * .4) { undo(); rest(); go(cur + (dy < 0 ? 1 : -1)); return; }
+        const near = y => rows.reduce((a, r) => (Math.abs(r.y - y) < Math.abs(a.y - y) ? r : a));
+        if (wide < 12 && low - top < 12) { undo(); if (ys[0] > rows[0].t) tap(near(ys[0]).b); else rest(); return; }
+        setTimeout(rest, 500);
+        // Round one line, or round a few. A line drawn under the words counts too.
+        const h = rows[0].h, got = low - top > h * .8 ? rows.filter(r => r.y > top + h * .4 && r.y < low - h * .4) : [];
+        if (low < rows[0].t) return; // a doodle at the top of the letter
+        (got.length ? got : [near((top + low) / 2 - (low - top < h * .5 ? h * .2 : 0))]).forEach(r => choose(r.b));
+      };
       $('.pill', el).onclick = async () => {
         const want = WISHES.filter(w => picked.has(w[0])).map(w => w[2]);
         const text = `${want.join('. ')}. ❤️`;
@@ -853,8 +947,14 @@
         open(watch(post.id), '_blank', 'noopener');
         try { await copied; say.textContent = 'copied! paste it in the comments under their video.'; } catch { say.textContent = `leave this under their video: “${text}”`; }
       };
-      return fresh => { if (fresh) box.classList.add('hint'); };
+      return fresh => {
+        size(); if (!fresh) return;
+        // The pen shows what it does: it signs a little heart by the name.
+        const h = spot($('.dear', el)), z = Math.min(h.h * .3, 14), x = W - 62, y = h.y;
+        stop = g.draw(t => { const a = t * Math.PI * 2; return [x + z * Math.pow(Math.sin(a), 3) * 1.15, y - z * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 14]; }, 1100, () => setTimeout(rest, 300));
+      };
     });
+    return s;
   }
 
   /* 10. ideas */
