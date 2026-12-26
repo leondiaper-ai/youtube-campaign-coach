@@ -1,7 +1,7 @@
 /** The way in: who, a few taps, a look, done. */
 import { dress, esc, fitNames, font, hook, pic, showDeck, slideHtml, weight } from './deck.js';
 import { reel } from './reel.js';
-import { FLAT, flick, rackHtml, sleeveHtml } from './rack.js';
+import { FLAT, flick, globe, rackHtml, cardHtml } from './rack.js';
 
 const app = document.getElementById('app');
 const API = '/api/deep-dive/';
@@ -21,7 +21,7 @@ let brief, answers = {}, stepAt = 0, want = null;
 /* ── Who ── */
 function start(message = '') {
   document.body.style.cssText = ''; document.documentElement.style.cssText = ''; document.title = 'YouTube deep dive';
-  document.querySelector('meta[name=theme-color]').content = '#111111';
+  document.querySelector('meta[name=theme-color]').content = '#131b66';
   app.className = 'mk front';
   app.innerHTML = `<div class="top"><span>YouTube deep dive</span></div>
     <div class="mid"><h1>Build a deep dive on any artist’s YouTube.</h1>
@@ -29,7 +29,7 @@ function start(message = '') {
       <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck: what’s working, what’s missing and what to do next. It takes about a minute.</p></div></div>
     ${rackHtml(want)}`;
   const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg');
-  const halt = flick(app.querySelector('.rack'), (job, name) => { want = job; msg.textContent = job ? `${name}. Now name the artist.` : ''; if (job) q.focus({ preventScroll: true }); });
+  const halt = flick(app.querySelector('.fair'), (job, name) => { want = job; msg.textContent = job ? `${name}${/[?]$/.test(name) ? '' : '.'} Now name the artist.` : ''; if (job) q.focus({ preventScroll: true }); });
   q.addEventListener('input', halt);
   app.querySelector('form').addEventListener('submit', async e => {
     e.preventDefault(); if (!q.value.trim()) { msg.textContent = say.empty; return q.focus(); }
@@ -39,15 +39,14 @@ function start(message = '') {
   });
   if (matchMedia('(pointer:fine)').matches) q.focus({ preventScroll: true });
 }
-/** Their picture as the label on a record. */
-const vinyl = src => `<span class="vinyl" aria-hidden="true">${src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : ''}</span>`;
+const orb = src => globe(src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : '<img alt="">');
 const flat = i => `--c:${FLAT[i % FLAT.length][0]};--k:${FLAT[i % FLAT.length][1]}`;
 function choose(found, typed) {
   const one = found.length === 1, line = f => `${esc(f.handle)} · ${fmt(f.subs)} subscribers`;
   app.className = 'mk';
   app.innerHTML = `<div class="top"><button data-back>← Back</button></div>
     <div class="mid"><h1>${one ? 'Is this them?' : 'Which one?'}</h1>${one
-    ? `<button class="hit" data-id="${esc(found[0].id)}">${vinyl(found[0].avatar)}<span class="card${found[0].name.length <= 8 ? ' brief' : ''}"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
+    ? `<button class="hit" data-id="${esc(found[0].id)}">${orb(found[0].avatar)}<span class="card${found[0].name.length <= 8 ? ' brief' : ''}"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
     : `<div class="opts">${found.map((f, i) => `<button data-id="${esc(f.id)}" style="${flat(i + 1)}">${f.avatar ? `<img class="face" src="${esc(f.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="txt"><b>${esc(f.name)}</b><small>${line(f)}</small></span></button>`).join('')}</div>`}
     <p class="help">Not here? Go back and paste the link to their YouTube channel.</p></div>`;
   app.querySelector('[data-back]').onclick = () => { start(); const q = app.querySelector('#q'); q.value = typed; };
@@ -57,12 +56,12 @@ function choose(found, typed) {
 /* ── Read ── */
 async function readIt(f) {
   app.className = 'mk'; document.body.style.cssText = '';
-  app.innerHTML = `<div class="top"><span></span></div><div class="mid making">${vinyl(f.avatar)}<div><h1>Playing it all back.</h1><p class="help" role="status">${f.uploads ? `${f.uploads} videos by ${esc(f.name)}` : esc(f.name)}, and the comments. About ten seconds.</p></div></div>`;
+  app.innerHTML = `<div class="top"><span></span></div><div class="mid making">${orb(f.avatar)}<div><h1>Having a look round.</h1><p class="help" role="status">${f.uploads ? `${f.uploads} videos by ${esc(f.name)}` : esc(f.name)}, and the comments. About ten seconds.</p></div></div>`;
   try {
     brief = await get(`read?id=${encodeURIComponent(f.id)}`);
     answers = {}; stepAt = 0;
     ready();
-    // They pulled a sleeve out on the first page, so that question's already answered.
+    // They picked a pavilion on the first page, so that question's already answered.
     const job = want; want = null;
     if (job && brief.questions[0].options.some(o => o.value === job)) { answers = need(job); stepAt = 1; }
     ask();
@@ -105,7 +104,7 @@ function ask() {
   if (q.key === 'look') return answers.job === 'after' ? (answers.look = brief.looks[0].id, make()) : looks(q);
   if (q.key === 'name') return called(q);
   const picked = new Set([].concat(answers[q.key] ?? []));
-  const card = (o, i) => q.key === 'job' ? sleeveHtml(o) : `<button data-v="${esc(o.value)}" ${q.many ? `aria-pressed="${picked.has(o.value)}"` : ''} style="${flat(i)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`;
+  const card = (o, i) => q.key === 'job' ? cardHtml(o) : `<button data-v="${esc(o.value)}" ${q.many ? `aria-pressed="${picked.has(o.value)}"` : ''} style="${flat(i)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`;
   frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><div class="${q.key === 'job' ? 'opts squares' : `opts${q.many ? ' many' : ''}${q.options.length > 6 ? ' two' : ''}`}">${q.options.filter(o => !o.for || o.for.includes(answers.job)).map(card).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);
   const next = () => { stepAt++; ask(); };
   app.querySelectorAll('.opts [data-v]').forEach(b => {
