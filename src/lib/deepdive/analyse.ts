@@ -86,7 +86,8 @@ export function bareSong(title: string, artist: string): string {
     .replace(/\s+(feat|ft|featuring)\b\.?.*$/i, '')
     .replace(/\s+[-–|]\s+(live|acoustic|remix|theme|official|from)\b.*$/i, '')
     .replace(/\s+(official|lyrics?|visuali[sz]er|audio)(\s+(video|audio))?\s*$/i, '')
-    .trim();
+    // "James Blake, Endel - Wind Down" without him is Endel's, not a comma's.
+    .replace(/^[\s,;&+]+/, '').trim();
 }
 
 // Built from strings because the project compiles to a target that rejects the literal `u` flag.
@@ -471,6 +472,23 @@ function withRelease(eras: Era[], clips: Clip[], now: number): Era[] {
   });
 }
 
+/**
+ * A record named after one of its own songs hides in plain sight: nobody writes "the album" beside it. The countdown does
+ * ("One week until Trying Times"), and so do the tour, the caption that says title track and the top of the channel's bio.
+ * One of those could be about the song. Two can't.
+ */
+function titleTrack(eras: Era[], clips: Clip[], songs: Map<string, Song>, about: string): Era[] {
+  const i = eras.length - 1, e = eras[i]; if (!e?.drop || e.named || e.kind === 'singles') return eras;
+  const drop = t(e.drop), near = clips.filter(c => t(c.at) >= t(e.start) && t(c.at) <= drop + 330 * DAY), lines = near.map(c => ({ at: t(c.at), s: c.title }));
+  const scored = Array.from(new Set(e.clips.map(c => c.song).filter((k): k is string => !!k))).map(k => songs.get(k)?.name ?? '').filter(n => n.length >= 3 && n.length <= 40).map(name => {
+    const n = name.replace(/[^\w\s]/g, '.').replace(/\s+/g, '\\s+'), says = (re: string, xs = lines) => xs.some(l => new RegExp(re, 'i').test(l.s)), before = lines.filter(l => l.at < drop && l.at > drop - 15 * DAY);
+    const w = Number(says(`\\b(?:until|till|to)\\s+${n}\\b`, before)) + Number(says(`\\b${n}\\b.{0,12}\\b(?:this|on|next|out|arrives?)\\s+(?:friday|tomorrow|midnight)`, before)) + Number(says(`\\b${n}\\b.{0,12}\\btitle track`)) + Number(says(`\\b${n}\\s+(?:live\\s+)?(?:tour|shows?)\\b`)) + 2 * Number(new RegExp(`^\\W*${n}\\W*(?:is\\s+)?out\\s+(?:now|\\w+day)`, 'im').test(about) && lines.some(l => l.at >= drop - 15 * DAY && new RegExp(`\\b${n}\\b`, 'i').test(l.s)));
+    return { name, w };
+  }).sort((p, q) => q.w - p.w);
+  const [a, b] = scored; if (!a || a.w < 2 || b?.w === a.w) return eras;
+  return [...eras.slice(0, i), { ...e, named: true, name: a.name }];
+}
+
 /* ── The shape of a stretch of time ──────────────────────────────── */
 
 export type Shape = {
@@ -741,7 +759,7 @@ export function analyse(read: ChannelRead) {
   const { clips, songs } = sortClips(read);
   const past = clips.filter(c => t(c.at) <= now);
   const coming = findComing(past, now);
-  const eras = findEras(past, songs, now, coming);
+  const eras = titleTrack(findEras(past, songs, now, coming), past, songs, read.channel.about ?? '');
   const long = past.filter(c => !c.short), shorts = past.filter(c => c.short);
   const last = past[past.length - 1] ?? null, lastLong = long[long.length - 1] ?? null;
   const top = [...long].sort((x, y) => y.views - x.views);

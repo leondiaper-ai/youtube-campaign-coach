@@ -661,3 +661,11 @@ test('one deck, one opinion: no two pages disagree, whatever they came for', () 
   // And the checker does notice.
   const bent = JSON.parse(JSON.stringify(fix)); bent.slides.find(s => s.id === 'plan').data.cards.forEach(c => { c.what = c.what.replace('Lyric video', 'Remix'); }); assert.ok(clashes(bent).length);
 });
+
+test('an album named after one of its songs is found from the countdown, and a single on its own is not', () => {
+  const c = channel(); c.uploads.forEach(u => { u.desc = ''; }); const base = c.uploads.find(u => u.short);
+  assert.equal(analyse(c).eras.at(-1).named, false);
+  c.uploads.push({ ...base, id: 'countdown01', title: 'One week until Night Bus', at: '2025-05-30T12:00:00Z' }); assert.equal(analyse(c).eras.at(-1).named, false, 'one mention could be the song');
+  c.uploads.push({ ...base, id: 'countdown02', title: 'Night Bus, this Friday.', at: '2025-06-04T12:00:00Z' }); assert.equal(analyse(c).eras.at(-1).name, 'Night Bus');
+  for (const title of ['Mara Vale, Endel - Wind Down', 'Mara Vale, Endel – Wind Down (Full Album)', 'Mara Vale & Endel | Wind Down']) assert.match(bareSong(title, 'Mara Vale'), /^\w/, title);
+});

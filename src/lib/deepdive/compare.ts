@@ -37,14 +37,15 @@ export function compareRows(A: Analysis, era: Era, planned: Planned[]): Row[] {
   });
 }
 
-export function compareSlide(A: Analysis, era: Era, ans: Answers): Slide | null {
+/** `said` is a kind of video the last page already asks for, so this one's action is the next thing to add. */
+export function compareSlide(A: Analysis, era: Era, ans: Answers, said?: string): Slide | null {
   if (!ans.planned || (ans.next !== 'album' && ans.next !== 'single')) return null;
-  const rows = compareRows(A, era, ans.planned), adds = rows.filter(r => r.tone === 'add').sort((p, q) => q.weight - p.weight), top = adds[0], last = eraLabel(era), label = last.length <= 24 ? cap(last) : 'Last time', now = ans.nextName && ans.nextName.length <= 24 ? ans.nextName : 'This time';
+  const rows = compareRows(A, era, ans.planned), adds = rows.filter(r => r.tone === 'add').sort((p, q) => q.weight - p.weight), top = adds[0], act = adds.find(r => r.key !== said), last = eraLabel(era), label = last.length <= 24 ? cap(last) : 'Last time', now = ans.nextName && ans.nextName.length <= 24 ? ans.nextName : 'This time';
   return {
     id: 'compare', scene: 'compare', art: top?.clip ?? rows[0].clip,
     say: { kicker: `${label === 'Last time' ? 'The last campaign' : label} against ${now === 'This time' ? 'this one' : now}`, head: !ans.planned.length ? `Nothing planned yet.\nStart with ${adds.length === 1 ? 'this' : 'these'}.` : top ? `The plan needs\n${top.many}.` : 'That’s the right mix.\nNow space it out.' },
     data: { last: label, now, rows: rows.map(({ weight: _w, many: _m, key: _k, ...r }) => r) },
-    ...(top ? { next: next({ key: 'mix', title: `Add ${top.many} to the plan`, do: top.do, effort: 'For the next release', practice: top.key === 'omv' ? 'premiere' : top.key === 'shorts' ? 'shorts' : 'formats', clips: [top.clip], score: 6, start: '' }) } : {}),
+    ...(act ? { next: next({ key: 'mix', title: `Add ${act.many} to the plan`, do: act.do, effort: 'For the next release', practice: act.key === 'omv' ? 'premiere' : act.key === 'shorts' ? 'shorts' : 'formats', clips: [act.clip], score: 6, start: '', ...(act.key === 'shorts' ? {} : { fmt: act.key as Format }) }) } : {}),
   };
 }
 export const lastTime = (n: number) => (n ? `${n} last time` : 'None last time');

@@ -24,7 +24,7 @@ export function releaseOf(A: Analysis, era: Era, ans: Answers): Release | null {
   return song ? { name: song.label, line: `${song.label}. Out now.`, when: 'Out now', out: true } : null;
 }
 
-type Move = { key: string; title: string; do: string; clip?: string; makes?: Make[] };
+type Move = { key: string; title: string; do: string; clip?: string; makes?: Make[]; fmt?: Format };
 /** A song and the kind of video we've said to make for it. */
 export type Make = { song: string; name: string; fmt: Format };
 export const digits = (s = '') => (s.match(/\d[\d.,]*[KMB%]?/g) ?? []).filter(d => !/^(?:19|20)\d\d$/.test(d) && d.length > 1);
@@ -52,6 +52,8 @@ export function clashes(deck: Pick<Deck, 'slides'>): string[] {
   for (const s of deck.slides) if (s.say.body && s.say.punch) { const twice = digits(s.say.body).find(d => digits(s.say.punch).includes(d)); if (twice) out.push(`${s.id} says ${twice} twice`); }
   // Two of the three saying the same thing.
   const titles = moves.map(m => m.title); for (const m of moves) if (titles.filter(q => q === m.title).length > 1) { out.push(`“${m.title}” is there twice`); break; }
+  // Nor two of the three asking for the same kind of video, once for now and once for next time.
+  const kinds = moves.slice(0, 2).map(m => m.fmt ?? m.makes?.[0]?.fmt); if (kinds[0] && kinds[0] === kinds[1] && moves.some(m => m.key === 'mix')) out.push(`two of the three are ${kinds[0]}`);
   const waits = [at('rhythm')?.data?.facts, at('last')?.data?.steps].map((x, i) => (i ? ((x ?? []) as { gap?: number; end?: boolean }[]).find(q => q.end)?.gap : Number(((x ?? []) as { big: string }[])[2]?.big.match(/^(\d+) weeks/)?.[1]) || undefined));
   if (waits[0] && waits[1] && waits[0] !== waits[1] && Math.abs(waits[0] - waits[1]) <= 2) out.push(`${waits[0]} weeks on one page, ${waits[1]} on another`);
   return out;

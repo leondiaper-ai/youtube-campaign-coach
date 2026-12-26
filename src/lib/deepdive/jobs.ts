@@ -4,7 +4,7 @@
  */
 import { cap, DAY, FORMAT_NAME, median, plural, short, t, words, type Analysis } from './analyse';
 import { next } from './chapters';
-import { bigSongs, standing } from './direct';
+import { bigSongs, gapOf, standing } from './direct';
 import type { Answers, Clip, Format, Next, Slide } from './types';
 
 export type Job = NonNullable<Answers['job']>;
@@ -42,15 +42,17 @@ export function favesSlide(A: Analysis): Slide | null {
 
 const COLS: { label: string; fmts: Format[] }[] = [{ label: 'Official video', fmts: ['omv'] }, { label: 'Lyric video', fmts: ['lyric'] }, { label: 'Visualiser', fmts: ['visualiser'] }, { label: 'Live or acoustic', fmts: ['live', 'acoustic'] }, { label: 'Making of, remix', fmts: ['bts', 'remix'] }];
 /** Everything they have, song by song, and every hole in it. */
-export function auditSlide(A: Analysis): { slide: Slide | null; gaps: number; have: number } {
+export function auditSlide(A: Analysis, ans?: Answers): { slide: Slide | null; gaps: number; have: number } {
   const songs = bigSongs(A, 8), rows = songs.map(s => { const v = A.songs.get(s.key)!.versions.filter(q => !q.short); return { song: s.name, slots: COLS.map(c => { const m = by(v.filter(q => c.fmts.includes(q.fmt)))[0]; return m ? { id: m.id, views: short(m.views) } : null; }), shorts: s.shorts }; });
   if (songs.length < 3) return { slide: null, gaps: 0, have: 0 };
   // Nobody needs every version of every song. A gap is a song with no words on screen, no other take, or no Shorts.
   const gaps = rows.reduce((n, r) => n + Number(!r.slots[1] && !r.slots[2]) + Number(!r.slots[3] && !r.slots[4]) + Number(!r.shorts), 0), count = COLS.map(c => A.long.filter(q => c.fmts.includes(q.fmt)).length);
   const sorts = [{ name: 'lyric videos', n: rows.filter(r => !r.slots[1] && !r.slots[2]).length }, { name: 'live versions', n: rows.filter(r => !r.slots[3] && !r.slots[4]).length }, { name: 'Shorts', n: rows.filter(r => !r.shorts).length }].sort((p, q) => q.n - p.n);
+  // The same place to start as every other page.
+  const g = ans && gapOf(A, bigSongs(A, 5), ans), start = g && g.n >= 2 ? g.i === 2 ? 'live versions' : g.i === 3 ? 'Shorts' : g.fmt === 'visualiser' ? 'visualisers' : 'lyric videos' : '';
   return { gaps, have: A.long.length + A.shorts.length, slide: {
     id: 'audit', scene: 'audit', art: songs[0].id,
-    say: { kicker: `The audit: the ${words(songs.length)} biggest songs, and every version there is`, head: `${cap(plural(gaps, 'gap'))} to fill.\nMost of them are ${sorts[0].name}.` },
+    say: { kicker: `The audit: the ${words(songs.length)} biggest songs, and every version there is`, head: `${cap(plural(gaps, 'gap'))} to fill.\n${start ? `Start with ${start}.` : `Most of them are ${sorts[0].name}.`}` },
     data: { cols: [...COLS.map((c, i) => ({ label: c.label, n: count[i] })), { label: 'Shorts', n: A.shorts.length }], rows },
   } };
 }

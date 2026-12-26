@@ -356,7 +356,7 @@ export function planSlide(x: Ctx, songs: Big[], said: Make[] = [], out8?: { song
     if (n) cards.push({ when: n > 1 ? `Every ${words(gap)} weeks` : when(first), name: `${cap(words(n))} ${n === 1 ? 'single' : 'singles'}`, what: `Official video, then ${AN[qf]}${gap >= 5 ? ', then one other take' : ''}.` });
     if (album || out >= 2) cards.push({ when: when(Math.max(0, out - 2)), name: 'Trailer', what: '30 to 60 seconds. Make it the first thing new visitors see.' });
     cards.push({ when: when(out), name: album ? cap(ans.nextName || 'Album day') : cap(ans.nextName || 'Release day'), what: `One main video, as a Premiere.${album ? ' Album playlist at the top.' : ''}`, hot: true });
-    cards.push({ when: `${when(out + 2)} on`, name: 'Keep it going', what: `Something full-length every ${album ? 'two to three' : 'three'} weeks. Live once or twice, not every time.` });
+    cards.push({ when: release && !dated ? `From ${when(out + 2)}` : `${when(out + 2)} on`, name: 'Keep it going', what: `Something full-length every ${album ? 'two to three' : 'three'} weeks. Live once or twice, not every time.` });
   } else {
     // Nothing new to put out, so the songs people already love get another way in. Never the same format twice running.
     const step = out8 ? 2 : 3; weeks = out8 ? 9 : 16; const tour = ans.next === 'tour', left = out8 ? [...out8.songs, ...bigSongs(A, 24).filter(s => !out8.songs.some(q => q.key === s.key))] : bigSongs(A, 24), rota: Format[] = tour ? ['live', qf, 'live', alt, 'live'] : weak ? [qf, alt, 'live', qf, alt] : ['live', qf, 'live', alt, qf];
@@ -385,6 +385,6 @@ export function threeSlide(ideas: Idea[], more: (Next | undefined)[], first: str
   const order = xs, when = (n: Next) => (n.when === 0 ? 'This week' : n.when === 'release' ? 'Next release' : `From ${first}`);
   return { moves: order, slide: {
     id: 'moves', scene: 'three', say: { kicker: 'If you only remember one page', head: `Do these ${words(order.length)}.` },
-    data: { moves: order.map(n => ({ key: n.key, title: n.title, do: n.do, when: when(n), effort: n.effort, practice: n.practice, guide: n.guide, link: n.link, clip: n.clips[0], ...(n.makes ? { makes: n.makes } : {}) })) },
+    data: { moves: order.map(n => ({ key: n.key, title: n.title, do: n.do, when: when(n), effort: n.effort, practice: n.practice, guide: n.guide, link: n.link, clip: n.clips[0], ...(n.makes ? { makes: n.makes } : {}), ...(n.fmt ? { fmt: n.fmt } : {}) })) },
   } };
 }
