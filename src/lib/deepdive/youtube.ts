@@ -110,9 +110,10 @@ export async function readChannel(id: string): Promise<ChannelRead | null> {
   if (!c) return null;
   const key = (c.id as string).slice(2), all = c.contentDetails?.relatedPlaylists?.uploads ?? `UU${key}`;
   // UUSH is YouTube's own list of a channel's Shorts, so nothing is called a Short on a guess. UULP is its most popular full-length videos.
-  const [uploads, shorts, popular, lists] = await Promise.all([
+  const [uploads, shorts, popular, lists, rows] = await Promise.all([
     ids(all, MAX_UPLOADS), maybe(ids(`UUSH${key}`, MAX_UPLOADS)), maybe(ids(`UULP${key}`, 50)),
     maybe(yt('playlists', { part: 'snippet,contentDetails', channelId: c.id, maxResults: '50' })),
+    maybe(yt('channelSections', { part: 'snippet', channelId: c.id })),
   ]);
   const isShort = new Set(shorts ?? []);
   const wanted = Array.from(new Set([...uploads, ...(popular ?? [])]));
@@ -121,6 +122,9 @@ export async function readChannel(id: string): Promise<ChannelRead | null> {
   const details = (await Promise.all(batches.map(b => yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails', id: b.join(',') })))).flatMap(j => j.items ?? []);
   const list = details.flatMap(v => upload(v, shorts ? isShort : null));
 
+  // The biggest ones are checked line by line, so those keep the whole description.
+  const whole = new Map<string, string>(details.map((v: any): [string, string] => [v.id, v.snippet?.description ?? '']));
+  list.filter(u => !u.short).sort((a, b) => b.views - a.views).slice(0, 12).forEach(u => { u.desc = whole.get(u.id) ?? u.desc; });
   const long = list.filter(u => !u.short && u.comments > 10).sort((a, b) => b.views - a.views);
   const fresh = list.filter(u => !u.short && u.comments > 10).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 6);
   // Whatever's moving fastest right now, Shorts included, so a big moment comes with what people say about it.
@@ -138,7 +142,7 @@ export async function readChannel(id: string): Promise<ChannelRead | null> {
     channel: {
       id: c.id, name: artistName(c.snippet.title), handle: c.snippet.customUrl ?? '', avatar: (th.medium ?? th.default)?.url ?? '', banner: brand.image?.bannerExternalUrl ?? '',
       subs: c.statistics.hiddenSubscriberCount ? null : Number(c.statistics.subscriberCount ?? 0), views: Number(c.statistics.viewCount ?? 0), since: c.snippet.publishedAt,
-      about: (c.snippet.description ?? '').slice(0, 600), trailer: !!brand.channel?.unsubscribedTrailer,
+      about: (c.snippet.description ?? '').slice(0, 600), trailer: !!brand.channel?.unsubscribedTrailer, featured: brand.channel?.unsubscribedTrailer ?? null, ...(rows?.items ? { shelves: rows.items.length } : {}),
       genres: (c.topicDetails?.topicCategories ?? []).map((u: string) => decodeURIComponent(u.split('/').pop() ?? '').replace(/_/g, ' ')),
     },
     uploads: list, playlists: lists ? (lists.items ?? []).map((p: any) => ({ title: p.snippet.title, count: p.contentDetails?.itemCount ?? 0 })) : null, remarks, pulse,

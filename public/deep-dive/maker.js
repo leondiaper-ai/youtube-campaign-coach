@@ -1,5 +1,5 @@
 /** The way in: who, a few taps, a look, done. */
-import { dress, esc, fitNames, font, hook, pic, showDeck, slideHtml, weight } from './deck.js';
+import { dress, esc, fitNames, font, hook, pic, showDeck, shrink, slideHtml, weight } from './deck.js';
 import { reel } from './reel.js';
 import { FLAT, cardHtml, flick, gate, glow, rackHtml, shine, sign, tint } from './rack.js';
 
@@ -10,13 +10,15 @@ const say = {
   slow: 'That’s a lot of deep dives in one go. Give it an hour.', full: 'We’ve used today’s YouTube allowance. It starts again at 8am, UK time.',
   thin: 'There isn’t enough on this channel yet to tell a proper story. It needs at least one release with a few videos around it.',
   older: 'This one was made before campaign mode. Make a new deep dive to use it.',
+  picture: 'That picture didn’t work. Try a JPEG or PNG.',
   missing: 'That channel isn’t there any more.', broke: 'Something went wrong at our end. Try again in a minute.', soon: 'The new campaign isn’t on the channel yet. Come back once the first single’s up.', early: 'Nothing new has gone up since the first deep dive. Try again once it has.', stale: 'It’s been a while, so we need to read the channel again.',
 };
 const get = async (path, opts) => { const r = await fetch(API + path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'broke'), { info: j }); return j; };
 const ticks = (on, n = 60) => `<div class="ticks" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
 const fmt = n => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : n;
 
-let brief, answers = {}, stepAt = 0, want = null;
+let brief, answers = {}, stepAt = 0, want = null, artwork = null;
+const send = (path, body) => get(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** Black until they've said what they need. After that the whole page is that colour. */
 function coat([c, hi] = []) {
@@ -65,7 +67,7 @@ async function readIt(f) {
   app.innerHTML = `<div class="top"><span></span></div><div class="mid making">${door(f.avatar)}<div><h1>Reading the channel.</h1><p class="help" role="status">${f.uploads ? `${f.uploads} videos by ${esc(f.name)}` : esc(f.name)}, and the comments. About ten seconds.</p></div></div>`; shine(app);
   try {
     brief = await get(`read?id=${encodeURIComponent(f.id)}`);
-    answers = {}; stepAt = 0;
+    answers = {}; stepAt = 0; artwork = null;
     ready();
     // They picked a panel on the first page, so that question's already answered.
     const job = want; want = null;
@@ -140,8 +142,9 @@ function called(q) {
 }
 function when(kind) {
   const word = { album: 'Album or EP', single: 'Single', tour: 'Tour' }[kind];
-  frame(`<div><h1>Name and date?</h1></div><div class="more"><label>${word}<input id="nn" maxlength="60" autocomplete="off" value="${esc(answers.nextName ?? '')}"></label><label>${kind === 'tour' ? 'Starts' : 'Out'}<input id="nd" type="date" min="${new Date().toISOString().slice(0, 10)}" value="${esc(answers.nextDate ?? '')}"></label></div><div class="end"><button class="go">Next</button><button class="skip">Skip</button></div>`, stepAt);
+  frame(`<div><h1>Name and date?</h1></div><div class="more"><label>${word}<input id="nn" maxlength="60" autocomplete="off" value="${esc(answers.nextName ?? '')}"></label><label>${kind === 'tour' ? 'Starts' : 'Out'}<input id="nd" type="date" min="${new Date().toISOString().slice(0, 10)}" value="${esc(answers.nextDate ?? '')}"></label>${kind === 'tour' ? '' : `<label class="file">Artwork, if you’ve got it<input id="na" type="file" accept="image/*"><span>${artwork ? 'Added. Tap to change it' : 'Add a picture'}</span><small>For the channel page mock-up. Anyone with the deck’s link will see it.</small></label>`}</div><div class="end"><button class="go">Next</button><button class="skip">Skip</button></div>`, stepAt);
   const back = app.querySelector('[data-back]'); back.onclick = ask;
+  const file = app.querySelector('#na'); if (file) file.onchange = async () => { const say = file.parentElement.querySelector('span'); try { artwork = file.files[0] ? await shrink(file.files[0]) : null; say.textContent = artwork ? 'Added. Tap to change it' : 'Add a picture'; } catch { artwork = null; say.textContent = 'That one didn’t work. Try a JPEG or PNG'; } };
   app.querySelector('.go').onclick = () => { answers.nextName = app.querySelector('#nn').value.trim(); answers.nextDate = app.querySelector('#nd').value; stepAt++; ask(); };
   app.querySelector('.skip').onclick = () => { delete answers.nextName; delete answers.nextDate; stepAt++; ask(); };
 }
@@ -171,6 +174,7 @@ async function make(before, back) {
   try {
     // Long enough to land one number, even when there's nothing to write.
     const [{ slug }] = await Promise.all([get('make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: brief.id, answers, ...(before ? { before } : {}) }) }), new Promise(r => setTimeout(r, 4600))]);
+    if (artwork && !before) { await send('art', { id: slug, image: artwork }).catch(() => {}); artwork = null; }
     stop(); history.pushState({}, '', `/deep-dive/${slug}`); await open(slug);
   } catch (err) { stop(); if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' });
     // A check-in that found nothing goes back to the deck it came from, with the reason beside the button.
@@ -187,6 +191,7 @@ async function open(slug, goto, extra) {
     document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live');
     showDeck(app, d, again, { camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
       fetch: async p => get(`live?id=${encodeURIComponent(p)}`).catch(e => ({ sorry: say[e.message] ?? say.broke })),
+      art: (p, image) => send('art', { id: p, image }).catch(e => { throw Object.assign(e, { words: say[e.message] }); }),
       set: (now.on || now.can) && ((p, v) => get('live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p, ...v }) }).catch(e => { throw Object.assign(e, { words: say[e.message] }); })) });
   }
   catch { start('That deep dive isn’t here. Make a new one?'); history.replaceState({}, '', '/deep-dive'); }

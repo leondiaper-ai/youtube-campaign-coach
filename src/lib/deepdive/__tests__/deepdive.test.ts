@@ -195,7 +195,7 @@ test('big songs with no live version are one of the big ideas, with two to film 
   assert.match(idea.data.does.act, /Not every single needs one/);
   const holes = deck.slides.find(s => s.id === 'songs').data; assert.equal(holes.cols[holes.hole], 'Live or acoustic'); assert.ok(holes.rows.every(r => !r.slots[2]));
   // One idea or two, each about something different, and nothing longer than a breath.
-  const ideas = deck.slides.filter(s => s.scene === 'idea'); assert.ok(ideas.length >= 1 && ideas.length <= 2); assert.ok(deck.slides.length <= 13);
+  const ideas = deck.slides.filter(s => s.scene === 'idea'); assert.ok(ideas.length >= 1 && ideas.length <= 2); assert.ok(deck.slides.length <= 15);
   for (const s of ideas) { assert.ok(s.say.body.length <= 130 && s.say.punch.length <= 150, s.say.body + s.say.punch); assert.ok(s.data.does.link.startsWith('https://artists.youtube/')); }
 });
 
@@ -317,9 +317,37 @@ test('a film score isn’t their last album, and a venue isn’t their world', (
 });
 
 test('how many videos miss the new record is counted, not assumed', () => {
-  const says = n => { const read = channel(); read.uploads.filter(u => !u.short).sort((a, b) => b.views - a.views).forEach((u, i) => { u.desc = i < n ? 'Follow me' : 'New album ‘Night Bus’ out now'; if (i < 10) u.at = u.at > '2025' && i < n ? u.at : u.at; }); return buildDeck(read, answers({ focus: 'old' }), buildLooks(read, {}), 'x').analysis.find(a => a.heading === 'Every move we considered').rows.find(r => /^Point the big videos/.test(r[0]))?.[1]; };
-  assert.equal(says(2), 'Two of the ten biggest videos don’t mention Night Bus.');
-  assert.equal(says(1), undefined);
+  const says = n => { const read = channel(); read.uploads.filter(u => !u.short).sort((a, b) => b.views - a.views).forEach((u, i) => { u.desc = i < n ? 'Follow me' : 'New album ‘Night Bus’ out now'; }); const deck = buildDeck(read, answers({ focus: 'old' }), buildLooks(read, {}), 'x'); return deck.numbers.find(a => /YouTube’s advice/.test(a.heading)).rows.filter(r => r[2].v === 'No').length; };
+  assert.equal(says(2), 2);
+  assert.equal(says(0), 0);
+});
+
+test('the analysis is figures, and leads with what the biggest videos are missing', () => {
+  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), [first] = deck.numbers;
+  assert.equal(first.heading, 'What’s behind the biggest videos');
+  const harbour = first.rows.find(r => r[0].v === 'Harbour'); assert.equal(harbour[6].v, '1 · 12K'); assert.equal(harbour[3].v, 'Not found'); assert.equal(harbour[7].v, '4');
+  for (const x of deck.numbers) { assert.ok(x.rows.every(r => r.length === x.cols.length), x.heading); assert.ok((x.note ?? '').length <= 130, x.note); }
+  assert.ok(!/undefined|NaN|Infinity/.test(JSON.stringify(deck.numbers)));
+});
+
+test('a check we can’t make is a dash, not a fault', () => {
+  const read = channel(); read.uploads.filter(u => !u.short).forEach(u => { u.desc = 'x'.repeat(1200); });
+  const { tuneRows } = require('../profile'), names = () => tuneRows(analyse(read)).cols.map(c => c.name);
+  assert.ok(!names().includes('Links to a playlist'));
+  read.uploads.filter(u => !u.short).forEach((u, i) => { if (i > 2) u.desc = 'Listen'; });
+  assert.ok(names().includes('Links to a playlist')); assert.ok(tuneRows(analyse(read)).rows.some(r => r.ok.includes(null)));
+});
+
+test('the channel page is about the release they told us, and only says new when we know', () => {
+  const make = (change, more) => { const read = channel(); Object.assign(read.channel, change.channel ?? {}); if (change.playlists) read.playlists = change.playlists; return buildDeck(read, answers(more), buildLooks(read, {}), 'x').slides.find(s => s.id === 'home'); };
+  const next = { next: 'album', nextName: 'Low Tide', nextDate: '2027-03-05' }, a = make({ channel: { about: 'Low Tide is out 5 March\nMore' }, playlists: [{ title: 'Something else', count: 3 }] }, next);
+  assert.equal(a.data.release, 'Low Tide'); assert.equal(a.data.line, 'Low Tide. The new album, out 5 March.');
+  assert.equal(a.data.changes.find(c => /bio/.test(c.what)).state, 'done');
+  assert.equal(make({ channel: { about: 'Hello' } }, next).data.changes.find(c => /bio/.test(c.what)).state, 'todo');
+  // No playlist list means we can't say a shelf is new.
+  assert.ok(make({}, next).data.shelves.every(s => s.tag !== 'New shelf'));
+  // The banner can't be read from outside, so when there is one we ask them to check it.
+  assert.equal(make({ channel: { banner: 'https://yt3.googleusercontent.com/x' } }, next).data.changes[0].state, 'check');
 });
 
 test('it walks the channel in order: the ideas, the proof, the plan, then three things to do', () => {

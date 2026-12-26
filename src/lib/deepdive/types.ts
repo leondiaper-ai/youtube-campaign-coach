@@ -18,7 +18,7 @@ export type Remark = { text: string; likes: number; at: string; videoId: string;
 /** Everything read from YouTube for one channel. Saved for a day, so questions and answers use the same numbers. */
 export type ChannelRead = {
   at: string;
-  channel: { id: string; name: string; handle: string; avatar: string; banner: string; subs: number | null; views: number; since: string; about: string; trailer: boolean; genres: string[] };
+  channel: { id: string; name: string; handle: string; avatar: string; banner: string; subs: number | null; views: number; since: string; about: string; trailer: boolean; genres: string[]; /** The video new visitors see first, when YouTube tells us. Older saved reads don't have it. */ featured?: string | null; /** How many shelves are on the home page. */ shelves?: number };
   uploads: Upload[];
   /** Null when YouTube did not give us a list, which is not the same as having none. */
   playlists: { title: string; count: number }[] | null;
@@ -52,6 +52,10 @@ export type Answers = {
   look?: string;
 };
 
+/** One figure in the analysis. Yes and no get a colour, and an id links to the video. */
+export type Cell = string | { v: string; tone?: 'yes' | 'no'; id?: string };
+export type Table = { heading: string; big?: { n: string; label: string }[]; cols: string[]; rows: Cell[][]; note?: string };
+
 export type Verdict = 'done' | 'partly' | 'missing';
 export type StageCheck = { key: 'build' | 'hero' | 'extend' | 'release' | 'always'; name: string; job: string; verdict: Verdict; line: string; proof: string; practice: string };
 
@@ -83,6 +87,6 @@ export type Deck = {
   /** What this deck saw and asked for, so the one after it can check. */ mark?: { id: string; at: string; views: number; subs: number | null; next: Answers['next']; nextName?: string; nextDate?: string; moves: { key: string; title: string }[]; era: string };
   /** Which half of the cycle this is, and the deck on the other side of it. */ phase?: 'before' | 'during' | 'after'; /** The campaign it looked back at, for the loop at the end. */ looked?: string; before?: string; after?: string;
   /** Lower case or capitals, the way they write. */ casing?: 'lower' | 'upper' | 'mixed';
-  analysis: { heading: string; rows?: [string, string][]; text?: string }[];
+  analysis: { heading: string; rows?: [string, string][]; text?: string }[]; /** The analysis as tables. Decks made before this have only the words above. */ numbers?: Table[]; /** When someone added the release artwork. Kept beside the deck, not in it. */ artwork?: string;
   clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number; zoom?: number }>;
 };

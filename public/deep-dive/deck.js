@@ -57,6 +57,12 @@ export function fitNames(root) {
   });
 }
 
+/** One table of the analysis. The big figures on top are the point of it, and the rows are the proof. */
+const table = x => {
+  const cell = (c, i) => { const v = typeof c === 'string' ? { v: c } : c, inner = v.id ? `<a href="${watch(v.id)}" target="_blank" rel="noopener">${esc(v.v)}</a>` : esc(v.v); return `<td class="${i ? 'r' : ''}">${v.tone ? `<span class="${v.tone}">${inner}</span>` : inner}</td>`; };
+  return `<section><h3>${esc(x.heading)}</h3>${x.big ? `<ul class="bigs">${x.big.map(b => `<li><b>${esc(b.n)}</b>${esc(b.label)}</li>`).join('')}</ul>` : ''}<div class="tw" tabindex="0"><table>${x.cols.some(Boolean) ? `<thead><tr>${x.cols.map((c, i) => `<th class="${i ? 'r' : ''}">${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${x.rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>${x.note ? `<p class="nt">${esc(x.note)}</p>` : ''}</section>`;
+};
+
 /** What to do about it. Same place each time, so people learn where to look. */
 const nextUp = s => (s.next ? `<aside class="next"><span class="nk">Do this<em>${esc(s.next.effort)}</em></span><div><h3>${esc(s.say.move ?? s.next.title)}</h3><p>${esc(s.next.do)}</p></div><p class="yts"><a href="${esc(s.next.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(s.next.guide)}</p></aside>` : '');
 
@@ -128,6 +134,21 @@ const SCENE = {
   audit(s, d) {
     const x = s.data;
     return `${top(s.say)}<div class="audit"><div class="ah"><span></span>${x.cols.map(c => `<span><b>${esc(c.n)}</b>${esc(c.label)}</span>`).join('')}</div>${x.rows.map((r, k) => `<div class="ar" style="--k:${k}"><b>${esc(r.song)}</b>${r.slots.map(c => (c ? `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id], '')}<em>${esc(c.views)}</em></a>` : '<i></i>')).join('')}${r.shorts ? `<span class="n">${esc(r.shorts)}</span>` : '<i></i>'}</div>`).join('')}</div>`;
+  },
+  /** The biggest videos against YouTube's advice. A cross is a fix. */
+  tune(s, d) {
+    const x = s.data, M = { true: ['y', '✓', 'Yes'], false: ['n', '✕', 'No'], null: ['u', '–', 'Couldn’t tell'] };
+    return `${top(s.say)}<div class="tn" style="--c:${x.cols.length}"><div class="th"><span></span>${x.cols.map(c => `<span><b>${c.n}<i>/${c.of}</i></b>${esc(c.name)}</span>`).join('')}</div>${x.rows.map((r, k) => `<div class="tl" style="--k:${k}"><a href="${watch(r.id, d.clips[r.id])}" target="_blank" rel="noopener">${pic(r.id, d.clips[r.id], '')}<b>${esc(r.label)}</b><small>${esc(r.views)}</small></a>${r.ok.map(o => `<i class="${M[o][0]}" role="img" aria-label="${M[o][2]}">${M[o][1]}</i>`).join('')}</div>`).join('')}</div>`;
+  },
+  /** The channel page as it could look. Tags mark what's proposed, so nobody takes it for the real one. */
+  home(s, d) {
+    const x = s.data, art = d.artwork ? `/api/deep-dive/art?id=${encodeURIComponent(d.id)}&v=${encodeURIComponent(d.artwork)}` : '', shot = v => pic(v, d.clips[v], ''), tag = t => (t ? `<em class="tg">${esc(t)}</em>` : '');
+    const S = { done: ['✓', 'Already there'], todo: ['→', ''], check: ['?', 'Check it’s this'] };
+    return `${top(s.say)}<div class="hp"><div class="mock" role="img" aria-label="A mock-up of the channel page"><div class="mb${art ? ' art' : ''}">${art ? `<img class="wash" src="${art}" alt=""><img class="sq" src="${art}" alt="">` : shot(x.lead.id)}<div><small>${esc(d.artist)}</small><strong>${esc(x.release)}</strong>${x.when ? `<b>${esc(x.when)}</b>` : ''}</div>${tag('New banner')}</div>
+      <div class="mt"><div class="mi">${d.avatar ? own(d.avatar, 240) : '<span class="ph"></span>'}<div><h3>${esc(d.artist)}</h3><p>${esc(d.handle)}${x.subs ? ` · ${esc(x.subs)} subscribers` : ''}</p><p class="ln">${esc(x.line)}${tag(x.bioOk ? '' : 'New line')}</p></div></div>
+      <div class="mfe"><div>${shot(x.lead.id)}${tag(x.lead.ok ? '' : 'Top video')}</div><p><b>${esc(x.lead.label)}</b>${esc(x.lead.views)} views<br>${esc(x.lead.when)}</p></div></div>
+      ${x.shelves.map(q => `<div class="ms"><h4>${esc(q.title)}${tag(q.tag)}</h4><div>${q.ids.map(v => `<span>${shot(v)}<small>${esc(d.clips[v]?.label ?? '')}</small></span>`).join('')}</div></div>`).join('')}</div>
+      <ol class="mc">${x.changes.map(c => `<li class="${c.state}"><i aria-hidden="true">${S[c.state][0]}</i><div><em>${esc(c.what)}</em><b>${esc(c.to)}</b>${c.what === 'Banner' && d.banner ? `<span class="was">Now ${own(d.banner, 1060)}</span>` : c.now ? `<span class="was">Now: ${esc(c.now)}</span>` : ''}${S[c.state][1] ? `<small>${S[c.state][1]}</small>` : ''}</div></li>`).join('')}<li class="aa" data-art hidden><label><input type="file" accept="image/*">${art ? 'Change the artwork' : 'Add the artwork'}</label>${art ? '<button type="button" data-a="noart">Take it off</button>' : ''}<span role="status">Anyone with this link will see it.</span></li></ol></div>`;
   },
   /** The campaign part by part: what landed, what half landed, what never came. */
   score(s, d) {
@@ -256,10 +277,18 @@ export function showDeck(root, d, make, on = {}) {
       ${camp && home && tail ? `<section class="part" id="after"><h2>How it went</h2><p>Made ${long(tail.made ?? tail.readAt)}. The plan against what happened.</p></section>${drawn(tail.slides).map(s => { const l = tail.looks.find(q => q.id === look.id) ?? tail.look; return slideHtml(s.id === 'cover' ? { ...s, id: 'a-cover', art: l.cover } : { ...s, id: `a-${s.id}` }, tail, l); }).join('')}` : ''}
       ${cycle()}
       <div class="count"></div>
-      <div class="sheet" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. The working behind each slide.</p>${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
+      <div class="sheet${d.numbers ? ' nums' : ''}" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. ${d.numbers ? `The numbers, read ${long(d.readAt)}.` : 'The working behind each slide.'}</p>${(d.numbers ?? []).map(table).join('')}${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
     root.querySelectorAll('.lwrap .slide').forEach(dressLive);
+    root.querySelectorAll('[data-art]').forEach(n => { n.hidden = !on.art || !d.canGoLive; });
     mark();
   };
+  /** The release artwork goes on the mock-up. It's kept beside the deck, so the deck itself never changes. */
+  const hang = async image => {
+    const say = root.querySelector('[data-art] [role=status]'); say.textContent = image ? 'Adding it…' : 'Taking it off…';
+    try { d.artwork = (await on.art(d.id, image && await shrink(image))).artwork; paint(); snug(); watchIn(); root.querySelector('#home')?.scrollIntoView(); }
+    catch (e) { say.textContent = e.words ?? 'That picture didn’t work. Try a JPEG or PNG.'; }
+  };
+  root.addEventListener('change', e => { if (e.target.matches('[data-art] input') && e.target.files[0]) hang(e.target.files[0]); }, only);
   const slides = () => [...root.querySelectorAll('.slide')];
   const mark = () => { slides().forEach((s, i) => { s.classList.toggle('now', i === at); }); root.querySelector('.count').textContent = `${at + 1} / ${slides().length}`; if (root.classList.contains('present')) fit(slides()[at]); };
   /** On a projector or a small laptop, shrink a full slide a touch rather than cut it off. */
@@ -289,6 +318,7 @@ export function showDeck(root, d, make, on = {}) {
     if (b?.dataset.look) { look = d.looks.find(l => l.id === b.dataset.look); const y = scrollY; paint(); snug(); scrollTo(0, y); watchIn(); return; }
     if (a !== 'look') root.querySelector('.pick').hidden = true;
     if (a === 'look') { const p = root.querySelector('.pick'); p.hidden = !p.hidden; }
+    else if (a === 'noart') hang(null);
     else if (a === 'sheet') { root.querySelector('.sheet').hidden = false; document.body.style.overflow = 'hidden'; root.querySelector('.sheet .back').focus(); }
     else if (a === 'shut') { root.querySelector('.sheet').hidden = true; document.body.style.overflow = ''; }
     else if (a === 'present') present(true);
@@ -319,5 +349,15 @@ export function showDeck(root, d, make, on = {}) {
   if (camp && home) { if (!live || on.old) refresh(); document.addEventListener('visibilitychange', () => { if (!document.hidden && live && Date.now() - Date.parse(live.checked) > 18e5) refresh(); }, only); }
   if (on.goto) root.querySelector(`#${on.goto}`)?.scrollIntoView();
   document.fonts?.load?.(`${weight(look.font)} 100px "${look.font}"`, d.artist).then(() => { if (!off.signal.aborted) snug(); }).catch(() => {}); [600, 1800, 4000].forEach(ms => setTimeout(() => { if (!off.signal.aborted && !root.classList.contains('present')) snug(); }, ms));
+}
+/** Any picture, made small enough to send and turned into a JPEG, which also drops anything hidden in the file. */
+export async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', .86);
+  } finally { URL.revokeObjectURL(url); }
 }
 export function toast(t) { document.querySelector('.toast')?.remove(); const n = document.createElement('div'); n.className = 'toast'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 2600); }

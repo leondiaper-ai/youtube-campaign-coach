@@ -15,6 +15,8 @@ import { fanLines,
 import { afterCover, markOf, movedSlide, phaseOf, scoreSlide, sides, versusSlide, type Mark, pairsSlide } from './after';
 import { toolsSlide } from './tools';
 import { compareSlide, lessonsSlide } from './compare';
+import { numbers, smallPrint } from './numbers';
+import { homeSlide, tuneSlide } from './profile';
 import { auditSlide, favesSlide, jobCover, jobMoves, PAGES, type Job } from './jobs';
 import { bigIdeas, bigSongs, eraBig, eraLabel, ideaSlide, lastSlide, pattern, planSlide, rolloutSlide, songsSlide, threeSlide, worksSlide } from './direct';
 import { checkSlide } from './checklist';
@@ -362,7 +364,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
 
   const job: Job = ans.job ?? 'all', now = job === 'moment' ? momentDeck(read, A, era, ans.clip) : null, pages = now?.pages ?? PAGES[job], shown = !pages || pages.includes('idea1');
   const front = today(X), covered = songsSlide(X, songs, shown && has('nolive')), works = worksSlide(X, shown && has('winner', 'onefmt')), clips4 = shortsSlide(X, shown && has('spike', 'stopped', 'busy', 'noshorts')), said = fansSlide(X, shown && has('nolive'));
-  const faves = favesSlide(A), audit = auditSlide(A), tools = toolsSlide(read, A, era, ans), mix = ans.out ? null : compareSlide(A, era, ans), mixNext = mix?.next; if (mix) mix.next = undefined;
+  const faves = favesSlide(A), audit = auditSlide(A), tools = toolsSlide(read, A, era, ans), home = homeSlide(read, A, era, ans, false), tune = tuneSlide(A, false), mix = ans.out ? null : compareSlide(A, era, ans), mixNext = mix?.next; if (mix) mix.next = undefined;
   // A record's coming, so look at how the last two went first.
   const pair = !ans.out && (ans.next === 'album' || ans.next === 'single') ? sides(A, era) : null, lessons = pair ? lessonsSlide(A, pair.now, pair.then, stages) : null, before = pair ? versusSlide(A, pair) : null;
   if (world) world.next = next({ key: 'shelf', title: `Give ${String((world.data!.things as { name: string }[])[0].name)} its own shelf`, do: 'One playlist each, near the top. Then make the next one, so people learn to expect it.', effort: 'This week', practice: 'playlists', clips: [], score: 4 });
@@ -385,7 +387,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     return [cover, front, scoreSlide(A, era!, stages, phase as 'after', mark), versusSlide(A, back!), pairsSlide(A, back!), last, movedSlide(read, A, mark), each, works, tools, heard ?? said, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length, true)), planSlide(X, songs, { songs: mine, name: short8, waiting: phase === 'during' }), three.slide];
   };
   const order = (ans.out ? after() : now ? [cover, front, ...now.slides, clips4, three.slide] : [
-    cover, front, rhythmSlide(X, shown && has('quiet', 'busy', 'stopped', 'noshorts', 'build')), world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), before, lastSlide(X, P, has('quiet', 'build')), lessons, mix, covered, signs, works, tools,
+    cover, front, rhythmSlide(X, shown && has('quiet', 'busy', 'stopped', 'noshorts', 'build')), world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), before, lastSlide(X, P, has('quiet', 'build')), lessons, mix, covered, signs, tune, works, tools, home,
     noshorts ?? clips4, said, ...(pages ? [faves, audit.slide] : []), rolloutSlide(X), planSlide(X, songs), ans.next === 'album' ? checkSlide(read, A, era, E) : null, three.slide,
   ]).filter((s): s is Slide => !!s && (!pages || pages.includes(s.id)));
   if (pages) order.sort((p, q) => pages.indexOf(p.id) - pages.indexOf(q.id));
@@ -409,17 +411,6 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   return {
     id, made: new Date().toISOString(), readAt: read.at, artist: A.artist, handle: read.channel.handle, channelId: read.channel.id, avatar: read.channel.avatar, banner: frames['@banner'] ? read.channel.banner : '', look, looks,
     title: cover.say.head.replace('\n', ' ').replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet, clips, casing: W.casing, phase, looked: eraLabel(era).length <= 40 ? eraLabel(era) : undefined, mark: markOf(id, read, ans, three.moves, era), ...(mark ? { before: mark.id } : {}),
-    analysis: [
-      { heading: 'What this is based on', text: `Every public upload we could read on ${read.channel.handle || A.artist}: ${A.long.length} full-length videos and ${A.shorts.length} Shorts, read on ${day(read.at, true)}. Public YouTube figures only. Nothing from YouTube Studio.` },
-      { heading: 'The big ideas we weighed up', rows: bigIdeas({ ...X, ans: { ...ans, focus: undefined } }, songs, P).map((i): [string, string] => [i.head.replace('\n', ' '), i.what]) },
-      { heading: `${cap(eraLabel(era))}, stage by stage`, rows: stages.map(s => [`${s.name}: ${s.verdict === 'done' ? 'there' : s.verdict === 'partly' ? 'partly there' : 'not found'}`, s.proof]) },
-      { heading: 'Campaigns we found', rows: A.eras.map(e => [e.name, `${day(e.start, true)} to ${day(e.end, true)}${e.drop ? `, out ${day(e.drop, true)}` : ''}. ${plural(e.clips.length, 'upload')}.`]) },
-      { heading: 'The next moves, and what they rest on', rows: line.map((n): [string, string] => [n.title, `${n.do}${n.why ? ` Why: ${n.why}` : ''}`]) },
-      { heading: 'Every move we considered', rows: all.map(m => [m.title, m.why]) },
-      { heading: 'YouTube’s advice we used', rows: Array.from(new Set([...line, ...all].map(m => m.practice))).map(p => [PRACTICE[p as keyof typeof PRACTICE].line, guideLink(p)]) },
-      { heading: 'Biggest videos', rows: table(A.top.slice(0, 10)) },
-      { heading: 'How we count', text: 'Views are totals to date, so older videos have had longer to collect them. “Typical” is the middle video, not the average, so one hit can’t skew it, and uses the last five years. A campaign starts at the first single leading to a record and runs 90 days past it. Upload times are London time. Shorts are sorted into kinds by their captions, and fan comments into subjects by keyword, so read both as a guide.' },
-      { heading: 'What we can’t see', text: 'Watch time, where viewers came from, whether someone who saw a Short went on to the full video, paid support, end screens, cards, and videos on other channels. “Not found” means we didn’t find it on this channel. Someone with Studio access should check those before anything big is decided.' },
-    ],
+    analysis: smallPrint(read, [...line, ...all].map(m => m.practice)), numbers: numbers(read, A, era),
   };
 }

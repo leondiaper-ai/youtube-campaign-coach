@@ -94,6 +94,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .more{display:grid;gap:18px;max-width:640px}
 .more label{display:grid;gap:4px;font-weight:600}.more input{border:0;background:#111;color:#f6efe0;border-radius:14px;padding:12px 18px;font-size:1.4rem;font-weight:700;outline-offset:3px;color-scheme:dark;min-height:62px;width:100%;-webkit-appearance:none;appearance:none}
 .more small{color:var(--dim);font-weight:400}
+.more .file{position:relative;cursor:pointer}.more .file input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}.more .file span{border:3px dashed currentColor;border-radius:14px;min-height:62px;display:flex;align-items:center;padding:0 18px;font-size:1.25rem;font-weight:700}.more .file:focus-within span{outline:3px solid #111;outline-offset:3px}
 .end{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.end .skip{min-height:48px;font-weight:600;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 
 .looks{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,28px)}
