@@ -114,7 +114,11 @@ export function Strip({ start, end, today, uploads, marks }: { start?: string; e
   const next = marks.find(m => m.next);
   if (next) place(nth(next.date) / days * 100, next);
   for (const m of marks) if (m !== next) place(nth(m.date) / days * 100, m);
-  const room = (left: number) => left > 84 ? 22 : Math.min(100, ...shown.map(s => s.left).filter(l => l > left)) - left - 1;
+  // Each name gets the space up to the next one. Right at the end there is none, so it reads backwards instead.
+  const spots = [...shown].sort((a, b) => a.left - b.left).map((s, i, all) => {
+    const flip = s.left > 93, room = flip ? s.left - (all[i - 1]?.left ?? 0) - 8 : (all[i + 1]?.left ?? 100) - s.left - 1;
+    return { ...s, flip, room };
+  });
   const now100 = n / days * 100;
   return <div className="strip">
     <p className="now">{n >= 0 && n < days && <span className={now100 > 90 ? 'end' : ''} style={{ left: `${now100}%` }}>Today</span>}</p>
@@ -128,8 +132,8 @@ export function Strip({ start, end, today, uploads, marks }: { start?: string; e
         return out ? <a key={i} href={`#${out.id}`}>{tick}</a> : up?.length === 1 ? <a key={i} href={`https://www.youtube.com/watch?v=${up[0].id}`} target="_blank" rel="noopener noreferrer">{tick}</a> : <g key={i}>{tick}</g>;
       })}
     </svg>
-    <div className="names">{shown.map(({ left, mark }) => {
-      return <a key={mark.id} href={`#${mark.id}`} style={{ left: `${left}%`, maxWidth: mark.next ? undefined : `${room(left)}%` }} className={`${left > 84 ? 'end' : ''} ${mark.next ? '' : 'minor'}`}><b>{mark.name}</b><small>{shortDate(mark.date)}</small></a>;
+    <div className="names">{spots.map(({ left, mark, flip, room }) => {
+      return <a key={mark.id} href={`#${mark.id}`} title={mark.name} style={{ left: `${left}%`, '--room': `${room}%` } as CSSProperties} className={`${flip ? 'end' : ''} ${left > 55 ? 'late' : ''} ${mark.next ? '' : 'minor'}`}><b>{mark.name}</b><small>{shortDate(mark.date)}</small></a>;
     })}</div>
     <p className="key">One tick a day. {uploads.length > 0 ? 'Tall is a video, short is a Short, colour is a release.' : 'Colour is a release.'}</p>
   </div>;

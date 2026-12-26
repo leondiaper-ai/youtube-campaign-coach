@@ -430,7 +430,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const planGaps: { tone: 'bad' | 'warn'; text: string; links: { label: string; href: string }[] }[] = [];
   if (followOverride && followGot < followTarget) {
     const n = followTarget - followGot;
-    planGaps.push({ tone: model.trackingComplete ? 'bad' : 'warn', text: `${n} follow-up ${n === 1 ? 'video' : 'videos'} ${model.trackingComplete ? 'not posted yet' : 'we can’t find'}`, links: followLinks });
+    planGaps.push({ tone: model.trackingComplete ? 'bad' : 'warn', text: `${n} planned ${n === 1 ? 'follow-up' : 'follow-ups'} ${model.trackingComplete ? 'not posted yet' : 'we can’t find'}${followSeen > followGot ? `, though ${followSeen - followGot} other ${followSeen - followGot === 1 ? 'follow-up' : 'follow-ups'} did go up` : ''}`, links: followLinks });
   }
   for (const metric of model.metrics) {
     if (metric.due.target <= 0) continue;
@@ -480,7 +480,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const next = model.nextMoment;
   const days = next ? daysUntil(next.date, model.today) : null;
   // The date already says it's a release.
-  const plain = (name: string) => name.replace(/\s*[-–—]\s*(album|single|EP) release$/i, '');
+  const plain = (name: string) => name.replace(/\s*[-–—]\s*(album|single|EP) release$/i, '').replace(/^(?:\d{4}\s*[-–—]\s*)?(?:album|single|EP)(?:\s+release)?\s*[:–—-]\s*(?=\S)/i, '');
   const project = model.project !== `${model.artist} Campaign` && model.project !== model.artist ? model.project : null;
   const channelUrl = channel?.id && /^UC[A-Za-z0-9_-]{22}$/.test(channel.id) ? `https://www.youtube.com/channel/${channel.id}`
     : channel?.handle && /^@[A-Za-z0-9._-]+$/.test(channel.handle) ? `https://www.youtube.com/${channel.handle}` : null;
@@ -524,7 +524,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     return <Row key={item.id} id={item.id} date={item.date} name={plain(item.title)} small={!release} open={item.id === next?.id && !!next}
       tip={item.id === next?.id ? 'Next' : item.state === 'today' ? 'Today' : biggest?.id === item.id ? 'Biggest so far' : undefined}
       missing={missing}
-      tell={done ? followUps.expected ? `${followUps.got} of ${followUps.expected} follow-ups found` : undefined
+      tell={done ? followUps.expected ? `${followUps.got} of ${followUps.expected} planned follow-ups found` : undefined
         : [videos && `${videos} ${videos === 1 ? 'video' : 'videos'}`, shorts && `${shorts} ${shorts === 1 ? 'Short' : 'Shorts'}`].filter(Boolean).join(' · ') || undefined}>
       <ReleaseDetail item={item} metricIds={metricIds} controls={controls} today={model.today} uploads={timelineUploads?.[item.id]}
         expected={done && release ? group?.totals : undefined} expectedGroup={done ? group : undefined} launchFormat={group?.launchFormat}
@@ -560,7 +560,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         </p>
 
         <div className="duo">
-          <section id={lead ? actionAnchor(lead.slotId) : undefined} tabIndex={-1} aria-labelledby="next-move" className={`lit ${block.sign || !picture ? 'has-sign' : 'has-gate'}`}>
+          <section id={lead ? actionAnchor(lead.slotId) : undefined} tabIndex={-1} aria-labelledby="next-move" className={`lit ${block.sign || !picture ? 'has-sign' : 'has-gate'} ${model.completed ? 'done' : ''}`}>
             <p className="eye">{block.eye}</p>
             <h2 id="next-move">{block.title}</h2>
             <p className="why">{block.why}</p>
@@ -597,7 +597,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
 
       <div className="in">
         {((!model.completed && hasPerformance) || hasDueCoverage || planGaps.length > 0) && <section className="part" aria-labelledby="campaign-health">
-          <header><h2 id="campaign-health">{model.completed ? 'What got missed' : 'How it’s going'}</h2>{planVerdict && <Badge fg={planVerdict.fg} bg={planVerdict.bg}>{planVerdict.text}</Badge>}</header>
+          <header><h2 id="campaign-health">{model.completed ? 'Worth checking' : 'How it’s going'}</h2>{planVerdict && <Badge fg={planVerdict.fg} bg={planVerdict.bg}>{planVerdict.text}</Badge>}</header>
           {planGaps.length > 0 && <ul className="gaps">{planGaps.map(gap => <li key={gap.text}>
             <span>{gap.text[0].toUpperCase() + gap.text.slice(1)}</span>
             {gap.links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
@@ -624,10 +624,10 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             <a href={videoHref(q.videoId)} target="_blank" rel="noopener noreferrer">{q.source ?? 'See the video'} · {compact(q.likes)} likes ↗</a></blockquote>)}
           <p className="note">{model.fan.tone}{model.fan.theme && `, mostly about ${model.fan.theme.toLowerCase()}`}. From {exact(model.fan.comments)} comments on {model.fan.assets} campaign {model.fan.assets === 1 ? 'video' : 'videos'}, read {fullDate(model.fan.date)}.</p>
         </div>}
-        {model.leading && <a className="top" href={videoHref(model.leading.id)} target="_blank" rel="noopener noreferrer">
+        {model.leading && <a className={`top ${quotes.length ? '' : 'solo'}`} href={videoHref(model.leading.id)} target="_blank" rel="noopener noreferrer">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`https://i.ytimg.com/vi/${model.leading.id}/hqdefault.jpg`} alt="" loading="lazy" />
-          <b>{model.leading.title}</b><span>Most viewed in the campaign, {model.leading.views == null ? 'views not available' : `${compact(model.leading.views)} lifetime views`} ↗</span>
+          <span className="say">{!quotes.length && model.leading.views != null && <span className="big">{compact(model.leading.views)} views</span>}<b>{model.leading.title}</b>Most viewed in the campaign{quotes.length > 0 && model.leading.views != null ? `, ${compact(model.leading.views)} lifetime views` : ''} ↗</span>
         </a>}
       </div></section>}
 
