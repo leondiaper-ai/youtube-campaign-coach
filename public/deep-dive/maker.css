@@ -138,8 +138,8 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 /* While it's being made: one big number at a time, their pictures in the doorway, on the same colour as the questions. */
 .watch{grid-template-rows:auto minmax(0,40svh) minmax(0,1fr) auto;row-gap:clamp(12px,2.4svh,24px);cursor:pointer;user-select:none;-webkit-user-select:none;height:100svh}
 .mk.watch .top{min-height:36px}.watch .fact,.watch .foot{position:relative;z-index:6}
-.arch{--w:clamp(6px,1svh,11px);height:100%;min-height:0;width:100%;max-width:min(100%,46svh);justify-self:center}
-.arch,.arch>div,.arch>div>div{border:var(--w) solid #111;border-bottom:0;border-radius:50vh 50vh 0 0;padding:var(--w) var(--w) 0}
+.arch{--w:clamp(7px,1.35svh,14px);--gap:calc(var(--w)*.8);height:100%;min-height:0;width:100%;max-width:min(100%,46svh);justify-self:center}
+.arch,.arch>div,.arch>div>div{border:var(--w) solid #111;border-bottom:0;border-radius:50vh 50vh 0 0;padding:var(--gap) var(--gap) 0}
 .arch>div,.arch>div>div{height:100%}
 /* The stripes go out one after another, like something being sent. */
 .arch,.arch>div,.arch>div>div{animation:send 2.4s ease-in-out infinite}.arch>div{animation-delay:-.4s}.arch>div>div{animation-delay:-.8s}@keyframes send{50%{border-color:#1111112e}}

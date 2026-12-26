@@ -152,7 +152,7 @@ const TAG: Record<Standing, string> = { best: 'Do more', good: 'Keep going', som
 export function worksSlide(x: Ctx, taken: boolean): Slide | null {
   const { A, ans } = x, rows = A.formats.filter(f => f.n >= 2).slice(0, 5); if (!rows.length) return null;
   // Album audio is a job that has to be done, not a format to do more or fewer of.
-  const rest = rows.filter(f => f.fmt !== 'omv'), top = rest.find(f => standing(A, f.fmt).is === 'best'), low = rest.filter(f => f !== top && f.fmt !== 'audio').pop(), max = Math.max(...rows.map(f => f.mid)), loud = top?.fmt === 'audio';
+  const rest = rows.filter(f => f.fmt !== 'omv'), top = rest.find(f => standing(A, f.fmt).is === 'best'), low = rest.filter(f => f !== top && f.fmt !== 'audio').pop(), max = Math.max(...rows.map(f => f.mid)), loud = top?.fmt === 'audio' && !rows.some(f => f.fmt === 'omv' && f.mid > top.mid);
   const untried = (['lyric', 'visualiser', 'live', 'acoustic'] as Format[]).filter(f => !A.long.some(c => c.fmt === f)), clear = top && low && low.mid < top.mid * 0.4;
   const up = ans.next === 'none' ? 'the next release' : ans.nextName || (ans.next === 'tour' ? 'the tour' : `the next ${ans.next}`), n1 = top ? FORMAT_NAME[top.fmt][1] : '';
   return {

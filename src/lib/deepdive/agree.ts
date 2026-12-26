@@ -50,6 +50,9 @@ export function clashes(deck: Pick<Deck, 'slides' | 'more'>): string[] {
   const low = new Set(((at('works')?.data?.rows ?? []) as { name: string; tone: string }[]).filter(r => r.tone === 'low').map(r => r.name.toLowerCase()));
   const many: Record<string, string> = { live: 'live videos', lyric: 'lyric videos', visualiser: 'visualisers', acoustic: 'acoustic videos', remix: 'remixes', bts: 'behind-the-scenes films' };
   for (const m of moves) for (const k of m.makes ?? []) if (low.has(many[k.fmt])) { out.push(`“${m.title}”, but ${many[k.fmt]} do worst here`); break; }
+  // The headline about what works has to match the figures under it.
+  const size = ((at('works')?.data?.rows ?? []) as { size: number; tone: string; tag: string }[]), main = size.find(r => r.tone === 'main'), sound = size.find(r => r.tag === 'Doing its job'), works = at('works')?.say.head ?? '';
+  if (main && sound && /without a picture/.test(works) && main.size > sound.size) out.push('“without a picture”, but the videos with pictures do better');
   // The same figure in both halves of one page is padding.
   for (const s of deck.slides) if (s.say.body && s.say.punch) { const twice = digits(s.say.body).find(d => digits(s.say.punch).includes(d)); if (twice) out.push(`${s.id} says ${twice} twice`); }
   // Two of the three saying the same thing.
