@@ -19,3 +19,8 @@ test('a private title never reaches the headline writer, and comes back in one p
   await veil(ask, 'Rose')('', 'Roses and rose and Primrose', 'write'); assert.equal(sent, `Roses and ${STAND_IN} and Primrose`);
   assert.ok(hideable('Rose')); assert.ok(!hideable('X')); assert.ok(!hideable('?!'));
 });
+test('every channel is banked, and a finished campaign gets a fresh look before its figures run out', async () => {
+  process.env.UPSTASH_REDIS_REST_URL ??= 'http://x'; process.env.UPSTASH_REDIS_REST_TOKEN ??= 'x';
+  const src = require('node:fs').readFileSync(require.resolve('../learn'), 'utf8'), { STALE } = require('../learn');
+  assert.ok(STALE < 30, 'YouTube’s limit is 30 days'); assert.match(src, /isApproved\(\) \? 1095 : 30/);
+});

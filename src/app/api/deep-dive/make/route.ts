@@ -1,14 +1,14 @@
 import { randomBytes } from 'node:crypto';
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { cleanAnswers } from '@/lib/deepdive/answers';
 import { buildLooks } from '@/lib/deepdive/look';
 import { askClaude, writerOn } from '@/lib/deepdive/claude';
-import { learnFrom, lessons } from '@/lib/deepdive/learn';
+import { bank, learnFrom, lessons, lookAgain } from '@/lib/deepdive/learn';
 import { accessOf, canOpen, canSee, claim, keep, ours, stamp, whois, type Access } from '@/lib/deepdive/people';
 import { beside, facts, isApproved, keepFact } from '@/lib/deepdive/market';
 import { hideable, veil } from '@/lib/deepdive/veil';
 import { count, ticksFor } from '@/lib/deepdive/pulse';
-import { load, mayWrite, save, visitor } from '@/lib/deepdive/store';
+import { load, mayFill, mayWrite, save, visitor } from '@/lib/deepdive/store';
 import { started } from '@/lib/deepdive/after';
 import { analyse, type Analysis } from '@/lib/deepdive/analyse';
 import { buildDeck } from '@/lib/deepdive/story';
@@ -16,7 +16,7 @@ import type { Camp } from '@/lib/deepdive/live';
 import { inEnglish } from '@/lib/deepdive/tongue';
 import type { Answers, ChannelRead, Deck, Frame } from '@/lib/deepdive/types';
 import { factSheet, linesOf, write, type Said } from '@/lib/deepdive/writer';
-import { readFrames } from '@/lib/deepdive/youtube';
+import { readChannel, readFrames } from '@/lib/deepdive/youtube';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 240;
@@ -84,6 +84,8 @@ export async function POST(req: NextRequest) {
     const own: Access = from?.team ? { team: from.team, ...(typed ? { typed: true } : {}), ...(from.shown ? { shown: true } : {}) } : { device, ...(typed ? { typed: true } : {}) };
     await keep(card, own); if (!own.team && y.me) await claim(slug, own, y.me, card);
     await count(ticksFor(answers, deck, yes), !!y.me?.owner).catch(() => {});
+    // Once they have their deck, look after what's been learned.
+    after(async () => { try { await bank(read.channel.id); if (await lookAgain(readChannel, mayFill)) console.log('[deep-dive/learn] looked again'); } catch (e) { console.error('[deep-dive/learn]', e instanceof Error ? e.message : e); } });
     return res;
   } catch (e) {
     console.error('[deep-dive/make]', e instanceof Error ? e.message : e);

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
-import { advice, approved, cases, setApproved, tally } from '@/lib/deepdive/learn';
+import { advice, approved, banked, bankOld, cases, setApproved, tally } from '@/lib/deepdive/learn';
 import { facts, FEW, idOf, isApproved, keepFact, lines, marketText, real, sayYes, sizes, takeBack, theYes } from '@/lib/deepdive/market';
 import { ours, tidyName, whois } from '@/lib/deepdive/people';
 import { pulse } from '@/lib/deepdive/pulse';
@@ -20,8 +20,9 @@ const been = (handle: string) => idOf(`by:${handle}`);
 /** GET → what the finished campaigns, the people using it and the market say so far. Only the owner sees it. */
 export async function GET(req: NextRequest) {
   const { me } = await whois(req); if (!me?.owner) return json({ error: 'theirs' }, 403);
-  const yes = await isApproved(), [rows, using, made, needs, who, all, list] = await Promise.all([cases(), approved(), store()?.zcard('dd:all'), pulse(), theYes(), yes ? facts() : {}, yes ? followed() : []]);
-  const xs = real(all), market = { on: yes, yes: who, few: FEW, n: xs.length, left: list.filter(h => !(been(h) in all)).length, lines: lines(xs), sizes: sizes(xs), summary: marketText(xs) };
+  await bankOld().catch(() => {});
+  const yes = await isApproved(), used = await banked(), [rows, using, made, needs, who, all, list] = await Promise.all([cases(), approved(), store()?.zcard('dd:all'), pulse(), theYes(), yes ? facts() : {}, yes ? followed() : []]);
+  const xs = real(all), market = { on: yes, yes: who, few: FEW, n: xs.length, banked: used.length, left: list.filter(h => !(been(h) in all)).length + (yes ? used.filter(c => !(idOf(c) in all)).length : 0), lines: lines(xs), sizes: sizes(xs), summary: marketText(xs) };
   return json({ made: made ?? 0, finished: rows.length, compared: rows.filter(r => r.went).length, advice: advice(rows), found: tally(rows), using, needs, market });
 }
 /**
@@ -38,12 +39,12 @@ export async function POST(req: NextRequest) {
   }
   if (b.fill === true) {
     if (!await isApproved()) return json({ error: 'theirs' }, 403);
-    const all = await facts(), todo = (await followed()).filter(h => !(been(h) in all)), from = Date.now(); let added = 0, tried = 0;
+    const all = await facts(), todo = [...(await banked()).filter(c => !(idOf(c) in all)), ...(await followed()).filter(h => !(been(h) in all))], from = Date.now(); let added = 0, tried = 0;
     try {
       for (const handle of todo) {
         if (tried >= 4 || Date.now() - from > 35_000) break;
-        const id = await resolveChannelId(handle), had = id && await load<ChannelRead>(`dd:read:${id}`); if (id && !had && !await mayFill()) return json({ added, left: todo.length - added, rest: true });
-        tried++; if (id) await keepFact(id, had || await readChannel(id)); await keepFact(`by:${handle}`, null); added++;
+        const own = handle.startsWith('UC') && handle.length === 24, id = own ? handle : await resolveChannelId(handle), had = id && await load<ChannelRead>(`dd:read:${id}`); if (id && !had && !await mayFill()) return json({ added, left: todo.length - added, rest: true });
+        tried++; if (id) await keepFact(id, had || await readChannel(id)); if (!own) await keepFact(`by:${handle}`, null); added++;
       }
     } catch (e) { if (outOfQuota(e)) return json({ added, left: todo.length - added, rest: true }); console.error('[deep-dive/fill]', e instanceof Error ? e.message : e); }
     return json({ added, left: todo.length - added });

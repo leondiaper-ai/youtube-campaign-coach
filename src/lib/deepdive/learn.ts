@@ -31,11 +31,13 @@ export function finished(A: Analysis, era: Era): boolean {
   const gone = (s: string) => (A.now - Date.parse(s)) / 86_400_000;
   return era.drop ? gone(era.drop) >= 14 : !A.coming && era.clips.every(c => gone(c.at) >= 56);
 }
+/** The older videos have had longer, so being ahead already means something. Being behind may only mean it's early. */
+export function wentOf(A: Analysis, era: Era): Went | null {
+  const s = sides(A, era); return s.then && s.then.vids.length && s.now.vids.length ? { ahead: s.now.views > s.then.views * 1.05 } : null;
+}
 /** One campaign, with everything that says whose it was left out. */
 export function caseOf(channelId: string, A: Analysis, era: Era, stages: StageCheck[], said: { key: string; verdict: Verdict }[], planned: boolean): { case: Case; went: Went | null } {
-  const s = sides(A, era), both = !!s.then && s.then.vids.length > 0 && s.now.vids.length > 0;
-  // The older videos have had longer, so being ahead already means something. Being behind may only mean it's early.
-  return { case: { id: caseId(channelId, era), at: new Date(A.now).toISOString().slice(0, 7), kind: era.kind, planned, said: said.map(({ key, verdict }) => ({ key, verdict })), parts: stages.map(q => ({ key: q.key, verdict: q.verdict as Verdict })) }, went: both ? { ahead: s.now.views > s.then!.views * 1.05 } : null };
+  return { case: { id: caseId(channelId, era), at: new Date(A.now).toISOString().slice(0, 7), kind: era.kind, planned, said: said.map(({ key, verdict }) => ({ key, verdict })), parts: stages.map(q => ({ key: q.key, verdict: q.verdict as Verdict })) }, went: wentOf(A, era) };
 }
 export async function remember(got: ReturnType<typeof caseOf>) {
   const s = store(); if (!s) return;
@@ -69,5 +71,30 @@ export async function learnFrom(read: ChannelRead, deck: Deck, planned: boolean)
   const A = analyse(read), l = deck.learnt; if (deck.phase !== 'after' || !l || !SLUG.test(deck.id)) return;
   const era = A.eras.find(e => e.id === l.era), s = store(); if (!era || !s) return;
   if (!finished(A, era)) { const id = caseId(read.channel.id, era); await Promise.all([s.del(`dd:case:${id}`, `dd:went:${id}`), s.zrem('dd:cases', id)]); console.log('[deep-dive/learn] not over yet'); return; }
-  await remember(caseOf(read.channel.id, A, era, l.stages as StageCheck[], l.said, planned)); console.log('[deep-dive/learn] kept');
+  await remember(caseOf(read.channel.id, A, era, l.stages as StageCheck[], l.said, planned)); await s.zadd('dd:look', { score: Date.now(), member: read.channel.id }); console.log('[deep-dive/learn] kept');
+}
+
+/* ── Keeping it all ── */
+/** Every channel anyone has made a deep dive on, so the market can catch up on all of them the day it's switched on. */
+export const bank = async (channelId: string) => { await store()?.zadd('dd:used', { score: Date.now(), member: channelId }); };
+export const banked = async () => await store()?.zrange<string[]>('dd:used', 0, 1999, { rev: true }) ?? [];
+/** Once: the decks made before there was a list. */
+export async function bankOld() {
+  const s = store(); if (!s || !await s.set('dd:used:old', '1', { nx: true })) return;
+  for (const slug of await s.zrange<string[]>('dd:all', 0, 99, { rev: true })) {
+    const d = await load<Deck>(`dd:deck:${slug}`); if (!d?.channelId) continue;
+    const at = { score: Date.parse(d.readAt) || Date.now(), member: d.channelId }; await s.zadd('dd:used', at); if (d.phase === 'after') await s.zadd('dd:look', at);
+  }
+}
+/** YouTube lets a figure stay past 30 days only if it's read again. The one looked at longest ago gets a fresh look. */
+export const STALE = 20;
+export async function lookAgain(get: (id: string) => Promise<ChannelRead | null>, may: () => Promise<boolean>): Promise<boolean> {
+  const s = store(); if (!s) return false;
+  const [id] = await s.zrange<string[]>('dd:look', 0, 0), at = id ? Number(await s.zscore('dd:look', id)) : 0;
+  if (!id || Date.now() - at < STALE * DAY * 1000 || !await may()) return false;
+  // Moved to the back first, so one that won't load can't hold up the rest.
+  await s.zadd('dd:look', { score: Date.now(), member: id }); const read = await get(id); if (!read) return false;
+  const A = analyse(read), keep = (await isApproved() ? 1095 : 30) * DAY;
+  for (const era of A.eras) { const c = caseId(id, era), went = await load<Case>(`dd:case:${c}`) ? wentOf(A, era) : null; if (went) await save(`dd:went:${c}`, went, keep); }
+  return true;
 }
