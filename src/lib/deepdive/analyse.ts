@@ -705,12 +705,13 @@ export function birthdays(clips: Clip[], now: number): { clip: Clip; years: numb
 
 /* ── Fans ────────────────────────────────────────────────────────── */
 
-const UNFIT = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|fag\w*|rape\w*|porn\w*|suicid\w*|kill (my|him|her)self|depress\w*|overdos\w*|abus\w*|narcissi\w*|cancer|passed away|died|death|trump|biden|israel\w*|palestin\w*|gaza|nazi\w*|subscribe|unpopular opinion|(better|harder|bigger) than|overrated|my channel|check out my|who'?s (here|listening|watching)|like if)\b/i;
+export const UNFIT = /\b(fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|fag\w*|rape\w*|porn\w*|suicid\w*|kill (my|him|her)self|depress\w*|overdos\w*|abus\w*|narcissi\w*|cancer|passed away|died|death|trump|biden|israel\w*|palestin\w*|gaza|nazi\w*|subscribe|unpopular opinion|(better|harder|bigger) than|overrated|my channel|check out my|who'?s (here|listening|watching)|like if)\b/i;
 const ASK = /\bplease\b.*\b(put|make|release|upload|post|play|do|bring|come|tour|give|share)\b|\b(put|make|release|upload|post|bring|share)\b.*\bplease\b|\b(i|we)('d| would)? (want|need|love to see|love to hear) (a|an|the|more|this|another)\b.*\b(video|version|album|live|acoustic|full|spotify|vinyl|tour|remix|release|single|film|clip)\b|\b(needs?|deserves?) (a|an) (\w+ )?(video|release|full version|live version)\b|\bshould (release|make|upload|put|do) (this|a|an|more)\b|\bwhen('s| is| are)\b.*\b(full version|album|tour|released?|spotify)\b/i;
 const CRAFT = /\b(visuals?|director|directed|cinematograph\w*|choreograph\w*|bass ?line|drum\w*|guitar\w*|voice|vocals?|lyrics?|production|producer|beat|verse|chorus|live|performance|outfit|costume|shot|camera)\b/i;
 
 export type FanLine = Remark & { kind: 'ask' | 'craft' | 'love'; label: string };
-export function fanLines(read: ChannelRead, clips: Clip[]): FanLine[] {
+/** `each` is how many can come from one video: one across a channel, more when the page is about a single song. */
+export function fanLines(read: ChannelRead, clips: Clip[], each = 1): FanLine[] {
   const by = new Map(clips.map(c => [c.id, c]));
   const out = read.remarks.filter(r => !r.byArtist && r.text.length >= 18 && r.text.length <= 165 && !/^\s*["“‘']/.test(r.text) && !UNFIT.test(r.text) && !/https?:|\d+:\d\d|@\w|\[verse/i.test(r.text)
     && (r.text.match(LETTER) ?? []).length > r.text.length * 0.6 && (r.text.match(/\n/g) ?? []).length < 3)
@@ -724,7 +725,7 @@ export function fanLines(read: ChannelRead, clips: Clip[]): FanLine[] {
   const used = new Map<string, number>(), picked: FanLine[] = [];
   for (const { score: _, ...r } of out) {
     const n = used.get(r.videoId) ?? 0, kinds = picked.filter(p => p.kind === r.kind).length;
-    if (n >= 1 || kinds >= 2) continue;
+    if (n >= each || kinds >= (each > 1 ? 3 : 2)) continue;
     used.set(r.videoId, n + 1);
     picked.push(r);
     if (picked.length === 4) break;

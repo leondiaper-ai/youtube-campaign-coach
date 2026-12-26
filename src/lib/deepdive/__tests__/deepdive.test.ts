@@ -541,3 +541,13 @@ test('a song having a moment is offered once, by its biggest upload', () => {
   const steps = buildDeck(read, cleanAnswers({ job: 'moment', clip: 'emberomv000' }), buildLooks(read, {}), 'x').slides.find(s => s.id === 'window').data.steps;
   assert.match(steps[3].how, /Drift/); assert.equal(steps[4].name, 'Put money behind it');
 });
+
+const { inEnglish, readable } = require('../tongue');
+test('a fan quote in another language is put into English, screened, or left out', async () => {
+  const q = text => ({ text, likes: '9', label: 'Ember', year: '2026', clip: 'x' }), deck = { slides: [{ id: 'fans', scene: 'fans', say: { head: 'x' }, data: { quotes: [q('I love this song'), q('اغنية جميلة'), q('تابعوا قناتي')] } }] };
+  const ask = async () => '{"q":[{"i":0,"lang":"Arabic","en":"A beautiful song","ok":true},{"i":1,"lang":"Arabic","en":"Follow my channel","ok":true}]}';
+  const out = (await inEnglish(deck, ask)).slides[0].data.quotes;
+  assert.deepEqual(out.map(x => x.text), ['I love this song', 'A beautiful song']); assert.equal(out[1].from, 'Arabic'); assert.equal(out[1].was, 'اغنية جميلة');
+  assert.equal((await inEnglish(deck, null)).slides.length, 0);
+  assert.equal(readable(['nice', 'great', 'اغنية جميلة']), false); assert.equal(readable(['nice', 'great', 'wow', 'yes']), true);
+});

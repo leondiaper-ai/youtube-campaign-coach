@@ -168,7 +168,7 @@ const SCENE = {
     return `${top(s.say)}<div class="crops">${s.data.clips.map(c => { const p = pic(c.id, d.clips[c.id], c.label); return `<div class="crop">${p.replace('</span>', `<span class="win">${p.match(/<img[^>]+>/)[0]}</span></span>`)}<p>${esc(c.label)}</p></div>`; }).join('')}</div>${body(s.say)}${punch(s.say)}`;
   },
   fans(s, d) {
-    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="quotes">${s.data.quotes.map(q => `<blockquote>“${esc(q.text)}”<cite>${esc(q.likes)} likes, on ${esc(q.label)}, ${esc(q.year)}</cite></blockquote>`).join('')}</div>${s.data.themes?.length > 1 ? `<div class="themes"><p>What comes up, in ${esc(s.data.read)} comments</p><ul>${s.data.themes.map(h => `<li style="--v:${h.share.toFixed(3)}"><b>${esc(h.name)}</b><i></i><em>${h.n}</em></li>`).join('')}</ul></div>` : ''}${punch(s.say)}`;
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<div class="quotes">${s.data.quotes.map(q => `<blockquote>“${esc(q.text)}”<cite>${esc(q.likes)} likes, on ${esc(q.label)}, ${esc(q.year)}</cite>${q.from ? `<small>Translated from ${esc(q.from)}. <bdi>${esc(q.was)}</bdi></small>` : ''}</blockquote>`).join('')}</div>${s.data.themes?.length > 1 ? `<div class="themes"><p>What comes up, in ${esc(s.data.read)} comments</p><ul>${s.data.themes.map(h => `<li style="--v:${h.share.toFixed(3)}"><b>${esc(h.name)}</b><i></i><em>${h.n}</em></li>`).join('')}</ul></div>` : ''}${punch(s.say)}`;
   },
   signs(s, d) {
     const x = s.data;

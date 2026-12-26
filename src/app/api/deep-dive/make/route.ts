@@ -7,6 +7,7 @@ import { load, mayWrite, save, visitor } from '@/lib/deepdive/store';
 import { started } from '@/lib/deepdive/after';
 import { analyse } from '@/lib/deepdive/analyse';
 import { buildDeck } from '@/lib/deepdive/story';
+import { inEnglish } from '@/lib/deepdive/tongue';
 import type { ChannelRead, Deck, Frame } from '@/lib/deepdive/types';
 import { factSheet, linesOf, write, type Said } from '@/lib/deepdive/writer';
 import { readFrames } from '@/lib/deepdive/youtube';
@@ -41,7 +42,8 @@ export async function POST(req: NextRequest) {
     }
     let deck = buildDeck(read, answers, looks, slug, frames, mark);
     // The plain deck is finished and true before this starts, so the writing can fail without anyone noticing.
-    if (writerOn() && await mayWrite(visitor(req.headers))) {
+    const paid = writerOn() && await mayWrite(visitor(req.headers));
+    if (paid) {
       try {
         // What the last decks said travels with this one, so no two artists get the same lines.
         const said = await load<Said[]>('dd:said') ?? [];
@@ -52,6 +54,7 @@ export async function POST(req: NextRequest) {
         deck = { ...w.deck, plain: undefined };
       } catch (e) { console.error('[deep-dive/write]', e instanceof Error ? e.message : e); }
     }
+    deck = await inEnglish(deck, paid ? askClaude(req.headers) : null);
     await save(`dd:deck:${slug}`, deck, DAY * 365);
     // The first deck is never touched. The link between them is kept beside it.
     if (mark) await save(`dd:${deck.phase === 'during' ? 'live' : 'after'}:${mark.id}`, slug, DAY * 365);

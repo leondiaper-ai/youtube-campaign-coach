@@ -98,7 +98,7 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
     ? full ? next({ key: 'join', title: `Link it to the full ${s!.name}`, do: 'Set Related video on the Short today. Then pin a comment that says where to go next.', effort: 'This week', practice: 'related', clips: [c.id], score: 9 })
       : s ? next({ key: 'join', title: `Put ${s.name} up in full`, do: `There’s nowhere for people to go yet. A lyric video is enough. Then set it as the Short’s Related video.`, effort: 'This week', practice: 'related', clips: [c.id], score: 9 })
       : next({ key: 'join', title: 'Give it somewhere to go', do: `Set Related video on the Short. ${onto} is the one to send people to. Pin a comment that says so.`, effort: 'This week', practice: 'related', clips: [c.id], score: 9 })
-    : next({ key: 'join', title: old ? `Send people from ${name} to what’s new` : 'Send people somewhere next', do: `Pin a comment with a link to ${onto}. Put the same link on the first line of the description.`, effort: 'This week', practice: 'refresh', clips: [c.id], score: 9 });
+    : next({ key: 'join', title: old ? `Send people from ${name} to what’s new` : 'Send people somewhere next', do: `Pin a comment with a link to ${onto}. Put the same link on the first line of the description.`, effort: 'This week', practice: old ? 'refresh' : 'comments', clips: [c.id], score: 9 });
   const big = p.times >= 2 && !old ? `${run(p.times)}×` : short(c.views);
   const hit: Slide = {
     id: 'moment', scene: 'idea', art: c.id,
@@ -139,7 +139,7 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
   };
 
   /* 4. What people say under it is the brief for the next one. */
-  const under = { ...read, remarks: read.remarks.filter(r => (s ? [...s.versions, ...s.shorts].some(v => v.id === r.videoId) : r.videoId === c.id)) }, lines = fanLines(under, A.clips).slice(0, 3), themes = fanThemes(under);
+  const under = { ...read, remarks: read.remarks.filter(r => (s ? [...s.versions, ...s.shorts].some(v => v.id === r.videoId) : r.videoId === c.id)) }, lines = fanLines(under, A.clips, 3).slice(0, 4), themes = fanThemes(under);
   const said: Slide | null = lines.length < 3 ? null : {
     id: 'fans', scene: 'fans', art: c.id,
     say: { kicker: `What people say about ${s?.name ?? name}`, head: themes[0] ? `They talk about ${themes[0].name}.\nMake the next one about that.` : 'Read these before\nyou make the next one.' },
@@ -150,7 +150,7 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
   const cheap = gaps.find(w => w.name === 'The words') ?? gaps.find(w => w.name === 'A live take') ?? gaps.find(w => w.name !== 'The main video'), step = (when: string, title: string, how: string, tag: string, clip?: string, tone = 'good', know = '') => ({ when, name: title, how, tag, clip, views: '', tone, know });
   const comes = A.coming?.name ?? (A.now - t(era.end) < 0 || era.named && A.now - t(era.drop ?? era.start) < 300 * DAY ? eraLabel(era) : null), g: PracticeKey = 'more';
   const plan: Slide = {
-    id: 'window', scene: 'roll', art: newest.id, say: { kicker: 'The next four weeks', head: 'Cheapest first.\nSpend only if it holds.', punch: comes ? `By week four, every one of these should mention ${comes}.` : 'By week four, every one of these should point to what’s next.' },
+    id: 'window', scene: 'roll', art: newest.id, say: { kicker: 'The next four weeks', head: 'Cheapest first.\nSpend only if it holds.', punch: comes && s && ` ${flat(comes)} `.includes(` ${flat(s.name)} `) ? 'By week four, every one of these should point to the rest of the record.' : comes ? `By week four, every one of these should mention ${comes}.` : 'By week four, every one of these should point to what’s next.' },
     data: { steps: [
       step('Today', 'Join it up', c.short ? 'Related video, pinned comment, first in the playlist.' : 'Pinned comment, first line of the description, first in the playlist.', 'Ten minutes', c.id, 'good', `${full && c.short ? 'the full video' : onto} climbs too.`),
       step('This week', 'Two more Shorts', c.short ? 'Same moment from another angle, then the bit just after it.' : 'The two best moments from the video. Link both back.', 'Use what you have', (s?.shorts.find(q => q.id !== c.id) ?? by(A.shorts.filter(q => q.id !== c.id && A.now - t(q.at) < 365 * DAY))[0])?.id, 'good', A.shorts.length > 4 ? `they pass ${short(median(A.shorts.map(q => q.views)))}, a typical Short here.` : 'they send people to the full video.'),
@@ -161,7 +161,13 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
         : step('If it’s still moving', s ? 'Make the video' : 'Make the bigger one', 'A proper shoot, or a premiere. Not before.', 'Only then', undefined, 'new', 'at least two of the steps before this worked.'),
     ], guide: PRACTICE[g].line, link: guideLink(g) },
   };
-  const moves = [join, follow, doors?.next ?? next({ key: 'reply', title: 'Get the artist in the comments', do: 'Reply to the top ten today, from the artist’s account. Ask what people want next.', effort: 'This week', practice: 'comments', clips: [c.id], score: 6 })];
+  // Nobody needs telling to follow it up when they already have. Then it's the version that's missing.
+  const TITLE: Record<string, string> = { 'The words': 'Put the words on screen', 'A live take': 'Put a live version up', 'How it was made': 'Show how it was made', 'Shorts from it': 'Cut Shorts from it' };
+  const reply = next({ key: 'reply', title: 'Get the artist in the comments', do: 'Reply to the top ten today, from the artist’s account. Ask what people want next.', effort: 'This week', practice: 'comments', clips: [c.id], score: 6 });
+  const make = ask || same.length < 3 ? follow : cheap ? next({ key: 'version', title: TITLE[cheap.name], do: cheap.make, effort: 'Uses what you have', when: 1, practice: 'formats', clips: [c.id], score: 8 }) : reply;
+  const names = checks.filter(k => !k.ok && k.name !== 'A next video').map(k => ({ 'A playlist': 'a playlist', Subtitles: 'subtitles', 'Both spellings': 'both spellings in the title', 'A welcome': 'a video for new visitors' }[k.name]!));
+  const fix = names.length >= 2 ? next({ key: 'ready', title: 'Get the channel ready', do: `${cap(names.slice(0, -1).join(', '))} and ${names[names.length - 1]}. Do it before anything new goes up.`, effort: 'This week', practice: 'playlists', clips: [c.id], score: 8.5 }) : null;
+  const moves = [join, fix ?? doors?.next ?? reply, make].filter((m, i, xs) => xs.findIndex(q => q.key === m.key) === i);
   return { slides: [hit, after, doors, ready, said, plan].filter((x): x is Slide => !!x), moves, cover: [old ? `${name} is back.` : p.times >= 2 ? `${name} is taking off.` : `Back ${name}.`, 'Here’s what to do next.'], pages: ['cover', 'today', 'moment', 'since', 'ways', 'ready', ...(s ? [] : ['shorts']), 'fans', 'window', 'moves'] };
 }
 /** For the first question: why we'd start here. */

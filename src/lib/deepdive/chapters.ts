@@ -5,6 +5,7 @@
  */
 import { cap, DAY, dateKey, day, days, FORMAT_NAME, list, median, month, plural, short, t, thingOf, words, type Analysis } from './analyse';
 import { guideLink, PRACTICE, type PracticeKey } from './practice';
+import { readable } from './tongue';
 import type { Extras } from './story';
 import type { Answers, ChannelRead, Clip, Era, Move, Next, Slide, StageCheck } from './types';
 import type { World } from './world';
@@ -166,7 +167,7 @@ export function shortsSlide(x: Ctx, taken: boolean): Slide | null {
 
 /** What comes up most in the comments, counted by keyword. */
 export function fanThemes(read: ChannelRead): { key: string; name: string; n: number; of: number }[] {
-  const fans = read.remarks.filter(r => !r.byArtist);
+  const fans = read.remarks.filter(r => !r.byArtist); if (!readable(fans.map(r => r.text))) return [];
   return THEMES.map(h => ({ key: h.key, name: h.name, n: fans.filter(r => h.test.test(r.text)).length, of: fans.length })).filter(h => h.n >= 5).sort((p, q) => q.n - p.n);
 }
 const THEMES: { key: string; name: string; test: RegExp; title: string; do: (s: string) => string; practice: PracticeKey; effort: Move['effort'] }[] = [
@@ -181,7 +182,7 @@ const THEMES: { key: string; name: string; test: RegExp; title: string; do: (s: 
 export function fansSlide(x: Ctx, live = false): Slide | null {
   const { A, read } = x, fans = read.remarks.filter(r => !r.byArtist); if (A.fans.length < 2) return null;
   const label = new Map(A.clips.map(c => [c.id, c]));
-  const themes = THEMES.map(h => ({ ...h, hits: fans.filter(r => h.test.test(r.text)) })).map(h => ({ ...h, n: h.hits.length })).filter(h => h.n >= 5).sort((p, q) => q.n - p.n);
+  const themes = (readable(fans.map(r => r.text)) ? THEMES : []).map(h => ({ ...h, hits: fans.filter(r => h.test.test(r.text)) })).map(h => ({ ...h, n: h.hits.length })).filter(h => h.n >= 5).sort((p, q) => q.n - p.n);
   // One that makes you smile, one that asks, one that notices.
   const used = new Set<string>(), quotes: { text: string; likes: number; at: string; videoId: string; kind: string }[] = [];
   const put = (q?: { text: string; likes: number; at: string; videoId: string }, kind = 'love') => { if (q && !used.has(q.videoId)) { used.add(q.videoId); quotes.push({ ...q, kind }); } };

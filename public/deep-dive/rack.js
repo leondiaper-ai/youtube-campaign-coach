@@ -9,7 +9,7 @@ const SLEEVES = [
   ['fix', 'What’s<br>wrong?', '#ff3b2f', '#111', [[2, 34], [11, 46], [20, 30], [29, 54], [72, 26], [81, 44], [90, 58]].map(([x, h]) => `<rect x="${x}" y="${60 - h}" width="7" height="${h}"/>`).join('') + '<rect x="39.8" y="20" width="28.4" height="46" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 3"/>'],
   ['moment', 'Gone<br>viral?', '#19d3c5', '#111', [[4, 5], [13, 7], [22, 5], [31, 8], [40, 6], [49, 9], [58, 24]].map(([x, h]) => `<rect x="${x}" y="${60 - h}" width="7" height="${h}"/>`).join('') + '<path d="M67 60V20h-9L74 0l16 20h-9v40z"/>'],
   ['good', 'What’s<br>working?', '#c9f53a', '#111', bars([14, 22, 18, 34, 28, 58], 14.6)],
-  ['audit', 'What’s<br>missing?', '#2546ff', '#f6efe0', [[4, 2, 1], [36, 2, 0], [68, 2, 1], [4, 22, 1], [36, 22, 1], [68, 22, 0], [4, 42, 0], [36, 42, 1], [68, 42, 1]].map(t => tile(...t)).join('')],
+  ['audit', 'What’s<br>missing?', '#2546ff', '#f6efe0', [[4, 7, 1], [36, 7, 0], [68, 7, 1], [4, 27, 1], [36, 27, 1], [68, 27, 0], [4, 47, 0], [36, 47, 1], [68, 47, 1]].map(t => tile(...t)).join('')],
   ['fans', 'Fan<br>favourites', '#ff9fce', '#111', [[4.6, '#111'], [3.5, '#ff3b2f'], [2.4, '#ff9fce'], [1.3, '#111']].map(([k, c]) => `<path d="${heart}" transform="translate(35 41) scale(${k * .35})" fill="${c}"/>`).join('')],
   ['all', 'The full<br>deep dive', '#ffb81f', '#111', [58, 46, 34, 22, 10].map((r, i) => `<circle cx="34" cy="52" r="${r}" fill="${i % 2 ? '#ffb81f' : '#111'}"/>`).join('')],
 ];
