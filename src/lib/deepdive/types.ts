@@ -55,7 +55,7 @@ export type Answers = {
 
 /** One figure in the analysis. Yes and no get a colour, and an id links to the video. */
 export type Cell = string | { v: string; tone?: 'yes' | 'no'; id?: string };
-export type Table = { heading: string; big?: { n: string; label: string }[]; cols: string[]; rows: Cell[][]; note?: string };
+export type Table = { heading: string; big?: { n: string; label: string }[]; cols: string[]; rows: Cell[][]; note?: string; /** How it's drawn: big figures, a grid of dots, or bars (name, small line, figure, share out of 100). A plain table if it doesn't say. */ as?: 'tiles' | 'dots' | 'bars'; /** Its name on the row of buttons at the top. */ tab?: string };
 
 export type Verdict = 'done' | 'partly' | 'missing';
 export type StageCheck = { key: 'build' | 'hero' | 'extend' | 'release' | 'always'; name: string; job: string; verdict: Verdict; line: string; proof: string; practice: string };

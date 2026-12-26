@@ -8,6 +8,7 @@
 import { cap, DAY, day, daysBetween, FORMAT_NAME, list, median, month, planStart, short, t, words, type Analysis } from './analyse';
 import { type Make } from './agree';
 import { followUps } from './angle';
+import { fromSets } from './effort';
 import { fanThemes, kindsOf, next } from './chapters';
 import { guideLink, PRACTICE, type PracticeKey } from './practice';
 import type { Extras } from './story';
@@ -38,12 +39,12 @@ export function standing(A: Analysis, fmt: Format): { is: Standing; mid: number;
   return { is: k >= 1 ? 'best' : k >= 0.5 ? 'good' : k >= 0.2 ? 'some' : 'low', mid: f.mid, n: f.n, best: f.best };
 }
 /** The quick one that needs no shoot: whichever of the two does better here. */
-const quick = (A: Analysis, ans?: Answers): Format => { const l = standing(A, 'lyric'), v = standing(A, 'visualiser'); return v.n >= 3 && v.mid > l.mid || ans?.asset === 'look' && l.is !== 'best' && v.is !== 'low' ? 'visualiser' : 'lyric'; };
+const quick = (A: Analysis, ans?: Answers): Format => { const l = standing(A, 'lyric'), v = standing(A, 'visualiser'); return A.dj && !l.n || v.n >= 3 && v.mid > l.mid || ans?.asset === 'look' && l.is !== 'best' && v.is !== 'low' ? 'visualiser' : 'lyric'; };
 /** The other take, when live isn't it. */
 const other = (A: Analysis, ans: Answers): Format => {
   if (ans.asset === 'people' && standing(A, 'bts').is !== 'low') return 'bts';
   const pool = (['acoustic', 'bts', 'remix'] as Format[]).map(f => ({ f, s: standing(A, f) })).filter(q => q.s.n >= 2 && q.s.is !== 'low').sort((p, q) => q.s.mid - p.s.mid);
-  return pool[0]?.f ?? (ans.have.includes('bts') ? 'bts' : 'acoustic');
+  return pool[0]?.f ?? (ans.have.includes('bts') || A.dj ? 'bts' : 'acoustic');
 };
 const NAME: Partial<Record<Format, string>> = { omv: 'Official video', lyric: 'Lyric video', visualiser: 'Visualiser', live: 'Live', acoustic: 'Acoustic', bts: 'Behind the scenes', remix: 'Remix' };
 const AN: Partial<Record<Format, string>> = { lyric: 'a lyric video', visualiser: 'a visualiser', live: 'a live version', acoustic: 'an acoustic take', bts: 'a behind-the-scenes film', remix: 'a remix' };
@@ -77,7 +78,7 @@ export function songsSlide(x: Ctx, songs: Big[], taken: boolean): Slide | null {
   const hole = gapOf(x.A, songs, x.ans, taken ? 2 : undefined);
   if (songs.length < 3 || hole.n < 2) return null;
   const what = ['', 'lyric video or visualiser', 'live version', 'Short'][hole.i], first = songs.filter(s => !s.slots[hole.i]).slice(0, 2).map(s => s.name), all = hole.n === songs.length;
-  const fix = hole.i === 2 ? next({ key: 'gap', title: `Put up ${list(first)}, live`, do: 'Filmed properly, three weeks apart. The best songs get it, not every single.', effort: x.ans.have.includes('live') || x.ans.have.includes('archive') ? 'Uses what you have' : 'Needs a small shoot', practice: 'formats', clips: [songs.find(s => !s.slots[2])!.id], score: 5, start: '', makes: hole.makes }) : hole.i === 1 ? next({ key: 'gapwords', title: `Give ${list(first)} ${AN[quick(x.A, x.ans)]}`, do: 'No shoot. The words, the record’s artwork, done this month.', effort: 'Nothing new to film', practice: 'formats', clips: [songs.find(s => !s.slots[1])!.id], score: 5, start: '', makes: hole.makes })
+  const fix = hole.i === 2 ? next({ key: 'gap', ...(x.A.dj ? fromSets(x.A, list(first)) : { title: `Put up ${list(first)}, live`, do: 'Filmed properly, three weeks apart. The best songs get it, not every single.' }), effort: x.A.dj || x.ans.have.includes('live') || x.ans.have.includes('archive') ? 'Uses what you have' : 'Needs a small shoot', practice: 'formats', clips: [songs.find(s => !s.slots[2])!.id], score: 5, start: '', makes: hole.makes }) : hole.i === 1 ? next({ key: 'gapwords', title: `Give ${list(first)} ${AN[quick(x.A, x.ans)]}`, do: 'No shoot. The words, the record’s artwork, done this month.', effort: 'Nothing new to film', practice: 'formats', clips: [songs.find(s => !s.slots[1])!.id], score: 5, start: '', makes: hole.makes })
     : next({ key: 'gapshorts', title: `Cut the first Shorts from ${list(first)}`, do: 'The ten seconds people sing back. Link each one to the full video.', effort: 'Nothing new to film', practice: 'related', clips: [songs.find(s => !s.slots[3])!.id], score: 5, start: '' });
   return {
     id: 'songs', scene: 'holes', art: songs.find(s => !s.slots[hole.i])!.id,
@@ -153,13 +154,13 @@ export function worksSlide(x: Ctx, taken: boolean): Slide | null {
   const { A, ans } = x, rows = A.formats.filter(f => f.n >= 2).slice(0, 5); if (!rows.length) return null;
   // Album audio is a job that has to be done, not a format to do more or fewer of.
   const rest = rows.filter(f => f.fmt !== 'omv'), top = rest.find(f => standing(A, f.fmt).is === 'best'), low = rest.filter(f => f !== top && f.fmt !== 'audio').pop(), max = Math.max(...rows.map(f => f.mid)), loud = top?.fmt === 'audio' && !rows.some(f => f.fmt === 'omv' && f.mid > top.mid);
-  const untried = (['lyric', 'visualiser', 'live', 'acoustic'] as Format[]).filter(f => !A.long.some(c => c.fmt === f)), clear = top && low && low.mid < top.mid * 0.4;
+  const untried = ((A.dj ? ['visualiser', 'remix'] : ['lyric', 'visualiser', 'live', 'acoustic']) as Format[]).filter(f => !A.long.some(c => c.fmt === f)), clear = top && low && low.mid < top.mid * 0.4;
   const up = ans.next === 'none' ? 'the next release' : ans.nextName || (ans.next === 'tour' ? 'the tour' : `the next ${ans.next}`), n1 = top ? FORMAT_NAME[top.fmt][1] : '';
   return {
     id: 'works', scene: 'loud', art: (top ?? rows[0]).best.id,
     say: { kicker: 'What works on this channel, by typical views', head: loud ? 'People press play\nwithout a picture.' : clear && low.fmt === 'live' ? `${cap(n1)} work.\nLive has to be an event.` : clear ? (['bts', 'remix', 'interview', 'documentary'].includes(low.fmt) ? `More ${n1}.\nFewer ${FORMAT_NAME[low.fmt][1]}.` : `${cap(n1)}\nbeat ${FORMAT_NAME[low.fmt][1]} here.`) : top ? `After the official video,\n${n1} ${rest.length > 1 ? 'do best' : 'are all there is'}.` : `Official videos,\nand not much else yet.` },
     data: { rows: rows.map(f => { const s = standing(A, f.fmt).is; return { name: cap(FORMAT_NAME[f.fmt][1]), mid: short(f.mid), size: Math.sqrt(f.mid / max), tag: f.fmt === 'omv' ? 'The main event' : f.fmt === 'audio' ? 'Doing its job' : f.fmt === 'live' && s === 'low' ? 'Make it an event' : TAG[s], tone: f.fmt === 'omv' ? 'main' : s, clip: f.best.id }; }), untried: untried.map(f => cap(FORMAT_NAME[f][1])) },
-    next: taken ? undefined : top && top.fmt !== 'audio' ? next({ key: 'habit', title: top.fmt === 'live' ? 'Give each campaign one live moment' : `Make ${AN[top.fmt] ?? 'one'} for every single`, do: top.fmt === 'live' ? 'Film it properly, once. Two or three songs from it, weeks apart, and Shorts from the rest.' : 'Finished before release day. Out in week two.', effort: 'For the next release', practice: 'formats', clips: [top.best.id], score: 4.6, start: '', fmt: top.fmt })
+    next: taken ? undefined : top && top.fmt !== 'audio' ? next({ key: 'habit', title: top.fmt === 'live' ? (A.dj ? 'Put the next big set up in full' : 'Give each campaign one live moment') : `Make ${AN[top.fmt] ?? 'one'} for every single`, do: top.fmt === 'live' ? A.dj ? 'Then cut the three best moments out as their own videos, weeks apart, and Shorts from the rest.' : 'Film it properly, once. Two or three songs from it, weeks apart, and Shorts from the rest.' : 'Finished before release day. Out in week two.', effort: 'For the next release', practice: 'formats', clips: [top.best.id], score: 4.6, start: '', fmt: top.fmt })
       : next({ key: 'try', title: `Test ${untried.length ? list(untried.slice(0, 2).map(f => AN[f] ?? FORMAT_NAME[f][0])) : 'one new format'} on ${up}`, do: 'One of each, two weeks apart. Then do more of the one people go for.', effort: 'For the next release', practice: 'more', clips: [], score: 4.6, start: '' }),
   };
 }
@@ -181,7 +182,7 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
       cover: face ? [`${stop(face.name)} ${short(face.views)} views.`, 'No live version here.'] : ['Big songs.', bare.length === songs.length ? 'No live versions.' : 'Most have no live version.'], head: bare.length === songs.length ? 'The biggest songs\nhave no live version.' : bare.length * 2 > songs.length ? 'Most of the biggest songs\nhave no live version.' : `${cap(words(bare.length))} of the ${words(songs.length)} biggest songs\nhave no live version.`,
       what: `${p.name} has ${short(p.views)} views. ${q.name} has ${short(q.views)}. Neither has a live video of its own.`,
       why: L.is === 'best' ? `After the official video, live is what does best here: ${short(L.mid)} typical.` : fansWant ? `Fans bring up the live shows more than anything else: ${themes[0].n} of ${themes[0].of} comments.` : weak ? `Live gets a typical ${short(L.mid)} here. So this is about two great ones, not ten quick ones.` : 'A live version gives people who love the song a reason to come back to it.',
-      next: mk('nolive', 'formats', has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot', `Put up ${p.name} and ${q.name}, live`, `${has('live') || has('archive') ? 'Check what’s already filmed.' : 'One session, both songs, filmed properly.'} Three weeks apart. Not every single needs one.`, p.id, [make(p, 'live'), make(q, 'live')]),
+      next: A.dj ? { ...mk('nolive', 'formats', 'Uses what you have', '', '', p.id, [make(p, 'live'), make(q, 'live')]), ...fromSets(A, `${p.name} and ${q.name}`) } : mk('nolive', 'formats', has('live') || has('archive') ? 'Uses what you have' : 'Needs a small shoot', `Put up ${p.name} and ${q.name}, live`, `${has('live') || has('archive') ? 'Check what’s already filmed.' : 'One session, both songs, filmed properly.'} Three weeks apart. Not every single needs one.`, p.id, [make(p, 'live'), make(q, 'live')]),
     });
   }
 

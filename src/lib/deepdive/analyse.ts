@@ -55,6 +55,12 @@ const asSurf = (u: Upload): SurfVideo => ({
   kind: u.short ? 'short' : 'video', embed: true, hasLinks: false,
 });
 
+/** Twenty minutes or more, and named after where it was played. */
+const SET = /\b(?:full|dj|live|closing|opening|sunrise|sunset) set\b|\bb2b\b|\bboiler room\b|\bdj mix\b|\bessential mix\b|\bhör\b|\bcercle\b|\blot radio\b|(?:^|\s)@\s*\S|\b(?:main|yuma|sahara|mojave) stage\b/i;
+export const isSet = (u: { title: string; dur: number }) => u.dur >= 1200 && SET.test(u.title);
+/** "KETTAMA @ SILO Dublin | Full Set | May 2025" is SILO Dublin. */
+const setName = (title: string, artist: string) => { const parts = title.split(/\s*\|\s*/).filter(p => p && !/^(?:full|dj|live) set$|^\w+ (?:19|20)\d\d$/i.test(p)), s = (parts[0] ?? title).replace(new RegExp(`^${artist.replace(/[^\w ]/g, '.')}\\s*(?:@|[-–—|:]|live (?:at|from))\\s*`, 'i'), '').replace(/^@\s*/, '').replace(/\s+[-–—]\s+/g, ', ').trim(); return s.length >= 3 ? s : title; };
+
 function rawFormat(u: Upload, artist: string): Format {
   if (u.short) return 'short';
   if (/\b(teaser|trailer|preview|coming soon)\b/i.test(u.title)) return 'trailer';
@@ -64,6 +70,9 @@ function rawFormat(u: Upload, artist: string): Format {
   // Without the vocal it's another version, whatever the title looks like.
   if (/\(\s*instrumental\b/i.test(u.title) && !/official (music )?video/i.test(u.title)) return 'audio';
   if (TV.test(u.title) || /\(\s*live (from|at|in|for)\b/i.test(u.title)) return 'live';
+  // A full set is a show, whatever it's called. "DJ'ing Coachella" is the day around it.
+  if (/\bdj['’]?ing\b|\bday in the life\b/i.test(u.title)) return 'bts';
+  if (isSet(u)) return 'live';
   const f = formatOf(asSurf(u), artist);
   const known: Partial<Record<string, Format>> = {
     omv: 'omv', lyric: 'lyric', visualiser: 'visualiser', live: 'live', tour: 'live', acoustic: 'acoustic', bts: 'bts', vlog: 'bts',
@@ -154,7 +163,7 @@ export function sortClips(read: ChannelRead): { clips: Clip[]; songs: Map<string
     const name = MUSIC.includes(f) || f === 'bts' ? bareSong(u.title, artist) : '';
     const key = nameKey(name);
     const isSong = !!key && name.length <= 48 && (MUSIC.includes(f) ? u.dur <= 900 : false);
-    const clip: Clip = { ...u, fmt: f, song: isSong ? key : null, label: name || u.title };
+    const clip: Clip = { ...u, fmt: f, song: isSong ? key : null, label: f === 'live' && isSet(u) ? setName(u.title, artist) : name || u.title };
     clips.set(u.id, clip);
     if (!isSong) continue;
     const s = songs.get(key) ?? { key, name, versions: [], shorts: [] };
@@ -764,6 +773,8 @@ export function analyse(read: ChannelRead) {
   const last = past[past.length - 1] ?? null, lastLong = long[long.length - 1] ?? null;
   const top = [...long].sort((x, y) => y.views - x.views);
   return {
+    /** Someone whose shows are sets. What a live version does for a band, a clip from a set does here. */
+    dj: /electronic|house|techno|trance|dance/i.test((read.channel.genres ?? []).join(' ')) && long.filter(c => c.fmt === 'live' && isSet(c)).length >= 2 && !long.some(c => c.fmt === 'acoustic'),
     now, artist: read.channel.name, clips: past, songs, eras, long, shorts, last, lastLong, top,
     quietAll: last ? daysBetween(last.at, now) : null, quietLong: lastLong ? daysBetween(lastLong.at, now) : null,
     formats: formatReads(past, now), standout: standout(past, songs, now), birthdays: birthdays(past, now),

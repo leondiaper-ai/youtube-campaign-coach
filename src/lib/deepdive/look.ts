@@ -45,21 +45,24 @@ export function coloursOf(px: Uint8Array | Buffer, channels = 3): { colours: str
   return { colours: colours.slice(0, 5).map(hex), light, detail };
 }
 
-/** Lift or lower a colour until it can be read on its background. */
+/** Lift or lower a colour until it can be read on its background. It gets lighter or darker, never greyer: red on black stays red and doesn't go salmon. */
 export function readable(c: string, on: string, need = 4.5): string {
-  const to = lum(rgb(on)) < 0.35 ? '#ffffff' : '#000000';
+  const up = lum(rgb(on)) < 0.35, to = up ? '#ffffff' : '#000000', [h, s, l] = hsl(rgb(c));
+  if (contrast(c, on) >= need) return c;
+  if (s >= 0.35) for (let q = l; up ? q <= 0.78 : q >= 0.16; q += up ? 0.02 : -0.02) { const m = unhsl([h, Math.max(s, up ? 0.95 : 0.8), q]); if (contrast(m, on) >= need) return m; }
   for (let k = 0; k <= 1; k += 0.06) { const m = mix(c, to, k); if (contrast(m, on) >= need) return m; }
   return to;
 }
 const vivid = (cs: string[]) => [...cs].sort((a, b) => sat(rgb(b)) * Math.max(...rgb(b)) - sat(rgb(a)) * Math.max(...rgb(a)));
 
-/** Three voices each time, and never three of a kind: one that shouts, one that's cool, one that's set like print. */
+/** Good type only: nothing thin and wide, nothing jokey. A novelty font makes the whole deck look cheap.
+ * Three voices each time, and never three of a kind: one that shouts, one that's cool, one that's set like print. */
 const FONTS = {
-  rap: { screen: ['Anton', 'Bowlby One', 'Dela Gothic One'], poster: ['Archivo Black', 'League Gothic', 'Climate Crisis'], sleeve: ['Londrina Solid', 'Abril Fatface', 'Big Shoulders Display'] },
-  electronic: { screen: ['Unbounded', 'Rubik Mono One', 'Dela Gothic One'], poster: ['Krona One', 'Michroma', 'Archivo Expanded'], sleeve: ['Syne', 'Familjen Grotesk', 'Big Shoulders Display'] },
-  rock: { screen: ['Bowlby One', 'Alfa Slab One', 'Anton'], poster: ['League Gothic', 'Big Shoulders Display', 'Archivo Black'], sleeve: ['Abril Fatface', 'Londrina Solid', 'DM Serif Display'] },
-  pop: { screen: ['Bagel Fat One', 'Londrina Solid', 'Bricolage Grotesque', 'Chango'], poster: ['Archivo Black', 'Familjen Grotesk', 'Anton'], sleeve: ['Caprasimo', 'Gloock', 'DM Serif Display'] },
-  quiet: { screen: ['Caprasimo', 'Bricolage Grotesque', 'Young Serif'], poster: ['DM Serif Display', 'Abril Fatface', 'Familjen Grotesk'], sleeve: ['Gloock', 'Young Serif', 'Londrina Solid'] },
+  rap: { screen: ['Anton', 'Archivo Expanded', 'Archivo Black'], poster: ['League Gothic', 'Big Shoulders Display', 'Archivo Black'], sleeve: ['Abril Fatface', 'Big Shoulders Display', 'Gloock'] },
+  electronic: { screen: ['Archivo Expanded', 'Unbounded', 'Anton'], poster: ['Big Shoulders Display', 'Familjen Grotesk', 'League Gothic'], sleeve: ['Syne', 'Familjen Grotesk', 'Big Shoulders Display'] },
+  rock: { screen: ['Anton', 'Archivo Black', 'Big Shoulders Display'], poster: ['Archivo Black', 'League Gothic', 'Big Shoulders Display'], sleeve: ['Abril Fatface', 'DM Serif Display', 'Gloock'] },
+  pop: { screen: ['Bricolage Grotesque', 'Archivo Expanded', 'Unbounded'], poster: ['Archivo Black', 'Familjen Grotesk', 'Anton'], sleeve: ['Gloock', 'DM Serif Display', 'Young Serif'] },
+  quiet: { screen: ['Bricolage Grotesque', 'Young Serif', 'Familjen Grotesk'], poster: ['DM Serif Display', 'Abril Fatface', 'Familjen Grotesk'], sleeve: ['Gloock', 'Young Serif', 'DM Serif Display'] },
 } as const;
 export function voiceOf(genres: string[]): keyof typeof FONTS {
   const g = genres.join(' ').toLowerCase();

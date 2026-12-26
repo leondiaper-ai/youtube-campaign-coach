@@ -14,7 +14,7 @@ export const CHANGE: Names = { earlier: 'Start earlier', film: 'Film more', sign
 /** Every kind of page, by what someone would call it. */
 export const PAGES: Names = {
   cover: 'The cover', today: 'The channel today', rhythm: 'How often something goes up', idea: 'The big ideas', seq: 'The campaign in order', holes: 'The gaps, song by song', rise: 'A video on the rise', tools: 'YouTube’s tools',
-  pairs: 'Single against single', lessons: 'Do it again, do it better', compare: 'The plan against last time', faves: 'What fans love most', audit: 'The audit', tune: 'The biggest videos, checked', home: 'The channel page mock-up', score: 'How the campaign scored',
+  pairs: 'Single against single', lessons: 'Do it again, do it better', compare: 'The plan against last time', faves: 'What fans love most', audit: 'The audit', effort: 'Where the views come from', tune: 'The biggest videos, checked', home: 'The channel page mock-up', score: 'How the campaign scored',
   ready: 'What’s ready', versus: 'This campaign against the last', moved: 'What’s changed', loud: 'What works here', roll: 'One idea, spread over weeks', three: 'Do these three', shorts: 'The Shorts', noshorts: 'Songs with no Shorts', fans: 'What fans say', signs: 'Pointing old videos at the new thing', world: 'The artist’s world', check: 'The release checklist',
 };
 /** What a page is allowed to add to the tallies. */

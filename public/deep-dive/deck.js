@@ -65,10 +65,29 @@ const table = x => {
   return `<section><h3>${esc(x.heading)}</h3>${x.big ? `<ul class="bigs">${x.big.map(b => `<li><b>${esc(b.n)}</b>${esc(b.label)}</li>`).join('')}</ul>` : ''}<div class="tw" tabindex="0"><table>${x.cols.some(Boolean) ? `<thead><tr>${x.cols.map((c, i) => `<th class="${i ? 'r' : ''}">${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${x.rows.map(r => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table></div>${x.note ? `<p class="nt">${esc(x.note)}</p>` : ''}</section>`;
 };
 
+/* ── The Analysis page, drawn and not listed. Decks made before this keep their plain tables. ── */
+const val = c => (typeof c === 'string' ? { v: c } : c), linked = c => (c.id ? `<a href="${watch(c.id)}" target="_blank" rel="noopener">${esc(c.v)}</a>` : esc(c.v)), width = s => Math.max(1.5, Math.min(100, parseFloat(val(s).v) || 0));
+const DRAW = {
+  tiles: x => `<dl class="nt4">${x.rows.map(r => `<div><dt>${esc(r[0])}</dt><dd>${esc(val(r[1]).v)}</dd></div>`).join('')}</dl>`,
+  bars: x => `<ol class="nb">${x.rows.map(r => `<li><b>${linked(val(r[0]))}</b><strong>${esc(val(r[2]).v)}</strong><small>${esc(val(r[1]).v)}</small><em>${esc(val(r[3]).v)}</em><i aria-hidden="true"><u style="width:${width(r[3])}%"></u></i></li>`).join('')}</ol>`,
+  // A dot for what's there, a ring for what isn't. How many have it sits on top of each column.
+  dots: x => { const cols = x.cols.map((c, i) => ({ c, i })).slice(2).filter(q => q.c !== 'Missing'), n = x.rows.length; return `<div class="nd" role="table" aria-label="${esc(x.heading)}" style="--c:${cols.length}"><div class="nh" role="row"><span role="columnheader">${esc(x.cols[0])}</span>${cols.map(q => `<span role="columnheader"><b>${x.rows.filter(r => val(r[q.i]).tone === 'yes').length}<small>/${n}</small></b>${esc(q.c)}</span>`).join('')}</div>${x.rows.map(r => `<div role="row"><span role="rowheader"><b>${linked(val(r[0]))}</b><small>${esc(val(r[1]).v)}</small></span>${cols.map(q => { const v = val(r[q.i]), yes = v.tone === 'yes'; return `<span role="cell">${yes ? `<i class="y">${v.id ? `<a href="${watch(v.id)}" target="_blank" rel="noopener" aria-label="${esc(v.v)}">${esc(v.v.split(' ')[0] === 'Yes' ? '✓' : v.v.split(' ')[0])}</a>` : '<span aria-label="Yes">✓</span>'}</i>` : `<i class="${v.tone === 'no' ? 'n' : 'u'}" aria-label="${esc(v.v)}"></i>`}</span>`; }).join('')}</div>`).join('')}</div>`; },
+};
+const drawnSheet = d => {
+  const long = s => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const xs = [...d.numbers.filter(x => x.as === 'tiles'), ...d.numbers.filter(x => x.as !== 'tiles')];
+  return `<header><button class="back" data-a="shut">← Back</button><nav aria-label="Jump to">${xs.map((x, i) => `<button data-jump="${i}">${esc(x.tab ?? x.heading)}</button>`).join('')}</nav></header><h2>The numbers.</h2><p class="nr">${esc(d.artist)}, read ${long(d.readAt)}.</p>${xs.map((x, i) => `<section id="nx${i}"><h3>${esc(x.heading)}</h3>${x.as ? DRAW[x.as](x) : table({ ...x, heading: '', note: '' }).replace('<section><h3></h3>', '').replace(/<\/section>$/, '')}${x.note ? `<p class="nn">${esc(x.note)}</p>` : ''}</section>`).join('')}`;
+};
+
 /** What to do about it. Same place each time, so people learn where to look. */
 const nextUp = s => (s.next ? `<aside class="next"><span class="nk">Do this<em>${esc(s.next.effort)}</em></span><div><h3>${esc(s.say.move ?? s.next.title)}</h3><p>${esc(s.next.do)}</p></div><p class="yts"><a href="${esc(s.next.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(s.next.guide)}</p></aside>` : '');
 
 const SCENE = {
+  /** Two stacks: what goes up, and what gets watched. The gap between them is the whole point. */
+  effort(s, d) {
+    const x = s.data, stack = (k, label) => `<div class="es" role="img" aria-label="${esc(label)}: ${x.rows.map(r => `${esc(r.name)} ${r[k]}%`).join(', ')}"><p>${label}</p>${x.rows.map(r => `<div class="${r.hot ? 'hot' : ''}${r[k] < 9 ? ' thin' : ''}" style="flex-grow:${Math.max(r[k], 1)}">${k === 'v' && r[k] >= 14 ? pic(r.id, d.clips[r.id]) : ''}<b>${r[k] || '<1'}%</b><span>${esc(r.name)}</span></div>`).join('')}</div>`;
+    return `${top(s.say)}<div class="eff">${stack('up', 'What goes up')}${stack('v', 'What gets watched')}</div><dl class="etyp"><dt>Typical views</dt>${x.rows.map(r => `<dd><b>${esc(r.mid)}</b>${esc(r.name)}</dd>`).join('')}</dl>${punch(s.say)}`;
+  },
   /** Where they are. Everything on the shelves, and the size of it. */
   today(s, d) {
     const x = s.data, wall = Array.from({ length: 24 }, (_, i) => x.wall[i % x.wall.length]);
@@ -135,7 +154,7 @@ const SCENE = {
   /** Every version of the biggest songs, and every hole. */
   audit(s, d) {
     const x = s.data;
-    return `${top(s.say)}<div class="audit"><div class="ah"><span></span>${x.cols.map(c => `<span><b>${esc(c.n)}</b>${esc(c.label)}</span>`).join('')}</div>${x.rows.map((r, k) => `<div class="ar" style="--k:${k}"><b>${esc(r.song)}</b>${r.slots.map(c => (c ? `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id], '')}<em>${esc(c.views)}</em></a>` : '<i></i>')).join('')}${r.shorts ? `<span class="n">${esc(r.shorts)}</span>` : '<i></i>'}</div>`).join('')}</div>`;
+    return `${top(s.say)}<div class="audit" style="--n:${x.cols.length}"><div class="ah"><span></span>${x.cols.map(c => `<span><b>${esc(c.n)}</b>${esc(c.label)}</span>`).join('')}</div>${x.rows.map((r, k) => `<div class="ar" style="--k:${k}"><b>${esc(r.song)}</b>${r.slots.map(c => (c ? `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id], '')}<em>${esc(c.views)}</em></a>` : '<i></i>')).join('')}${r.shorts ? `<span class="n">${esc(r.shorts)}</span>` : '<i></i>'}</div>`).join('')}</div>`;
   },
   /** The biggest videos against YouTube's advice. A cross is a fix. */
   tune(s, d) {
@@ -223,6 +242,7 @@ export function font(name) {
 }
 export const weight = f => ({ 'Big Shoulders Display': 900, 'Londrina Solid': 900, 'Archivo Expanded': 800, Unbounded: 800, Syne: 800, 'Bricolage Grotesque': 800, 'Familjen Grotesk': 700 }[f] ?? 400);
 
+export const FINE = '2026-12-26T20:52';
 /** Pages that already have a picture filling them. The rest get a glow of theirs. */
 const FULL = new Set(['cover', 'idea', 'fans', 'three', 'today', 'versus', 'moved', 'rhythm']);
 export function slideHtml(s, d, base) {
@@ -234,7 +254,8 @@ export function slideHtml(s, d, base) {
 export function showDeck(root, d, make, on = {}) {
   // One deck at a time: opening the next one lets go of the last one's clicks and keys.
   root.off?.abort(); const off = root.off = new AbortController(), only = { signal: off.signal };
-  let look = d.look, at = 0;
+  // Decks made before this keep the finish people were sent.
+  let look = d.look, at = 0; const fine = d.made > FINE, drawn_ = d.numbers?.some(x => x.as);
   document.title = `${d.artist} on YouTube`;
   /** The two halves of the cycle. Linked when both exist; until then, the way to make the second one. */
   const OUT = { tour: ['See what changed', 'Come back after the tour.'], none: ['See what changed', 'Come back in a few weeks.'] };
@@ -273,7 +294,7 @@ export function showDeck(root, d, make, on = {}) {
   const store = async v => { const f = root.querySelector('.camp'), note = f.querySelector('[role=status]'); note.textContent = 'Saving…'; try { const r = await on.set(plan, v); shut(); if (r.on && !camp) tick('live'); camp = r.on ? r.camp : null; live = null; news = null; paint(); snug(); watchIn(); scrollTo(0, 0); if (camp) refresh(); } catch (err) { note.textContent = err.words ?? 'That didn’t save. Try again.'; } };
   const paint = () => {
     d.looks.forEach(l => font(l.font));
-    root.className = `dd ${root.classList.contains('present') ? 'present' : ''}`; root.style.cssText = dress(look);
+    root.className = `dd${fine ? ' fine' : ''} ${root.classList.contains('present') ? 'present' : ''}`; root.style.cssText = dress(look);
     document.documentElement.style.background = look.bg;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', look.bg);
     root.innerHTML = `<div class="bar${pill() ? ' two' : ''}"><b>${esc(d.artist)}</b>${pill()}<div>${!camp && home && on.set && !st?.live && !st?.after ? '<button class="gol" data-a="camp">Go live</button>' : ''}<button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></div>
@@ -284,7 +305,7 @@ export function showDeck(root, d, make, on = {}) {
       ${camp && home && tail ? `<section class="part" id="after"><h2>How it went</h2><p>Made ${long(tail.made ?? tail.readAt)}. The plan against what happened.</p></section>${drawn(tail.slides).map(s => { const l = tail.looks.find(q => q.id === look.id) ?? tail.look; return slideHtml(s.id === 'cover' ? { ...s, id: 'a-cover', art: l.cover } : { ...s, id: `a-${s.id}` }, tail, l); }).join('')}` : ''}
       ${felt()}${cycle()}${d.more || d.made > '2026-12-26T20:30' ? `<footer class="madeby">${credit(`Made with ${NAME}`)}</footer>` : ''}
       <div class="count"></div>
-      <div class="sheet${d.numbers ? ' nums' : ''}" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. ${d.numbers ? `The numbers, read ${long(d.readAt)}.` : 'The working behind each slide.'}</p>${(d.numbers ?? []).map(table).join('')}${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px">To make this better, we count which pages get read, which advice gets used and what gets in the way, and keep public figures on the channels people look up. Never who looked, or anything they added.</p><p style="margin-top:14px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
+      <div class="sheet${drawn_ ? ' drawn' : d.numbers ? ' nums' : ''}" style="--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';--fs:125%' : ''}" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div${drawn_ ? ' class="nx"' : ''}>${drawn_ ? drawnSheet(d) : `<button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. ${d.numbers ? `The numbers, read ${long(d.readAt)}.` : 'The working behind each slide.'}</p>${(d.numbers ?? []).map(table).join('')}`}${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px">To make this better, we count which pages get read, which advice gets used and what gets in the way, and keep public figures on the channels people look up. Never who looked, or anything they added.</p><p style="margin-top:14px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
     root.querySelectorAll('.lwrap .slide').forEach(dressLive);
     root.querySelectorAll('[data-art]').forEach(n => { n.hidden = !on.art || !d.canGoLive; });
     marked(); whyNot();
@@ -336,6 +357,7 @@ export function showDeck(root, d, make, on = {}) {
   };
   root.addEventListener('click', async e => {
     const b = e.target.closest('button'), a = b?.dataset.a;
+    if (b?.dataset.jump) return root.querySelector(`#nx${b.dataset.jump}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     if (b?.dataset.look) { look = d.looks.find(l => l.id === b.dataset.look); const y = scrollY; paint(); snug(); scrollTo(0, y); watchIn(); return; }
     const guide = e.target.closest('a[href*="artists.youtube/resources/"]')?.href.match(/resources\/([a-z-]+)/)?.[1]; if (guide) tick(`guide:${guide}`);
     if (b?.dataset.do) { if (b.getAttribute('aria-pressed') === 'false') { once(`do:${b.dataset.do}`, b.dataset.n); did.add(b.dataset.n); hold(); marked(); delete no[b.dataset.n]; keepIt('dd-no', no); whyNot(); } return; }

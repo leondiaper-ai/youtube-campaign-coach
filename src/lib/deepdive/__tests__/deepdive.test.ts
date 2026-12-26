@@ -356,7 +356,9 @@ test('the channel page is about the release they told us, and only says new when
 
 test('it walks the channel in order: the ideas, the proof, the plan, then three things to do', () => {
   const read = channel(); read.remarks.forEach(r => { r.at = '2026-11-20'; });
-  const deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), ids = deck.slides.map(s => s.id), walk = ['cover', 'today', 'idea1', 'works', 'shorts', 'fans', 'rollout', 'plan', 'moves'];
+  const deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), ids = deck.slides.map(s => s.id), walk = ['cover', 'today', 'effort', 'idea1', 'works', 'fans', 'rollout', 'plan', 'moves'];
+  // Where the views come from took this one's place, so it waits at the end.
+  assert.ok(deck.more.some(m => m.slide.id === 'shorts'));
   for (const id of walk) assert.ok(ids.includes(id), `${id} is missing: ${ids}`);
   assert.deepEqual(ids.filter(id => walk.includes(id)), walk); assert.equal(ids[ids.length - 1], 'moves');
   const keys = deck.slides.map(s => s.next?.key ?? (s.scene === 'idea' ? s.data.does.title : null)).filter(Boolean); assert.equal(new Set(keys).size, keys.length);
@@ -680,4 +682,22 @@ test('a deck is short enough to finish, and what it leaves out is one tap away',
     assert.ok(ids.includes('asset')); if (next === 'album') { assert.ok(ids.includes('plan') && ids.includes('compare'), `${job}: ${ids}`); assert.ok(more.includes('check')); }
     for (const m of deck.more ?? []) { assert.ok(m.name.length > 5 && m.name.length < 40, m.name); assert.ok(mine(`more:${m.slide.scene}`)); for (const id of JSON.stringify(m.slide).match(/"v\d{10}"/g) ?? []) assert.ok(deck.clips[id.slice(1, -1)], 'its pictures come with it'); }
   }
+});
+
+test('a DJ is read as a DJ: sets count as shows, songs get cut out of them, and nobody asks for a lyric video', () => {
+  const { clashes } = require('../agree');
+  const read = channel(), base = read.uploads.find(u => !u.short), now = Date.parse(read.at), at = d => new Date(now - d * 864e5).toISOString();
+  read.channel = { ...read.channel, genres: ['Electronic music', 'House music'] };
+  const mk = (id, title, views, dur, d, short = false) => ({ ...base, id, title, views, dur, at: at(d), short, desc: '', premiere: false }), who = read.channel.name;
+  read.uploads = [
+    ...['Copper', 'Night Shift', 'Low Tide', 'Paper Sun', 'Harbour'].map((s, i) => mk(`song${i}aaaaaa`, `${who} - ${s} (Official Video)`, 900000 - i * 100000, 240, 60 + i * 40)),
+    mk('setaaaaaaa1', `${who} @ Warehouse Leeds | Full Set | May 2026`, 700000, 4200, 90), mk('setaaaaaaa2', `${who} @ Field Day, Main Stage`, 500000, 3600, 120), mk('vlogaaaaaa1', "DJ'ing A BOAT PARTY", 300000, 1300, 70), mk('vlogaaaaaa2', "DJ'ing A FARM", 200000, 1300, 100), mk('vlogaaaaaa3', "DJ'ing LEEDS", 150000, 1300, 130),
+    ...Array.from({ length: 60 }, (_, i) => mk(`short${String(i).padStart(6, '0')}`, `the crowd tonight ${i}`, 2000, 25, 5 + i * 5, true)),
+  ];
+  const A = analyse(read); assert.equal(A.dj, true); assert.equal(A.clips.find(c => c.id === 'setaaaaaaa1').label, 'Warehouse Leeds'); assert.equal(A.clips.find(c => c.id === 'vlogaaaaaa1').fmt, 'bts');
+  const deck = buildDeck(read, cleanAnswers({ job: 'audit', next: 'none' }), buildLooks(read, {}), 'x'), E = deck.slides.find(s => s.id === 'effort'), said = JSON.stringify([deck.slides, deck.more]);
+  assert.match(E.say.head, /^\d+% of uploads are Shorts\.\nThey bring \d+% of the views\.$/); assert.match(E.say.punch, /aren’t songs\. They’re sets and vlogs/);
+  assert.equal(E.data.rows.find(r => r.key === 'live').name, 'Sets'); assert.match(JSON.stringify(deck.slides.at(-1).data), /out of the sets/);
+  assert.ok(!/live version|lyric video/i.test(said.replace(/Keep a song going with other versions[^"]*/g, '')), said.match(/.{40}(live version|lyric video).{20}/i)?.[0]);
+  assert.ok(!deck.slides.some(s => s.id === 'songs' || s.id === 'works')); assert.deepEqual(clashes(deck), []);
 });

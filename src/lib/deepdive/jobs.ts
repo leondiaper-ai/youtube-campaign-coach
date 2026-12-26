@@ -10,10 +10,10 @@ import type { Answers, Clip, Format, Next, Slide } from './types';
 export type Job = NonNullable<Answers['job']>;
 /** Which pages, in which order. Anything the channel can't support is simply not there. */
 export const PAGES: Partial<Record<Job, string[]>> = {
-  fix: ['cover', 'today', 'rhythm', 'idea1', 'idea2', 'signs', 'songs', 'tune', 'tools', 'home', 'last', 'noshorts', 'plan', 'moves'],
-  good: ['cover', 'today', 'rhythm', 'works', 'faves', 'tools', 'shorts', 'fans', 'rollout', 'moves'],
+  fix: ['cover', 'today', 'rhythm', 'effort', 'idea1', 'idea2', 'signs', 'songs', 'tune', 'tools', 'home', 'last', 'noshorts', 'plan', 'moves'],
+  good: ['cover', 'today', 'rhythm', 'effort', 'works', 'faves', 'tools', 'shorts', 'fans', 'rollout', 'moves'],
   fans: ['cover', 'today', 'fans', 'faves', 'world', 'shorts', 'noshorts', 'moves'],
-  audit: ['cover', 'today', 'rhythm', 'audit', 'songs', 'tune', 'signs', 'tools', 'home', 'works', 'noshorts', 'moves'],
+  audit: ['cover', 'today', 'rhythm', 'effort', 'audit', 'songs', 'tune', 'signs', 'tools', 'home', 'works', 'noshorts', 'moves'],
   plan: ['cover', 'today', 'rhythm', 'versus', 'last', 'lessons', 'compare', 'tools', 'tune', 'home', 'rollout', 'plan', 'check', 'moves'],
 };
 /** With a record, a single or a tour on the way, or something to build on, the plan comes too, just before the last page. */
@@ -34,11 +34,13 @@ const SPARE: Partial<Record<Job, string[]>> = {
   plan: ['tools', 'tune', 'rollout', 'lessons', 'home'], all: ['tools', 'tune', 'songs', 'shorts', 'rollout', 'lessons', 'works', 'last'], after: ['tools', 'works', 'pairs', 'songs', 'moved', 'last'],
 };
 /** What each one is called on the button that brings it back. */
-const NAME: Record<string, string> = { check: 'YouTube’s release checklist', tune: 'The ten biggest videos, checked', songs: 'What the biggest songs are missing', rhythm: 'How often something goes up', tools: 'YouTube’s own tools', last: 'How the last campaign went', compare: 'Your plan against last time', home: 'The channel page, updated', rollout: 'How to roll out a single', shorts: 'The Shorts', noshorts: 'Songs with no Shorts', works: 'What works here', lessons: 'What to do again', pairs: 'Single against single', moved: 'What’s changed since' };
+const NAME: Record<string, string> = { check: 'YouTube’s release checklist', tune: 'The ten biggest videos, checked', songs: 'What the biggest songs are missing', rhythm: 'How often something goes up', tools: 'YouTube’s own tools', last: 'How the last campaign went', compare: 'Your plan against last time', home: 'The channel page, updated', effort: 'Where the views come from', rollout: 'How to roll out a single', shorts: 'The Shorts', noshorts: 'Songs with no Shorts', works: 'What works here', lessons: 'What to do again', pairs: 'Single against single', moved: 'What’s changed since' };
 /** Short enough to finish, with the rest there for anyone who wants it. Someone with a release coming has asked for a plan too, so that's one more. */
 export function tighten(order: Slide[], job: Job, coming = false): { slides: Slide[]; more: { name: string; slide: Slide }[] } {
   const cut = new Set<string>(order.some(s => s.id === 'check') ? ['check'] : []), left = () => order.filter(s => !cut.has(s.id)).length, cap = (job === 'all' ? FULL : CAP) + Number(coming);
   if (left() > 8 && job !== 'after') for (const s of order) { const twin = s.scene === 'idea' ? SAID[String(s.data?.key)] : undefined; if (twin && order.some(q => q.id === twin)) cut.add(twin); }
+  // The audit has the same songs in it, and where the views come from says what works with better numbers.
+  if (job === 'audit') for (const [a, b] of [['audit', 'songs'], ['effort', 'works']]) if (left() > 8 && order.some(s => s.id === a) && order.some(s => s.id === b)) cut.add(b);
   for (const id of SPARE[job] ?? []) if (left() > cap && order.some(s => s.id === id)) cut.add(id);
   return { slides: order.filter(s => !cut.has(s.id)), more: order.filter(s => cut.has(s.id)).map(slide => ({ name: NAME[slide.id] ?? slide.say.kicker, slide })) };
 }
@@ -59,19 +61,22 @@ export function favesSlide(A: Analysis): Slide | null {
 }
 
 const COLS: { label: string; fmts: Format[] }[] = [{ label: 'Official video', fmts: ['omv'] }, { label: 'Lyric video', fmts: ['lyric'] }, { label: 'Visualiser', fmts: ['visualiser'] }, { label: 'Live or acoustic', fmts: ['live', 'acoustic'] }, { label: 'Making of, remix', fmts: ['bts', 'remix'] }];
+/** Nobody's waiting for a DJ's lyric video. */
+const DJ: typeof COLS = [COLS[0], COLS[2], { label: 'From a set', fmts: ['live'] }, { label: 'Remix, making of', fmts: ['remix', 'bts'] }];
 /** Everything they have, song by song, and every hole in it. */
 export function auditSlide(A: Analysis, ans?: Answers): { slide: Slide | null; gaps: number; have: number } {
-  const songs = bigSongs(A, 8), rows = songs.map(s => { const v = A.songs.get(s.key)!.versions.filter(q => !q.short); return { song: s.name, slots: COLS.map(c => { const m = by(v.filter(q => c.fmts.includes(q.fmt)))[0]; return m ? { id: m.id, views: short(m.views) } : null; }), shorts: s.shorts }; });
+  const cols = A.dj ? DJ : COLS, songs = bigSongs(A, 8), rows = songs.map(s => { const v = A.songs.get(s.key)!.versions.filter(q => !q.short); return { song: s.name, slots: cols.map(c => { const m = by(v.filter(q => c.fmts.includes(q.fmt)))[0]; return m ? { id: m.id, views: short(m.views) } : null; }), shorts: s.shorts }; });
   if (songs.length < 3) return { slide: null, gaps: 0, have: 0 };
   // Nobody needs every version of every song. A gap is a song with no words on screen, no other take, or no Shorts.
-  const gaps = rows.reduce((n, r) => n + Number(!r.slots[1] && !r.slots[2]) + Number(!r.slots[3] && !r.slots[4]) + Number(!r.shorts), 0), count = COLS.map(c => A.long.filter(q => c.fmts.includes(q.fmt)).length);
-  const sorts = [{ name: 'lyric videos', n: rows.filter(r => !r.slots[1] && !r.slots[2]).length }, { name: 'live versions', n: rows.filter(r => !r.slots[3] && !r.slots[4]).length }, { name: 'Shorts', n: rows.filter(r => !r.shorts).length }].sort((p, q) => q.n - p.n);
+  const wordless = (r: typeof rows[number]) => (A.dj ? !r.slots[1] : !r.slots[1] && !r.slots[2]), lone = (r: typeof rows[number]) => (A.dj ? !r.slots[2] && !r.slots[3] : !r.slots[3] && !r.slots[4]);
+  const gaps = rows.reduce((n, r) => n + Number(!A.dj && wordless(r)) + Number(lone(r)) + Number(!r.shorts), 0), count = cols.map(c => A.long.filter(q => c.fmts.includes(q.fmt)).length);
+  const sorts = [{ name: A.dj ? 'visualisers' : 'lyric videos', n: A.dj ? 0 : rows.filter(wordless).length }, { name: 'live versions', n: rows.filter(lone).length }, { name: 'Shorts', n: rows.filter(r => !r.shorts).length }].sort((p, q) => q.n - p.n);
   // The same place to start as every other page.
-  const g = ans && gapOf(A, bigSongs(A, 5), ans), start = g && g.n >= 2 ? g.i === 2 ? 'live versions' : g.i === 3 ? 'Shorts' : g.fmt === 'visualiser' ? 'visualisers' : 'lyric videos' : '';
+  const g = ans && gapOf(A, bigSongs(A, 5), ans), start = g && g.n >= 2 ? g.i === 2 ? (A.dj ? 'clips from the sets' : 'live versions') : g.i === 3 ? 'Shorts' : g.fmt === 'visualiser' ? 'visualisers' : 'lyric videos' : '';
   return { gaps, have: A.long.length + A.shorts.length, slide: {
     id: 'audit', scene: 'audit', art: songs[0].id,
     say: { kicker: `The audit: the ${words(songs.length)} biggest songs, and every version there is`, head: `${cap(plural(gaps, 'gap'))} to fill.\n${start ? `Start with ${start}.` : `Most of them are ${sorts[0].name}.`}` },
-    data: { cols: [...COLS.map((c, i) => ({ label: c.label, n: count[i] })), { label: 'Shorts', n: A.shorts.length }], rows },
+    data: { cols: [...cols.map((c, i) => ({ label: c.label, n: count[i] })), { label: 'Shorts', n: A.shorts.length }], rows },
   } };
 }
 
@@ -85,6 +90,6 @@ export function jobCover(job: Job, A: Analysis, ans: Answers, faves: Slide | nul
 }
 /** With a record coming, what to add to the plan is one of the three, whatever they came for. */
 export const jobMoves = (job: Job, n: Record<string, Next | undefined>): (Next | undefined)[] | null => {
-  const own = job === 'good' ? [n.works, n.shorts, n.faves, n.front] : job === 'fans' ? [n.faves, n.fans, n.shorts, n.works] : job === 'audit' ? [n.songs, n.signs ?? n.tune, n.pace, n.works?.fmt && n.works.fmt === n.songs?.makes?.[0]?.fmt ? undefined : n.works, n.front] : null;
+  const own = job === 'good' ? [n.works, n.effort ?? n.shorts, n.faves, n.front] : job === 'fans' ? [n.faves, n.fans, n.shorts, n.works] : job === 'audit' ? [n.songs, n.effort, n.signs ?? n.tune, n.pace, n.works?.fmt && n.works.fmt === n.songs?.makes?.[0]?.fmt ? undefined : n.works, n.front] : null;
   return own && n.mix ? [own.find(Boolean), n.mix, ...own.filter(Boolean).slice(1)] : own;
 };

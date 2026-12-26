@@ -121,11 +121,12 @@ export function rhythmSlide(x: Ctx, said: boolean): Slide | null {
   return {
     id: 'rhythm', scene: 'rhythm', art: (long.length ? by(long) : by(sh))[0].id, say: { kicker: 'How often something goes up', head },
     data: { months, facts: [
-      { big: ld ? `Every ${spell(ld)}` : 'None', label: 'a day with a full-length video', ask: 'YouTube says every few weeks', ok: okL },
+      { big: ld ? `Every ${spell(ld)}` : 'None', label: 'a day with a full-length video', ask: 'YouTube says every few weeks', ok: !!ld && ld <= 32 },
       { big: sd ? `Every ${spell(sd)}` : 'None', label: 'a Short', ask: 'YouTube says one a week', ok: okS },
       { big: wait < 13 ? plural(wait, 'day') : `${Math.round(wait / 7)} weeks`, label: 'the longest wait for a full-length video', ask: 'Keep it under six weeks', ok: wait <= 42 },
     ] },
     next: said || (okL && okS) ? undefined : okL ? next({ key: 'pace', title: 'One Short a week, every week', do: 'Pick a day and keep to it. Cut the first four from videos already on the channel.', effort: 'Nothing new to film', practice: 'shorts', clips: [], score: 4 })
+      : ld && ld <= 24 ? next({ key: 'pace', title: `No more ${words(Math.round(wait / 7))}-week gaps`, do: 'The pace is there, then it stops. Keep two finished videos back for the quiet weeks.', effort: 'Uses what you have', practice: 'longform', clips: [], score: 4.2 })
       : next({ key: 'pace', title: 'One full-length video every three weeks', do: 'It doesn’t have to be a shoot. A lyric video, a live take or a visualiser all count.', effort: 'Uses what you have', practice: 'longform', clips: [], score: 4.2 }),
   };
 }

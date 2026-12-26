@@ -167,7 +167,7 @@ function looks(q) {
   // Each one is the real cover at laptop size, shrunk, so what they pick is what they get.
   minis.forEach((m, i) => {
     const l = brief.looks[i], f = m.firstElementChild, doc = f.contentDocument, d = { artist: brief.artist, avatar: brief.avatar, banner: brief.banner, clips: Object.fromEntries([l.cover, ...(l.ids ?? [])].map(id => [id, shot(id)])) };
-    doc.open(); hook(f.contentWindow); doc.write(`<!doctype html><html lang="en"><head>${[...document.querySelectorAll('link[rel=stylesheet]')].filter(x => !x.dataset.face || x.dataset.face === l.font).map(x => `<link rel="stylesheet" href="${esc(x.href)}">`).join('')}<style>html,body{margin:0;overflow:hidden}</style></head><body><div class="dd">${slideHtml(s(l), d, l)}</div></body></html>`); doc.close();
+    doc.open(); hook(f.contentWindow); doc.write(`<!doctype html><html lang="en"><head>${[...document.querySelectorAll('link[rel=stylesheet]')].filter(x => !x.dataset.face || x.dataset.face === l.font).map(x => `<link rel="stylesheet" href="${esc(x.href)}">`).join('')}<style>html,body{margin:0;overflow:hidden}</style></head><body><div class="dd fine">${slideHtml(s(l), d, l)}</div></body></html>`); doc.close();
     const fit = () => fitNames(doc); 
     // Some of these fonts are twice as wide as the stand-in, so the name is measured again once the real one's here.
     const real = () => { fit(); doc.fonts?.load(`${weight(l.font)} 100px "${l.font}"`, brief.artist).then(fit).catch(() => {}); };
