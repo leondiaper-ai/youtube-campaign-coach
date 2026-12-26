@@ -143,7 +143,8 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
   const said: Slide | null = lines.length < 3 ? null : {
     id: 'fans', scene: 'fans', art: c.id,
     say: { kicker: `What people say about ${s?.name ?? name}`, head: themes[0] ? `They talk about ${themes[0].name}.\nMake the next one about that.` : 'Read these before\nyou make the next one.' },
-    data: { quotes: lines.map(f => ({ text: f.text, likes: short(f.likes), label: A.clips.find(q => q.id === f.videoId)?.label ?? '', year: f.at.slice(0, 4), clip: f.videoId })), themes: themes.slice(0, 4).map(h => ({ name: cap(h.name), n: h.n, share: h.n / themes[0].n })), read: under.remarks.length },
+    // Which quotes make it through isn't known until they've been translated, so the headline stays as it is.
+    data: { keep: true, quotes: lines.map(f => ({ text: f.text, likes: short(f.likes), label: A.clips.find(q => q.id === f.videoId)?.label ?? '', year: f.at.slice(0, 4), clip: f.videoId })), themes: themes.slice(0, 4).map(h => ({ name: cap(h.name), n: h.n, share: h.n / themes[0].n })), read: under.remarks.length },
   };
 
   /* 5. The plan, in the order it's worth doing. Nothing gets commissioned until it's earned. */
