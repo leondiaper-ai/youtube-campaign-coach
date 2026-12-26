@@ -143,13 +143,14 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .arch>div,.arch>div>div{height:100%}
 /* The stripes go out one after another, like something being sent. */
 .arch,.arch>div,.arch>div>div{animation:send 2.4s ease-in-out infinite}.arch>div{animation-delay:-.4s}.arch>div>div{animation-delay:-.8s}@keyframes send{50%{border-color:#1111112e}}
-.shots{position:relative;height:100%;border-radius:50vh 50vh 0 0;overflow:hidden;background:#111;transform:translateZ(0)}
+/* Cut with a clip and not only a rounded corner: an iPhone forgets the corner while the picture inside is moving. */
+.shots{position:relative;isolation:isolate;height:100%;border-radius:50vh 50vh 0 0;overflow:hidden;background:#111;-webkit-clip-path:inset(0 round 50vh 50vh 0 0);clip-path:inset(0 round 50vh 50vh 0 0)}
 .shots>div,.shots .ph{position:absolute;inset:0;overflow:hidden}
 .shots>div{opacity:0;transition:opacity .8s}.shots>div.on{opacity:1}
 .shots .ph{display:block;aspect-ratio:auto;background:none}.shots .ph img{width:100%;height:100%;object-fit:cover}
 .shots .on .ph{animation:push 9s ease-out both}@keyframes push{from{transform:scale(1)}to{transform:scale(1.07)}}
 /* A little of the page's light falls on the picture. */
-.shots::after{content:'';position:absolute;inset:0;background:linear-gradient(200deg,var(--up),transparent 45%,var(--bg));mix-blend-mode:soft-light;opacity:.75}
+.shots::after{content:'';position:absolute;inset:0;background:linear-gradient(200deg,var(--up),transparent 45%,var(--bg));opacity:.2}
 .fact{align-self:start;min-width:0}
 .fact p{animation:rise .55s cubic-bezier(.2,.9,.25,1) both}.fact .l{animation-delay:.12s}.fact .x{animation-delay:.9s}@keyframes rise{from{opacity:0;transform:translateY(18px)}}
 .fact .n,.fact .w{font-weight:800;font-stretch:75%}
