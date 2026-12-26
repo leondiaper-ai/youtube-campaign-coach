@@ -86,7 +86,7 @@ const SCENE = {
   /** Two stacks: what goes up, and what gets watched. The gap between them is the whole point. */
   effort(s, d) {
     const x = s.data, stack = (k, label) => `<div class="es" role="img" aria-label="${esc(label)}: ${x.rows.map(r => `${esc(r.name)} ${r[k]}%`).join(', ')}"><p>${label}</p>${x.rows.map(r => `<div class="${r.hot ? 'hot' : ''}${r[k] < 9 ? ' thin' : ''}" style="flex-grow:${Math.max(r[k], 1)}">${k === 'v' && r[k] >= 14 ? pic(r.id, d.clips[r.id]) : ''}<b>${r[k] || '<1'}%</b><span>${esc(r.name)}</span></div>`).join('')}</div>`;
-    return `${top(s.say)}<div class="eff">${stack('up', 'What goes up')}${stack('v', 'What gets watched')}</div><dl class="etyp"><dt>Typical views</dt>${x.rows.map(r => `<dd><b>${esc(r.mid)}</b>${esc(r.name)}</dd>`).join('')}</dl>${punch(s.say)}`;
+    return `${top(s.say)}<div class="eff">${stack('up', 'What goes up')}${stack('v', 'What gets watched')}</div><dl class="etyp"><dt>Typical views</dt>${x.rows.map(r => `<dd><b>${esc(r.mid)}</b> ${esc(r.name)}</dd>`).join('')}</dl>${punch(s.say)}`;
   },
   /** Where they are. Everything on the shelves, and the size of it. */
   today(s, d) {

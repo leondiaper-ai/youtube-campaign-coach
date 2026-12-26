@@ -38,7 +38,8 @@ export function toolsFound(read: ChannelRead, A: Analysis, era: Era, ans: Answer
 
   /* Going live: streams, and long films premiered */
   // YouTube marks a stream and a long film that premiered the same way, so the words cover both.
-  const known = read.uploads.some(u => u.stream !== undefined), streams = by(A.long.filter(c => c.stream)), themes = fanThemes(read), wants = themes.slice(0, 2).some(h => h.key === 'live'), L = standing(A, 'live');
+  const known = read.uploads.some(u => u.stream !== undefined), // A tour vlog that premiered isn't a show.
+    streams = by(A.long.filter(c => c.stream && !['bts', 'documentary', 'interview'].includes(c.fmt) && (!A.dj || c.fmt === 'live'))), themes = fanThemes(read), wants = themes.slice(0, 2).some(h => h.key === 'live'), L = standing(A, 'live');
   if (streams.length >= 3) {
     const m = Math.max(1, median(streams.map(c => c.views))), s = streams[0], lastOne = streams.map(c => c.at).sort().pop()!, gone = daysBetween(lastOne, A.now) > 540, far = s.views >= m * 5, title = tidy(s, read.channel.name);
     const name = title.length <= 48 ? title : `The top one, from ${monthYear(s.at)},`;
