@@ -21,18 +21,19 @@ export async function POST(req: NextRequest) {
   if (!await mayKnock(visitor(req.headers))) return json({ error: 'slow' }, 429);
   const origin = req.headers.get('origin')!, host = new URL(origin).hostname;
   switch (b.do) {
-    case 'peek': { const i = await invited(b.token, host); if (!i) return json({ error: 'spent' }, 404); return json(i.owner ? { owner: true } : { by: i.by, team: (await load<Team>(`dd:team:${i.team}`))?.name ?? 'their team' }); }
+    case 'peek': { const i = await invited(b.token, host); if (!i) return json({ error: 'spent' }, 404); return json(i.owner ? { owner: true } : { by: i.by }); }
     case 'new': {
-      const name = tidyName(b.name), i = b.token ? await invited(b.token, host) : null, team = tidyName(b.team);
-      if (!name || (!team && !(i && !i.owner))) return json({ error: 'name' }, 400); if (b.token && !i) return json({ error: 'spent' }, 404);
-      const pid = newId('p'), q = await challenge({ kind: 'new', host, pid, name, team, ...(b.token ? { invite: String(b.token) } : {}) });
-      return json({ ...q, host, id: Buffer.from(pid).toString('base64url'), name: team ? `${name}, ${team}` : name });
+      const name = tidyName(b.name), i = b.token ? await invited(b.token, host) : null;
+      if (!name) return json({ error: 'name' }, 400); if (b.token && !i) return json({ error: 'spent' }, 404);
+      const pid = newId('p'), q = await challenge({ kind: 'new', host, pid, name, ...(b.token ? { invite: String(b.token) } : {}) });
+      return json({ ...q, host, id: Buffer.from(pid).toString('base64url'), name });
     }
     case 'made': {
       const a = await answered(b.ask), got = a?.kind === 'new' ? sound(a, origin, 'webauthn.create', b.client, b.auth) : null, key = got && newKey(got.auth, b.id, b.key); if (!a || !key) return json({ error: 'face' }, 400);
       if (await load(`dd:key:${key.id}`)) return json({ error: 'face' }, 409);
       let me: Person = { id: a.pid!, name: a.name!, teams: [] };
       if (a.invite) { const into = await useInvite(a.invite, host, me); if (!into) return json({ error: 'spent' }, 404); me = into; }
+      // We only ask for a name. A team of one takes theirs, and grows if they invite someone.
       if (!me.teams.length) { const t: Team = { id: newId('t'), name: a.team || a.name! }; await save(`dd:team:${t.id}`, t, YEARS); me = { ...me, teams: [t.id] }; }
       await save(`dd:key:${key.id}`, { pid: me.id, key: key.key }, YEARS);
       const res = json({ me: await card(me) }); await enter(res, me); await bring(y, me); return res;

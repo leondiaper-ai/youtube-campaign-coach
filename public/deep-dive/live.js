@@ -69,7 +69,7 @@ export function campSheet(camp, guess, esc, you) {
     <p class="cnote">We count from two weeks before the first single, so the warm-up is in.</p>
     <div class="more2">${(camp?.dates ?? []).filter(d => d.kind === 'single' || d.kind === 'other').map(row).join('')}</div><button type="button" class="ca" data-a="campadd">+ Add another date</button>
     <button class="cgo">${camp ? 'Save' : 'Turn it on'}</button>${camp ? '<button type="button" class="cs" data-a="campoff">Turn campaign mode off</button>' : '<button type="button" class="cs" data-a="campweek">No dates yet? Just show the last 7 days</button>'}
-    <p role="status"></p><p class="cnote">${you?.shown || camp && !camp.priv && camp.dates.length ? 'Anyone with this link can see the dates.' : `Dates you add are only seen by ${you?.team ? esc(you.team) : 'your team'}, until you choose to show them.`}</p></div></form>` };
+    <p role="status"></p><p class="cnote">${you?.shown || camp && !camp.priv && camp.dates.length ? 'Anyone with this link can see the dates.' : 'Dates you add are only seen by you and your team, until you choose to show them.'}</p></div></form>` };
 }
 export function campFrom(form) {
   const v = s => form.querySelector(s)?.value.trim() ?? '', dates = [];
