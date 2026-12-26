@@ -39,6 +39,8 @@ export const mayPeek = async () => (await count(`dd:p:${quotaDay()}`, 172_800)) 
 /** A few comments put into English, a fraction of a cent. */
 export const mayTranslate = async () => (await count(`dd:tr:${new Date().toISOString().slice(0, 10)}`, 172_800)) <= 60;
 export const mayEdit = async (who: string) => (await count(`dd:ed:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 30;
+/** Filling in the market in the background never eats more than this much of the day's reads. */
+export const mayFill = async () => (await count(`dd:fill:${quotaDay()}`, 172_800)) <= 30;
 /** Enough for a busy office, not enough to skew a tally. */
 export const mayCount = async (who: string) => (await count(`dd:ct:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 200;
 export const mayKnock = async (who: string) => (await count(`dd:kn:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 60;

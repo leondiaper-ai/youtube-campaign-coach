@@ -5,6 +5,8 @@ import { buildLooks } from '@/lib/deepdive/look';
 import { askClaude, writerOn } from '@/lib/deepdive/claude';
 import { learnFrom, lessons } from '@/lib/deepdive/learn';
 import { accessOf, canOpen, canSee, claim, keep, ours, stamp, whois, type Access } from '@/lib/deepdive/people';
+import { beside, facts, isApproved, keepFact } from '@/lib/deepdive/market';
+import { hideable, veil } from '@/lib/deepdive/veil';
 import { count, ticksFor } from '@/lib/deepdive/pulse';
 import { load, mayWrite, save, visitor } from '@/lib/deepdive/store';
 import { started } from '@/lib/deepdive/after';
@@ -55,12 +57,14 @@ export async function POST(req: NextRequest) {
     }
     let deck = buildDeck(read, answers, looks, slug, frames, mark);
     // The plain deck is finished and true before this starts, so the writing can fail without anyone noticing.
-    const paid = writerOn() && await mayWrite(visitor(req.headers));
+    // A record that isn't out there yet never leaves here under its own name. Too short to disguise, and we don't send it at all.
+    const secret = typed ? (first ? mark?.nextName : answers.nextName) ?? '' : '', hidden = !secret || hideable(secret), yes = await isApproved();
+    const paid = hidden && writerOn() && await mayWrite(visitor(req.headers));
     if (paid) {
       try {
         // What the last decks said travels with this one, so no two artists get the same lines.
         const said = await load<Said[]>('dd:said') ?? [];
-        const w = await write(deck, factSheet(deck, read, said, await lessons()), askClaude(req.headers));
+        const w = await write(deck, factSheet(deck, read, said, await lessons()), secret ? veil(askClaude(req.headers), secret) : askClaude(req.headers));
         const lines = linesOf(w.deck);
         // Never lines from a private one: the next artist's writer reads these.
         if (lines.length && !typed) await save('dd:said', [...said.filter(q => q.artist !== deck.artist), { artist: deck.artist, lines }].slice(-40), DAY * 365);
@@ -71,6 +75,7 @@ export async function POST(req: NextRequest) {
     deck = { ...await inEnglish(deck, paid ? askClaude(req.headers) : null), canGoLive: true };
     await learnFrom(read, deck, !!mark).catch(e => console.error('[deep-dive/learn]', e instanceof Error ? e.message : e));
     delete deck.learnt;
+    if (yes) try { const row = beside(read, analyse(read), await facts()); if (row && deck.numbers) deck.numbers.splice(2, 0, row); await keepFact(read.channel.id, read); } catch (e) { console.error('[deep-dive/market]', e instanceof Error ? e.message : e); }
     await save(`dd:deck:${slug}`, deck, DAY * 365);
     // The first deck is never touched. The link between them is kept beside it.
     if (mark) await save(`dd:${deck.phase === 'during' ? 'live' : 'after'}:${mark.id}`, slug, DAY * 365);
@@ -78,7 +83,7 @@ export async function POST(req: NextRequest) {
     // A check-in belongs to whoever the plan belongs to. Anything else belongs to whoever made it.
     const own: Access = from?.team ? { team: from.team, ...(typed ? { typed: true } : {}), ...(from.shown ? { shown: true } : {}) } : { device, ...(typed ? { typed: true } : {}) };
     await keep(card, own); if (!own.team && y.me) await claim(slug, own, y.me, card);
-    await count(ticksFor(answers, deck), !!y.me?.owner).catch(() => {});
+    await count(ticksFor(answers, deck, yes), !!y.me?.owner).catch(() => {});
     return res;
   } catch (e) {
     console.error('[deep-dive/make]', e instanceof Error ? e.message : e);

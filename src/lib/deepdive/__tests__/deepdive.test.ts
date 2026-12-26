@@ -625,3 +625,12 @@ test('what a campaign teaches the next one never says whose it was', () => {
   assert.equal(got.case.parts.length, 5); for (const no of ['Mara', 'Night Bus', 'Harbour', read.channel.id, deck.handle, '2025-06']) assert.ok(!no || !flat.includes(no), no);
   assert.equal(buildDeck(read, cleanAnswers({ job: 'fix' }), buildLooks(read, {}), 'x').learnt, undefined);
 });
+
+test('a channel in the market is figures with no name on them, and it can be set beside others its size', () => {
+  const { beside, factOf, idOf } = require('../market');
+  const read = channel(); read.channel.subs = 50_000; const A = analyse(read), f = factOf(read, A); assert.ok(f); assert.equal(f.band, 1); assert.ok(f.wait > 42); assert.ok(f.words <= f.of);
+  for (const v of Object.values(f)) assert.ok(typeof v !== 'string' || /^\d{4}-\d{2}$/.test(v)); assert.ok(!idOf(read.channel.id).includes(read.channel.id));
+  const all = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`m-${i}`, { ...f, shorts: 60 + i }])); assert.equal(beside(read, A, { ...all, 'm-0': { ...f, band: 3 } }), null, 'nineteen is not enough');
+  const t = beside(read, A, all); assert.match(t.note, /20 channels with 10K to 100K/); assert.equal(t.rows[1][2], '70'); assert.equal(t.rows[1][1].tone, 'no');
+  read.channel.subs = null; assert.equal(factOf(read, A), null);
+});

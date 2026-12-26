@@ -5,6 +5,7 @@
 import { sides } from './after';
 import { analyse, type Analysis } from './analyse';
 import type { ChannelRead, Deck, Era, StageCheck } from './types';
+import { isApproved } from './market';
 import { hash, SLUG } from './people';
 import { load, save, store } from './store';
 
@@ -14,7 +15,7 @@ export type Case = { id: string; at: string; /** An album or a run of singles. *
 export type Went = { ahead: boolean };
 export type Learned = { key: string; think: string; proof: string; did: { n: number; ahead: number }; didnt: { n: number; ahead: number } };
 
-const DAY = 86_400, keepFigures = () => (process.env.YOUTUBE_KEEP_APPROVED === 'on' ? 1095 : 30) * DAY;
+const DAY = 86_400;
 export const MIN = 5, GAP = 0.25;
 const PART: Record<StageCheck['key'], [string, string]> = {
   build: ['a proper warm-up before release', 'Start the warm-up before the first single, with Shorts people can follow.'],
@@ -38,7 +39,7 @@ export function caseOf(channelId: string, A: Analysis, era: Era, stages: StageCh
 }
 export async function remember(got: ReturnType<typeof caseOf>) {
   const s = store(); if (!s) return;
-  await Promise.all([save(`dd:case:${got.case.id}`, got.case, 1095 * DAY), s.zadd('dd:cases', { score: Date.now(), member: got.case.id }), got.went && save(`dd:went:${got.case.id}`, got.went, keepFigures())]);
+  await Promise.all([save(`dd:case:${got.case.id}`, got.case, 1095 * DAY), s.zadd('dd:cases', { score: Date.now(), member: got.case.id }), got.went && save(`dd:went:${got.case.id}`, got.went, (await isApproved() ? 1095 : 30) * DAY)]);
 }
 
 /** Two groups, side by side. It says what happened, never why. */

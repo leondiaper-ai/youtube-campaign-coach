@@ -12,7 +12,7 @@ const KEYS = Object.keys(PRACTICE), PAGES = Array.from(new Set(Object.values(PRA
 export const allowed = (e: unknown): e is string => typeof e === 'string' && (['open', 'numbers', 'share', 'present', 'live'].includes(e) || e.startsWith('guide:') && PAGES.includes(e.slice(6)) || e.startsWith('do:') && KEYS.includes(e.slice(3)));
 
 /** One deep dive, as ticks on a sheet. */
-export function ticksFor(ans: Answers, deck: Pick<Deck, 'phase' | 'slides' | 'before'>, approved = process.env.YOUTUBE_KEEP_APPROVED === 'on'): string[] {
+export function ticksFor(ans: Answers, deck: Pick<Deck, 'phase' | 'slides' | 'before'>, approved = false): string[] {
   const back = !!deck.before, moves = (deck.slides.find(s => s.id === 'moves')?.data?.moves ?? []) as { practice?: string }[];
   return ['made', ...(back ? [`back:${deck.phase}`] : [`job:${ans.job ?? 'all'}`, ...(ans.next !== 'none' ? [`next:${ans.next}`] : []), ...ans.have.map(h => `have:${h}`), ...(ans.planned ?? []).map(p => `plan:${p}`)]),
     // What channels are missing comes from YouTube's data, and adding that up across owners needs YouTube's yes first.
@@ -44,9 +44,10 @@ export function summary(r: ReturnType<typeof read>, months: number): string | nu
   const big = r.needs.map(g => ({ ...g, all: g.rows.reduce((s, q) => s + q.n, 0) })).filter(g => g.all >= ENOUGH); if (!big.length) return null;
   return [`What music teams want from YouTube. ${r.made} deep dives, last ${months === 1 ? 'month' : `${months} months`}.`, ...big.map(g => `\n${g.heading} (${g.all})\n${g.rows.slice(0, 5).map(q => `- ${q.name}: ${Math.round(q.n / g.all * 100)}%`).join('\n')}`), '\nCounts only. No artists, names or release plans.'].join('\n');
 }
+export const pulseKeys = () => { const now = new Date(); return Array.from({ length: 12 }, (_, i) => `dd:pulse:${month(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)))}`); };
 export async function pulse() {
   const s = store(); if (!s) return null;
-  const now = new Date(), keys = Array.from({ length: 12 }, (_, i) => month(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)))), got = await Promise.all(keys.map(k => s.hgetall<Record<string, number>>(`dd:pulse:${k}`)));
+  const got = await Promise.all(pulseKeys().map(k => s.hgetall<Record<string, number>>(k)));
   const all: Record<string, number> = {}; got.forEach(g => Object.entries(g ?? {}).forEach(([k, v]) => { all[k] = (all[k] ?? 0) + Number(v); }));
   const months = Math.max(1, got.filter(Boolean).length), r = read(all); return { ...r, months, summary: summary(r, months) };
 }
