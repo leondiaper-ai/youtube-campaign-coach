@@ -74,5 +74,5 @@ export function askFacts(model: LandingModel, channel: RecentUpload[], posted?: 
 export function unbacked(answer: string, given: string): string[] {
   const norm = (d: string) => d.replace(/[.,]+$/, '').replace(/,/g, '');
   const known = new Set(digits(upper(given).replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, y, m, d) => `${y} ${+m} ${+d} ${m} ${d}`)).map(norm));
-  return Array.from(new Set(digits(upper(answer)).map(norm))).filter(d => !known.has(d));
+  return Array.from(new Set(digits(upper(answer)).map(norm))).filter(d => d.length > 1 && !/^(?:19|20)\d\d$/.test(d) && !known.has(d));
 }
