@@ -190,3 +190,5 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 @media(min-width:760px){.adv li{grid-template-columns:1.3fr 1fr 1fr;gap:20px;align-items:baseline}.sides li{grid-template-columns:200px 1fr 1fr;align-items:center;gap:20px}}
 .chan>summary{font-size:1.15rem}.chan{border-top:1px solid var(--line);padding-top:14px}
 @media(max-width:480px){.many.two .txt b{font-size:1.42rem;padding-right:26px}}
+.ask input{-webkit-appearance:none;appearance:none}.ask input::-webkit-search-cancel-button,.ask input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.front .does.picked{display:grid;align-items:end;font-weight:700}

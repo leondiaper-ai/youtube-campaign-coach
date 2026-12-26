@@ -33,12 +33,14 @@ function start(message = '') {
   app.className = 'mk front';
   app.innerHTML = `<div class="top"><span>YouTube deep dive</span><button data-mine hidden>Your deep dives</button></div>
     <div class="mid"><h1>Build a deep dive on any artist’s YouTube.</h1>
-      <div class="go-row"><div class="ask"><form><input id="q" name="q" aria-label="Artist name, @ or YouTube link" placeholder="Artist, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go">Start</button></form><p class="msg" role="status">${esc(message)}</p></div>
+      <div class="go-row"><div class="ask"><form><input id="q" name="q" type="search" aria-label="Artist, @ or YouTube link" placeholder="Artist, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go">Start</button></form><p class="msg" role="status">${esc(message)}</p></div>
       <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck: what’s working, what’s missing and what to do next. It takes about a minute.</p></div></div>
     ${rackHtml(want)}`;
   const own = app.querySelector('[data-mine]'); own.onclick = () => { history.pushState({}, '', '/deep-dive#mine'); mineView(); }; who().then(w => { own.hidden = !w.me && !w.some; });
   const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg');
-  const halt = flick(app.querySelector('.signs'), (job, name) => { want = job; msg.textContent = job ? `${name}${/[?]$/.test(name) ? '' : '.'} Now name the artist.` : ''; if (job) q.focus({ preventScroll: true }); });
+  // On a phone the keyboard covers the line under the box, so what they picked goes above it. Never the word "name": it makes an iPhone offer their own contact card.
+  const does = app.querySelector('.does'), about = does.textContent, phone = matchMedia('(max-width:760px)');
+  const halt = flick(app.querySelector('.signs'), (job, name) => { want = job; const t = job ? `${name}${/[?]$/.test(name) ? '' : '.'} Now type the artist.` : ''; if (phone.matches) { does.style.minHeight ||= `${does.offsetHeight}px`; does.classList.toggle('picked', !!job); does.textContent = t || about; msg.textContent = ''; } else msg.textContent = t; if (job) q.focus({ preventScroll: true }); });
   q.addEventListener('input', halt);
   app.querySelector('form').addEventListener('submit', async e => {
     e.preventDefault(); if (!q.value.trim()) { msg.textContent = say.empty; return q.focus(); }

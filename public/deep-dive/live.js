@@ -61,7 +61,7 @@ export const waitHtml = (d, x, camp, sorry) => `<section class="slide ${x.style}
 /** Name it, date it, turn it on. */
 export function campSheet(camp, guess, esc, you) {
   const has = k => camp?.dates.find(d => d.kind === k), g = camp ? null : guess, val = (k, f) => esc((has(k) ?? g?.dates?.find(d => d.kind === k))?.[f] ?? '');
-  const row = d => `<div class="cpr"><label>Name<input data-n maxlength="60" autocomplete="off" value="${esc(d?.name ?? '')}" placeholder="Second single"></label><label>Date<input data-d type="date" value="${esc(d?.date ?? '')}"></label></div>`;
+  const row = d => `<div class="cpr"><label>Title<input data-n maxlength="60" autocomplete="off" value="${esc(d?.name ?? '')}" placeholder="Second single"></label><label>Date<input data-d type="date" value="${esc(d?.date ?? '')}"></label></div>`;
   return { row, html: `<form class="camp" role="dialog" aria-modal="true" aria-label="Campaign mode"><div class="cb"><button type="button" class="cx" data-a="campshut">Close</button><h2>Campaign mode</h2><p>A live page above the deep dive. It’s up to date every time someone opens this link.</p>
     ${g?.dates?.length ? '<p class="cg">We found these on the channel. Change anything that’s wrong.</p>' : ''}
     <label>What’s it called?<input data-name maxlength="60" autocomplete="off" value="${esc(camp?.name ?? g?.name ?? '')}" placeholder="Album or single"></label>
