@@ -66,7 +66,7 @@ function choose(found, typed) {
 }
 
 /* ── Read ── */
-async function readIt(f) {
+async function readIt(f, next) {
   app.className = 'mk'; coat();
   app.innerHTML = `<div class="top"><span></span></div><div class="mid making">${door(f.avatar)}<div><h1>Reading the channel.</h1><p class="help" role="status">${f.uploads ? `${f.uploads} videos by ${esc(f.name)}` : esc(f.name)}, and the comments. About ten seconds.</p></div></div>`; shine(app);
   try {
@@ -76,6 +76,8 @@ async function readIt(f) {
     // They picked a panel on the first page, so that question's already answered.
     const job = want; want = null;
     if (job && brief.questions[0].options.some(o => o.value === job)) { answers = need(job); stepAt = 1; }
+    // Straight to the name and date, unless the channel already says what's coming.
+    if (next && answers.job === 'plan') { stepAt = steps().findIndex(q => q.key === 'next'); if (brief.coming?.next !== next) { answers.next = next; return when(next); } }
     ask();
   } catch (err) { start(say[err.message] ?? say.broke); }
 }
@@ -83,6 +85,9 @@ function ready() {
     brief.clips = Object.fromEntries(brief.wall.map(c => [c.id, { ...c, frame: brief.frames[c.id]?.[0] ?? 0, zoom: brief.frames[c.id]?.[1] }]));
     brief.looks.forEach(l => font(l.font));
 }
+/** Leaving a deck for the next one. It takes the artist's colours off the page first, or they'd follow us. */
+function shed() { app.off?.abort(); app.removeAttribute('style'); app.removeAttribute('aria-live'); document.body.style.overflow = ''; }
+function onward(d, job, next) { shed(); history.pushState({}, '', '/deep-dive'); document.title = NAME; want = job; scrollTo(0, 0); readIt({ id: d.channelId, name: d.artist, avatar: d.avatar, uploads: '' }, next); }
 /** One press on a finished deck, once the record's out. Same channel, same look, nothing to fill in. */
 async function again(d, b) {
   const note = b.parentElement.querySelector('[role=status]'); b.disabled = true; note.textContent = 'Reading the channel again…';
@@ -181,7 +186,7 @@ function looks(q) {
 
 /* ── Make ── */
 async function make(before, back) {
-  const look = brief.looks.find(l => l.id === answers.look) ?? brief.looks[0], stop = (app.off?.abort(), wear(look), coat(tint(answers.job)), reel(app, brief));
+  const look = brief.looks.find(l => l.id === answers.look) ?? brief.looks[0], stop = (shed(), wear(look), coat(tint(answers.job)), reel(app, brief));
   shine(app, answers.job);
   try {
     // Long enough to land one number, even when there's nothing to write.
@@ -204,7 +209,7 @@ async function open(slug, goto, extra) {
     if (now.on && d.phase === 'after' && plan !== d.id && d.stops?.after === d.id) { history.replaceState({}, '', `/deep-dive/${plan}`); return open(plan, 'after', d.id); }
     const last = extra ?? d.stops?.after, tail = now.on && last && last !== d.id ? await get(`deck?id=${encodeURIComponent(last)}`).catch(() => null) : null;
     document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live');
-    showDeck(app, d, again, { camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
+    showDeck(app, d, again, { onward, camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
       fetch: async p => get(`live?id=${encodeURIComponent(p)}`).catch(e => ({ sorry: say[e.message] ?? say.broke })),
       art: d.you?.edit !== false && ((p, image) => trust(d, () => send('art', { id: p, image }), 'Sign in to add artwork', 'home')),
       share: d.you?.team && (() => shareSheet(d, v => send('share', v)).then(r => { if (r === 'gone') { history.replaceState({}, '', '/deep-dive#mine'); mineView(); } return r; })),

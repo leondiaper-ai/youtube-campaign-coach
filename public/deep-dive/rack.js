@@ -39,6 +39,16 @@ export const cardHtml = o => { const [job, name, c, hi] = JOBS.find(s => s[0] ==
 export const NAME = 'Bloom';
 /** YouTube's own badge exactly as they supply it: never recoloured or redrawn, and it has to link to them. */
 export const credit = (by = '') => `<p class="credit">${by && `<span>${by}</span>`}<a class="ytd" href="https://www.youtube.com/" target="_blank" rel="noopener"><img src="https://developers.google.com/static/youtube/images/developed-with-youtube-sentence-case-light.png" width="280" height="100" alt="Developed with YouTube"></a></p>`;
+/** The end of one deck is the start of the next. Same signs as the first page, and it already knows who it's about. */
+const ONWARD = [
+  ['plan', 'New album?', 'Let’s plan it.', 'plan', 'album'], ['moment', 'New single?', 'Let’s roll it out.', 'plan', 'single'], ['all', 'Going on tour?', 'Let’s use it.', 'plan', 'tour'],
+  ['good', 'What’s working?', 'Let’s do more of it.', 'good'], ['fans', 'What do fans love?', 'Let’s find out.', 'fans'], ['audit', 'What’s missing?', 'Let’s check it all.', 'audit'], ['fix', 'Something off?', 'Let’s fix it.', 'fix'],
+];
+export const onwardHtml = (artist, job, next) => {
+  // A plan's already made if something's on the way, and nobody needs the deck they're reading again.
+  const planned = job === 'plan' || (next && next !== 'none'), xs = ONWARD.filter(o => (o[4] ? !planned : o[3] !== job)).slice(0, 6);
+  return `<section class="onw"><h2>What’s next for ${plain(artist)}?</h2><p>Pick one and we’ll make it. We already know the channel.</p><div>${xs.map(([s, name, line, j, n]) => { const [c, hi] = tint(s); return `<button data-onward="${j}"${n ? ` data-next="${n}"` : ''} style="--c:${c};--hi:${hi}"><b>${name}</b><small>${line}</small>${sign(s)}</button>`; }).join('')}</div></section>`;
+};
 export const rackHtml = want => `<div class="signs" role="group" aria-label="Or start with what you need">${JOBS.map(([job, name, c, hi], i) => `<button type="button" class="booth${job === (want ?? 'plan') ? ' on' : ''}" data-job="${job}" aria-pressed="${job === want}" style="--c:${c};--hi:${hi}"><b>${name}</b>${sign(job)}</button>`).join('')}</div>`;
 /** Their picture in a doorway, with the stripes going out from it. */
 export const gate = img => `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" fill="none" stroke="url(#s-gate)" stroke-width="8">${fade('s-gate', 'var(--lift)', 'var(--lit)', 150)}${[60, 76, 92].map((r, i) => `<path ${n(i)} d="M${100 - r} 150V96a${r} ${r} 0 0 1 ${2 * r} 0V150"/>`).join('')}</svg>${img}</span>`;

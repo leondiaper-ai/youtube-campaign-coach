@@ -1,5 +1,5 @@
 /** Draws a deep dive. The data decides what is said; this decides how it looks. */
-import { NAME, credit } from './rack.js';
+import { NAME, credit, onwardHtml } from './rack.js';
 import { feltHtml, instead, watch as pagesRead, whys, WHYS } from './ask.js';
 import { campFrom, campSheet, liveHtml, sinceLast, waitHtml } from './live.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -301,7 +301,7 @@ export function showDeck(root, d, make, on = {}) {
       <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.pop ?? l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
       ${camp && home ? `<div class="lwrap">${above()}</div><section class="part" id="dive"><h2>The deep dive</h2><p>Made ${long(d.made ?? d.readAt)}. The thinking behind the campaign.</p></section>` : ''}
       ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
-      ${extra()}
+      ${extra()}${fine && on.onward ? onwardHtml(d.artist, d.job, d.next) : ''}
       ${camp && home && tail ? `<section class="part" id="after"><h2>How it went</h2><p>Made ${long(tail.made ?? tail.readAt)}. The plan against what happened.</p></section>${drawn(tail.slides).map(s => { const l = tail.looks.find(q => q.id === look.id) ?? tail.look; return slideHtml(s.id === 'cover' ? { ...s, id: 'a-cover', art: l.cover } : { ...s, id: `a-${s.id}` }, tail, l); }).join('')}` : ''}
       ${felt()}${cycle()}${d.more || d.made > '2026-12-26T20:30' ? `<footer class="madeby">${credit(`Made with ${NAME}`)}</footer>` : ''}
       <div class="count"></div>
@@ -372,6 +372,7 @@ export function showDeck(root, d, make, on = {}) {
     else if (a === 'sheet') { root.querySelector('.sheet').hidden = false; document.body.style.overflow = 'hidden'; root.querySelector('.sheet .back').focus(); }
     else if (a === 'shut') { root.querySelector('.sheet').hidden = true; document.body.style.overflow = ''; }
     else if (a === 'present') present(true);
+    else if (b?.dataset.onward) on.onward(d, b.dataset.onward, b.dataset.next);
     else if (a === 'again') make(d, b);
     else if (b?.dataset.go) root.querySelector(`#${b.dataset.go}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     else if (a === 'more') { b.closest('.lt').classList.remove('cut'); b.remove(); }

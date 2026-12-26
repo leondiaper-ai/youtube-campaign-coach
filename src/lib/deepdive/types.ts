@@ -82,6 +82,7 @@ export type Say = { kicker: string; head: string; body?: string; punch?: string;
 export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown>; next?: Next; /** Colours from the video this slide is about, one set per look. */ tint?: Record<Look['style'], Paint> };
 export type Deck = {
   /** Made since campaign mode came in. Decks shared before that keep the page people were sent. */ canGoLive?: boolean;
+  /** What they came for, and what's on the way, so the end of the deck can offer something else. */ job?: string; next?: Answers['next'];
   id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; banner?: string; look: Look; looks: Look[];
   title: string; slides: Slide[]; /** Pages left out to keep it short, one tap away at the end. */ more?: { name: string; slide: Slide }[];
   /** The words before the writing step, so the two can be compared. */ plain?: { say: Record<string, Say>; slides: string[]; cut: Slide[] }; compare?: boolean;
