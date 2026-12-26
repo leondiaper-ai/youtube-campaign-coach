@@ -692,7 +692,7 @@ test('a DJ is read as a DJ: sets count as shows, songs get cut out of them, and 
   read.uploads = [
     ...['Copper', 'Night Shift', 'Low Tide', 'Paper Sun', 'Harbour'].map((s, i) => mk(`song${i}aaaaaa`, `${who} - ${s} (Official Video)`, 900000 - i * 100000, 240, 60 + i * 40)),
     mk('setaaaaaaa1', `${who} @ Warehouse Leeds | Full Set | May 2026`, 700000, 4200, 90), mk('setaaaaaaa2', `${who} @ Field Day, Main Stage`, 500000, 3600, 120), mk('vlogaaaaaa1', "DJ'ing A BOAT PARTY", 300000, 1300, 70), mk('vlogaaaaaa2', "DJ'ing A FARM", 200000, 1300, 100), mk('vlogaaaaaa3', "DJ'ing LEEDS", 150000, 1300, 130),
-    ...Array.from({ length: 60 }, (_, i) => mk(`short${String(i).padStart(6, '0')}`, `the crowd tonight ${i}`, 2000, 25, 5 + i * 5, true)),
+    ...Array.from({ length: 60 }, (_, i) => mk(`short${String(i).padStart(6, '0')}`, `${['Copper', 'Night Shift', 'Low Tide', 'Paper Sun', 'Harbour', 'the crowd tonight'][i % 6]} ${i}`, 2000, 25, 5 + i * 5, true)),
   ];
   const A = analyse(read); assert.equal(A.dj, true); assert.equal(A.clips.find(c => c.id === 'setaaaaaaa1').label, 'Warehouse Leeds'); assert.equal(A.clips.find(c => c.id === 'vlogaaaaaa1').fmt, 'bts');
   const deck = buildDeck(read, cleanAnswers({ job: 'audit', next: 'none' }), buildLooks(read, {}), 'x'), E = deck.slides.find(s => s.id === 'effort'), said = JSON.stringify([deck.slides, deck.more]);
