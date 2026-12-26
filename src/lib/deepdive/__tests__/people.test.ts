@@ -64,3 +64,12 @@ test('only a campaign that is over teaches anything', () => {
   assert.ok(!finished({ now, coming: null }, { drop: '2026-12-20T00:00:00Z', clips: [] })); assert.ok(finished({ now, coming: null }, { drop: '2026-12-01T00:00:00Z', clips: [] }));
   assert.ok(!finished({ now, coming }, { drop: null, clips: [clip('2026-05-01')] }), 'the record is still on its way'); assert.ok(!finished({ now, coming: null }, { drop: null, clips: [clip('2026-05-01'), clip('2026-12-10')] })); assert.ok(finished({ now, coming: null }, { drop: null, clips: [clip('2026-05-01')] }));
 });
+test('the tallies take a fixed list of things and nothing anyone typed', () => {
+  const { allowed, ticksFor, read, summary } = require('../pulse');
+  for (const e of ['open', 'share', 'guide:shorts-for-artists', 'do:shorts']) assert.ok(allowed(e), e);
+  for (const e of ['', null, 'guide:my-secret', 'do:toString', 'do:Secret Title', 'job:plan', 'made', 'x'.repeat(99)]) assert.ok(!allowed(e), String(e));
+  const ans = { job: 'plan', next: 'album', nextName: 'Secret Title', nextDate: '2027-03-05', have: ['live'], planned: ['lyric'], who: 'label' }, deck = { phase: 'before', slides: [{ id: 'moves', data: { moves: [{ practice: 'shorts', title: 'Song Name' }] } }] };
+  const t = ticksFor(ans, deck, false); assert.deepEqual(t, ['made', 'job:plan', 'next:album', 'have:live', 'plan:lyric']); assert.ok(ticksFor(ans, deck, true).includes('needs:shorts')); assert.doesNotMatch(JSON.stringify(ticksFor(ans, deck, true)), /Secret|2027|Song/);
+  assert.equal(summary(read({ made: 4, 'job:plan': 4 }), 1), null, 'too few to share');
+  const s = summary(read({ made: 40, 'job:plan': 30, 'job:fix': 10, 'do:shorts': 3 }), 2); assert.match(s, /Planning a release: 75%/); assert.doesNotMatch(s, /A Short a week/);
+});

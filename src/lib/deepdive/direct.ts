@@ -337,6 +337,6 @@ export function threeSlide(ideas: Idea[], more: (Next | undefined)[], first: str
   const order = xs, when = (n: Next) => (n.when === 0 ? 'This week' : n.when === 'release' ? 'Next release' : `From ${first}`);
   return { moves: order, slide: {
     id: 'moves', scene: 'three', say: { kicker: 'If you only remember one page', head: `Do these ${words(order.length)}.` },
-    data: { moves: order.map(n => ({ key: n.key, title: n.title, do: n.do, when: when(n), effort: n.effort, guide: n.guide, link: n.link, clip: n.clips[0] })) },
+    data: { moves: order.map(n => ({ key: n.key, title: n.title, do: n.do, when: when(n), effort: n.effort, practice: n.practice, guide: n.guide, link: n.link, clip: n.clips[0] })) },
   } };
 }

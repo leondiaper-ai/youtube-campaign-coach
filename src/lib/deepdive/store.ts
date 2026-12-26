@@ -39,6 +39,8 @@ export const mayPeek = async () => (await count(`dd:p:${quotaDay()}`, 172_800)) 
 /** A few comments put into English, a fraction of a cent. */
 export const mayTranslate = async () => (await count(`dd:tr:${new Date().toISOString().slice(0, 10)}`, 172_800)) <= 60;
 export const mayEdit = async (who: string) => (await count(`dd:ed:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 30;
+/** Enough for a busy office, not enough to skew a tally. */
+export const mayCount = async (who: string) => (await count(`dd:ct:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 200;
 export const mayKnock = async (who: string) => (await count(`dd:kn:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 60;
 /** A written deep dive costs about ten US cents. This is the most it can spend in a day, whoever turns up. */
 const WRITES_A_DAY = 40, WRITES_AN_HOUR = 6;

@@ -5,6 +5,7 @@ import { buildLooks } from '@/lib/deepdive/look';
 import { askClaude, writerOn } from '@/lib/deepdive/claude';
 import { learnFrom, lessons } from '@/lib/deepdive/learn';
 import { accessOf, canOpen, canSee, claim, keep, ours, stamp, whois, type Access } from '@/lib/deepdive/people';
+import { count, ticksFor } from '@/lib/deepdive/pulse';
 import { load, mayWrite, save, visitor } from '@/lib/deepdive/store';
 import { started } from '@/lib/deepdive/after';
 import { analyse, type Analysis } from '@/lib/deepdive/analyse';
@@ -77,6 +78,7 @@ export async function POST(req: NextRequest) {
     // A check-in belongs to whoever the plan belongs to. Anything else belongs to whoever made it.
     const own: Access = from?.team ? { team: from.team, ...(typed ? { typed: true } : {}), ...(from.shown ? { shown: true } : {}) } : { device, ...(typed ? { typed: true } : {}) };
     await keep(card, own); if (!own.team && y.me) await claim(slug, own, y.me, card);
+    await count(ticksFor(answers, deck), !!y.me?.owner).catch(() => {});
     return res;
   } catch (e) {
     console.error('[deep-dive/make]', e instanceof Error ? e.message : e);
