@@ -371,6 +371,8 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const own = now?.moves ?? jobMoves(job, { works: works?.next, shorts: clips4?.next, faves: faves?.next, front: front.next, fans: said?.next, songs: covered?.next, signs: signs?.next });
   const three = own ? threeSlide([], own, day(planStart(A.now))) : threeSlide(mixNext ? [] : ideas, [mixNext, ...(mixNext ? ideas.filter(i => !(/live/.test(mixNext.title) && i.key === 'nolive') && !(/Shorts/.test(mixNext.title) && i.fam === 'shorts') && !(/lyric|visualiser/.test(mixNext.title) && i.key === 'winner')).map(i => i.next) : []), signs?.next, front.next, covered?.next, works?.next], day(planStart(A.now)));
   const line1 = jobCover(job, A, ans, faves, audit); if (now ?? line1) cover.say.head = (now?.cover ?? line1!).join('\n');
+  // An audit opens on what was checked and what's missing. The writer doesn't get to swap that for a slogan.
+  if (job === 'audit' && audit.gaps > 0) cover.data = { ...cover.data, keep: true };
   three.slide.art = (E.heroes.find(c => !ideas.some(i => i.art === c.id) && c.id !== look.cover) ?? E.heroes[0])?.id;
   /* The record's out: what happened, against the plan and against last time, then what keeps it going. */
   const phase = ans.out ? phaseOf(era, A.now, mark) : 'before', back = ans.out ? sides(A, era) : null, mine = ans.out ? eraBig(A, era) : [];

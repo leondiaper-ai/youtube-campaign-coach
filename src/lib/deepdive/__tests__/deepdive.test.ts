@@ -634,3 +634,11 @@ test('a channel in the market is figures with no name on them, and it can be set
   const t = beside(read, A, all); assert.match(t.note, /20 channels with 10K to 100K/); assert.equal(t.rows[1][2], '70'); assert.equal(t.rows[1][1].tone, 'no');
   read.channel.subs = null; assert.equal(factOf(read, A), null);
 });
+
+test('an audit keeps its numbers on the cover, whatever the headline writer sends', () => {
+  const { rewrite, factSheet } = require('../writer'), read = channel();
+  const made = job => { const deck = buildDeck(read, cleanAnswers({ job }), buildLooks(read, {}), 'x'); return [deck, rewrite(deck, { cover: { head: 'Get set.\nHere it comes.' } }, factSheet(deck, read)).deck]; };
+  const [audit, after] = made('audit'); assert.match(audit.slides[0].say.head, /^\d+ uploads checked\.\n.+ gaps? to fill\.$/);
+  assert.equal(after.slides[0].say.head, audit.slides[0].say.head); assert.ok(!factSheet(audit, read).slides.some(s => s.id === 'cover'));
+  assert.equal(made('all')[1].slides[0].say.head, 'Get set.\nHere it comes.', 'other covers can still be written');
+});
