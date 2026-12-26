@@ -402,7 +402,7 @@ export function archetype(d: Told): { name: string; line: string } {
   const active = (d.quiet ?? 999) <= 21 && posts.filter(Boolean).length >= 8;
   if (d.quiet !== null && d.quiet > 365) return one(['left us on read', `${d.quiet.toLocaleString('en-GB')} days since a video. we’re fine. totally fine.`]);
   if (d.quiet !== null && d.quiet > 90) return one(['gen zzz', `no new video for ${d.quiet} days. shh, they’re napping.`], ['gen zzz', `asleep for ${d.quiet} days. wake them gently.`]);
-  if (top && (d.shorts.top[0]?.views ?? 0) > top.views) return one(['doomscroll royalty', 'you came for one short. that was an hour ago.']);
+  if (top && (d.shorts?.top[0]?.views ?? 0) > top.views) return one(['doomscroll royalty', 'you came for one short. that was an hour ago.']);
   if (total >= 48) return one(['chronically online', `${total} posts in ${WEEKS} weeks. somebody hide their phone.`]);
   if (d.share !== null && d.share >= .35) return one(['a walking earworm', 'one song did this. you’re humming it now.']);
   if (middle >= 14 && active) return one(['unc with aura', 'old enough to know better. posting like a teenager.']);

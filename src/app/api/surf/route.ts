@@ -30,6 +30,7 @@ const HOURLY_PER_VISITOR = 40;
 const DAILY_SEARCHES = 60;
 /** Goes up when the way videos are sorted changes, or a new screen needs more, so saved copies are read again. If there are no turns left the old copy still works. */
 const EDITION = 5;
+type Saved = SurfResult & { edition?: number };
 
 /** YouTube's allowance starts again at midnight in California, so days are counted there. */
 const quotaDay = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -267,7 +268,6 @@ export async function GET(req: NextRequest) {
     const nameAt = name ? `surf:name:${name.toLowerCase()}` : who?.handle ? `surf:find:@${who.handle.toLowerCase()}` : null;
     const knownId = nameAt ? await store.get<string>(nameAt) : null;
     if (knownId) who = { id: knownId };
-    type Saved = SurfResult & { edition?: number };
     const fresh = (x: Saved | null) => !!x && x.edition === EDITION && Date.now() - Date.parse(x.at) < FRESH_MS;
     let saved = who && await store.get<Saved>(keepKey(who));
     if (fresh(saved)) return send(saved);
