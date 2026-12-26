@@ -1032,7 +1032,10 @@
 
   /* 11. the card, and a way to subscribe, which happens on YouTube itself. It leaves the site, so it waits for the end */
   function card(d) {
-    const c = d.channel, link = `${location.origin}${location.pathname}?c=${encodeURIComponent(c.handle || c.id)}`;
+    const c = d.channel;
+    // What gets shared is the site, not this artist: the picture shows who they surfed, the words invite a friend to pick their own.
+    // The address is in the words and on the picture, because some apps drop a link sent beside a picture.
+    const site = 'channel-surf.vercel.app', invite = `i just flipped through ${clip(c.name, 30)}’s youtube like an old telly 📺 pick your favourite artist and have a go: https://${site}`;
     const s = slide('share it', 'var(--lilac)', 'var(--ink)', `
       <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name} is ${d.type.name}: ${d.type.line}`)}"></canvas>
       <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">pick another artist</button></div>
@@ -1054,7 +1057,7 @@
         x.fillStyle = '#f6efe0'; text(d.type.line, 64, 884, 950, 60);
         const stats = [[short(c.views), 'views'], c.subs !== null ? [short(c.subs), 'subscribers'] : [full(c.uploads), 'uploads'], [short(d.hits[0].views), 'biggest video']];
         stats.forEach(([n, l], i) => { const X = 64 + i * 330; x.fillStyle = ['#c9f53a', '#ff9fce', '#ffb81f'][i]; text(n, X, 1080, 300, 142); x.fillStyle = '#f6efe0'; text(l, X, 1140, 300, 44); });
-        x.fillStyle = '#f6efe0'; text(`biggest song: ${d.hits[0].song.toLowerCase()}`, 64, 1244, 950, 50, 34); x.globalAlpha = .6; text('channel surf', 64, 1300, 600, 36); x.globalAlpha = 1;
+        x.fillStyle = '#f6efe0'; text(`biggest song: ${d.hits[0].song.toLowerCase()}`, 64, 1244, 950, 50, 34); x.fillStyle = '#c9f53a'; text(`pick yours at ${site}`, 64, 1306, 950, 44);
       };
       paint();
       if (c.avatar) { const im = new Image(); im.onload = () => paint(im); im.src = c.avatar; }
@@ -1065,11 +1068,11 @@
       $('.join', el).onclick = () => bank('go', 'subscribe');
       $('.share', el).onclick = async e => {
         const b = e.currentTarget, file = new File([await blob()], 'channel-surf.png', { type: 'image/png' });
-        const data = { text: `${c.name} is ${d.type.name}`, url: link };
+        const data = { text: invite };
         try {
           if (navigator.canShare?.({ files: [file] })) await navigator.share({ ...data, files: [file] });
           else if (navigator.share) await navigator.share(data);
-          else { await navigator.clipboard.writeText(link); flash(b, 'link copied'); }
+          else { await navigator.clipboard.writeText(invite); flash(b, 'copied!'); }
         } catch (err) { if (err.name !== 'AbortError') flash(b, 'try save instead'); }
       };
       $('.more', el).onclick = () => { home(); at.value = ''; history.replaceState(null, '', location.pathname); at.focus(); };
