@@ -1,7 +1,7 @@
 /** The way in: who, a few taps, a look, done. */
 import { dress, esc, fitNames, font, hook, pic, showDeck, slideHtml, weight } from './deck.js';
 import { reel } from './reel.js';
-import { FLAT, flick, globe, rackHtml, cardHtml } from './rack.js';
+import { FLAT, cardHtml, flick, gate, rackHtml, sign, tint } from './rack.js';
 
 const app = document.getElementById('app');
 const API = '/api/deep-dive/';
@@ -18,10 +18,15 @@ const fmt = n => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >
 
 let brief, answers = {}, stepAt = 0, want = null;
 
+/** Black until they've said what they need. After that the whole page is that colour. */
+function coat(c) {
+  document.body.style.cssText = c ? `--bg:${c};--ink:#111;--dim:#111;--line:color-mix(in srgb,#111 26%,${c});--gb:#111;--gk:#f6efe0` : '';
+  document.documentElement.style.background = c ?? ''; document.querySelector('meta[name=theme-color]').content = c ?? '#111111';
+}
+
 /* ── Who ── */
 function start(message = '') {
-  document.body.style.cssText = ''; document.documentElement.style.cssText = ''; document.title = 'YouTube deep dive';
-  document.querySelector('meta[name=theme-color]').content = '#131b66';
+  coat(); document.title = 'YouTube deep dive';
   app.className = 'mk front';
   app.innerHTML = `<div class="top"><span>YouTube deep dive</span></div>
     <div class="mid"><h1>Build a deep dive on any artist’s YouTube.</h1>
@@ -29,7 +34,7 @@ function start(message = '') {
       <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck: what’s working, what’s missing and what to do next. It takes about a minute.</p></div></div>
     ${rackHtml(want)}`;
   const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg');
-  const halt = flick(app.querySelector('.fair'), (job, name) => { want = job; msg.textContent = job ? `${name}${/[?]$/.test(name) ? '' : '.'} Now name the artist.` : ''; if (job) q.focus({ preventScroll: true }); });
+  const halt = flick(app.querySelector('.signs'), (job, name) => { want = job; msg.textContent = job ? `${name}${/[?]$/.test(name) ? '' : '.'} Now name the artist.` : ''; if (job) q.focus({ preventScroll: true }); });
   q.addEventListener('input', halt);
   app.querySelector('form').addEventListener('submit', async e => {
     e.preventDefault(); if (!q.value.trim()) { msg.textContent = say.empty; return q.focus(); }
@@ -39,14 +44,14 @@ function start(message = '') {
   });
   if (matchMedia('(pointer:fine)').matches) q.focus({ preventScroll: true });
 }
-const orb = src => globe(src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : '<img alt="">');
+const door = src => gate(src ? `<img src="${esc(src)}" alt="" referrerpolicy="no-referrer">` : '<img alt="">');
 const flat = i => `--c:${FLAT[i % FLAT.length][0]};--k:${FLAT[i % FLAT.length][1]}`;
 function choose(found, typed) {
   const one = found.length === 1, line = f => `${esc(f.handle)} · ${fmt(f.subs)} subscribers`;
-  app.className = 'mk';
+  app.className = 'mk'; if (want) app.style.setProperty('--lit', tint(want));
   app.innerHTML = `<div class="top"><button data-back>← Back</button></div>
     <div class="mid"><h1>${one ? 'Is this them?' : 'Which one?'}</h1>${one
-    ? `<button class="hit" data-id="${esc(found[0].id)}">${orb(found[0].avatar)}<span class="card${found[0].name.length <= 8 ? ' brief' : ''}"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
+    ? `<button class="hit" data-id="${esc(found[0].id)}">${door(found[0].avatar)}<span class="card${found[0].name.length <= 8 ? ' brief' : ''}"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
     : `<div class="opts">${found.map((f, i) => `<button data-id="${esc(f.id)}" style="${flat(i + 1)}">${f.avatar ? `<img class="face" src="${esc(f.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="txt"><b>${esc(f.name)}</b><small>${line(f)}</small></span></button>`).join('')}</div>`}
     <p class="help">Not here? Go back and paste the link to their YouTube channel.</p></div>`;
   app.querySelector('[data-back]').onclick = () => { start(); const q = app.querySelector('#q'); q.value = typed; };
@@ -55,13 +60,13 @@ function choose(found, typed) {
 
 /* ── Read ── */
 async function readIt(f) {
-  app.className = 'mk'; document.body.style.cssText = '';
-  app.innerHTML = `<div class="top"><span></span></div><div class="mid making">${orb(f.avatar)}<div><h1>Having a look round.</h1><p class="help" role="status">${f.uploads ? `${f.uploads} videos by ${esc(f.name)}` : esc(f.name)}, and the comments. About ten seconds.</p></div></div>`;
+  app.className = 'mk'; coat();
+  app.innerHTML = `<div class="top"><span></span></div><div class="mid making">${door(f.avatar)}<div><h1>Reading the channel.</h1><p class="help" role="status">${f.uploads ? `${f.uploads} videos by ${esc(f.name)}` : esc(f.name)}, and the comments. About ten seconds.</p></div></div>`;
   try {
     brief = await get(`read?id=${encodeURIComponent(f.id)}`);
     answers = {}; stepAt = 0;
     ready();
-    // They picked a pavilion on the first page, so that question's already answered.
+    // They picked a panel on the first page, so that question's already answered.
     const job = want; want = null;
     if (job && brief.questions[0].options.some(o => o.value === job)) { answers = need(job); stepAt = 1; }
     ask();
@@ -93,8 +98,8 @@ const steps = () => [...brief.questions.filter(q => (!q.for || q.for.includes(an
 function frame(inner, at) {
   // Until they've said what they need we don't know how many there are, so it starts at one of four.
   const all = answers.job || at ? steps() : [1, 2, 3, 4];
-  app.className = 'mk'; document.body.style.cssText = '';
-  app.innerHTML = `<div class="top"><button data-back>← Back</button><span class="who">${brief.avatar ? `<img src="${esc(brief.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span>${esc(brief.artist)}</span></span></div><div class="far" role="img" aria-label="Step ${at + 1} of ${all.length}">${all.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div><div class="mid">${inner}</div>`;
+  const on = at > 0 && tint(answers.job); coat(on || undefined); app.className = `mk${on ? ' in' : ''}`;
+  app.innerHTML = `${on ? sign(answers.job) : ''}<div class="top"><button data-back>← Back</button><span class="who">${brief.avatar ? `<img src="${esc(brief.avatar)}" alt="" referrerpolicy="no-referrer">` : ''}<span>${esc(brief.artist)}</span></span></div><div class="far" role="img" aria-label="Step ${at + 1} of ${all.length}">${all.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</div><div class="mid">${inner}</div>`;
   app.querySelector('[data-back]').onclick = () => { if (!stepAt) start(); else { stepAt--; ask(); } };
   scrollTo(0, 0);
 }
