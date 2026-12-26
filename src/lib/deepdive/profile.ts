@@ -8,7 +8,7 @@ import { bigSongs, standing } from './direct';
 import type { Answers, ChannelRead, Clip, Era, Slide } from './types';
 
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
-const flat = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const GAP = new RegExp('[^\\p{L}\\p{N}]+', 'gu'), flat = (s: string) => s.toLowerCase().normalize('NFKD').replace(GAP, ' ').trim();
 const has = (text: string, name: string) => ` ${flat(text)} `.includes(` ${flat(name)} `);
 
 /* ── The ten biggest videos ──────────────────────────────────────── */

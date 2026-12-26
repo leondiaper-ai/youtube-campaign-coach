@@ -9,7 +9,7 @@ const SLUG = /^[a-z0-9]{1,24}-[0-9a-f]{10}$/, YEAR = 365 * 86_400;
 export async function GET(req: NextRequest) {
   const id = req.nextUrl.searchParams.get('id') ?? '', art = SLUG.test(id) ? await load<{ jpg: string }>(`dd:art:${id}`) : null;
   if (!art) return NextResponse.json({ error: 'missing' }, { status: 404 });
-  return new NextResponse(Buffer.from(art.jpg, 'base64'), { headers: { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, noimageindex', 'Cache-Control': 'private, max-age=300' } });
+  return new NextResponse(new Uint8Array(Buffer.from(art.jpg, 'base64')), { headers: { 'Content-Type': 'image/jpeg', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, noimageindex', 'Cache-Control': 'private, max-age=300' } });
 }
 
 /** POST { id, image } keeps it. POST { id, image: null } takes it off again. The deck itself is never changed. */
