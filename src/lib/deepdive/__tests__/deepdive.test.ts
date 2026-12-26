@@ -497,3 +497,31 @@ test('a deluxe is the same campaign, not a new one', () => {
   read.uploads = [...day('2026-02-06', ['Alder', 'Birch', 'Cedar', 'Dogwood'], 'From the new album ‘Night Bus’, out now'), ...day('2026-04-10', ['Elm', 'Fir', 'Gorse'], 'From ‘Night Bus (Deluxe)’, out now')];
   const { analyse } = require('../analyse'), eras = analyse(read).eras; assert.equal(eras.filter(e => /night bus/i.test(e.name)).length, 1, eras.map(e => e.name).join()); assert.equal(eras.at(-1).name, 'Night Bus');
 });
+
+const { readyFor, askedFor } = require('../moment');
+const say = (text, videoId, k) => ({ text, likes: k, at: '2026-11-20T00:00:00Z', videoId, byArtist: false });
+
+test('a channel is checked for the basics before anything new is made', () => {
+  const read = channel(), main = { ...read.uploads[2], cc: false, desc: 'Lyrics below' }, song = { key: 'lantern', name: 'Lantern', versions: [main], shorts: [] };
+  read.playlists = [{ title: 'Live', count: 4 }];
+  read.remarks = [...Array(20)].map((_, i) => say('lovely', main.id, i)).concat([...Array(10)].map((_, i) => say('غزالي', main.id, i)));
+  const by = xs => Object.fromEntries(xs.map(c => [c.name, c.ok])), before = by(readyFor(read, song, main));
+  assert.equal(before['A playlist'], false); assert.equal(before['A next video'], false); assert.equal(before['Subtitles'], false); assert.equal(before['Both spellings'], false);
+  const after = by(readyFor({ ...read, playlists: [{ title: 'Lantern: every version', count: 3 }] }, song, { ...main, cc: true, title: 'Lantern غزالي', desc: 'Next: https://youtu.be/abc' }));
+  assert.ok(after['A playlist'] && after['A next video'] && after['Subtitles'] && after['Both spellings']);
+});
+
+test('what we could not see is left out, not marked as missing', () => {
+  const read = channel(), main = { ...read.uploads[2], cc: undefined, desc: 'x'.repeat(1200) }, song = { key: 'lantern', name: 'Lantern', versions: [main], shorts: [] };
+  read.playlists = null; read.remarks = [];
+  assert.deepEqual(readyFor(read, song, main).map(c => c.name), ['A welcome']);
+  assert.equal(readyFor({ ...read, playlists: Array(50).fill({ title: 'Other', count: 1 }) }, song, main).some(c => c.name === 'A playlist'), false);
+});
+
+test('a request only counts when a few people make the same one', () => {
+  const read = channel(), id = read.uploads[2].id, ids = new Set([id]);
+  read.remarks = [say('please release the demo', id, 1), say('we need the demo version', id, 2), say('the demo is out', id, 3)];
+  assert.equal(askedFor(read, ids), null);
+  read.remarks.push(say('where is the demo', id, 4));
+  assert.equal(askedFor(read, ids).name, 'the demo'); assert.equal(askedFor(read, ids).n, 3);
+});

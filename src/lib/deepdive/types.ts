@@ -8,6 +8,7 @@ export type Upload = {
   /** Scheduled ahead and then opened to everyone at once. */
   premiere: boolean;
   /** Twenty minutes or more that went out live: a stream, or a long film premiered. Older saved reads don't have it. */ stream?: boolean;
+  /** Someone has added subtitles by hand. YouTube's automatic ones don't count. */ cc?: boolean;
   /** Has a full-size thumbnail, so it can fill a screen. */
   hd: boolean;
 };

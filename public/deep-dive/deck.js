@@ -130,7 +130,12 @@ const SCENE = {
   /** The campaign part by part: what landed, what half landed, what never came. */
   score(s, d) {
     const x = s.data, M = { done: ['✓', 'Landed'], partly: ['~', 'Partly'], missing: ['✕', 'Missing'], next: ['→', 'Still to come'] };
-    return `${top(s.say)}<div class="pans n5 score">${x.cols.map((c, k) => `<div class="pan ${c.verdict}" style="--k:${k}">${c.clip ? pic(c.clip, d.clips[c.clip], '') : ''}<i class="tick" aria-hidden="true">${M[c.verdict][0]}</i><div class="pm"><em>${esc(c.tag ?? M[c.verdict][1])}</em><b>${esc(c.name)}</b><p>${esc(c.proof)}</p></div></div>`).join('')}</div>${x.said.length ? `<div class="said"><h3>What we said to do</h3><ul>${x.said.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><div><b>${esc(q.title)}</b><p>${esc(q.proof)}</p></div></li>`).join('')}</ul></div>` : ''}`;
+    return `${top(s.say)}<div class="pans n${x.cols.length} score">${x.cols.map((c, k) => `<div class="pan ${c.verdict}" style="--k:${k}">${c.clip ? pic(c.clip, d.clips[c.clip], '') : ''}<i class="tick" aria-hidden="true">${M[c.verdict][0]}</i><div class="pm"><em>${esc(c.tag ?? M[c.verdict][1])}</em><b>${esc(c.name)}</b><p>${esc(c.proof)}</p></div></div>`).join('')}</div>${x.said.length ? `<div class="said"><h3>What we said to do</h3><ul>${x.said.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><div><b>${esc(q.title)}</b><p>${esc(q.proof)}</p></div></li>`).join('')}</ul></div>` : ''}`;
+  },
+  /** Is the channel ready for the people arriving? One number, then the list to work down. */
+  ready(s, d) {
+    const x = s.data;
+    return `${top(s.say)}<div class="rdy"><p class="rn"><strong>${esc(x.big)}</strong><span>${esc(x.line)}</span></p><ul>${x.rows.map((r, k) => `<li class="${r.ok ? 'ok' : 'fix'}" style="--k:${k}"><i role="img" aria-label="${r.ok ? 'In place' : 'To fix'}">${r.ok ? '✓' : '✕'}</i><b>${esc(r.name)}</b><p>${esc(r.text)}</p></li>`).join('')}</ul></div>`;
   },
   /** Last time and this time, half a screen each. */
   versus(s, d) {
@@ -149,7 +154,7 @@ const SCENE = {
   /** One song, from day one to week six. */
   roll(s, d) {
     const x = s.data;
-    return `${top(s.say)}<div class="roll">${x.steps.map((q, k) => `<div class="${q.tone === 'new' || q.tone === 'few' ? 'new' : ''}" style="--k:${k}"><span class="rw">${esc(q.when)}</span>${q.clip ? pic(q.clip, d.clips[q.clip]) : `<div class="blank">${esc(q.tag)}</div>`}<h3>${esc(q.name)}</h3><p>${esc(q.how)}</p><em>${esc(q.tag)}${q.views ? `<small>${esc(q.views)}</small>` : ''}</em></div>`).join('')}</div><div class="rf">${punch(s.say)}<p class="yts"><a href="${esc(x.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(x.guide)}</p></div>`;
+    return `${top(s.say)}<div class="roll${x.steps.some(q => q.know) ? ' tight' : ''}">${x.steps.map((q, k) => `<div class="${q.tone === 'new' || q.tone === 'few' ? 'new' : ''}" style="--k:${k}"><span class="rw">${esc(q.when)}</span>${q.clip ? pic(q.clip, d.clips[q.clip]) : `<div class="blank">${esc(q.tag)}</div>`}<h3>${esc(q.name)}</h3><p>${esc(q.how)}</p><em${q.know && !q.clip ? ' hidden' : ''}>${esc(q.tag)}${q.views ? `<small>${esc(q.views)}</small>` : ''}</em>${q.know ? `<p class="kn"><b>It worked if</b> ${esc(q.know)}</p>` : ''}</div>`).join('')}</div><div class="rf">${punch(s.say)}<p class="yts"><a href="${esc(x.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(x.guide)}</p></div>`;
   },
   /** The page to screenshot. */
   three(s, d) {

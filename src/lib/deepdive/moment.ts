@@ -1,8 +1,9 @@
 /**
  * One video has taken off. What now?
  *
- * Built from the three times we've done this by hand: a film that kept climbing while its channel posted nothing, a song
- * people were using in their own Shorts, and an album track that ran far ahead of the rest. All three said the same thing.
+ * Built from the four times we've done this by hand: a film that kept climbing while its channel posted nothing, a song
+ * people were using in their own Shorts, an album track that ran far ahead of the rest, and an Arabic single that fans made
+ * theirs while the channel wasn't ready for them. All four said the same thing.
  * Join it up today. Give people something else while they're still arriving. Use what's already filmed. Only spend if it holds.
  */
 import { cap, DAY, daysBetween, days, fanLines, isNews, median, plural, short, t, words, type Analysis } from './analyse';
@@ -42,6 +43,44 @@ function waysIn(s: Song, me: Clip): Way[] {
   ];
 }
 
+type Check = { name: string; ok: boolean; is: string; fix: string };
+// Built from strings because the site compiles to an older JavaScript that won't take these written out.
+const script = (names: string) => new RegExp(`[${names.split(' ').map(n => `\\p{Script=${n}}`).join('')}]`, 'u');
+const SCRIPT: [string, RegExp][] = [['Arabic', script('Arabic')], ['Hebrew', script('Hebrew')], ['Korean', script('Hangul')], ['Japanese', script('Hiragana Katakana')], ['Chinese', script('Han')], ['Cyrillic', script('Cyrillic')], ['Greek', script('Greek')], ['Hindi', script('Devanagari')], ['Thai', script('Thai')]];
+const PUNCT = new RegExp('[^\\p{L}\\p{N}]+', 'gu');
+const flat = (s: string) => s.toLowerCase().normalize('NFKD').replace(PUNCT, ' ').trim();
+/** Is the channel ready for the people arriving? Settings and text only, and only what anyone can see from outside. */
+export function readyFor(read: ChannelRead, s: Song | null, main: Clip): Check[] {
+  const out: Check[] = [], list = s && read.playlists?.find(p => ` ${flat(p.title)} `.includes(` ${flat(s.name)} `));
+  // The first fifty playlists are all we're given, so past that we can't say there isn't one.
+  if (s && read.playlists && (list || read.playlists.length < 50)) out.push({ name: 'A playlist', ok: !!list, is: `“${list?.title ?? ''}” is on the channel.`, fix: `Nothing named after ${s.name}. Put every version in one.` });
+  const links = /(?:youtu\.be\/|youtube\.com\/(?:watch|playlist|shorts))/i.test(main.desc);
+  // Descriptions are saved to 1,200 characters. A longer one could have the link further down.
+  if (links || main.desc.length < 1200) out.push({ name: 'A next video', ok: links, is: 'The description links to more on YouTube.', fix: 'No YouTube link in the description. Add one on the first line.' });
+  if (main.cc !== undefined) out.push({ name: 'Subtitles', ok: main.cc, is: 'Added by hand on the main video.', fix: 'None added by hand. Start with the language it’s sung in, then English.' });
+  const ids = new Set(s ? [...s.versions, ...s.shorts].map(v => v.id) : [main.id]), said = read.remarks.filter(r => !r.byArtist && ids.has(r.videoId));
+  const top = SCRIPT.map(([lang, re]) => ({ lang, re, n: said.filter(r => re.test(r.text)).length })).sort((p, q) => q.n - p.n)[0];
+  if (said.length >= 20 && top.n / said.length >= 0.12) { const both = top.re.test(main.title); out.push({ name: 'Both spellings', ok: both, is: `The title has the ${top.lang} in it.`, fix: `${top.n} of ${said.length} comments we read are in ${top.lang}. The title isn’t. Add it.` }); }
+  out.push({ name: 'A welcome', ok: read.channel.trailer, is: 'A video is set for new visitors.', fix: `No video set for new visitors. Make it ${s ? s.name : 'this one'}.` });
+  return out;
+}
+
+/** What people are asking for, in so many words. Only counts when a few of them ask for the same thing. */
+const ASKS: { name: string; re: RegExp; title: string; do: string }[] = [
+  { name: 'the demo', re: /\bdemo\b/i, title: 'Play them the demo', do: 'Open on the demo, cut to the final take of the same line.' },
+  { name: 'an acoustic version', re: /\b(acoustic|unplugged|stripped)\b/i, title: 'Give them the acoustic version', do: 'One take, one room, filmed close.' },
+  { name: 'a live version', re: /\blive (version|video|performance|session)\b/i, title: 'Give them the live version', do: 'Look at what’s already been filmed first.' },
+  { name: 'the dance', re: /\b(danc\w+|choreo\w*|tutorial)\b/i, title: 'Teach them the moves', do: 'Fifteen seconds, slow, with the words on screen.' },
+  { name: 'a longer version', re: /\b(extended|longer|full) (version|song|mix|video)\b|\bone hour\b|\b1 ?hour\b/i, title: 'Give them the full thing', do: 'Put the longer version up and link it from this one.' },
+  { name: 'the words', re: /\b(lyrics?|translat\w+|subtitles?|what (?:is|does) (?:he|she|it|this) (?:say|mean)\w*)\b/i, title: 'Show them the words', do: 'The line people ask about, on screen, with what it means.' },
+];
+const WANT = /\b(want|wants|need|needs|please|pls|plz|release|drop|waiting for|where(?:'|’)?s|where is|when|can (?:we|you|i)|give us|we deserve|how (?:do|to)|upload|post)\b/i;
+export function askedFor(read: ChannelRead, ids: Set<string>) {
+  const said = read.remarks.filter(r => !r.byArtist && ids.has(r.videoId)), want = said.filter(r => WANT.test(r.text));
+  const top = ASKS.map(a => ({ ...a, n: want.filter(r => a.re.test(r.text)).length })).sort((p, q) => q.n - p.n)[0];
+  return top.n >= 3 ? { ...top, of: said.length } : null;
+}
+
 export type Moment = { slides: Slide[]; moves: Next[]; cover: [string, string]; pages: string[] };
 export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: string): Moment | null {
   const picks = momentPicks(read, A), chosen = want ? A.clips.find(c => c.id === want) : null, p = chosen ? about(read, A, chosen) : hotOne(picks) ?? picks[0]; if (!p) return null;
@@ -67,7 +106,8 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
 
   /* 2. What's gone up since. The first time we did this, the answer was nothing. */
   const from = old ? A.now - 30 * DAY : t(c.at), since = A.clips.filter(q => t(q.at) > from && q.id !== c.id), same = s ? since.filter(q => q.song === s.key) : [], ago = old ? 'the last month' : days(p.age), last = A.clips[A.clips.length - 1];
-  const follow = next({ key: 'follow', title: 'Get the follow-up out this week', do: s ? 'Same song, a different moment from it. Look at what was cut from this one before filming anything.' : 'Same idea, same people, one thing different. Look at what was cut from this one before filming anything.', effort: 'Uses what you have', when: 0, practice: 'more', clips: [c.id], score: 8 });
+  const ask = askedFor(read, new Set(s ? [...s.versions, ...s.shorts].map(v => v.id) : [c.id]));
+  const follow = ask ? next({ key: 'follow', title: ask.title, do: `${ask.n} of the ${ask.of} comments we read ask for it. ${ask.do}`, effort: 'This week', when: 0, practice: 'more', clips: [c.id], score: 8 }) : next({ key: 'follow', title: 'Get the follow-up out this week', do: s ? 'Same song, a different moment from it. Look at what was cut from this one before filming anything.' : 'Same idea, same people, one thing different. Look at what was cut from this one before filming anything.', effort: 'Uses what you have', when: 0, practice: 'more', clips: [c.id], score: 8 });
   const after: Slide = {
     id: 'since', scene: 'moved', art: (same[0] ?? last ?? c).id,
     say: { kicker: old ? 'What’s gone up this month' : 'What’s gone up since', head: s && same.length ? `${cap(words(same.length))} ${same.length === 1 ? 'follows' : 'follow'} it up.\nKeep going.` : since.length ? (s ? 'None of them\nfollow it up.' : 'Now make one\nthat follows it up.') : p.age <= 3 ? 'It’s early.\nGet the next one ready.' : 'People came.\nNothing else was waiting.' },
@@ -84,6 +124,14 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
     next: next({ key: 'shelf', title: `One playlist for ${s.name}`, do: 'Every version in it, the big one first. Put it at the top of the channel while people are here.', effort: 'This week', practice: 'playlists', clips: [c.id], score: 7 }),
   };
 
+  /* 3b. The channel has to be ready before anything new goes up. */
+  const checks = readyFor(read, s, full && c.short ? full : c), bad = checks.filter(k => !k.ok).length;
+  const ready: Slide | null = checks.length < 3 ? null : {
+    id: 'ready', scene: 'ready', art: (full ?? c).id,
+    say: { kicker: 'Before anything new goes up', head: !bad ? 'The channel’s ready.\nNow give them more.' : 'Get the channel ready.\nNothing to film.' },
+    data: { big: String(bad || checks.length), line: bad === checks.length ? 'basics to fix first' : bad ? `of ${checks.length} basics to fix first` : 'basics, all in place', rows: [...checks].sort((p, q) => Number(p.ok) - Number(q.ok)).map(k => ({ name: k.name, ok: k.ok, text: k.ok ? k.is : k.fix })) },
+  };
+
   /* 4. What people say under it is the brief for the next one. */
   const under = { ...read, remarks: read.remarks.filter(r => (s ? [...s.versions, ...s.shorts].some(v => v.id === r.videoId) : r.videoId === c.id)) }, lines = fanLines(under, A.clips).slice(0, 3), themes = fanThemes(under);
   const said: Slide | null = lines.length < 3 ? null : {
@@ -93,20 +141,20 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
   };
 
   /* 5. The plan, in the order it's worth doing. Nothing gets commissioned until it's earned. */
-  const cheap = gaps.find(w => w.name === 'The words') ?? gaps.find(w => w.name === 'A live take') ?? gaps[0], step = (when: string, title: string, how: string, tag: string, clip?: string, tone = 'good') => ({ when, name: title, how, tag, clip, views: '', tone });
+  const cheap = gaps.find(w => w.name === 'The words') ?? gaps.find(w => w.name === 'A live take') ?? gaps.find(w => w.name !== 'The main video'), step = (when: string, title: string, how: string, tag: string, clip?: string, tone = 'good', know = '') => ({ when, name: title, how, tag, clip, views: '', tone, know });
   const comes = A.coming?.name ?? (A.now - t(era.end) < 0 || era.named && A.now - t(era.drop ?? era.start) < 300 * DAY ? eraLabel(era) : null), g: PracticeKey = 'more';
   const plan: Slide = {
     id: 'window', scene: 'roll', art: newest.id, say: { kicker: 'The next four weeks', head: 'Cheapest first.\nSpend only if it holds.', punch: comes ? `By week four, every one of these should mention ${comes}.` : 'By week four, every one of these should point to what’s next.' },
     data: { steps: [
-      step('Today', 'Join it up', c.short ? 'Related video, pinned comment, first in the playlist.' : 'Pinned comment, first line of the description, first in the playlist.', 'Ten minutes', c.id),
-      step('This week', 'Two more Shorts', c.short ? 'Same moment from another angle, then the bit just after it.' : 'The two best moments from the video. Link both back.', 'Use what you have', (s?.shorts.find(q => q.id !== c.id) ?? by(A.shorts.filter(q => q.id !== c.id && A.now - t(q.at) < 365 * DAY))[0])?.id),
-      step('Next week', cheap ? cheap.name : 'The artist joins in', cheap ? cheap.make : 'Reply to the best comments on camera. Remake the best version a fan has made.', 'Quick to make', cheap ? undefined : full?.id, cheap ? 'new' : 'good'),
-      step('Weeks two to four', 'Send them on', `Everyone who came for this should meet ${onto}. Link it from all of the above.`, 'Every time', newest.id),
-      step('If it’s still moving', gaps.find(w => w.name === 'The main video') ? 'Make the video' : 'Make the bigger one', 'A proper shoot, or a premiere. Not before.', 'Only then', undefined, 'new'),
+      step('Today', 'Join it up', c.short ? 'Related video, pinned comment, first in the playlist.' : 'Pinned comment, first line of the description, first in the playlist.', 'Ten minutes', c.id, 'good', `${full && c.short ? 'the full video' : onto} climbs too.`),
+      step('This week', 'Two more Shorts', c.short ? 'Same moment from another angle, then the bit just after it.' : 'The two best moments from the video. Link both back.', 'Use what you have', (s?.shorts.find(q => q.id !== c.id) ?? by(A.shorts.filter(q => q.id !== c.id && A.now - t(q.at) < 365 * DAY))[0])?.id, 'good', A.shorts.length > 4 ? `they pass ${short(median(A.shorts.map(q => q.views)))}, a typical Short here.` : 'they send people to the full video.'),
+      step('Next week', cheap ? cheap.name : 'The artist joins in', cheap ? cheap.make : 'Reply to the best comments on camera. Remake the best version a fan has made.', 'Quick to make', cheap ? undefined : full?.id, cheap ? 'new' : 'good', 'views keep coming after the first week.'),
+      step('Weeks two to four', 'Send them on', `Everyone who came for this should meet ${onto}. Link it from all of the above.`, 'Every time', newest.id, 'good', `${onto} gains views each week.`),
+      step('If it’s still moving', gaps.find(w => w.name === 'The main video') ? 'Make the video' : 'Make the bigger one', 'A proper shoot, or a premiere. Not before.', 'Only then', undefined, 'new', 'at least two of the steps before this worked.'),
     ], guide: PRACTICE[g].line, link: guideLink(g) },
   };
   const moves = [join, follow, doors?.next ?? next({ key: 'reply', title: 'Get the artist in the comments', do: 'Reply to the top ten today, from the artist’s account. Ask what people want next.', effort: 'This week', practice: 'comments', clips: [c.id], score: 6 })];
-  return { slides: [hit, after, doors, said, plan].filter((x): x is Slide => !!x), moves, cover: [old ? `${name} is back.` : p.times >= 2 ? `${name} is taking off.` : `Back ${name}.`, 'Here’s what to do next.'], pages: ['cover', 'today', 'moment', 'since', 'ways', ...(s ? [] : ['shorts']), 'fans', 'window', 'moves'] };
+  return { slides: [hit, after, doors, ready, said, plan].filter((x): x is Slide => !!x), moves, cover: [old ? `${name} is back.` : p.times >= 2 ? `${name} is taking off.` : `Back ${name}.`, 'Here’s what to do next.'], pages: ['cover', 'today', 'moment', 'since', 'ways', 'ready', ...(s ? [] : ['shorts']), 'fans', 'window', 'moves'] };
 }
 /** For the first question: why we'd start here. */
 export const hotWhy = (p: Pick) => `${nameOf(p.clip)} has ${run(p.times)} times the views of a typical ${p.clip.short ? 'Short' : 'video'}. Move while people are here.`;

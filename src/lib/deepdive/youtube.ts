@@ -90,7 +90,7 @@ export async function readChannel(id: string): Promise<ChannelRead | null> {
     return {
       id: v.id, title: v.snippet.title, at: v.snippet.publishedAt, dur, short: shorts ? isShort.has(v.id) : dur > 0 && dur <= 60,
       views: Number(v.statistics.viewCount), likes: Number(v.statistics.likeCount ?? 0), comments: Number(v.statistics.commentCount ?? 0),
-      desc: (v.snippet.description ?? '').slice(0, 1200), premiere: !!v.liveStreamingDetails?.actualStartTime && dur < 1200, stream: !!v.liveStreamingDetails?.actualStartTime && dur >= 1200, hd: !!v.snippet.thumbnails?.maxres,
+      desc: (v.snippet.description ?? '').slice(0, 1200), premiere: !!v.liveStreamingDetails?.actualStartTime && dur < 1200, stream: !!v.liveStreamingDetails?.actualStartTime && dur >= 1200, cc: v.contentDetails?.caption === 'true', hd: !!v.snippet.thumbnails?.maxres,
     };
   });
 
