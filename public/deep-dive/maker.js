@@ -181,7 +181,8 @@ function looks(q) {
 
 /* ── Make ── */
 async function make(before, back) {
-  const look = brief.looks.find(l => l.id === answers.look) ?? brief.looks[0], stop = (app.off?.abort(), wear(look), reel(app, brief, look));
+  const look = brief.looks.find(l => l.id === answers.look) ?? brief.looks[0], stop = (app.off?.abort(), wear(look), coat(tint(answers.job)), reel(app, brief));
+  shine(app, answers.job);
   try {
     // Long enough to land one number, even when there's nothing to write.
     const [{ slug }] = await Promise.all([get('make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: brief.id, answers, ...(before ? { before } : {}) }) }), new Promise(r => setTimeout(r, 4600))]);
