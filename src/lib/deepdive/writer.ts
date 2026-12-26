@@ -37,7 +37,7 @@ export function factSheet(deck: Deck, read: ChannelRead, said: Said[] = [], lear
     artist: deck.artist, records: A.eras.filter(e => e.named).map(e => e.name),
     songs: Array.from(A.songs.values()).map(s => s.name).slice(0, 60),
     captions: Array.from(new Set(caption)).filter(s => s.length > 5).slice(0, 60),
-    past: pastFor([...deck.slides.filter(s => s.scene === 'idea').map(s => LIKE[String(s.data?.key)] ?? ''), ...deck.slides.map(s => s.id)], deck.slides.some(s => s.id === 'check'), deck.artist),
+    past: pastFor([...deck.slides.filter(s => s.scene === 'idea').map(s => LIKE[String(s.data?.key)] ?? ''), ...deck.slides.map(s => s.id)], [...deck.slides, ...(deck.more ?? []).map(m => m.slide)].some(s => s.id === 'check'), deck.artist),
     slides: deck.slides.filter(s => !left(s)).map(s => ({ id: s.id, ...s.say, facts: slim(s) })),
   };
 }
@@ -158,7 +158,7 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
   const words = bare([sheet.artist, ...sheet.records, ...sheet.songs, ...sheet.captions, JSON.stringify(sheet.slides), ...deck.slides.map(s => s.say.head)].join(' '));
   const heads = new Set<string>();
   // When some of the big songs have a live version, “no live versions” is wrong wherever it's said.
-  const grid = deck.slides.find(s => s.scene === 'holes')?.data as { hole: number; rows: { slots: unknown[] }[] } | undefined;
+  const grid = [...deck.slides, ...(deck.more ?? []).map(m => m.slide)].find(s => s.scene === 'holes')?.data as { hole: number; rows: { slots: unknown[] }[] } | undefined;
   const some = grid && [2, 1, 3].filter(i => { const n = grid.rows.filter(r => r.slots[i]).length; return n > 0 && n < grid.rows.length; });
   const NONE: Record<number, RegExp> = { 1: /\b(no|not one|not a single|zero) (lyric|visualiser|words)/i, 2: /\b(no|not one|not a single|zero) (live|acoustic)/i, 3: /\b(no|not one|not a single|zero) shorts?\b/i };
   const slides = deck.slides.map(s => {

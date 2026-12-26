@@ -17,7 +17,7 @@ import { toolsSlide } from './tools';
 import { compareSlide, lessonsSlide } from './compare';
 import { numbers, smallPrint } from './numbers';
 import { homeSlide, tuneSlide } from './profile';
-import { auditSlide, favesSlide, jobCover, jobMoves, pagesFor, type Job } from './jobs';
+import { auditSlide, favesSlide, jobCover, jobMoves, pagesFor, tighten, type Job } from './jobs';
 import { assetSlide, bigIdeas, bigSongs, eraBig, eraLabel, ideaSlide, lastSlide, pattern, planSlide, rolloutSlide, songsSlide, threeSlide, worksSlide } from './direct';
 import { checkSlide } from './checklist';
 import { findAngles, type Angle } from './angle';
@@ -395,11 +395,12 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
     noshorts ?? clips4, said, ...(pages ? [faves, audit.slide] : []), assetSlide(X, told), ans.asset && (ans.asset === 'song' || ans.next === 'none' || ans.next === 'tour') ? null : rolloutSlide(X), planSlide(X, songs, told), ans.next === 'album' ? checkSlide(read, A, era, E) : null, three.slide,
   ]).filter((s): s is Slide => !!s && (!pages || pages.includes(s.id)));
   if (pages) order.sort((p, q) => pages.indexOf(p.id) - pages.indexOf(q.id));
+  const short_ = tighten(order, ans.out ? 'after' : job, ans.next !== 'none'), extra = short_.more.map(m => m.slide);
   /* The same advice twice reads as padding. */
   const given = new Set<string>(order.some(s => s.scene === 'idea') ? ideas.map(i => i.next.key) : []);
-  for (const s of order) if (s.next) { if (given.has(s.next.key)) s.next = undefined; else given.add(s.next.key); }
+  for (const s of [...short_.slides, ...extra]) if (s.next) { if (given.has(s.next.key)) s.next = undefined; else given.add(s.next.key); }
   const line = [...three.moves, ...order.map(s => s.next).filter((n): n is Next => !!n && !three.moves.some(m => m.key === n.key))], slides: Slide[] = [];
-  slides.splice(0, slides.length, ...order);
+  slides.splice(0, slides.length, ...short_.slides, ...extra);
   // Every page wears the artist's own colours, and the lead moves round so no two in a row match.
   const pal = look.pal ?? paletteOf(frames, Object.keys(frames)), worn = dressPages(slides.map(s => s.scene), pal);
   slides.forEach((s, i) => { if (s.scene !== 'cover') s.tint = worn[i]; });
@@ -414,7 +415,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const table = (cs: Clip[]): [string, string][] => cs.map(c => [`${c.title}`, `${short(c.views)} · ${day(c.at, true)}`]);
   return {
     id, made: new Date().toISOString(), readAt: read.at, artist: A.artist, handle: read.channel.handle, channelId: read.channel.id, avatar: read.channel.avatar, banner: frames['@banner'] ? read.channel.banner : '', look, looks,
-    title: cover.say.head.replace('\n', ' ').replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet, clips, casing: W.casing, phase, looked: eraLabel(era).length <= 40 ? eraLabel(era) : undefined, mark: markOf(id, read, ans, three.moves, era), ...(mark ? { before: mark.id } : {}),
+    title: cover.say.head.replace('\n', ' ').replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet.slice(0, short_.slides.length), ...(extra.length ? { more: short_.more.map((m, i) => ({ name: m.name, slide: slidesSet[short_.slides.length + i] })) } : {}), clips, casing: W.casing, phase, looked: eraLabel(era).length <= 40 ? eraLabel(era) : undefined, mark: markOf(id, read, ans, three.moves, era), ...(mark ? { before: mark.id } : {}),
     ...(phase === 'after' ? { learnt: { era: era.id, stages: stages.map(q => ({ key: q.key, verdict: q.verdict })), said: mark ? promises(A, mark).map(({ key, verdict }) => ({ key, verdict })) : [] } } : {}),
     analysis: smallPrint(read, [...line, ...all].map(m => m.practice)), numbers: numbers(read, A, era),
   };

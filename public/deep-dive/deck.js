@@ -243,6 +243,8 @@ export function showDeck(root, d, make, on = {}) {
   const loop = at => `<ol class="loop">${[['The plan', at ? '' : d.looked ? `Built on ${d.looked}` : ''], ['Live campaign', at === 1 ? 'You’re here' : at ? '' : 'Check in any time'], ['After', at === 2 ? 'You’re here' : 'What worked, against last time']].map(([h, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${h}</b><span>${esc(x)}</span></li>`).join('')}</ol>`;
   const press = (h, p, b, strip) => `<section class="again"><div>${strip ? loop(at0) : ''}<h2>${h}</h2><p>${p}</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
   const plan = d.before ?? d.id, home = !d.phase || d.phase === 'before' || !d.before; let camp = on.camp ?? null, live = on.live ?? null, sorry = '', news = live ? sinceLast(plan, live) : null, tail = on.tail ?? null;
+  /** The pages that didn't make the cut. Shut until someone asks, so the deck stays short. */
+  const opened = new Set(), extra = () => (d.more?.length ? `<section class="beyond"><h2>There’s more, if you want it.</h2><div class="chips">${d.more.map(m => `<button data-more="${esc(m.slide.id)}" aria-expanded="${opened.has(m.slide.id)}" aria-pressed="${opened.has(m.slide.id)}">${esc(m.name)}</button>`).join('')}</div></section>${drawn(d.more.map(m => m.slide)).filter(s => opened.has(s.id)).map(s => slideHtml(s, d, look)).join('')}` : '');
   /** Only once there's something to feel something about. */
   const felt = () => (d.you && (tail ?? d).canGoLive && (camp && home ? tail : d.phase === 'after') ? feltHtml() : '');
   const cycle = () => {
@@ -277,6 +279,7 @@ export function showDeck(root, d, make, on = {}) {
       <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.pop ?? l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
       ${camp && home ? `<div class="lwrap">${above()}</div><section class="part" id="dive"><h2>The deep dive</h2><p>Made ${long(d.made ?? d.readAt)}. The thinking behind the campaign.</p></section>` : ''}
       ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
+      ${extra()}
       ${camp && home && tail ? `<section class="part" id="after"><h2>How it went</h2><p>Made ${long(tail.made ?? tail.readAt)}. The plan against what happened.</p></section>${drawn(tail.slides).map(s => { const l = tail.looks.find(q => q.id === look.id) ?? tail.look; return slideHtml(s.id === 'cover' ? { ...s, id: 'a-cover', art: l.cover } : { ...s, id: `a-${s.id}` }, tail, l); }).join('')}` : ''}
       ${felt()}${cycle()}
       <div class="count"></div>
@@ -337,6 +340,7 @@ export function showDeck(root, d, make, on = {}) {
     if (b?.dataset.do) { if (b.getAttribute('aria-pressed') === 'false') { once(`do:${b.dataset.do}`, b.dataset.n); did.add(b.dataset.n); hold(); marked(); delete no[b.dataset.n]; keepIt('dd-no', no); whyNot(); } return; }
     if (b?.dataset.no) { const k = b.dataset.n; if (k in no) delete no[k]; else { no[k] = ''; did.delete(k); hold(); marked(); once(`no:${b.dataset.no}`, k); } keepIt('dd-no', no); whyNot(); return; }
     if (b?.dataset.why) { const w = b.dataset.why, box = b.closest('.why'), to = box.previousElementSibling.querySelector('[data-no]'), k = to.dataset.n; once(`why:${to.dataset.no}:${w}`, k, 'why'); no[k] = w; keepIt('dd-no', no); whyNot(); box.querySelector(`[data-why=${w}]`)?.focus({ preventScroll: true }); box.querySelector('.ins').scrollIntoView({ block: 'nearest' }); return; }
+    if (b?.dataset.more) { const k = b.dataset.more, y = scrollY, on = !opened.has(k); if (on) { opened.add(k); once(`more:${d.more.find(m => m.slide.id === k).slide.scene}`); } else opened.delete(k); paint(); snug(); watchIn(); scrollTo(0, y); (on ? root.querySelector(`#${k}`) : null)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); root.querySelector(`[data-more="${k}"]`)?.focus({ preventScroll: true }); return; }
     if (b?.dataset.felt) { const f = b.dataset.felt; if (feel.has(f)) feel.delete(f); else { feel.add(f); once(f); } keepIt('dd-felt', [...feel]); whyNot(); return; }
     if (a === 'sheet') tick('numbers'); if (a === 'present') tick('present'); if (a === 'share') tick('share');
     if (a !== 'look') root.querySelector('.pick').hidden = true;

@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as { id?: string; image?: unknown } | null, id = body?.id ?? '';
   if (!ours(req) || !SLUG.test(id) || !(await mayEdit(visitor(req.headers)))) return NextResponse.json({ error: 'slow' }, { status: 429 });
   const deck = await load<Deck>(`dd:deck:${id}`);
-  if (!deck?.slides.some(s => s.id === 'home')) return NextResponse.json({ error: 'missing' }, { status: 404 });
+  if (!deck || ![...deck.slides, ...(deck.more ?? []).map(m => m.slide)].some(s => s.id === 'home')) return NextResponse.json({ error: 'missing' }, { status: 404 });
   // The one thing here people need to feel safe about, so it's the one thing that asks who they are.
   const [a, y] = await Promise.all([accessOf(id), whois(req)]); if (!canEdit(a, y)) return NextResponse.json({ error: 'theirs' }, { status: 403 });
   if (!y.me) return NextResponse.json({ error: 'sign' }, { status: 401 });

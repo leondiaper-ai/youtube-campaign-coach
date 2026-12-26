@@ -36,7 +36,9 @@ function channel(change = {}) {
   };
 }
 const answers = more => cleanAnswers({ who: 'label', next: 'none', have: ['live'], ...more });
-const text = deck => JSON.stringify(deck.slides);
+const text = deck => JSON.stringify([deck.slides, deck.more]);
+/** Every page, with the ones behind the button at the end back in. */
+const whole = deck => ({ ...deck, slides: [...deck.slides.slice(0, -1), ...(deck.more ?? []).map(m => m.slide), deck.slides.at(-1)], more: undefined });
 
 test('songs are the same song however the title dresses them up', () => {
   assert.equal(bareSong('Mara Vale - Only feat. Somebody Else (Official Audio)', 'Mara Vale'), 'Only');
@@ -171,7 +173,7 @@ test('their own words are used, their adverts are not', () => {
 });
 
 test('planning a record fills in the pattern: every format, no long gaps, and live is never the default', () => {
-  const read = named(), build = more => buildDeck(read, answers({ next: 'album', nextName: 'Slow Train', ...more }), buildLooks(read, {}), 'x', {});
+  const read = named(), build = more => whole(buildDeck(read, answers({ next: 'album', nextName: 'Slow Train', ...more }), buildLooks(read, {}), 'x', {}));
   const dated = build({ nextDate: '2027-04-16', singles: '2', moment: 'show' }), ids = dated.slides.map(s => s.id), P = dated.slides.find(s => s.id === 'plan').data;
   assert.ok(ids.includes('rollout') && ids.includes('check')); assert.equal(new Set(ids).size, ids.length);
   assert.ok(P.cards.some(c => c.when === '16 Apr'));
@@ -191,7 +193,7 @@ test('planning a record fills in the pattern: every format, no long gaps, and li
 });
 
 test('big songs with no live version are one of the big ideas, with two to film and not ten', () => {
-  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), idea = deck.slides.find(s => s.data?.key === 'nolive');
+  const read = channel(), deck = whole(buildDeck(read, answers(), buildLooks(read, {}), 'x')), idea = deck.slides.find(s => s.data?.key === 'nolive');
   assert.ok(idea);
   assert.match(idea.data.does.title, /^Put up Harbour and Kerosene, live$/);
   assert.match(idea.data.does.act, /Not every single needs one/);
@@ -222,7 +224,7 @@ test('two different artists do not get the same deck', () => {
 });
 
 test('a rewritten line only gets in if the slide can back it up', () => {
-  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
+  const read = channel(), deck = whole(buildDeck(read, answers(), buildLooks(read, {}), 'x')), sheet = factSheet(deck, read);
   const id = 'last', plain = deck.slides.find(s => s.id === id).say.head;
   const put = head => { const r = rewrite(deck, { [id]: { head } }, sheet); return [r.deck.slides.find(s => s.id === id).say.head, r.dropped[0]?.why ?? '']; };
   assert.equal(put('Lantern got its video.\nRibbon did too.')[0], 'Lantern got its video.\nRibbon did too.');
@@ -232,7 +234,7 @@ test('a rewritten line only gets in if the slide can back it up', () => {
 });
 
 test('the writer gets one retry, a second reader, and never leaves a doubtful line in', async () => {
-  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
+  const read = channel(), deck = whole(buildDeck(read, answers(), buildLooks(read, {}), 'x')), sheet = factSheet(deck, read);
   const plain = id => deck.slides.find(s => s.id === id).say.head, now = (d, id) => d.slides.find(s => s.id === id).say.head;
   const calls = [];
   const ask = replies => async (system, user, kind) => { calls.push(kind); const r = replies.shift(); if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); };
@@ -256,7 +258,7 @@ test('the writer gets one retry, a second reader, and never leaves a doubtful li
 });
 
 test('nobody else’s line can be reused, and an artist never sees their own deck as the example', () => {
-  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
+  const read = channel(), deck = whole(buildDeck(read, answers(), buildLooks(read, {}), 'x')), sheet = factSheet(deck, read);
   assert.match(rewrite(deck, { last: { head: 'The channel isn’t quiet.\nIt’s busy without a job.' } }, sheet).dropped[0].why, /already said about Palaye Royale/);
   assert.ok(!factSheet({ ...deck, artist: 'IDLES' }, read).past.some(p => p.artist === 'IDLES'));
 });
@@ -354,7 +356,7 @@ test('the channel page is about the release they told us, and only says new when
 
 test('it walks the channel in order: the ideas, the proof, the plan, then three things to do', () => {
   const read = channel(); read.remarks.forEach(r => { r.at = '2026-11-20'; });
-  const deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), ids = deck.slides.map(s => s.id), walk = ['cover', 'today', 'idea1', 'last', 'songs', 'works', 'shorts', 'fans', 'rollout', 'plan', 'moves'];
+  const deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), ids = deck.slides.map(s => s.id), walk = ['cover', 'today', 'idea1', 'works', 'shorts', 'fans', 'rollout', 'plan', 'moves'];
   for (const id of walk) assert.ok(ids.includes(id), `${id} is missing: ${ids}`);
   assert.deepEqual(ids.filter(id => walk.includes(id)), walk); assert.equal(ids[ids.length - 1], 'moves');
   const keys = deck.slides.map(s => s.next?.key ?? (s.scene === 'idea' ? s.data.does.title : null)).filter(Boolean); assert.equal(new Set(keys).size, keys.length);
@@ -375,7 +377,7 @@ test('Shorts are sorted by what their captions say', () => {
 });
 
 test('a line another artist already has can’t be used again', () => {
-  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), line = 'Lantern got its video.\nRibbon did too.';
+  const read = channel(), deck = whole(buildDeck(read, answers(), buildLooks(read, {}), 'x')), line = 'Lantern got its video.\nRibbon did too.';
   assert.match(rewrite(deck, { last: { head: line } }, factSheet(deck, read, [{ artist: 'Somebody Else', lines: [line] }])).dropped[0].why, /already said about Somebody Else/);
   const own = rewrite(deck, { last: { head: line } }, factSheet(deck, read, [{ artist: 'Mara Vale', lines: [line] }]));
   assert.equal(own.dropped.length, 0); assert.ok(linesOf(own.deck).includes(line));
@@ -392,7 +394,7 @@ test('a long silence is given at its real length, not cut off where the picture 
 });
 
 test('it never says there are no live versions when some songs have one', () => {
-  const read = channel(), deck = buildDeck(read, answers(), buildLooks(read, {}), 'x'), sheet = factSheet(deck, read);
+  const read = channel(), deck = whole(buildDeck(read, answers(), buildLooks(read, {}), 'x')), sheet = factSheet(deck, read);
   const holes = n => ({ ...deck, slides: deck.slides.map(s => s.scene === 'holes' ? { ...s, data: { ...s.data, rows: s.data.rows.map((r, i) => ({ ...r, slots: r.slots.map((c, k) => k === 2 ? (i < n ? { id: 'a', views: '1K' } : null) : c) })) } } : s) });
   const cover = n => rewrite(holes(n), { cover: { head: 'Big songs.\nNo live versions.' } }, sheet);
   assert.equal(cover(1).dropped[0].why, 'says none, when some do');
@@ -668,4 +670,14 @@ test('an album named after one of its songs is found from the countdown, and a s
   c.uploads.push({ ...base, id: 'countdown01', title: 'One week until Night Bus', at: '2025-05-30T12:00:00Z' }); assert.equal(analyse(c).eras.at(-1).named, false, 'one mention could be the song');
   c.uploads.push({ ...base, id: 'countdown02', title: 'Night Bus, this Friday.', at: '2025-06-04T12:00:00Z' }); assert.equal(analyse(c).eras.at(-1).name, 'Night Bus');
   for (const title of ['Mara Vale, Endel - Wind Down', 'Mara Vale, Endel – Wind Down (Full Album)', 'Mara Vale & Endel | Wind Down']) assert.match(bareSong(title, 'Mara Vale'), /^\w/, title);
+});
+
+test('a deck is short enough to finish, and what it leaves out is one tap away', () => {
+  const read = channel(); read.remarks.forEach(r => { r.at = '2026-11-20'; }); const { CAP, FULL } = require('../jobs'), { mine } = require('../lens');
+  for (const job of ['fix', 'good', 'fans', 'audit', 'plan', 'all']) for (const next of ['none', 'album', 'tour']) { if (job === 'plan' && next === 'none') continue;
+    const deck = buildDeck(read, answers({ job, next, asset: 'live', planned: ['omv'] }), buildLooks(read, {}), 'x'), ids = deck.slides.map(s => s.id), more = (deck.more ?? []).map(m => m.slide.id), cap = (job === 'all' ? FULL : CAP) + Number(next !== 'none');
+    assert.ok(ids.length <= cap, `${job} ${next}: ${ids}`); assert.equal(ids[0], 'cover'); assert.equal(ids.at(-1), 'moves'); assert.ok(!ids.includes('check')); assert.equal(new Set([...ids, ...more]).size, ids.length + more.length);
+    assert.ok(ids.includes('asset')); if (next === 'album') { assert.ok(ids.includes('plan') && ids.includes('compare'), `${job}: ${ids}`); assert.ok(more.includes('check')); }
+    for (const m of deck.more ?? []) { assert.ok(m.name.length > 5 && m.name.length < 40, m.name); assert.ok(mine(`more:${m.slide.scene}`)); for (const id of JSON.stringify(m.slide).match(/"v\d{10}"/g) ?? []) assert.ok(deck.clips[id.slice(1, -1)], 'its pictures come with it'); }
+  }
 });

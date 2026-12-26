@@ -30,7 +30,9 @@ export type Make = { song: string; name: string; fmt: Format };
 export const digits = (s = '') => (s.match(/\d[\d.,]*[KMB%]?/g) ?? []).filter(d => !/^(?:19|20)\d\d$/.test(d) && d.length > 1);
 
 /** Everywhere two pages of a finished deck disagree. Empty is what we want. */
-export function clashes(deck: Pick<Deck, 'slides'>): string[] {
+export function clashes(deck: Pick<Deck, 'slides' | 'more'>): string[] {
+  // The pages behind the button at the end count too.
+  deck = { slides: [...deck.slides, ...(deck.more ?? []).map(m => m.slide)] };
   const at = (id: string) => deck.slides.find(s => s.id === id) as Slide | undefined, out: string[] = [], moves = (at('moves')?.data?.moves ?? []) as Move[];
   const says = [...moves, ...deck.slides.map(s => s.next as Move | undefined).filter((n): n is Move => !!n)];
   // The top video.

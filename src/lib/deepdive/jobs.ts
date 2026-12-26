@@ -14,15 +14,33 @@ export const PAGES: Partial<Record<Job, string[]>> = {
   good: ['cover', 'today', 'rhythm', 'works', 'faves', 'tools', 'shorts', 'fans', 'rollout', 'moves'],
   fans: ['cover', 'today', 'fans', 'faves', 'world', 'shorts', 'noshorts', 'moves'],
   audit: ['cover', 'today', 'rhythm', 'audit', 'songs', 'tune', 'signs', 'tools', 'home', 'works', 'noshorts', 'moves'],
-  plan: ['cover', 'today', 'rhythm', 'versus', 'last', 'lessons', 'compare', 'tools', 'rollout', 'plan', 'home', 'tune', 'check', 'moves'],
+  plan: ['cover', 'today', 'rhythm', 'versus', 'last', 'lessons', 'compare', 'tools', 'tune', 'home', 'rollout', 'plan', 'check', 'moves'],
 };
 /** With a record, a single or a tour on the way, or something to build on, the plan comes too, just before the last page. */
 export function pagesFor(job: Job, ans: Answers): string[] | undefined {
   const p = PAGES[job]; if (!p) return undefined;
-  const out = p.filter(q => q !== 'moves'), add = (q: string) => { if (!out.includes(q)) out.push(q); };
-  if (ans.asset) out.splice(out.includes('rollout') ? out.indexOf('rollout') + 1 : out.length, 0, 'asset');
-  if (ans.next !== 'none') ['compare', 'plan', 'check'].forEach(add);
-  return [...out, 'moves'];
+  // What they've got, then what they've planned, then the calendar, then what to do.
+  const tail = [...(ans.asset ? ['asset'] : []), ...(ans.next !== 'none' && !p.includes('compare') ? ['compare'] : []), ...(ans.next !== 'none' || p.includes('plan') ? ['plan'] : []), ...(ans.next !== 'none' ? ['check'] : [])];
+  return [...p.filter(q => q !== 'moves' && !tail.includes(q)), ...tail, 'moves'];
+}
+
+/** Ten pages is about as many as anyone reads in one go. The full deep dive gets a couple more. */
+export const CAP = 10, FULL = 12;
+/** A big idea has already said it, so the page that says it again can wait. */
+const SAID: Record<string, string> = { old: 'tune', nolive: 'songs', quiet: 'last', noshorts: 'noshorts' };
+/** What goes first when it's still too long. Never the cover, the ideas, the plan, the last page, or an answer to something we asked them. */
+const SPARE: Partial<Record<Job, string[]>> = {
+  fix: ['tools', 'last', 'tune', 'songs', 'noshorts', 'home'], good: ['tools', 'rollout', 'shorts'], fans: ['noshorts', 'shorts'], audit: ['songs', 'tools', 'noshorts', 'works', 'home'],
+  plan: ['tools', 'tune', 'rollout', 'lessons', 'home'], all: ['tools', 'tune', 'songs', 'shorts', 'rollout', 'lessons', 'works', 'last'], after: ['tools', 'works', 'pairs', 'songs', 'moved', 'last'],
+};
+/** What each one is called on the button that brings it back. */
+const NAME: Record<string, string> = { check: 'YouTube’s release checklist', tune: 'The ten biggest videos, checked', songs: 'What the biggest songs are missing', rhythm: 'How often something goes up', tools: 'YouTube’s own tools', last: 'How the last campaign went', compare: 'Your plan against last time', home: 'The channel page, updated', rollout: 'How to roll out a single', shorts: 'The Shorts', noshorts: 'Songs with no Shorts', works: 'What works here', lessons: 'What to do again', pairs: 'Single against single', moved: 'What’s changed since' };
+/** Short enough to finish, with the rest there for anyone who wants it. Someone with a release coming has asked for a plan too, so that's one more. */
+export function tighten(order: Slide[], job: Job, coming = false): { slides: Slide[]; more: { name: string; slide: Slide }[] } {
+  const cut = new Set<string>(order.some(s => s.id === 'check') ? ['check'] : []), left = () => order.filter(s => !cut.has(s.id)).length, cap = (job === 'all' ? FULL : CAP) + Number(coming);
+  if (left() > 8 && job !== 'after') for (const s of order) { const twin = s.scene === 'idea' ? SAID[String(s.data?.key)] : undefined; if (twin && order.some(q => q.id === twin)) cut.add(twin); }
+  for (const id of SPARE[job] ?? []) if (left() > cap && order.some(s => s.id === id)) cut.add(id);
+  return { slides: order.filter(s => !cut.has(s.id)), more: order.filter(s => cut.has(s.id)).map(slide => ({ name: NAME[slide.id] ?? slide.say.kicker, slide })) };
 }
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
 

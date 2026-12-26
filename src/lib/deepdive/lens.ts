@@ -21,14 +21,14 @@ export const PAGES: Names = {
 export function mine(e: string): boolean {
   const [k, a, b, ...rest] = e.split(':'); if (rest.length) return false;
   if (k === 'why') return has(PRACTICE, a ?? '') && has(WHY, b ?? '');
-  const list = ({ no: PRACTICE, see: PAGES, read: PAGES, again: AGAIN, change: CHANGE } as Record<string, object>)[k]; return b === undefined && !!list && has(list, a ?? '');
+  const list = ({ no: PRACTICE, see: PAGES, read: PAGES, again: AGAIN, change: CHANGE, more: PAGES } as Record<string, object>)[k]; return b === undefined && !!list && has(list, a ?? '');
 }
 
 export type Bar = { name: string; n: number };
 export type Stop = { name: string; yes: number; no: number; why: string | null };
 export type Page = { name: string; seen: number; read: number };
 export type Side = { name: string; fans: number; teams: number };
-export type Lens = { why: Bar[]; advice: Stop[]; pages: Page[]; again: Bar[]; change: Bar[]; sides: Side[]; said: { fans: number; teams: number }; says: string[] };
+export type Lens = { why: Bar[]; advice: Stop[]; pages: Page[]; again: Bar[]; change: Bar[]; more: Bar[]; sides: Side[]; said: { fans: number; teams: number }; says: string[] };
 /** Six things a team can make and a fan can ask for, in both sets of words. */
 const SAME: [string, string, string[]][] = [
   ['Live', 'live', ['wish:live', 'idea:live', 'idea:acoustic', 'format:live', 'format:acoustic']], ['Behind the scenes', 'bts', ['wish:bts', 'idea:making', 'idea:vlog', 'format:bts', 'format:documentary', 'format:vlog']], ['Shorts', 'shorts', ['wish:shorts']],
@@ -45,13 +45,14 @@ export function lens(all: Record<string, number>, fans: Record<string, number>, 
   // Everyone sees the cover, so it says nothing about what holds them.
   const pages = Object.keys(PAGES).filter(p => p !== 'cover').map(p => ({ name: PAGES[p], seen: n(`see:${p}`), read: Math.min(n(`read:${p}`), n(`see:${p}`)) })).filter(p => p.seen > 0).sort((p, q) => q.read / q.seen - p.read / p.seen || q.seen - p.seen);
   const again = down(Object.keys(AGAIN).map(k => ({ name: AGAIN[k], n: n(`again:${k}`) }))), change = down(Object.keys(CHANGE).map(k => ({ name: CHANGE[k], n: n(`change:${k}`) })));
+  const more = down(Object.keys(PAGES).map(k => ({ name: PAGES[k], n: n(`more:${k}`) })));
   const sides = SAME.map(([name, team, asks]) => ({ name, fans: asks.reduce((s, k) => s + f(k), 0), teams: n(`plan:${team}`) })), said = { fans: sides.reduce((s, r) => s + r.fans, 0), teams: sides.reduce((s, r) => s + r.teams, 0) };
   const says: string[] = [], reasons = sum(why), sure = pages.filter(p => p.seen >= SURE), first = sure[0], last = sure[sure.length - 1];
   if (reasons >= SURE) says.push(`“${why[0].name}” is the reason teams give most. It’s ${pct(why[0].n, reasons)}% of them.`);
   const stuck = advice.filter(a => a.yes + a.no >= SURE).sort((p, q) => q.no / (q.yes + q.no) - p.no / (p.yes + p.no))[0]; if (stuck && stuck.no > stuck.yes) says.push(`“${stuck.name}” is the advice turned down most, ${stuck.no} times out of ${stuck.yes + stuck.no}.`);
   if (sure.length > 3 && pct(first.read, first.seen) - pct(last.read, last.seen) >= 20) says.push(`${pct(first.read, first.seen)}% stop to read “${first.name}”. For “${last.name}” it’s ${pct(last.read, last.seen)}%.`);
   if (said.fans >= SURE && said.teams >= SURE) { const gap = sides.map(s => ({ ...s, f: pct(s.fans, said.fans), t: pct(s.teams, said.teams) })).sort((p, q) => (q.f - q.t) - (p.f - p.t))[0]; if (gap.f - gap.t >= 10) says.push(`${gap.name}: ${gap.f}% of what fans ask for, ${gap.t}% of what teams plan.`); }
-  return { why, advice, pages, again, change, sides: said.fans + said.teams ? sides.sort((p, q) => q.fans - p.fans || q.teams - p.teams) : [], said, says };
+  return { why, advice, pages, again, change, more, sides: said.fans + said.teams ? sides.sort((p, q) => q.fans - p.fans || q.teams - p.teams) : [], said, says };
 }
 /** What fans have tapped on Channel Surf, all channels together. */
 export async function fanTaps(): Promise<Record<string, number>> {
