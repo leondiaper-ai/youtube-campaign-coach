@@ -7,6 +7,7 @@ import { load, mayWrite, save, visitor } from '@/lib/deepdive/store';
 import { started } from '@/lib/deepdive/after';
 import { analyse } from '@/lib/deepdive/analyse';
 import { buildDeck } from '@/lib/deepdive/story';
+import type { Camp } from '@/lib/deepdive/live';
 import { inEnglish } from '@/lib/deepdive/tongue';
 import type { ChannelRead, Deck, Frame } from '@/lib/deepdive/types';
 import { factSheet, linesOf, write, type Said } from '@/lib/deepdive/writer';
@@ -27,7 +28,9 @@ export async function POST(req: NextRequest) {
   try {
     const read = await load<ChannelRead>(`dd:read:${body.id}`);
     if (!read) return NextResponse.json({ error: 'stale' }, { status: 409 });
-    const first = typeof body.before === 'string' && /^[a-z0-9]{1,24}-[0-9a-f]{10}$/.test(body.before) ? await load<Deck>(`dd:deck:${body.before}`) : null, mark = first?.channelId === body.id ? first?.mark ?? null : null;
+    const first = typeof body.before === 'string' && /^[a-z0-9]{1,24}-[0-9a-f]{10}$/.test(body.before) ? await load<Deck>(`dd:deck:${body.before}`) : null, camp = first ? await load<Camp>(`dd:camp:${body.before}`) : null, album = camp?.dates.find(d => d.kind === 'album');
+    // Dates added in campaign mode are newer than whatever was typed when the plan was made.
+    const held = first?.channelId === body.id ? first?.mark ?? null : null, mark = held && album ? { ...held, next: 'album' as const, nextName: camp?.name ?? held.nextName, nextDate: album.date } : held;
     if (mark && !read.uploads.some(u => u.at > mark.at)) return NextResponse.json({ error: 'early' }, { status: 409 });
     if (mark && !started(analyse(read), mark)) return NextResponse.json({ error: 'soon' }, { status: 409 });
     let frames = await load<Record<string, Frame>>(`dd:stills3:${body.id}`) ?? {};

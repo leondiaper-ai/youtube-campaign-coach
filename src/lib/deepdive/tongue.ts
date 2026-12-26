@@ -24,19 +24,25 @@ Set "ok" to false if the comment is insulting, sexual, about someone's looks or 
 
 Reply with JSON only: {"q":[{"i":0,"lang":"Arabic","en":"...","ok":true}]}`;
 
-export async function inEnglish(deck: Deck, ask: Ask | null): Promise<Deck> {
-  const has = deck.slides.filter(s => Array.isArray(s.data?.quotes)), all = has.flatMap(s => s.data!.quotes as Quote[]), odd = Array.from(new Set(all.map(q => q.text))).filter(q => foreign(q) || !ENGLISH.test(q));
-  if (!odd.length) return { ...deck, slides: deck.slides.map(s => (has.includes(s) ? { ...s, data: { ...s.data, quotes: (s.data!.quotes as Quote[]).slice(0, 3) } } : s)) };
-  const got = ask ? readJson(await ask(BRIEF, JSON.stringify(odd.map((text, i) => ({ i, text }))), 'check').catch(() => '')) : null, out = new Map<string, { lang: string; en: string } | null>();
+/** Each comment as it should be shown, or null when it shouldn't be. */
+export async function english(texts: string[], ask: Ask | null): Promise<Map<string, { text: string; from?: string } | null>> {
+  const odd = Array.from(new Set(texts)).filter(q => foreign(q) || !ENGLISH.test(q)), out = new Map<string, { text: string; from?: string } | null>(texts.map(q => [q, foreign(q) ? null : { text: q }]));
+  const got = odd.length && ask ? readJson(await ask(BRIEF, JSON.stringify(odd.map((text, i) => ({ i, text }))), 'check').catch(() => '')) : null;
   for (const r of Array.isArray(got?.q) ? got!.q : []) {
     const was = odd[r?.i]; if (!was) continue;
     const en = typeof r.en === 'string' ? r.en.trim().replace(/\s+/g, ' ').replace(/^["“]|["”]$/g, '').replace(/(\w)'(?=\w)/g, '$1’') : '', lang = typeof r.lang === 'string' && /^[A-Z][a-z]+(?: [A-Z][a-z]+)?$/.test(r.lang) ? r.lang : '';
     const fine = r.ok === true && en && lang && en.length <= was.length * 2.5 + 40 && !UNFIT.test(en) && !/https?:|www\.|@\w/i.test(en) && !foreign(en);
-    out.set(was, fine ? { lang, en } : null);
+    // A fan who wrote their own English gets their own words.
+    out.set(was, fine ? { text: en, ...(same(was).includes(same(en)) ? {} : { from: lang }) } : null);
   }
+  return out;
+}
+
+export async function inEnglish(deck: Deck, ask: Ask | null): Promise<Deck> {
+  const has = (s: Deck['slides'][number]) => Array.isArray(s.data?.quotes), out = await english(deck.slides.filter(has).flatMap(s => (s.data!.quotes as Quote[]).map(q => q.text)), ask);
   const slides = deck.slides.flatMap(s => {
-    if (!has.includes(s)) return [s];
-    const quotes = (s.data!.quotes as Quote[]).flatMap(q => { const e = out.get(q.text); return e ? [same(q.text).includes(same(e.en)) ? { ...q, text: e.en } : { ...q, text: e.en, from: e.lang, was: q.text }] : e === null || foreign(q.text) ? [] : [q]; });
+    if (!has(s)) return [s];
+    const quotes = (s.data!.quotes as Quote[]).flatMap(q => { const e = out.get(q.text); return e ? [{ ...q, ...e, ...(e.from ? { was: q.text } : {}) }] : []; });
     return quotes.length >= 2 ? [{ ...s, data: { ...s.data, quotes: quotes.slice(0, 3) } }] : [];
   });
   return { ...deck, slides };

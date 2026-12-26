@@ -1,4 +1,5 @@
 /** Draws a deep dive. The data decides what is said; this decides how it looks. */
+import { campFrom, campSheet, liveHtml, sinceLast, waitHtml } from './live.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V = 'https://i.ytimg.com/vi/';
 
@@ -205,7 +206,8 @@ export function slideHtml(s, d, base) {
   return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${ratio('#ffffff', look.bg) < 9 && ratio('#0b0b0c', look.bg) < 15 ? ' bright' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango|Caprasimo|Bagel/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders|Londrina/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango|Caprasimo|Bagel/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${s.art && !FULL.has(s.scene) && ratio('#ffffff', look.bg) > 11 ? `<div class="amb" aria-hidden="true">${pic(s.art, d.clips[s.art])}</div>` : ''}${SCENE[s.scene]?.(s, d, look) ?? top(s.say)}${nextUp(s)}</section>`;
 }
 
-export function showDeck(root, d, make) {
+/** `on` is campaign mode: the dates, the live page when it's in, the post-campaign deck when there is one, and how to change them. */
+export function showDeck(root, d, make, on = {}) {
   // One deck at a time: opening the next one lets go of the last one's clicks and keys.
   root.off?.abort(); const off = root.off = new AbortController(), only = { signal: off.signal };
   let look = d.look, at = 0;
@@ -213,11 +215,14 @@ export function showDeck(root, d, make) {
   /** The two halves of the cycle. Linked when both exist; until then, the way to make the second one. */
   const OUT = { tour: ['See what changed', 'Come back after the tour.'], none: ['See what changed', 'Come back in a few weeks.'] };
   const big = /album|single/.test(d.mark?.next ?? ''), at0 = { before: 0, during: 1, after: 2 }[d.phase] ?? 0, st = d.stops;
-  const pill = st ? `<nav class="cycle" aria-label="The campaign, from plan to result">${[['Plan', st.plan], ['Live', st.live], ['After', st.after]].filter(([, id]) => id).map(([n, id]) => `<a href="/deep-dive/${esc(id)}"${id === d.id ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>` : '';
+  const pill = () => camp && home ? `<nav class="cycle" aria-label="On this page"><button data-go="live">Live</button><button data-go="dive">Deep dive</button>${tail ? '<button data-go="after">After</button>' : ''}</nav>` : st ? `<nav class="cycle" aria-label="The campaign, from plan to result">${[['Plan', st.plan], ['Live', st.live], ['After', st.after]].filter(([, id]) => id).map(([n, id]) => `<a href="/deep-dive/${esc(id)}"${id === d.id ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>` : '';
   /** Plan it, follow it, read it. Shows where this deck sits, and the way to the next stop. */
   const loop = at => `<ol class="loop">${[['The plan', at ? '' : d.looked ? `Built on ${d.looked}` : ''], ['Live campaign', at === 1 ? 'You’re here' : at ? '' : 'Check in any time'], ['After', at === 2 ? 'You’re here' : 'What worked, against last time']].map(([h, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${h}</b><span>${esc(x)}</span></li>`).join('')}</ol>`;
   const press = (h, p, b, strip) => `<section class="again"><div>${strip ? loop(at0) : ''}<h2>${h}</h2><p>${p}</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
+  const plan = d.before ?? d.id, home = !d.phase || d.phase === 'before' || !d.before; let camp = on.camp ?? null, live = on.live ?? null, sorry = '', news = live ? sinceLast(plan, live) : null, tail = on.tail ?? null;
   const cycle = () => {
+    if (camp && home) return tail ? `<section class="again"><div>${loop(2)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>` : '';
+    if (home && on.set && !st?.live && !st?.after) return `<section class="again"><div>${loop(0)}<h2>Now keep it live.</h2><p>Turn on campaign mode and this becomes a page to come back to: what’s gone up, how it’s doing and what’s next. The deep dive stays underneath.</p></div><button data-a="camp">Turn on campaign mode</button><p role="status"></p></section>`;
     if (!make || !d.mark) return '';
     if (d.phase === 'after') return `<section class="again"><div>${loop(2)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>`;
     if (d.phase === 'during') return st?.after ? '' : press('That’s where it’s at.<br>Check in again next week.', 'Same press, any time. Once it’s out, you get the full read: the plan against what happened, and this campaign against the last one.', 'Check again', true);
@@ -228,26 +233,39 @@ export function showDeck(root, d, make) {
   };
   const drawn = l => l.filter(s => SCENE[s.scene]);
   const all = drawn(d.slides);
+  const long = s => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const kit = () => ({ esc, pic, style: look.style, news, made: d.made ?? d.readAt, after: !!tail });
+  const above = () => (live ? liveHtml(live, d, plan, kit()) : waitHtml(d, kit(), camp, sorry));
+  /** Only the live part changes, so nobody loses their place in the deck. */
+  const redraw = () => { const w = root.querySelector('.lwrap'); if (!w) return; w.innerHTML = above(); w.querySelectorAll('.slide').forEach(dressLive); snug(); };
+  const dressLive = s => { s.style.cssText = `${dress(look)};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}`; if (ratio('#ffffff', look.bg) < 9 && ratio('#0b0b0c', look.bg) < 15) s.classList.add('bright'); s.classList.add('in'); };
+  const refresh = async () => { const r = await on.fetch?.(plan); if (off.signal.aborted || !r) return; if (r.live) { live = r.live; news = sinceLast(plan, live); sorry = ''; } else if (!live) sorry = r.sorry ?? 'Try again in a minute.'; redraw(); };
+  const sheet = (guess = on.guess) => { root.querySelector('.camp')?.remove(); const s = campSheet(camp, guess, esc); root.insertAdjacentHTML('beforeend', s.html); document.body.style.overflow = 'hidden'; const f = root.querySelector('.camp'); f.row = s.row; f.onsubmit = e => { e.preventDefault(); store(campFrom(f)); }; f.querySelector('[data-name]').focus({ preventScroll: true }); };
+  const shut = () => { root.querySelector('.camp')?.remove(); document.body.style.overflow = ''; };
+  const store = async v => { const f = root.querySelector('.camp'), note = f.querySelector('[role=status]'); note.textContent = 'Saving…'; try { const r = await on.set(plan, v); shut(); camp = r.on ? r.camp : null; live = null; news = null; paint(); snug(); watchIn(); scrollTo(0, 0); if (camp) refresh(); } catch (err) { note.textContent = err.words ?? 'That didn’t save. Try again.'; } };
   const paint = () => {
     d.looks.forEach(l => font(l.font));
     root.className = `dd ${root.classList.contains('present') ? 'present' : ''}`; root.style.cssText = dress(look);
     document.documentElement.style.background = look.bg;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', look.bg);
-    root.innerHTML = `<div class="bar${pill ? ' two' : ''}"><b>${esc(d.artist)}</b>${pill}<div><button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></div>
+    root.innerHTML = `<div class="bar${pill() ? ' two' : ''}"><b>${esc(d.artist)}</b>${pill()}<div><button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></div>
       <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.pop ?? l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
+      ${camp && home ? `<div class="lwrap">${above()}</div><section class="part" id="dive"><h2>The deep dive</h2><p>Made ${long(d.made ?? d.readAt)}. The thinking behind the campaign.</p></section>` : ''}
       ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
+      ${camp && home && tail ? `<section class="part" id="after"><h2>How it went</h2><p>Made ${long(tail.made ?? tail.readAt)}. The plan against what happened.</p></section>${drawn(tail.slides).map(s => { const l = tail.looks.find(q => q.id === look.id) ?? tail.look; return slideHtml(s.id === 'cover' ? { ...s, id: 'a-cover', art: l.cover } : { ...s, id: `a-${s.id}` }, tail, l); }).join('')}` : ''}
       ${cycle()}
       <div class="count"></div>
       <div class="sheet" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. The working behind each slide.</p>${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
+    root.querySelectorAll('.lwrap .slide').forEach(dressLive);
     mark();
   };
   const slides = () => [...root.querySelectorAll('.slide')];
-  const mark = () => { slides().forEach((s, i) => { s.classList.toggle('now', i === at); }); root.querySelector('.count').textContent = `${at + 1} / ${all.length}`; if (root.classList.contains('present')) fit(slides()[at]); };
+  const mark = () => { slides().forEach((s, i) => { s.classList.toggle('now', i === at); }); root.querySelector('.count').textContent = `${at + 1} / ${slides().length}`; if (root.classList.contains('present')) fit(slides()[at]); };
   /** On a projector or a small laptop, shrink a full slide a touch rather than cut it off. */
   /** Every artist gets their own font, and some are twice as wide. A long word shrinks its headline rather than leave the screen. */
   const snug = () => {
     fitNames(root);
-    const heads = Array.from(root.querySelectorAll('.slide h2,.mega,.loud b,.tools strong,.hm strong,.huge,.pm strong,.pace strong,.arrive dt')); heads.forEach(h => { h.style.fontSize = ''; });
+    const heads = Array.from(root.querySelectorAll('.slide h2,.s-live dt,.mega,.loud b,.tools strong,.hm strong,.huge,.pm strong,.pace strong,.arrive dt')); heads.forEach(h => { h.style.fontSize = ''; });
     const long = heads.map(h => {
       const s = h.closest('.slide'), r = document.createRange(); r.selectNodeContents(h);
       const box = r.getBoundingClientRect(), room = Math.min(s.getBoundingClientRect().right - parseFloat(getComputedStyle(s).paddingRight), h.matches('.hm strong,.huge,.pm strong,.loud b,.pace strong,.arrive dt') ? h.parentElement.getBoundingClientRect().right - parseFloat(getComputedStyle(h.parentElement).paddingRight) : Infinity, h.scrollWidth > h.clientWidth + 1 ? h.getBoundingClientRect().right : Infinity) - box.left;
@@ -260,7 +278,7 @@ export function showDeck(root, d, make) {
   /** Each picture draws itself once, when its page arrives. Skipped for anyone who has asked for less motion. */
   const eye = 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion:reduce)').matches ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); eye.unobserve(e.target); } }), { threshold: .22 }) : null;
   const watchIn = () => { if (!eye) return; root.classList.add('anim'); slides().forEach(s => eye.observe(s)); };
-  const go = n => { at = Math.max(0, Math.min(all.length - 1, n)); mark(); };
+  const go = n => { at = Math.max(0, Math.min(slides().length - 1, n)); mark(); };
   const present = on => {
     if (on) { const y = innerHeight / 2; at = Math.max(0, slides().findIndex(s => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom >= y; })); root.classList.add('present'); document.documentElement.requestFullscreen?.().catch(() => {}); mark(); }
     else { root.classList.remove('present'); if (document.fullscreenElement) document.exitFullscreen(); slides().forEach(s => { s.style.zoom = ''; s.style.width = ''; s.style.height = ''; }); slides()[at]?.scrollIntoView(); }
@@ -274,6 +292,13 @@ export function showDeck(root, d, make) {
     else if (a === 'shut') { root.querySelector('.sheet').hidden = true; document.body.style.overflow = ''; }
     else if (a === 'present') present(true);
     else if (a === 'again') make(d, b);
+    else if (b?.dataset.go) root.querySelector(`#${b.dataset.go}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    else if (a === 'more') { b.closest('.lt').classList.remove('cut'); b.remove(); }
+    else if (a === 'camp') sheet();
+    else if (a === 'campshut') shut();
+    else if (a === 'campadd') { const m = root.querySelector('.more2'); if (m.children.length < 8) m.insertAdjacentHTML('beforeend', root.querySelector('.camp').row()); m.lastElementChild.querySelector('input').focus(); }
+    else if (a === 'campweek') store({ name: '', dates: [] });
+    else if (a === 'campoff') store({ off: true });
     else if (a === 'share') {
       const url = location.href.split('#')[0];
       if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: document.title, url }).catch(() => {});
@@ -282,6 +307,7 @@ export function showDeck(root, d, make) {
   }, only);
   addEventListener('keydown', e => {
     const sheet = root.querySelector('.sheet');
+    if (e.key === 'Escape' && root.querySelector('.camp')) return shut();
     if (e.key === 'Escape') { if (!sheet.hidden) { sheet.hidden = true; document.body.style.overflow = ''; } else if (root.classList.contains('present')) present(false); return; }
     if (!root.classList.contains('present')) return;
     if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(at + 1); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(at - 1); }
@@ -289,6 +315,8 @@ export function showDeck(root, d, make) {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && root.classList.contains('present')) present(false); }, only);
   addEventListener('resize', () => { snug(); if (root.classList.contains('present')) mark(); }, only);
   paint(); snug(); scrollTo(0, 0); watchIn();
+  if (camp && home) { if (!live || on.old) refresh(); document.addEventListener('visibilitychange', () => { if (!document.hidden && live && Date.now() - Date.parse(live.checked) > 18e5) refresh(); }, only); }
+  if (on.goto) root.querySelector(`#${on.goto}`)?.scrollIntoView();
   document.fonts?.load?.(`${weight(look.font)} 100px "${look.font}"`, d.artist).then(() => { if (!off.signal.aborted) snug(); }).catch(() => {}); [600, 1800, 4000].forEach(ms => setTimeout(() => { if (!off.signal.aborted && !root.classList.contains('present')) snug(); }, ms));
 }
 export function toast(t) { document.querySelector('.toast')?.remove(); const n = document.createElement('div'); n.className = 'toast'; n.setAttribute('role', 'status'); n.textContent = t; document.body.append(n); setTimeout(() => n.remove(), 2600); }

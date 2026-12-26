@@ -551,3 +551,38 @@ test('a fan quote in another language is put into English, screened, or left out
   assert.equal((await inEnglish(deck, null)).slides.length, 0);
   assert.equal(readable(['nice', 'great', 'اغنية جميلة']), false); assert.equal(readable(['nice', 'great', 'wow', 'yes']), true);
 });
+
+const { cleanCamp, windowOf, gain, focusOf, buildLive } = require('../live');
+const DAYMS = 864e5, on = (now, n) => new Date(now + n * DAYMS).toISOString().slice(0, 10);
+
+test('campaign dates are checked before they are saved', () => {
+  const now = Date.parse('2026-12-26T09:00:00Z'), c = cleanCamp({ name: ' <b>Night</b> Bus ', dates: [{ kind: 'album', date: '2027-01-22' }, { kind: 'first', date: '2026-12-01', name: 'One' }, { kind: 'album', date: '2027-02-22' }, { kind: 'single', date: '2027-02-31' }, { kind: 'evil', date: '2027-01-01' }, { kind: 'other', date: '1999-01-01' }] }, now);
+  assert.equal(c.name, 'b Night /b Bus'); assert.deepEqual(c.dates.map(d => d.date), ['2026-12-01', '2027-01-22']);
+  assert.deepEqual(cleanCamp(null, now).dates, []);
+});
+
+test('the campaign starts two weeks before the first single', () => {
+  const now = Date.parse('2026-12-26T09:00:00Z'), w = (first, album) => windowOf({ on: '', dates: [{ kind: 'first', date: first }, ...(album ? [{ kind: 'album', date: album }] : [])] }, now);
+  assert.equal(windowOf({ on: '', dates: [] }, now).mode, 'week');
+  assert.equal(w('2026-12-01').start, '2026-11-17'); assert.equal(w('2026-12-01', '2027-01-22').stage, 'running'); assert.equal(w('2027-01-02').stage, 'warm');
+  // Three weeks out there's nothing to count yet.
+  assert.deepEqual([w('2027-01-20').stage, w('2027-01-20').mode], ['soon', 'week']);
+  assert.equal(w('2026-11-01', '2026-12-20').stage, 'out'); assert.equal(w('2026-10-01', '2026-12-01').stage, 'done');
+});
+
+test('a gain needs two readings, and says how far apart they really are', () => {
+  const at = d => `2026-12-${d}T09:00:00Z`, now = { at: at('26'), views: 1500, subs: 10 };
+  assert.equal(gain([], now, 7, 'views'), null); assert.equal(gain([{ at: at('26'), views: 1400, subs: 9 }], now, 7, 'views'), null);
+  assert.deepEqual(gain([{ at: at('10'), views: 100, subs: 1 }, { at: at('19'), views: 1000, subs: 10 }], now, 7, 'views'), { n: 500, days: 7 });
+  assert.deepEqual(gain([{ at: at('23'), views: 1400, subs: 10 }], now, 7, 'views'), { n: 100, days: 3 }); assert.equal(gain([{ at: at('19'), views: 1000, subs: 10 }], now, 7, 'subs'), null);
+});
+
+test('the live page counts what went up in the window and leads with the official video', () => {
+  const read = channel(), now = Date.parse(read.at), base = read.uploads[2], add = (id, title, days, views, short) => read.uploads.push({ ...base, id, title, at: new Date(now - days * DAYMS).toISOString(), views, short: !!short, dur: short ? 30 : 210 });
+  read.uploads = read.uploads.filter(u => Date.parse(u.at) < now - 90 * DAYMS);
+  add('newomv00000', 'Mara Vale - Ember (Official Video)', 20, 500_000); add('newlyric000', 'Mara Vale - Ember (Official Lyric Video)', 10, 90_000); add('newshort000', 'Ember is out now', 19, 800_000, true); add('oldshort000', 'Studio day', 60, 10_000, true);
+  const camp = { on: 'x', name: 'Night Bus', dates: [{ kind: 'first', date: on(now, -20) }, { kind: 'album', date: on(now, 30) }] }, l = buildLive(read, camp, null, []);
+  assert.equal(l.focus.id, 'newomv00000'); assert.equal(l.focus.what, 'Official video'); assert.equal(l.views, 1_390_000); assert.deepEqual([l.total, l.shorts, l.long], [3, 1, 2]);
+  assert.equal(l.assets.length, 2); assert.equal(l.next[0].kind, 'album'); assert.equal(l.channel.gained, null);
+  const quiet = buildLive(read, { on: 'x', dates: [] }, null, []); assert.equal(quiet.stale, true); assert.equal(quiet.views, 0); assert.ok(quiet.focus);
+});

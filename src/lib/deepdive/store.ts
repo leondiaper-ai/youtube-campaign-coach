@@ -27,6 +27,12 @@ const READS_A_DAY = 40, READS_AN_HOUR = 10, FINDS_AN_HOUR = 60, SEARCHES_A_DAY =
 export const mayRead = async (who: string) => (await count(`dd:h:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= READS_AN_HOUR && (await count(`dd:day:${quotaDay()}`, 172_800)) <= READS_A_DAY;
 export const mayFind = async (who: string) => (await count(`dd:f:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= FINDS_AN_HOUR;
 export const maySearch = async () => (await count(`dd:s:${quotaDay()}`, 172_800)) <= SEARCHES_A_DAY;
+/** A look at a live campaign costs about ten units, and each artist is read twice an hour at most. */
+const PEEKS_A_DAY = 150;
+export const mayPeek = async () => (await count(`dd:p:${quotaDay()}`, 172_800)) <= PEEKS_A_DAY;
+/** A few comments put into English, a fraction of a cent. */
+export const mayTranslate = async () => (await count(`dd:tr:${new Date().toISOString().slice(0, 10)}`, 172_800)) <= 60;
+export const mayEdit = async (who: string) => (await count(`dd:ed:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 30;
 /** A written deep dive costs about ten US cents. This is the most it can spend in a day, whoever turns up. */
 const WRITES_A_DAY = 40, WRITES_AN_HOUR = 6;
 export const mayWrite = async (who: string) => (await count(`dd:wh:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= WRITES_AN_HOUR && (await count(`dd:w:${new Date().toISOString().slice(0, 10)}`, 172_800)) <= WRITES_A_DAY;

@@ -68,6 +68,39 @@ async function ids(playlistId: string, max: number): Promise<string[]> {
   } while (pageToken && out.length < max);
   return out;
 }
+function upload(v: any, shorts: Set<string> | null): Upload[] {
+  if (v.snippet.liveBroadcastContent !== 'none' || v.statistics?.viewCount == null) return [];
+  const dur = parseIsoDuration(v.contentDetails?.duration), live = !!v.liveStreamingDetails?.actualStartTime;
+  return [{
+    id: v.id, title: v.snippet.title, at: v.snippet.publishedAt, dur, short: shorts ? shorts.has(v.id) : dur > 0 && dur <= 60,
+    views: Number(v.statistics.viewCount), likes: Number(v.statistics.likeCount ?? 0), comments: Number(v.statistics.commentCount ?? 0),
+    desc: (v.snippet.description ?? '').slice(0, 1200), premiere: live && dur < 1200, stream: live && dur >= 1200, cc: v.contentDetails?.caption === 'true', hd: !!v.snippet.thumbnails?.maxres,
+  }];
+}
+const remark = (x: any, videoId: string, channel: string): Remark => { const s = x.snippet.topLevelComment.snippet; return { text: (s.textDisplay ?? '').slice(0, 300), likes: Number(s.likeCount ?? 0), at: s.publishedAt, videoId, byArtist: s.authorChannelId?.value === channel }; };
+
+/** What's gone up since a date, and what people are saying about it. About ten units, so a live page can be opened often. */
+export async function readSince(id: string, since: number, focus: (list: Upload[]) => string[]): Promise<ChannelRead | null> {
+  const c = (await yt('channels', { part: 'snippet,statistics,contentDetails', id })).items?.[0]; if (!c) return null;
+  const key = (c.id as string).slice(2), all = c.contentDetails?.relatedPlaylists?.uploads ?? `UU${key}`, got: { id: string; at: string }[] = [];
+  let pageToken = '';
+  // Newest first, so stop at the first page that's all older than the window. The last few before it are kept for a quiet week.
+  for (let n = 0; n < 8; n++) {
+    const j = await yt('playlistItems', { part: 'contentDetails', maxResults: '50', playlistId: all, ...(pageToken && { pageToken }) });
+    got.push(...(j.items ?? []).map((x: any) => ({ id: x.contentDetails.videoId, at: x.contentDetails.videoPublishedAt ?? '' }))); pageToken = j.nextPageToken ?? '';
+    if (!pageToken || got.some(g => g.at && Date.parse(g.at) < since)) break;
+  }
+  const want = got.filter((g, i) => i < 10 || !g.at || Date.parse(g.at) >= since).map(g => g.id), shorts = await maybe(ids(`UUSH${key}`, Math.max(50, want.length)));
+  const batches: string[][] = []; for (let i = 0; i < want.length; i += 50) batches.push(want.slice(i, i + 50));
+  const set = shorts ? new Set(shorts) : null, uploads = (await Promise.all(batches.map(b => yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails', id: b.join(',') })))).flatMap(j => j.items ?? []).flatMap(v => upload(v, set));
+  const ask = focus(uploads).slice(0, 4), threads = await Promise.all(ask.map(v => maybe(yt('commentThreads', { part: 'snippet', videoId: v, order: 'relevance', maxResults: '60', textFormat: 'plainText' }))));
+  const th = c.snippet.thumbnails ?? {};
+  return {
+    at: new Date().toISOString(), uploads, playlists: null, pulse: {}, remarks: threads.flatMap((j, i) => (j?.items ?? []).map((x: any) => remark(x, ask[i], c.id))),
+    channel: { id: c.id, name: artistName(c.snippet.title), handle: c.snippet.customUrl ?? '', avatar: (th.medium ?? th.default)?.url ?? '', banner: '', subs: c.statistics.hiddenSubscriberCount ? null : Number(c.statistics.subscriberCount ?? 0), views: Number(c.statistics.viewCount ?? 0), since: c.snippet.publishedAt, about: '', trailer: false, genres: [] },
+  };
+}
+
 /** The newest uploads we read. Past this, the deep dive says how far back it goes. */
 export const MAX_UPLOADS = 600;
 
@@ -85,14 +118,7 @@ export async function readChannel(id: string): Promise<ChannelRead | null> {
   const batches: string[][] = [];
   for (let i = 0; i < wanted.length; i += 50) batches.push(wanted.slice(i, i + 50));
   const details = (await Promise.all(batches.map(b => yt('videos', { part: 'snippet,statistics,contentDetails,liveStreamingDetails', id: b.join(',') })))).flatMap(j => j.items ?? []);
-  const list: Upload[] = details.filter((v: any) => v.snippet.liveBroadcastContent === 'none' && v.statistics?.viewCount != null).map((v: any) => {
-    const dur = parseIsoDuration(v.contentDetails?.duration);
-    return {
-      id: v.id, title: v.snippet.title, at: v.snippet.publishedAt, dur, short: shorts ? isShort.has(v.id) : dur > 0 && dur <= 60,
-      views: Number(v.statistics.viewCount), likes: Number(v.statistics.likeCount ?? 0), comments: Number(v.statistics.commentCount ?? 0),
-      desc: (v.snippet.description ?? '').slice(0, 1200), premiere: !!v.liveStreamingDetails?.actualStartTime && dur < 1200, stream: !!v.liveStreamingDetails?.actualStartTime && dur >= 1200, cc: v.contentDetails?.caption === 'true', hd: !!v.snippet.thumbnails?.maxres,
-    };
-  });
+  const list = details.flatMap(v => upload(v, shorts ? isShort : null));
 
   const long = list.filter(u => !u.short && u.comments > 10).sort((a, b) => b.views - a.views);
   const fresh = list.filter(u => !u.short && u.comments > 10).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 6);
@@ -101,10 +127,7 @@ export async function readChannel(id: string): Promise<ChannelRead | null> {
   const listen = Array.from(new Set([...long.slice(0, 7), ...fresh, ...quick]));
   const threads = await Promise.all(listen.map(u => maybe(yt('commentThreads', { part: 'snippet', videoId: u.id, order: 'relevance', maxResults: '60', textFormat: 'plainText' }))));
   const newest = await Promise.all(long.slice(0, 6).map(u => maybe(yt('commentThreads', { part: 'snippet', videoId: u.id, order: 'time', maxResults: '100', textFormat: 'plainText' }))));
-  const remarks: Remark[] = threads.flatMap((j, i) => (j?.items ?? []).map((x: any) => {
-    const s = x.snippet.topLevelComment.snippet;
-    return { text: (s.textDisplay ?? '').slice(0, 300), likes: Number(s.likeCount ?? 0), at: s.publishedAt, videoId: listen[i].id, byArtist: s.authorChannelId?.value === c.id };
-  }));
+  const remarks: Remark[] = threads.flatMap((j, i) => (j?.items ?? []).map((x: any) => remark(x, listen[i].id, c.id)));
   const now = Date.now(), pulse: ChannelRead['pulse'] = {};
   newest.forEach((j, i) => { if (j?.items) pulse[long[i].id] = { read: j.items.length, last30: j.items.filter((x: any) => now - Date.parse(x.snippet.topLevelComment.snippet.publishedAt) <= 30 * 864e5).length }; });
 

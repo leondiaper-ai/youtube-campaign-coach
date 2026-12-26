@@ -168,12 +168,21 @@ async function make(before, back) {
     stop(); history.pushState({}, '', `/deep-dive/${slug}`); await open(slug);
   } catch (err) { stop(); if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' });
     // A check-in that found nothing goes back to the deck it came from, with the reason beside the button.
-    if (back) { await open(back); const n = app.querySelector('.again [role=status]'); if (n) { n.textContent = say[err.message] ?? say.broke; n.scrollIntoView({ block: 'center' }); } return; }
+    if (back) { await open(back); const n = app.querySelector('.ripe [role=status],.again [role=status]'); if (n) { n.textContent = say[err.message] ?? say.broke; n.scrollIntoView({ block: 'center' }); } return; }
     start(say[err.message] ?? say.broke); }
 }
 
-async function open(slug) {
-  try { const d = await get(`deck?id=${encodeURIComponent(slug)}`); document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live'); showDeck(app, d, again); }
+async function open(slug, goto, extra) {
+  try {
+    const id = encodeURIComponent(slug), [d, now] = await Promise.all([get(`deck?id=${id}`), get(`live?id=${id}&quick=1`).catch(() => ({}))]), plan = d.before ?? d.id;
+    // Opening the post-campaign deck lands on the one page that holds all of it.
+    if (now.on && d.phase === 'after' && plan !== d.id && d.stops?.after === d.id) { history.replaceState({}, '', `/deep-dive/${plan}`); return open(plan, 'after', d.id); }
+    const last = extra ?? d.stops?.after, tail = now.on && last && last !== d.id ? await get(`deck?id=${encodeURIComponent(last)}`).catch(() => null) : null;
+    document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live');
+    showDeck(app, d, again, { camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
+      fetch: async p => get(`live?id=${encodeURIComponent(p)}`).catch(e => ({ sorry: say[e.message] ?? say.broke })),
+      set: (p, v) => get('live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p, ...v }) }).catch(e => { throw Object.assign(e, { words: say[e.message] }); }) });
+  }
   catch { start('That deep dive isn’t here. Make a new one?'); history.replaceState({}, '', '/deep-dive'); }
 }
 addEventListener('popstate', () => location.reload());
