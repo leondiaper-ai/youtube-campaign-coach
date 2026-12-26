@@ -73,3 +73,16 @@ test('the tallies take a fixed list of things and nothing anyone typed', () => {
   assert.equal(summary(read({ made: 4, 'job:plan': 4 }), 1), null, 'too few to share');
   const s = summary(read({ made: 40, 'job:plan': 30, 'job:fix': 10, 'do:shorts': 3 }), 2); assert.match(s, /Planning a release: 75%/); assert.doesNotMatch(s, /A Short a week/);
 });
+
+test('our own lens: the buttons and the tallies agree, and nothing else gets in', async () => {
+  const { AGAIN, CHANGE, lens, mine, PAGES, SURE, WHY } = require('../lens'), { allowed, read, summary } = require('../pulse'), { PRACTICE } = require('../practice'), fs = require('node:fs'), path = require('node:path');
+  const at = n => path.join(process.cwd(), 'public/deep-dive', n), ask = await import(at('ask.js')); assert.deepEqual({ ...ask.WHYS }, WHY); assert.deepEqual({ ...ask.AGAIN }, AGAIN); assert.deepEqual({ ...ask.CHANGE }, CHANGE);
+  for (const p of Object.keys(PRACTICE)) for (const w of ask.whys(p)) { assert.ok(allowed(`why:${p}:${w}`)); assert.ok(ask.instead(p, w).length > 10); }
+  const deck = fs.readFileSync(at('deck.js'), 'utf8'), scenes = deck.slice(deck.indexOf('const SCENE')).match(/^  [a-z]+\((?:s|_)[^)]*\) \{/gm).map(q => q.trim().split('(')[0]); assert.ok(scenes.length > 20); for (const s of scenes) assert.ok(PAGES[s], `${s} needs a name`);
+  for (const e of ['no:shorts', 'see:cover', 'read:three', 'again:live', 'change:same']) assert.ok(allowed(e), e);
+  for (const e of ['no:toString', 'why:shorts', 'why:shorts:my boss', 'why:shorts:time:x', 'see:Secret', 'no:shorts:time', 'again:', 'constructor:x', 'see']) assert.ok(!mine(e) && !allowed(e), e);
+  const none = lens({}, {}, {}); assert.deepEqual([none.says, none.sides, none.pages], [[], [], []]);
+  const all = { made: 40, 'no:premiere': 18, 'do:premiere': 4, 'why:premiere:signoff': 12, 'why:shorts:time': 9, 'plan:omv': 20, 'plan:live': 5, 'see:cover': 40, 'read:cover': 40, 'see:home': 30, 'read:home': 20, 'see:three': 30, 'read:three': 27, 'see:check': 30, 'read:check': 3, 'see:today': 30, 'read:today': 15 }, r = read(all, { 'wish:live': 30, 'format:omv': 10 });
+  assert.match(r.lens.says[0], /“Needs sign-off” is the reason teams give most. It’s 57%/); assert.match(r.lens.says[1], /18 times out of 22/); assert.match(r.lens.says[2], /90% stop to read “Do these three”.+10%/); assert.match(r.lens.says[3], /Live: 75% of what fans ask for, 20% of what teams plan/);
+  assert.match(summary(r, 1), /What stops them \(21\)/); assert.deepEqual(lens({ 'why:shorts:time': SURE - 1 }, {}, {}).says, []);
+});

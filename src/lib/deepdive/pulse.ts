@@ -3,13 +3,14 @@
  * which of YouTube's guides they opened. Never who, never which artist, never anything they typed. A tally has nothing
  * in it to trace back, so there's nothing to ask permission for and nothing to leak.
  */
+import { fanTaps, lens, mine, SURE, type Lens } from './lens';
 import { PRACTICE, type PracticeKey } from './practice';
 import { store } from './store';
 import type { Answers, Deck } from './types';
 
 const KEYS = Object.keys(PRACTICE), PAGES = Array.from(new Set(Object.values(PRACTICE).map(p => p.page as string)));
 /** Everything a page is allowed to count. Anything else is ignored. */
-export const allowed = (e: unknown): e is string => typeof e === 'string' && (['open', 'numbers', 'share', 'present', 'live'].includes(e) || e.startsWith('guide:') && PAGES.includes(e.slice(6)) || e.startsWith('do:') && KEYS.includes(e.slice(3)));
+export const allowed = (e: unknown): e is string => typeof e === 'string' && (['open', 'numbers', 'share', 'present', 'live'].includes(e) || e.startsWith('guide:') && PAGES.includes(e.slice(6)) || e.startsWith('do:') && KEYS.includes(e.slice(3)) || mine(e));
 
 /** One deep dive, as ticks on a sheet. */
 export function ticksFor(ans: Answers, deck: Pick<Deck, 'phase' | 'slides' | 'before'>, approved = false): string[] {
@@ -33,21 +34,23 @@ const PAGE: Record<string, string> = { 'pre-release-strategy': 'Before release',
 const PLAN: Record<string, string> = { omv: 'Official videos', lyric: 'Lyric videos', visualiser: 'Visualisers', live: 'Live', bts: 'Behind the scenes', shorts: 'Shorts' };
 
 /** Small numbers say nothing and could point at someone, so a group stays out until it's big enough. */
-export const ENOUGH = 20;
-export function read(all: Record<string, number>) {
+export const ENOUGH = SURE;
+export function read(all: Record<string, number>, fans: Record<string, number> = {}) {
   const n = (k: string) => Number(all[k] ?? 0), group = (heading: string, pre: string, names: Record<string, string>): Need => ({ heading, rows: Object.keys(names).map(k => ({ name: names[k], n: n(`${pre}:${k}`) })).filter(r => r.n > 0).sort((p, q) => q.n - p.n) });
-  const needs = [group('What people come for', 'job', JOB), group('What they plan to make', 'plan', PLAN), group('What they say they’ll do', 'do', DO), group('YouTube guides they open', 'guide', PAGE), group('What channels need most', 'needs', DO)].filter(g => g.rows.length);
-  return { made: n('made'), back: n('back:during') + n('back:after'), opens: n('open'), shared: n('share'), needs };
+  const needs = [group('What they start with', 'job', JOB), group('What they plan to make', 'plan', PLAN), group('What they say they’ll do', 'do', DO), group('YouTube guides they open', 'guide', PAGE), group('What channels need most', 'needs', DO)].filter(g => g.rows.length);
+  return { made: n('made'), back: n('back:during') + n('back:after'), opens: n('open'), shared: n('share'), needs, lens: lens(all, fans, DO) };
 }
 /** Something to paste into an email. Only the groups with enough behind them. */
 export function summary(r: ReturnType<typeof read>, months: number): string | null {
-  const big = r.needs.map(g => ({ ...g, all: g.rows.reduce((s, q) => s + q.n, 0) })).filter(g => g.all >= ENOUGH); if (!big.length) return null;
-  return [`What music teams want from YouTube. ${r.made} deep dives, last ${months === 1 ? 'month' : `${months} months`}.`, ...big.map(g => `\n${g.heading} (${g.all})\n${g.rows.slice(0, 5).map(q => `- ${q.name}: ${Math.round(q.n / g.all * 100)}%`).join('\n')}`), '\nCounts only. No artists, names or release plans.'].join('\n');
+  const L: Lens = r.lens, bars = (heading: string, rows: Row[]) => ({ heading, rows }), read_ = L.pages.filter(p => p.seen >= ENOUGH);
+  const big = [bars('What stops them', L.why), ...r.needs, bars('What they’d do again', L.again), bars('What they’d change', L.change)].map(g => ({ ...g, all: g.rows.reduce((s, q) => s + q.n, 0) })).filter(g => g.all >= ENOUGH); if (!big.length) return null;
+  return [`What music teams want from YouTube, and what gets in the way. ${r.made} deep dives, last ${months === 1 ? 'month' : `${months} months`}.`, ...(L.says.length ? [`\n${L.says.join('\n')}`] : []), ...big.map(g => `\n${g.heading} (${g.all})\n${g.rows.slice(0, 5).map(q => `- ${q.name}: ${Math.round(q.n / g.all * 100)}%`).join('\n')}`),
+    ...(read_.length > 3 ? [`\nThe pages people stop to read\n${read_.slice(0, 5).map(p => `- ${p.name}: ${Math.round(p.read / p.seen * 100)}%`).join('\n')}`] : []), '\nCounts only. No artists, names or release plans.'].join('\n');
 }
 export const pulseKeys = () => { const now = new Date(); return Array.from({ length: 12 }, (_, i) => `dd:pulse:${month(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)))}`); };
 export async function pulse() {
   const s = store(); if (!s) return null;
-  const got = await Promise.all(pulseKeys().map(k => s.hgetall<Record<string, number>>(k)));
+  const [got, fans] = await Promise.all([Promise.all(pulseKeys().map(k => s.hgetall<Record<string, number>>(k))), fanTaps().catch(() => ({}))]);
   const all: Record<string, number> = {}; got.forEach(g => Object.entries(g ?? {}).forEach(([k, v]) => { all[k] = (all[k] ?? 0) + Number(v); }));
-  const months = Math.max(1, got.filter(Boolean).length), r = read(all); return { ...r, months, summary: summary(r, months) };
+  const months = Math.max(1, got.filter(Boolean).length), r = read(all, fans); return { ...r, months, summary: summary(r, months) };
 }

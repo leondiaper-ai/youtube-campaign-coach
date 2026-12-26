@@ -1,4 +1,5 @@
 /** Draws a deep dive. The data decides what is said; this decides how it looks. */
+import { feltHtml, instead, watch as pagesRead, whys, WHYS } from './ask.js';
 import { campFrom, campSheet, liveHtml, sinceLast, waitHtml } from './live.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V = 'https://i.ytimg.com/vi/';
@@ -181,7 +182,7 @@ const SCENE = {
   },
   /** The page to screenshot. */
   three(s, d) {
-    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<ol class="tri">${s.data.moves.map((m, i) => `<li style="--k:${i}"><i>${i + 1}</i><div><span>${esc(m.when)}</span><h3>${esc(m.title)}</h3><p>${esc(m.do)}</p>${d.you && m.practice ? `<button class="doing" data-do="${esc(m.practice)}" data-n="${esc(m.key)}" aria-pressed="false">We’ll do this</button>` : ''}</div><p class="yts"><a href="${esc(m.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(m.guide)}</p></li>`).join('')}</ol>`;
+    return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div>${top(s.say)}<ol class="tri">${s.data.moves.map((m, i) => `<li style="--k:${i}"><i>${i + 1}</i><div><span>${esc(m.when)}</span><h3>${esc(m.title)}</h3><p>${esc(m.do)}</p>${d.you && m.practice ? `<div class="pick2"><button class="doing" data-do="${esc(m.practice)}" data-n="${esc(m.key)}" aria-pressed="false">We’ll do this</button>${d.canGoLive ? `<button class="doing later" data-no="${esc(m.practice)}" data-n="${esc(m.key)}" aria-pressed="false" aria-expanded="false">Not right now</button>` : ''}</div>${d.canGoLive ? '<div class="why" hidden></div>' : ''}` : ''}</div><p class="yts"><a href="${esc(m.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(m.guide)}</p></li>`).join('')}</ol>`;
   },
   shorts(s, d) {
     return `<div class="sh2"><div>${top(s.say)}${body(s.say)}<div class="sky" role="img" aria-label="Recent Shorts, oldest to newest. Taller means more views.">${s.data.bars.map((b, k) => `<i class="${b.hit ? 'hit' : ''}" style="--v:${(b.v * 100).toFixed(1)}%;--w:${k}"></i>`).join('')}</div></div><div class="reel">${s.data.clips.map((c, i) => `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener" class="${i ? '' : 'first'}">${pic(c.id, d.clips[c.id], c.label, true)}<b>${esc(c.views)}</b><span class="n">${esc(c.label)}</span></a>`).join('')}</div></div>`;
@@ -242,6 +243,8 @@ export function showDeck(root, d, make, on = {}) {
   const loop = at => `<ol class="loop">${[['The plan', at ? '' : d.looked ? `Built on ${d.looked}` : ''], ['Live campaign', at === 1 ? 'You’re here' : at ? '' : 'Check in any time'], ['After', at === 2 ? 'You’re here' : 'What worked, against last time']].map(([h, x], i) => `<li class="${i < at ? 'done' : i === at ? 'now' : ''}"><b>${h}</b><span>${esc(x)}</span></li>`).join('')}</ol>`;
   const press = (h, p, b, strip) => `<section class="again"><div>${strip ? loop(at0) : ''}<h2>${h}</h2><p>${p}</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
   const plan = d.before ?? d.id, home = !d.phase || d.phase === 'before' || !d.before; let camp = on.camp ?? null, live = on.live ?? null, sorry = '', news = live ? sinceLast(plan, live) : null, tail = on.tail ?? null;
+  /** Only once there's something to feel something about. */
+  const felt = () => (d.you && (tail ?? d).canGoLive && (camp && home ? tail : d.phase === 'after') ? feltHtml() : '');
   const cycle = () => {
     if (camp && home) return tail ? `<section class="again"><div>${loop(2)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>` : '';
     if (home && on.set && !st?.live && !st?.after) return `<section class="again"><div>${loop(0)}<h2>Now keep it live.</h2><p>Turn on campaign mode and this becomes a page to come back to: what’s gone up, how it’s doing and what’s next. The deep dive stays underneath.</p></div><button data-a="camp">Turn on campaign mode</button><p role="status"></p></section>`;
@@ -275,12 +278,12 @@ export function showDeck(root, d, make, on = {}) {
       ${camp && home ? `<div class="lwrap">${above()}</div><section class="part" id="dive"><h2>The deep dive</h2><p>Made ${long(d.made ?? d.readAt)}. The thinking behind the campaign.</p></section>` : ''}
       ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
       ${camp && home && tail ? `<section class="part" id="after"><h2>How it went</h2><p>Made ${long(tail.made ?? tail.readAt)}. The plan against what happened.</p></section>${drawn(tail.slides).map(s => { const l = tail.looks.find(q => q.id === look.id) ?? tail.look; return slideHtml(s.id === 'cover' ? { ...s, id: 'a-cover', art: l.cover } : { ...s, id: `a-${s.id}` }, tail, l); }).join('')}` : ''}
-      ${cycle()}
+      ${felt()}${cycle()}
       <div class="count"></div>
-      <div class="sheet${d.numbers ? ' nums' : ''}" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. ${d.numbers ? `The numbers, read ${long(d.readAt)}.` : 'The working behind each slide.'}</p>${(d.numbers ?? []).map(table).join('')}${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px">To make this better, we count which advice and guides get used, and keep public figures on the channels people look up. Never who looked, or anything they added.</p><p style="margin-top:14px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
+      <div class="sheet${d.numbers ? ' nums' : ''}" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div><button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. ${d.numbers ? `The numbers, read ${long(d.readAt)}.` : 'The working behind each slide.'}</p>${(d.numbers ?? []).map(table).join('')}${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px">To make this better, we count which pages get read, which advice gets used and what gets in the way, and keep public figures on the channels people look up. Never who looked, or anything they added.</p><p style="margin-top:14px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
     root.querySelectorAll('.lwrap .slide').forEach(dressLive);
     root.querySelectorAll('[data-art]').forEach(n => { n.hidden = !on.art || !d.canGoLive; });
-    marked();
+    marked(); whyNot();
     mark();
   };
   /** The release artwork goes on the mock-up. It's kept beside the deck, so the deck itself never changes. */
@@ -292,9 +295,17 @@ export function showDeck(root, d, make, on = {}) {
   root.addEventListener('change', e => { if (e.target.matches('[data-art] input') && e.target.files[0]) hang(e.target.files[0]); }, only);
   /** Adds one to a tally. What was pressed, never who pressed it. */
   const tick = e => { try { fetch('/api/deep-dive/count', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e }) }).catch(() => {}); } catch {} };
+  /** Changing your mind is fine. It's only ever counted the first time. */
+  const kept = (k, was) => { try { return JSON.parse(localStorage.getItem(`${k}:${d.id}`)) ?? was; } catch { return was; } }, keepIt = (k, v) => { try { localStorage.setItem(`${k}:${d.id}`, JSON.stringify(v)); } catch {} };
+  const no = kept('dd-no', {}), feel = new Set(kept('dd-felt', [])), sent = new Set(kept('dd-sent', []));
+  const once = (e, n = '', as = e) => { const k = `${as}|${n}`; if (sent.has(k)) return; sent.add(k); keepIt('dd-sent', [...sent]); tick(e); };
   const doing = `dd-do:${d.id}`; let did = new Set(); try { did = new Set(JSON.parse(localStorage.getItem(doing) ?? '[]')); } catch {}
   const hold = () => { try { localStorage.setItem(doing, JSON.stringify([...did])); } catch {} };
   const marked = () => root.querySelectorAll('[data-do]').forEach(n => { const on = did.has(n.dataset.n); n.setAttribute('aria-pressed', on); n.textContent = on ? 'On it' : 'We’ll do this'; });
+  const whyNot = () => { root.querySelectorAll('[data-no]').forEach(n => {
+    const k = n.dataset.n, p = n.dataset.no, open = k in no, box = n.parentNode.nextElementSibling; n.setAttribute('aria-pressed', open); n.setAttribute('aria-expanded', open); box.hidden = !open; if (!open) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p>What’s in the way?</p><div class="chips">${whys(p).map(w => `<button data-why="${w}" aria-pressed="${no[k] === w}">${WHYS[w]}</button>`).join('')}</div><p class="ins" role="status">${no[k] ? `${esc(instead(p, no[k]))}${no[k] === 'signoff' ? ' <button data-a="share">Share it</button>' : ''}` : ''}</p>`;
+  }); root.querySelectorAll('[data-felt]').forEach(n => n.setAttribute('aria-pressed', feel.has(n.dataset.felt))); };
   const slides = () => [...root.querySelectorAll('.slide')];
   const mark = () => { slides().forEach((s, i) => { s.classList.toggle('now', i === at); }); root.querySelector('.count').textContent = `${at + 1} / ${slides().length}`; if (root.classList.contains('present')) fit(slides()[at]); };
   /** On a projector or a small laptop, shrink a full slide a touch rather than cut it off. */
@@ -323,7 +334,10 @@ export function showDeck(root, d, make, on = {}) {
     const b = e.target.closest('button'), a = b?.dataset.a;
     if (b?.dataset.look) { look = d.looks.find(l => l.id === b.dataset.look); const y = scrollY; paint(); snug(); scrollTo(0, y); watchIn(); return; }
     const guide = e.target.closest('a[href*="artists.youtube/resources/"]')?.href.match(/resources\/([a-z-]+)/)?.[1]; if (guide) tick(`guide:${guide}`);
-    if (b?.dataset.do) { if (b.getAttribute('aria-pressed') === 'false') { tick(`do:${b.dataset.do}`); did.add(b.dataset.n); hold(); marked(); } return; }
+    if (b?.dataset.do) { if (b.getAttribute('aria-pressed') === 'false') { once(`do:${b.dataset.do}`, b.dataset.n); did.add(b.dataset.n); hold(); marked(); delete no[b.dataset.n]; keepIt('dd-no', no); whyNot(); } return; }
+    if (b?.dataset.no) { const k = b.dataset.n; if (k in no) delete no[k]; else { no[k] = ''; did.delete(k); hold(); marked(); once(`no:${b.dataset.no}`, k); } keepIt('dd-no', no); whyNot(); return; }
+    if (b?.dataset.why) { const w = b.dataset.why, box = b.closest('.why'), to = box.previousElementSibling.querySelector('[data-no]'), k = to.dataset.n; once(`why:${to.dataset.no}:${w}`, k, 'why'); no[k] = w; keepIt('dd-no', no); whyNot(); box.querySelector(`[data-why=${w}]`)?.focus({ preventScroll: true }); box.querySelector('.ins').scrollIntoView({ block: 'nearest' }); return; }
+    if (b?.dataset.felt) { const f = b.dataset.felt; if (feel.has(f)) feel.delete(f); else { feel.add(f); once(f); } keepIt('dd-felt', [...feel]); whyNot(); return; }
     if (a === 'sheet') tick('numbers'); if (a === 'present') tick('present'); if (a === 'share') tick('share');
     if (a !== 'look') root.querySelector('.pick').hidden = true;
     if (a === 'look') { const p = root.querySelector('.pick'); p.hidden = !p.hidden; }
@@ -356,6 +370,7 @@ export function showDeck(root, d, make, on = {}) {
   document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && root.classList.contains('present')) present(false); }, only);
   addEventListener('resize', () => { snug(); if (root.classList.contains('present')) mark(); }, only);
   paint(); snug(); scrollTo(0, 0); watchIn(); tick('open');
+  pagesRead({ signal: off.signal, send: tick, busy: () => !root.querySelector('.sheet')?.hidden || !!root.querySelector('.camp') || !!document.querySelector('.kb'), page: () => { if (root.classList.contains('present')) return slides()[at]; const y = innerHeight / 2; return slides().find(s => { const r = s.getBoundingClientRect(); return r.top <= y && r.bottom > y; }); } });
   if (camp && home) { if (!live || on.old) refresh(); document.addEventListener('visibilitychange', () => { if (!document.hidden && live && Date.now() - Date.parse(live.checked) > 18e5) refresh(); }, only); }
   if (on.goto) root.querySelector(`#${on.goto}`)?.scrollIntoView();
   document.fonts?.load?.(`${weight(look.font)} 100px "${look.font}"`, d.artist).then(() => { if (!off.signal.aborted) snug(); }).catch(() => {}); [600, 1800, 4000].forEach(ms => setTimeout(() => { if (!off.signal.aborted && !root.classList.contains('present')) snug(); }, ms));
