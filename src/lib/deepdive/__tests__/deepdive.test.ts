@@ -484,7 +484,7 @@ test('every deck opens with the size of the channel and how often it posts', () 
 test('one video taking off gets its own deck, and the tool says so first', () => {
   const read = channel(), now = Date.parse(read.at), at = d => new Date(now - d * 864e5).toISOString(), base = read.uploads.find(u => u.short) ?? { ...read.uploads[0], short: true, dur: 30 };
   read.uploads = [...read.uploads.filter(u => !u.short), ...Array.from({ length: 6 }, (_, i) => ({ ...base, id: `quietshort${i}`, title: `Rehearsal ${i}`, views: 2000, short: true, at: at(80 + i * 9) })), { ...base, id: 'flyingshort', title: 'Kitchen floor', views: 90_000, short: true, at: at(6) }];
-  const q = buildBrief(read).questions; assert.equal(q[0].options[0].value, 'moment'); assert.match(q[0].options[0].why, /times the views/); assert.equal(q.find(x => x.key === 'clip').options[0].value, 'flyingshort');
+  const q = buildBrief(read).questions; assert.equal(q[0].options[0].value, 'moment'); assert.match(q[0].options[0].why, /times the usual views/); assert.equal(q.find(x => x.key === 'clip').options[0].value, 'flyingshort');
   const deck = buildDeck(read, cleanAnswers({ job: 'moment', clip: 'flyingshort' }), buildLooks(read, {}), 'x'), ids = deck.slides.map(s => s.id);
   assert.deepEqual(ids.slice(0, 4), ['cover', 'today', 'moment', 'since']); assert.equal(ids.at(-1), 'moves'); assert.match(deck.title, /taking off/);
   assert.equal(deck.slides.at(-1).data.moves.length, 3); assert.equal(deck.slides.find(s => s.id === 'window').data.steps.length, 5);
@@ -524,4 +524,20 @@ test('a request only counts when a few people make the same one', () => {
   assert.equal(askedFor(read, ids), null);
   read.remarks.push(say('where is the demo', id, 4));
   assert.equal(askedFor(read, ids).name, 'the demo'); assert.equal(askedFor(read, ids).n, 3);
+});
+
+const { properName } = require('../analyse');
+const { momentPicks, hotOne } = require('../moment');
+test('a name in two alphabets is matched on the one the titles use', () => {
+  const ups = ['Lina - One', 'Lina & Sam - Two (Official Video)', 'Lina - Three'].map(title => ({ title }));
+  assert.equal(properName('Lina لينا', ups), 'Lina'); assert.equal(properName('Lina لينا', [{ title: 'لينا - One' }]), 'Lina لينا'); assert.equal(properName('فيروز', ups), 'فيروز');
+});
+
+test('a song having a moment is offered once, by its biggest upload', () => {
+  const read = channel(), at = new Date(Date.parse(read.at) - 10 * 864e5).toISOString(), add = (id, title, views, short = false) => read.uploads.push({ ...read.uploads[2], id, title, at, views, short, dur: short ? 30 : 210 });
+  add('emberomv000', 'Mara Vale - Ember (Official Video)', 30_000_000); add('emberlyric0', 'Mara Vale - Ember (Official Lyric Video)', 8_000_000); add('embershort0', 'Ember, live at Glastonbury', 900_000, true); add('nextsong000', 'Mara Vale - Drift (Official Lyric Video)', 200_000);
+  const A = analyse(read), picks = momentPicks(read, A);
+  assert.equal(picks.filter(p => /Ember/.test(p.clip.title)).length, 1); assert.equal(hotOne(picks).clip.id, 'emberomv000');
+  const steps = buildDeck(read, cleanAnswers({ job: 'moment', clip: 'emberomv000' }), buildLooks(read, {}), 'x').slides.find(s => s.id === 'window').data.steps;
+  assert.match(steps[3].how, /Drift/); assert.equal(steps[4].name, 'Put money behind it');
 });

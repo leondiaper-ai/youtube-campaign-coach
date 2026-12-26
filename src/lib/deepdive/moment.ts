@@ -13,7 +13,7 @@ import { guideLink, PRACTICE, type PracticeKey } from './practice';
 import type { ChannelRead, Clip, Era, Format, Next, Slide, Song } from './types';
 
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
-export type Pick = { clip: Clip; typical: number; times: number; age: number; /** An old one people have come back to: comments in the last 30 days, of the hundred newest. */ back: number };
+export type Pick = { clip: Clip; typical: number; times: number; age: number; /** An old one people have come back to: comments in the last 30 days, of the hundred newest. */ back: number; /** Set when a Short or second video of the same song is the part that's moving. */ hot?: boolean };
 
 const about = (read: ChannelRead, A: Analysis, clip: Clip): Pick => {
   // Like against like: a big single will always be ahead of a lyric video.
@@ -21,14 +21,18 @@ const about = (read: ChannelRead, A: Analysis, clip: Clip): Pick => {
   const kin = !clip.short && alike.length >= 3 ? alike : late.length >= 5 ? late : same, typical = median(kin.map(c => c.views));
   return { clip, typical, times: typical ? clip.views / typical : 0, age: Math.max(1, daysBetween(clip.at, A.now)), back: read.pulse[clip.id]?.last30 ?? 0 };
 };
+const isHot = (p: Pick) => p.age <= 21 && p.times >= 5 && p.clip.views >= 20_000 && !(isNews(p.clip) && !p.clip.song);
 /** The ones that could be having a moment: the newest that are far ahead of their own kind, then the old ones people are back under. */
 export function momentPicks(read: ChannelRead, A: Analysis): Pick[] {
-  const fresh = A.clips.filter(c => A.now - t(c.at) < 120 * DAY && c.views > 0).map(c => about(read, A, c)).filter(p => p.times >= 1.5).sort((p, q) => q.times - p.times).slice(0, 3);
+  const all = A.clips.filter(c => A.now - t(c.at) < 120 * DAY && c.views > 0).map(c => about(read, A, c)).filter(p => p.times >= 1.5).sort((p, q) => q.times - p.times);
+  // It's the song having the moment, so it's offered once: its biggest upload stands for the rest.
+  const lead = (p: Pick) => { const same = p.clip.song ? all.filter(q => q.clip.song === p.clip.song) : [p]; return { ...same.reduce((x, q) => (q.clip.views > x.clip.views ? q : x), p), hot: same.some(isHot) }; };
+  const fresh = all.map(lead).filter((p, i, xs) => xs.findIndex(q => q.clip.id === p.clip.id) === i).slice(0, 3);
   const old = A.clips.filter(c => A.now - t(c.at) > 730 * DAY && (read.pulse[c.id]?.last30 ?? 0) >= 40).map(c => about(read, A, c)).sort((p, q) => q.back - p.back || q.clip.views - p.clip.views).slice(0, 2);
   const out = [...fresh, ...old]; return out.length ? out : by(A.clips.filter(c => A.now - t(c.at) < 120 * DAY)).slice(0, 3).map(c => about(read, A, c));
 }
 /** Clear enough to lead with, without anybody telling us. */
-export const hotOne = (picks: Pick[]): Pick | null => picks.find(p => p.age <= 21 && p.times >= 5 && p.clip.views >= 20_000 && !(isNews(p.clip) && !p.clip.song)) ?? null;
+export const hotOne = (picks: Pick[]): Pick | null => picks.find(p => p.hot || isHot(p)) ?? null;
 const run = (k: number) => (k >= 10 ? String(Math.round(k)) : k.toFixed(1).replace(/\.0$/, ''));
 export const pickHint = (p: Pick) => (p.age > 730 ? `${p.back >= 100 ? 'Over 100' : p.back} comments this month` : p.times >= 1.5 ? `${run(p.times)} times a typical ${p.clip.short ? 'Short' : 'video'}` : `${short(p.clip.views)} views`);
 /** The song if there is one. A caption cut down if there isn't. */
@@ -85,7 +89,9 @@ export type Moment = { slides: Slide[]; moves: Next[]; cover: [string, string]; 
 export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: string): Moment | null {
   const picks = momentPicks(read, A), chosen = want ? A.clips.find(c => c.id === want) : null, p = chosen ? about(read, A, chosen) : hotOne(picks) ?? picks[0]; if (!p) return null;
   const c = p.clip, kind = c.short ? 'Short' : 'video', long = !c.song && c.label.length > 26, name = long ? `This ${kind}` : nameOf(c), s = c.song ? A.songs.get(c.song) ?? null : null, old = p.age > 730, full = s ? by(s.versions.filter(v => !v.short && v.id !== c.id && v.fmt !== 'trailer'))[0] ?? null : null;
-  const newest = by(A.long.filter(q => q.id !== c.id && q.fmt === 'omv' && q.song && q.song !== c.song && A.now - t(q.at) < 540 * DAY && A.songs.get(q.song)!.versions.length > 1))[0] ?? by(era.clips.filter(q => q.fmt === 'omv' && q.song !== c.song))[0] ?? A.top.find(q => q.id !== c.id)!, onto = nameOf(newest);
+  // New fans go forward, not back: the next song off the same record if it's out, then the newest single.
+  const ahead = !old && s ? by(A.long.filter(q => q.song && q.song !== c.song && !['cover', 'remix'].includes(q.fmt) && t(q.at) >= Math.min(...[...s.versions].filter(v => !v.short).map(v => t(v.at)).concat(t(c.at)))))[0] : undefined;
+  const newest = ahead ?? by(A.long.filter(q => q.id !== c.id && q.fmt === 'omv' && q.song && q.song !== c.song && A.now - t(q.at) < 540 * DAY && A.songs.get(q.song)!.versions.length > 1))[0] ?? by(era.clips.filter(q => q.fmt === 'omv' && q.song !== c.song))[0] ?? A.top.find(q => q.id !== c.id)!, onto = nameOf(newest);
 
   /* 1. Join it up. */
   const join: Next = c.short
@@ -150,11 +156,13 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
       step('This week', 'Two more Shorts', c.short ? 'Same moment from another angle, then the bit just after it.' : 'The two best moments from the video. Link both back.', 'Use what you have', (s?.shorts.find(q => q.id !== c.id) ?? by(A.shorts.filter(q => q.id !== c.id && A.now - t(q.at) < 365 * DAY))[0])?.id, 'good', A.shorts.length > 4 ? `they pass ${short(median(A.shorts.map(q => q.views)))}, a typical Short here.` : 'they send people to the full video.'),
       step('Next week', cheap ? cheap.name : 'The artist joins in', cheap ? cheap.make : 'Reply to the best comments on camera. Remake the best version a fan has made.', 'Quick to make', cheap ? undefined : full?.id, cheap ? 'new' : 'good', 'views keep coming after the first week.'),
       step('Weeks two to four', 'Send them on', `Everyone who came for this should meet ${onto}. Link it from all of the above.`, 'Every time', newest.id, 'good', `${onto} gains views each week.`),
-      step('If it’s still moving', gaps.find(w => w.name === 'The main video') ? 'Make the video' : 'Make the bigger one', 'A proper shoot, or a premiere. Not before.', 'Only then', undefined, 'new', 'at least two of the steps before this worked.'),
+      // Learned from Elyanna: paid views stop the day the money does. The places already watching for nothing are where it's worth spending.
+      s && !gaps.find(w => w.name === 'The main video') ? step('If it’s still moving', 'Put money behind it', 'Only in countries already watching without ads. YouTube Studio shows which.', 'Only then', undefined, 'new', 'views hold up after the ads stop.')
+        : step('If it’s still moving', s ? 'Make the video' : 'Make the bigger one', 'A proper shoot, or a premiere. Not before.', 'Only then', undefined, 'new', 'at least two of the steps before this worked.'),
     ], guide: PRACTICE[g].line, link: guideLink(g) },
   };
   const moves = [join, follow, doors?.next ?? next({ key: 'reply', title: 'Get the artist in the comments', do: 'Reply to the top ten today, from the artist’s account. Ask what people want next.', effort: 'This week', practice: 'comments', clips: [c.id], score: 6 })];
   return { slides: [hit, after, doors, ready, said, plan].filter((x): x is Slide => !!x), moves, cover: [old ? `${name} is back.` : p.times >= 2 ? `${name} is taking off.` : `Back ${name}.`, 'Here’s what to do next.'], pages: ['cover', 'today', 'moment', 'since', 'ways', 'ready', ...(s ? [] : ['shorts']), 'fans', 'window', 'moves'] };
 }
 /** For the first question: why we'd start here. */
-export const hotWhy = (p: Pick) => `${nameOf(p.clip)} has ${run(p.times)} times the views of a typical ${p.clip.short ? 'Short' : 'video'}. Move while people are here.`;
+export const hotWhy = (p: Pick) => `${nameOf(p.clip)} has ${run(p.times)} times the usual views. Move now.`;

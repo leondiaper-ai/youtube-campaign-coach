@@ -95,10 +95,18 @@ const LETTER = new RegExp('\\p{L}', 'gu');
 /** One fire emoji makes the point. */
 const ENCORE = new RegExp('([\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}])(?:\\s*\\1)+', 'gu');
 const EMOJI = new RegExp('[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}\\u{200D}]', 'gu');
+/** Words written in an alphabet other than this one. */
+const OTHER_LETTERS = new RegExp('(?:(?!\\p{Script=Latin})\\p{L})[\\p{L}\\p{M}]*', 'gu');
 const wordsIn = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(NOT_WORD, ' ').trim();
 
 /** "WolfAliceVEVO" is Wolf Alice. The video titles know how the artist writes their own name. */
 export function properName(name: string, uploads: { title: string }[]): string {
+  // "Elyanna اليانا" is one name in two alphabets. The titles say which one they go by.
+  const plain = name.replace(OTHER_LETTERS, ' ').replace(/\s+/g, ' ').trim();
+  if (plain && plain !== name && nameKey(plain)) {
+    const led = uploads.filter(u => ` ${wordsIn(u.title)} `.startsWith(` ${wordsIn(plain)} `)).length;
+    if (led >= 3) name = plain;
+  }
   const seen = new Map<string, number>();
   for (const u of uploads) {
     const lead = u.title.split(/\s+[-–—|]\s+|:\s/)[0]?.trim();
