@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isLive, isPast, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import { archetype, WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isLive, isPast, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -180,6 +180,29 @@ test('knows who has stopped, and who came back', () => {
   assert.equal(buildSurf({ ...channel, past: true }, [], [vid('a'), vid('b'), vid('c')], [], NOW).type.name, 'a legend');
 });
 
+test('gives every channel a title that is true of it', () => {
+  const none = () => Array(16).fill(0), every = () => Array(16).fill(1);
+  const d = (over: object = {}, ages = [1, 2, 5, 6, 7], ch: object = {}) => ({
+    channel: { id: 'UCx', subs: 2_000_000, past: false, ...ch }, hits: ages.map((y, i) => vid('h' + i, { at: new Date(NOW - y * 366 * 86_400_000).toISOString(), views: 1000 - i * 200 })),
+    share: .1, quiet: 40, weeks: { video: none(), short: none(), live: none() }, shorts: { top: [] }, at: new Date(NOW).toISOString(), ...over,
+  });
+  const on = { quiet: 3, weeks: { video: every(), short: none(), live: none() } }, old = [17, 17, 16, 15, 15];
+  const name = (...a: Parameters<typeof d>) => archetype(d(...a)).name;
+  assert.equal(name(on), 'major aura');
+  assert.equal(name({ quiet: 118 }), 'gen zzz');
+  assert.equal(name({ quiet: 500 }), 'left us on read');
+  assert.match(name({}, old), /^(unc|boomer) approved$/);
+  assert.equal(name(on, old), 'unc with aura');
+  assert.match(name({}, [12, 12, 12, 11, 9]), /millennial/);
+  assert.equal(name({ share: .5 }), 'a walking earworm');
+  assert.equal(name({ shorts: { top: [vid('s', { views: 9000 })] } }), 'doomscroll royalty');
+  assert.equal(name({ quiet: 1, weeks: { video: every(), short: every(), live: every() } }), 'chronically online');
+  assert.equal(name({}, [1, 5, 6, 7, 8], { subs: 20_000 }), 'before it was cool');
+  assert.equal(name(), 'main character');
+  // No jokes about someone who has died, however quiet the channel is.
+  assert.equal(name({ quiet: 900 }, old, { past: true }), 'a legend');
+});
+
 test('goes back to the oldest video, but only when it is a trip', () => {
   const back = (oldest: SurfVideo | null) => buildSurf(channel, [vid('new')], [], [], NOW, oldest).first?.id ?? null;
   assert.equal(back(vid('old', { at: daysAgo(4000) })), 'old');
@@ -219,5 +242,5 @@ test('ranks formats by likes per view, without music videos, Shorts or one-hit f
 test('copes with a channel that has been away for years', () => {
   const r = buildSurf(channel, [vid('old', { at: daysAgo(900) })], [], [], NOW);
   assert.equal(r.quiet, 900);
-  assert.equal(r.type.name, 'due a comeback');
+  assert.equal(r.type.name, 'left us on read');
 });
