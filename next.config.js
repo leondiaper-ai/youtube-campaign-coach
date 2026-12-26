@@ -1,6 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {remotePatterns: [{protocol: 'https', hostname: 'i.ytimg.com', pathname: '/vi/**'}]},
+  // Files these two read as they run, which a build wouldn't otherwise bring along.
+  outputFileTracingIncludes: {
+    '/api/deep-dive/page': ['./public/deep-dive/index.html'],
+    '/api/deep-dive/card': ['./src/lib/deepdive/fonts/BricolageGrotesque-Bold.ttf'],
+  },
   async redirects() {
     return [{ source: '/vaccines/station', destination: '/vaccines#station', permanent: false },
       // Channel Surf has its own site, built from /channel-surf.
@@ -10,7 +15,9 @@ const nextConfig = {
     return [
       // Self-serve deep dives: the questions, and each finished one at its own link.
       { source: '/deep-dive', destination: '/deep-dive/index.html' },
-      { source: '/deep-dive/:id([a-z0-9]+-[0-9a-f]{10})', destination: '/deep-dive/index.html' },
+      // The same page, with the artist's name and picture on it for when it's shared.
+      { source: '/deep-dive/:id([a-z0-9]+-[0-9a-f]{10})', destination: '/api/deep-dive/page?id=:id' },
+      { source: '/deep-dive/:id([a-z0-9]+-[0-9a-f]{10})/card.jpg', destination: '/api/deep-dive/card?id=:id' },
       { source: '/fan-health', destination: '/fan-health/index.html' },
       // The Amyl signing deck is a self-contained static file in /public.
       // This rewrite gives it a clean shareable URL (/amyl) instead of /amyl/index.html.

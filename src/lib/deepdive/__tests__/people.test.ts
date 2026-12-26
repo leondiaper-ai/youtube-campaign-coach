@@ -86,3 +86,13 @@ test('our own lens: the buttons and the tallies agree, and nothing else gets in'
   assert.match(r.lens.says[0], /“Needs sign-off” is the reason teams give most. It’s 57%/); assert.match(r.lens.says[1], /18 times out of 22/); assert.match(r.lens.says[2], /90% stop to read “Do these three”.+10%/); assert.match(r.lens.says[3], /Live: 75% of what fans ask for, 20% of what teams plan/);
   assert.match(summary(r, 1), /What stops them \(21\)/); assert.deepEqual(lens({ 'why:shorts:time': SURE - 1 }, {}, {}).says, []);
 });
+
+test('a shared deep dive is introduced by the artist, and a strange name can’t break out of the page', () => {
+  const { readFileSync } = require('node:fs'), { fit, petals, tagged } = require('../card'), page = readFileSync('public/deep-dive/index.html', 'utf8'), id = 'someone-0123456789';
+  const out = tagged(page, { id, artist: 'A $& "B" <script>' }, 'https://x.test');
+  assert.equal(out.split('A $&#38; &#34;B&#34; &#60;script&#62;: a YouTube deep dive').length, 3); assert.ok(!out.includes('<script>:')); assert.ok(out.includes(`content="https://x.test/deep-dive/${id}/card.jpg"`));
+  assert.ok(!out.includes('/deep-dive/share.jpg') && !out.includes('Pick an artist')); assert.equal(out.split('<meta').length, page.split('<meta').length);
+  // Any name fits, and any palette glows.
+  for (const n of ['KETTAMA', 'U2', 'Everything But The Girl', 'Godspeed You! Black Emperor', '宇多田ヒカル', 'Supercalifragilistic', 'And You Will Know Us by the Trail of Dead and Then Some']) { const f = fit(n); assert.ok(f.size > 30 && f.lines.length < 5, n); }
+  for (const pal of [['#eb0003'], ['#101010', '#f0f0f0'], ['#ffe100', '#0033ff', '#00c853'], undefined]) assert.ok(petals({ pal, pop: '#222222', accent: '#ffffff', bg: '#000000' }).rings.every(c => /^#[0-9a-f]{6}$/.test(c)));
+});
