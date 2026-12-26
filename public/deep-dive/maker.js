@@ -12,6 +12,9 @@ const say = {
   older: 'This one was made before campaign mode. Make a new deep dive to use it.',
   missing: 'That channel isn’t there any more.', broke: 'Something went wrong at our end. Try again in a minute.', soon: 'The new campaign isn’t on the channel yet. Come back once the first single’s up.', early: 'Nothing new has gone up since the first deep dive. Try again once it has.', stale: 'It’s been a while, so we need to read the channel again.',
 };
+// Some videos have no picture at any size. Their card does without, rather than showing YouTube's grey one.
+const bare = e => { const i = e.target; if (i.tagName === 'IMG' && !i.dataset.next && i.complete && i.naturalWidth <= 120) i.closest('.opts .pic')?.remove(); };
+app.addEventListener('load', bare, true); app.addEventListener('error', bare, true);
 const get = async (path, opts) => { const r = await fetch(API + path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'broke'), { info: j }); return j; };
 const ticks = (on, n = 60) => `<div class="ticks" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
 const fmt = n => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : n;

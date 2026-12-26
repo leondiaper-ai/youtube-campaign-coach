@@ -112,7 +112,7 @@ button{cursor:pointer;background:none;border:0;text-align:left}
   .front h1{font-size:min(14.9vw,11.4svh)}.front .mid{align-self:start}
   .go-row{grid-template-columns:minmax(0,1fr);gap:14px}.front .does{order:-1;font-size:1.05rem}
   .front .ask input{flex:1 1 auto}.front .ask form{padding-left:22px}.front .msg{padding-left:22px}
-  .signs{height:min(31svh,300px)}.signs::after{content:'';flex:none;width:28vw}.booth{flex:none;width:36vw;transition:width .6s cubic-bezier(.2,.85,.25,1),background .35s,color .35s}.booth.on{width:72vw}.booth b{font-size:1.45rem}.booth.on b{transform:scale(1.5)}.booth.on .sign{height:62%;right:16px;bottom:16px}
+  .signs{height:min(31svh,300px)}.signs::after{content:'';flex:none;width:28vw}.booth{flex:none;width:36vw;transition:width .6s cubic-bezier(.2,.85,.25,1),background .35s,color .35s}.booth.on{width:72vw}.booth b{font-size:1.45rem}.booth.on b{transform:scale(1.5)}.booth.on .sign{height:54%;right:16px;bottom:16px}
 }
 
 /* While it's being made: one big number at a time, over their pictures. */
