@@ -246,12 +246,12 @@ export default function CoachPage({
         <div style={{ marginBottom: 24 }}>
           <Label text="Artist" />
           {artistOptions.length > 0 ? (
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <select
                 value={selectedSlug}
                 onChange={(e) => handleArtistSelect(e.target.value)}
                 style={{
-                  flex: 1,
+                  flex: '1 1 220px', minWidth: 0,
                   padding: '10px 14px',
                   borderRadius: 8,
                   border: `1px solid ${BORDER}`,
@@ -291,7 +291,7 @@ export default function CoachPage({
                 }}
                 placeholder="Type a name"
                 style={{
-                  flex: 1,
+                  flex: '1 1 220px', minWidth: 0,
                   padding: '10px 14px',
                   borderRadius: 8,
                   border: `1px solid ${BORDER}`,
@@ -549,6 +549,7 @@ function Nav({ market = 'uk' }: { market?: string }) {
     ...(team ? [] : [{ href: `/growth${q}`, label: 'Channel Health' }]),
     { href, label },
     { href: `/coach${q}`, label: 'Coach' },
+    ...(team ? [] : [{ href: `/teams${q}`, label: 'Workspaces' }]),
     ...(directoryMarket ? [{ href: labelsDirectoryHref(directoryMarket), label: 'Labels' }] : []),
     ...(team ? [] : [{ href: `/resources${q}`, label: 'Resources' }]),
   ]} />;
