@@ -1,5 +1,6 @@
 /** Signing in, only for people adding their own dates or artwork. The phone does the work: no password and no email. */
 import { esc, toast } from './deck.js';
+import { NAME } from './rack.js';
 
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), bin = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const post = async (path, body) => { const r = await fetch(`/api/deep-dive/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'broke'); return j; };
@@ -14,7 +15,7 @@ export const current = () => me ?? null;
 
 async function setUp(name, team, token) {
   const q = await post('me', { do: 'new', name, team, token });
-  const c = await navigator.credentials.create({ publicKey: { challenge: bin(q.challenge), rp: { id: q.host, name: 'YouTube deep dive' }, user: { id: bin(q.id), name: q.name, displayName: q.name }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' }, attestation: 'none', timeout: 120000 } });
+  const c = await navigator.credentials.create({ publicKey: { challenge: bin(q.challenge), rp: { id: q.host, name: NAME }, user: { id: bin(q.id), name: q.name, displayName: q.name }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }], authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' }, attestation: 'none', timeout: 120000 } });
   const r = c.response; ({ me } = await post('me', { do: 'made', ask: q.ask, id: b64(c.rawId), key: b64(r.getPublicKey()), client: b64(r.clientDataJSON), auth: b64(r.getAuthenticatorData()) })); note(); return me;
 }
 async function comeBack() {

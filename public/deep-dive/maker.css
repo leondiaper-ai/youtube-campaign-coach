@@ -198,3 +198,4 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 .ytd:focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .go-row .credit{grid-column:2;justify-content:flex-start}.go-row:has(.credit){row-gap:12px}.go-row:has(.credit) .ask{grid-row:1/3}
 @media(max-width:760px){.go-row .credit{grid-column:1;justify-content:space-between;margin:-10px 0 -6px}.go-row:has(.credit) .ask{grid-row:auto}.credit{font-size:.88rem}}
+.front .top .nm{font-size:1.7rem;line-height:1;text-shadow:0 0 18px color-mix(in srgb,var(--lit,var(--acc)) 85%,transparent),0 0 3px color-mix(in srgb,var(--lift,#fff) 60%,transparent)}
