@@ -606,7 +606,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     planGaps.push({ tone: 'warn', text: `Shorts at ${shortsPace}/week, plan is ${shortsAim}/week`, links: [] });
   }
   const planVerdict = !hasDueCoverage ? null : planGaps.some(gap => gap.tone === 'bad') ? { text: 'Behind plan', ...stateColors.overdue }
-    : planGaps.length ? { text: 'Nearly on track', ...stateColors.due } : { text: 'On track with the plan', ...stateColors.published };
+    : planGaps.length ? { text: 'Gaps to check', ...stateColors.due } : { text: 'On track with the plan', ...stateColors.published };
   const metricIds = new Map(model.metrics.flatMap(metric => metric.review.map(action => [action.slotId, metric.id] as const)));
   const activeSaves = useRef(new Set<string>());
   const [edits, setEdits] = useState<Record<string, PlanEdit>>({});

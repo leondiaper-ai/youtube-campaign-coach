@@ -1165,7 +1165,7 @@ export default function ChannelHealthBoard({
             : viewsUnavailable ? 'Updating' : '—';
           // A zero on a rounded count means "smaller than we can see", so say that.
           const hiddenStep = effectiveSubs7 === 0 && r.subs != null && subsStep(r.subs) > 1 ? subsStep(r.subs) : null;
-          const fmtSubs7Label = hiddenStep ? `<${fmtNum(hiddenStep)}` : effectiveSubs7 != null
+          const fmtSubs7Label = hiddenStep ? `<${fmtNum(hiddenStep).replace(".0", "")}` : effectiveSubs7 != null
             ? `${effectiveSubs7 >= 0 ? '+' : ''}${effectiveSubs7.toLocaleString()}`
             : '—';
           const subsColor = effectiveSubs7 != null
