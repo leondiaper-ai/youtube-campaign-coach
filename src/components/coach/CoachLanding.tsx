@@ -93,8 +93,8 @@ function DoWhy({ action, why, className = '', tone = 'ink' }: { action: ReactNod
   );
 }
 
-function ActionDetails({ action, controls, metricId, priority, timeline = false, title, compact = false }: {
-  action: LandingAction; controls: PlanControls; metricId?: string; priority?: boolean; timeline?: boolean; title?: string; compact?: boolean;
+function ActionDetails({ action, controls, metricId, priority, timeline = false, title, compact = false, decidedAbove = false }: {
+  action: LandingAction; controls: PlanControls; metricId?: string; priority?: boolean; timeline?: boolean; title?: string; compact?: boolean; decidedAbove?: boolean;
 }) {
   const override = controls.edits[action.id];
   const inPlan = override?.patch.status ? override.patch.status === 'planned' : action.inPlan;
@@ -107,7 +107,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
     <>
       {!compact && <>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-        <Badge {...stateColors[state]}>{state === action.unplannedState && action.timingLabel ? action.timingLabel : SLOT_LABEL[state]}</Badge>
+        {!(decidedAbove && state === 'future') && <Badge {...stateColors[state]}>{state === action.unplannedState && action.timingLabel ? action.timingLabel : SLOT_LABEL[state]}</Badge>}
         {(!action.timingLabel || timeline) && <span className="text-micro font-medium text-secondary">{action.window}</span>}
       </div>
       <Heading className="font-extrabold text-[17px] text-ink leading-snug m-0">{title ?? action.label}</Heading>
@@ -130,7 +130,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
         </p>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3 text-micro">
-        {!controls.readOnly && action.canPlan && (
+        {!controls.readOnly && action.canPlan && !decidedAbove && (
           <button type="button" disabled={override?.saving} aria-pressed={inPlan}
             onClick={() => void controls.save(action, { status: inPlan ? 'suggested' : 'planned' })}
             className={`rounded-control border px-3 py-1.5 text-micro font-bold ${inPlan ? 'border-positive text-positive bg-surface' : 'border-ink bg-ink text-white'} disabled:opacity-60`}>
@@ -152,7 +152,7 @@ function ActionDetails({ action, controls, metricId, priority, timeline = false,
           </form>
         ) : inPlan && <button type="button" className={linkStyle} onClick={() => setEditing(true)}>Target {fullDate(date)}</button>)}
         {timeline && inPlan && <span className="text-secondary">Target {fullDate(date)}</span>}
-        {timeline && priority && <a href={`#${actionAnchor(action.slotId)}`} className={linkStyle}>Priority action ↑</a>}
+        {timeline && priority && <a href={`#${actionAnchor(action.slotId)}`} className={linkStyle}>{decidedAbove ? 'Decide this above ↑' : 'Priority action ↑'}</a>}
         {!timeline && <a href={`#${slotAnchor(action.slotId)}`} className={linkStyle}>Timeline slot ↓</a>}
         {metricId && !compact && <a href={`#health-${metricId}`} className={linkStyle}>Release checks ↑</a>}
       </div>
@@ -292,8 +292,9 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
   };
 }
 
-function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, expectedGroup, biggest, isNext, pilot = false, launchFormat, trackingComplete = true }: {
+function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, warmUp, expected, expectedGroup, biggest, isNext, pilot = false, launchFormat, trackingComplete = true, decidedAbove }: {
   isNext?: boolean;
+  decidedAbove?: Set<string>;
   trackingComplete?: boolean;
   pilot?: boolean;
   launchFormat?: AssetFormat;
@@ -396,14 +397,14 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
                 </div>}
                 {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
                   <p className="m-0 text-micro text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. Each new format is another way for fans to discover the song.` : 'one video so far. Each new format is another way for fans to discover the song.'}</p>
-                  <ActionDetails action={phase.action} controls={controls} timeline compact priority={priorities.has(phase.action.slotId)} />
+                  <ActionDetails action={phase.action} controls={controls} timeline compact priority={priorities.has(phase.action.slotId)} decidedAbove={decidedAbove?.has(phase.action.slotId)} />
                 </div>}
                 {phase.action && phase !== missedPhase && (
                   <div id={slotAnchor(phase.action.slotId)} tabIndex={-1}
                     className={`flex gap-2.5 rounded-control border-2 border-dashed p-3 ${phase.uploads.length ? 'mt-3' : ''} ${['due','unverified','overdue'].includes(phase.action.state) ? 'bg-[#FFFAF2] border-[#D8AA71]' : 'bg-white border-line-strong'} ${targetStyle}`}>
                     <span aria-hidden className="w-7 h-6 shrink-0 rounded border border-current grid place-items-center text-[#8C6645] text-micro">+</span>
                     <div className="min-w-0 flex-1">
-                      <ActionDetails action={phase.action} controls={controls} timeline priority={priorities.has(phase.action.slotId)} metricId={metricIds.get(phase.action.slotId)} />
+                      <ActionDetails action={phase.action} controls={controls} timeline priority={priorities.has(phase.action.slotId)} metricId={metricIds.get(phase.action.slotId)} decidedAbove={decidedAbove?.has(phase.action.slotId)} />
                     </div>
                   </div>
                 )}
@@ -422,13 +423,13 @@ function TimelineEntry({ item, priorities, metricIds, controls, uploads, today, 
 type FollowUpReference = NonNullable<ReturnType<typeof buildUploadSchedule>['followUpReference']>;
 
 /** The format evidence sits next to the decision it supports. */
-function FormatEvidence({ reference, artist }: { reference: FollowUpReference; artist: string }) {
+function FormatEvidence({ reference, artist, forRelease = false }: { reference: FollowUpReference; artist: string; forRelease?: boolean }) {
   return (
     <details className="mt-3 rounded-control border border-line bg-page px-3 py-2 text-meta">
       <summary className="cursor-pointer font-semibold text-ink">
-        Why {reference.format.toLowerCase()}: <span className="tabular-nums font-black">{compact(reference.median)}</span> median views across {reference.count} {artist} uploads
+        {forRelease ? <>No music video? Lead with {/^[aeiou]/i.test(reference.format) ? 'an' : 'a'} {reference.format.toLowerCase()}</> : <>Why {reference.format.toLowerCase()}</>}
       </summary>
-      <p className="m-0 mt-2 text-secondary">It’s this channel’s strongest second format. No music video? Lead with it. If there is one, use it as the follow-up.</p>
+      <p className="m-0 mt-2 text-secondary">It’s this channel’s strongest second format: <strong className="tabular-nums text-ink">{compact(reference.median)}</strong> median lifetime views across {reference.count} {artist} uploads.{forRelease ? ' If there is a music video, use this as the follow-up.' : ''}</p>
       <p className="m-0 mt-1.5">
         <a className={linkStyle} href={videoHref(reference.example.id)} target="_blank" rel="noopener noreferrer">{reference.example.title} ↗</a>
         <span className="text-micro text-secondary"> · {compact(reference.example.views)} lifetime views</span>
@@ -449,12 +450,12 @@ function actionTitle(action: LandingAction) {
 }
 
 /** One dominant action, one primary button, one timing line. */
-function PrimaryAction({ action, controls, metricId, evidence }: {
-  action: LandingAction; controls: PlanControls; metricId?: string; evidence?: ReactNode;
+function PrimaryAction({ action, controls, metricId, evidence, releaseDate }: {
+  action: LandingAction; controls: PlanControls; metricId?: string; evidence?: ReactNode; releaseDate?: string;
 }) {
   return (
     <div id={actionAnchor(action.slotId)} tabIndex={-1} className={`h-full rounded-card border-2 border-ink bg-surface p-4 shadow-card sm:p-5 ${targetStyle}`}>
-      <Eyebrow className="mb-2 text-electric">Do this now · {action.context}</Eyebrow>
+      <Eyebrow className="mb-2 text-electric">{action.state === 'future' ? 'Do this next' : 'Do this now'} · {action.context}{releaseDate ? ` · out ${shortDate(releaseDate)}` : ''}</Eyebrow>
       <h3 className="m-0 text-[24px] sm:text-[28px] font-black leading-tight text-ink">{actionTitle(action)}</h3>
       <p className="m-0 mt-2 text-meta text-secondary">{action.timingLine ?? action.reason}</p>
       {action.related && <div className="mt-3 rounded-control border border-line bg-page p-2"><MediaCard upload={action.related} inline /></div>}
@@ -496,8 +497,8 @@ function ComingUp({ action, moment, controls, metricId, evidence }: {
   );
 }
 
-/** Earlier releases stay one click away; links into them open the list. */
-function EarlierReleases({ count, children }: { count: number; children: ReactNode }) {
+/** Detail stays one click away; links into it open it. */
+function FoldAway({ id, show, hide, className = '', children }: { id: string; show: string; hide: string; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const reveal = () => {
@@ -519,10 +520,10 @@ function EarlierReleases({ count, children }: { count: number; children: ReactNo
     return () => { window.removeEventListener('hashchange', reveal); document.removeEventListener('click', onClick); };
   }, []);
   return (
-    <details ref={ref} id="earlier-releases" className="mt-1 group">
+    <details ref={ref} id={id} className={`group ${className}`}>
       <summary className="mb-3 inline-flex cursor-pointer list-none items-center gap-2 rounded-control border border-line bg-surface px-3.5 py-2 text-meta font-bold text-ink hover:border-electric">
-        <span className="group-open:hidden">Show earlier releases · {count}</span>
-        <span className="hidden group-open:inline">Hide earlier releases</span>
+        <span className="group-open:hidden">{show}</span>
+        <span className="hidden group-open:inline">{hide}</span>
       </summary>
       {children}
     </details>
@@ -629,14 +630,78 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
       setEdits(previous => ({ ...previous, [action.id]: { patch: {}, saving: false, error: true } }));
     } finally { activeSaves.current.delete(action.id); }
   }
+  const lead = warmUpRelease ? undefined : model.actions[0];
+  const nextAction = model.actions.find(action => action !== lead && action.context === model.nextMoment?.name)
+    ?? model.actions.find(action => action !== lead && action.contextLabel === 'Next single');
+  const rest = model.actions.filter(action => action !== lead && action !== nextAction);
+  const decidedAbove = pilot ? new Set([lead, nextAction].flatMap(action => action ? [action.slotId] : [])) : undefined;
   const controls = { readOnly, edits, save };
   const renderEntry = (item: TimelineItem) => <TimelineEntry key={item.id} item={item} uploads={timelineUploads?.[item.id]} today={model.today} priorities={priorities} metricIds={metricIds} controls={controls}
     biggest={biggest?.id === item.id ? biggest.top : undefined}
     isNext={item.id === model.nextMoment?.id}
-    pilot={pilot} expectedGroup={item.state === 'past' ? expectedAssets?.[item.id] : undefined} launchFormat={expectedAssets?.[item.id]?.launchFormat}
+    decidedAbove={decidedAbove} pilot={pilot} expectedGroup={item.state === 'past' ? expectedAssets?.[item.id] : undefined} launchFormat={expectedAssets?.[item.id]?.launchFormat}
     trackingComplete={model.trackingComplete}
     expected={item.state === 'past' && (item.kind === 'single' || item.kind === 'album') ? expectedAssets?.[item.id]?.totals : undefined}
     warmUp={warmUpRelease ? { name: warmUpRelease.name, date: warmUpRelease.date, id: warmUpRelease.id, quietDays: channelActivity?.lastUploadDaysAgo ?? null } : null} />;
+
+  const checks = (
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities}
+                  override={metric.id === 'follow-up-videos' ? followOverride : undefined} />)}
+              </div>
+  );
+  const targets = (
+        <div className={`overflow-hidden rounded-card bg-[#171717] text-white ${pilot ? 'mt-3' : ''}`}>
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3 sm:px-5">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 id="campaign-direction" className="m-0 text-[21px] font-black">{pilot ? 'What to make' : 'Full campaign asset targets'}</h2>
+              {scheduleScope?.start && scheduleScope.end && scheduleScope.end > scheduleScope.start && (() => {
+                const weeks = Math.max(1, Math.ceil((Date.parse(scheduleScope.end!) - Date.parse(scheduleScope.start!) + 86_400_000) / (7 * 86_400_000)));
+                return <span className="text-meta text-white/70">
+                  <span className="font-bold text-white">{fullDate(scheduleScope.start!)} → {fullDate(scheduleScope.end!)}</span> · {weeks} weeks
+                </span>;
+              })()}
+            </div>
+            {!pilot && <a href="#upload-schedule" className="mt-1 text-micro font-semibold text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>}
+          </div>
+          {scheduleTotals && <div className="px-4 pb-3 sm:px-5">
+            {!pilot && scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
+              <span className="text-white/60">Covers</span>
+              {scheduleScope.singleCount > 0 && (
+                <span className="rounded bg-white/10 px-2 py-1">
+                  {scheduleScope.singleCount} key {scheduleScope.singleCount === 1 ? 'single' : 'singles'}
+                </span>
+              )}
+              {scheduleScope.albumDate && (
+                <span className="rounded bg-white/10 px-2 py-1">Album launch · {fullDate(scheduleScope.albumDate)}</span>
+              )}
+              {scheduleScope.postAlbum && (
+                <a href={`#${scheduleScope.postAlbum.id}`} className="rounded bg-white/10 px-2 py-1 text-white underline-offset-2 hover:underline">
+                  {scheduleScope.postAlbum.weeks} weeks post-album ↘
+                </a>
+              )}
+            </div>}
+            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 m-0 mt-3 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
+              {(headlineAssets.length ? headlineAssets : supportingAssets).map(({ format, count }) => (
+                <div key={format}>
+                  <dt className="text-meta font-semibold text-white/80">{ASSET_FORMATS[format].plural}</dt>
+                  <dd className="m-0">
+                    <span className="block text-[36px] leading-none font-black tabular-nums">{exact(count)}</span>
+                    {format === 'short' && scheduleScope && <span className="mt-1 block text-micro text-white/80">Aim for {scheduleScope.shortsPerWeek} per week</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {headlineAssets.length > 0 && supportingAssets.length > 0 && (
+              <ul aria-label="Other suggested assets" className="m-0 mt-3 flex list-none flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/15 p-0 pt-2 text-micro text-white/80">
+                {supportingAssets.map(({ format, count }) => (
+                  <li key={format}><strong className="text-white">{exact(count)}</strong> {ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'].toLowerCase()}</li>
+                ))}
+              </ul>
+            )}
+          </div>}
+        </div>
+  );
 
   return (
     <main className="max-w-[1060px] mx-auto px-4 sm:px-5 pb-16">
@@ -675,7 +740,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             </div>;
           })()}
         </div>
-        {model.nextMoment && <a href={`#${model.nextMoment.id}`} className="block rounded-control border border-line bg-surface px-3.5 py-2 no-underline hover:border-electric">
+        {!pilot && model.nextMoment && <a href={`#${model.nextMoment.id}`} className="block rounded-control border border-line bg-surface px-3.5 py-2 no-underline hover:border-electric">
           <span className="block text-micro text-secondary">{model.nextMoment.kind === 'album' ? 'Next album' : model.nextMoment.kind === 'single' ? 'Next key single' : 'Next release'} · {fullDate(model.nextMoment.date)}</span>
           <strong className="block text-body font-extrabold text-ink">{model.nextMoment.name} <span className="text-electric" aria-hidden>↘</span></strong>
         </a>}
@@ -686,7 +751,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         if (channelActivity.lastUploadDaysAgo !== null) parts.push(`${exact(channelActivity.lastUploadDaysAgo)} ${channelActivity.lastUploadDaysAgo === 1 ? 'day' : 'days'} since last upload`);
         if (channelActivity.uploads30d) parts.push(`${exact(channelActivity.uploads30d)} ${channelActivity.uploads30d === 1 ? 'upload' : 'uploads'} in 30 days`);
         if (channelActivity.shorts30d) parts.push(`${exact(channelActivity.shorts30d)} ${channelActivity.shorts30d === 1 ? 'Short' : 'Shorts'}`);
-        return <section aria-labelledby="channel-activity" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-card border border-line bg-surface px-4 py-2.5 text-meta sm:px-5">
+        return <section aria-labelledby="channel-activity" className={`mb-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-meta ${pilot ? '-mt-2' : 'rounded-card border border-line bg-surface px-4 py-2.5 sm:px-5'}`}>
           <h2 id="channel-activity" className="sr-only">Channel activity</h2>
           {channelActivity.status && (
             <Badge {...stateColors[channelActivity.status === 'ACTIVE' ? 'published' : channelActivity.status === 'OCCASIONAL' ? 'future' : 'not-applicable']}>
@@ -699,82 +764,28 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             <strong className="text-[#814D14]">Needs warm-up:</strong> plan a teaser Short before{' '}
             <a href={`#${warmUpRelease.id}`} className={linkStyle}>{warmUpRelease.name}</a>
           </span>}
-          {channelActivity.snapshotDate && <span className="ml-auto text-micro text-secondary">Watcher · {fullDate(channelActivity.snapshotDate)}</span>}
+          {channelActivity.snapshotDate && <span className={`text-micro text-secondary ${pilot ? '' : 'ml-auto'}`}>{pilot ? 'Checked' : 'Watcher ·'} {fullDate(channelActivity.snapshotDate)}</span>}
         </section>;
       })()}
 
       {!model.completed && <section aria-labelledby="campaign-direction">
-        <div className="overflow-hidden rounded-card bg-[#171717] text-white">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-3 sm:px-5">
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h2 id="campaign-direction" className="m-0 text-[21px] font-black">Full campaign asset targets</h2>
-              {scheduleScope?.start && scheduleScope.end && scheduleScope.end > scheduleScope.start && (() => {
-                const weeks = Math.max(1, Math.ceil((Date.parse(scheduleScope.end!) - Date.parse(scheduleScope.start!) + 86_400_000) / (7 * 86_400_000)));
-                return <span className="text-meta text-white/70">
-                  <span className="font-bold text-white">{fullDate(scheduleScope.start!)} → {fullDate(scheduleScope.end!)}</span> · {weeks} weeks
-                </span>;
-              })()}
-            </div>
-            <span className="mt-1 flex flex-wrap gap-x-4 text-micro font-semibold">
-              {pilot && model.deepDive && <a href={model.deepDive} target="_blank" rel="noopener noreferrer" className="text-white/80 underline underline-offset-2 hover:text-white">Deep dive ↗</a>}
-              <a href="#upload-schedule" className="text-white/80 underline underline-offset-2 hover:text-white">View timeline ↘</a>
-            </span>
-          </div>
-          {scheduleTotals && <div className="px-4 pb-3 sm:px-5">
-            {scheduleScope && <div className="mt-2 flex flex-wrap items-center gap-2 text-micro font-semibold">
-              <span className="text-white/60">Covers</span>
-              {scheduleScope.singleCount > 0 && (
-                <span className="rounded bg-white/10 px-2 py-1">
-                  {scheduleScope.singleCount} key {scheduleScope.singleCount === 1 ? 'single' : 'singles'}
-                </span>
-              )}
-              {scheduleScope.albumDate && (
-                <span className="rounded bg-white/10 px-2 py-1">Album launch · {fullDate(scheduleScope.albumDate)}</span>
-              )}
-              {scheduleScope.postAlbum && (
-                <a href={`#${scheduleScope.postAlbum.id}`} className="rounded bg-white/10 px-2 py-1 text-white underline-offset-2 hover:underline">
-                  {scheduleScope.postAlbum.weeks} weeks post-album ↘
-                </a>
-              )}
-            </div>}
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-3 m-0 mt-3 sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
-              {(headlineAssets.length ? headlineAssets : supportingAssets).map(({ format, count }) => (
-                <div key={format}>
-                  <dt className="text-meta font-semibold text-white/80">{ASSET_FORMATS[format].plural}</dt>
-                  <dd className="m-0">
-                    <span className="block text-[36px] leading-none font-black tabular-nums">{exact(count)}</span>
-                    {format === 'short' && scheduleScope && <span className="mt-1 block text-micro text-white/80">Aim for {scheduleScope.shortsPerWeek} per week</span>}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {headlineAssets.length > 0 && supportingAssets.length > 0 && (
-              <ul aria-label="Other suggested assets" className="m-0 mt-3 flex list-none flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-white/15 p-0 pt-2 text-micro text-white/80">
-                {supportingAssets.map(({ format, count }) => (
-                  <li key={format}><strong className="text-white">{exact(count)}</strong> {ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'].toLowerCase()}</li>
-                ))}
-              </ul>
-            )}
-          </div>}
-        </div>
-
+        {!pilot && targets}
         {pilot ? (() => {
-          const lead = warmUpRelease ? undefined : model.actions[0];
-          const nextAction = model.actions.find(action => action !== lead && action.context === model.nextMoment?.name)
-            ?? model.actions.find(action => action !== lead && action.contextLabel === 'Next single');
-          const rest = model.actions.filter(action => action !== lead && action !== nextAction);
           const supports = (action?: LandingAction) => !!action && (action.slotId.endsWith('-follow-up') || action.slotId.endsWith('-video'));
-          const evidence = followUpReference ? <FormatEvidence reference={followUpReference} artist={model.artist} /> : undefined;
+          // The lead card already names the next release when that is what it is about.
+          const showNext = !!nextAction || (!!lead && !!model.nextMoment && lead.context !== model.nextMoment.name);
+          const evidenceFor = (action?: LandingAction) => followUpReference ? <FormatEvidence reference={followUpReference} artist={model.artist} forRelease={!!action?.slotId.endsWith('-video')} /> : undefined;
           const evidenceOnLead = supports(lead);
-          return <div className="mt-3 grid items-start gap-3 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          return <div className={`grid items-start gap-3 ${showNext || rest.length ? 'md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]' : ''}`}>
             <h3 className="sr-only">Do this now</h3>
-            {lead ? <PrimaryAction action={lead} controls={controls} metricId={metricIds.get(lead.slotId)} evidence={evidenceOnLead ? evidence : undefined} />
+            {lead ? <PrimaryAction action={lead} controls={controls} metricId={metricIds.get(lead.slotId)} evidence={evidenceOnLead ? evidenceFor(lead) : undefined}
+              releaseDate={lead.context === model.nextMoment?.name ? model.nextMoment.date : undefined} />
               : warmUpRelease ? <WarmUpAction release={warmUpRelease} quietDays={channelActivity?.lastUploadDaysAgo ?? null} snapshotDate={channelActivity?.snapshotDate} />
               : <Card className="text-meta"><strong>Nothing due right now</strong><p className="m-0 mt-1 text-secondary">Next up: {model.nextMoment?.name ?? 'no release scheduled'}.</p></Card>}
-            <div className="grid gap-3">
-              {(nextAction || model.nextMoment) && <ComingUp action={nextAction} moment={model.nextMoment} controls={controls}
+            {(showNext || rest.length > 0) && <div className="grid gap-3">
+              {showNext && <ComingUp action={nextAction} moment={model.nextMoment} controls={controls}
                 metricId={nextAction ? metricIds.get(nextAction.slotId) : undefined}
-                evidence={!evidenceOnLead && supports(nextAction) ? evidence : undefined} />}
+                evidence={!evidenceOnLead && supports(nextAction) ? evidenceFor(nextAction) : undefined} />}
               {rest.length > 0 && <div className="rounded-card border border-line bg-surface p-4">
                 <Eyebrow className="mb-1.5">Also open</Eyebrow>
                 <ul className="m-0 grid list-none gap-1.5 p-0 text-meta">
@@ -783,7 +794,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
                   </li>)}
                 </ul>
               </div>}
-            </div>
+            </div>}
           </div>;
         })() : <div className={`mt-3 grid items-stretch gap-3 md:grid-cols-2 ${model.actions.length + (followUpReference ? 1 : 0) >= 3 ? 'lg:grid-cols-3' : ''}`}>
           <div className="contents">
@@ -815,12 +826,13 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             </div>
           </Card>}
         </div>}
+        {pilot && targets}
       </section>}
 
       {(hasPerformance || hasDueCoverage) && <section className="mt-5 scroll-mt-20" aria-labelledby="campaign-health">
         <Card pad={false}>
           <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-5">
-            <h2 id="campaign-health" className="text-[20px] font-black m-0">{hasPerformance ? 'Campaign performance' : 'Release checks'}</h2>
+            <h2 id="campaign-health" className="text-[20px] font-black m-0">{hasPerformance ? pilot ? 'How it’s going' : 'Campaign performance' : 'Release checks'}</h2>
             {planVerdict && <Badge fg={planVerdict.fg} bg={planVerdict.bg}>{planVerdict.text}</Badge>}
           </div>
           {planGaps.length > 0 && <ul className="m-0 list-none border-t border-line-faint px-4 py-3 sm:px-5 grid gap-1.5 text-meta">
@@ -844,12 +856,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             })}
           </div>}
           {!!model.metrics.length && <div className={`px-4 pb-4 sm:px-5 ${hasPerformance ? 'pt-3' : ''}`}>
-            {hasPerformance && <h3 className="m-0 mb-2 text-meta font-bold">Release checks</h3>}
+            {hasPerformance && !pilot && <h3 className="m-0 mb-2 text-meta font-bold">Release checks</h3>}
             {hasDueCoverage ? (
-              <div className="grid gap-2.5 sm:grid-cols-3">
-                {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities}
-                  override={metric.id === 'follow-up-videos' ? followOverride : undefined} />)}
-              </div>
+              pilot && hasPerformance ? <FoldAway id="release-checks" show="Show release checks" hide="Hide release checks">{checks}</FoldAway> : checks
             ) : (
               <p className="m-0 text-meta text-secondary">
                 <strong className="text-ink">No release checks due yet.</strong>
@@ -863,7 +872,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
       <section id="upload-schedule" className="mt-7 scroll-mt-20" aria-labelledby="timeline-heading">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2.5">
           <h2 id="timeline-heading" className="text-[22px] font-black m-0">{model.completed ? 'Release history' : 'Campaign timeline'}</h2>
-          <a href="#campaign-now" className={`text-micro ${linkStyle}`}>You are here ↓</a>
+          {!pilot && <a href="#campaign-now" className={`text-micro ${linkStyle}`}>You are here ↓</a>}
         </div>
         <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
           {(pilot ? model.timeline.filter(item => item.state !== 'past') : model.timeline).map(renderEntry)}
@@ -872,11 +881,11 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           const earlier = model.timeline.filter(item => item.state === 'past').reverse();
           if (!earlier.length) return null;
           const releases = earlier.filter(item => item.kind === 'single' || item.kind === 'album').length;
-          return <EarlierReleases count={releases || earlier.length}>
+          return <FoldAway id="earlier-releases" className="mt-1" show={`Show earlier releases · ${releases || earlier.length}`} hide="Hide earlier releases">
             <ol className="relative list-none m-0 p-0 pl-6 before:content-[''] before:absolute before:left-[7px] before:top-3 before:bottom-3 before:w-[2px] before:bg-line">
               {earlier.map(renderEntry)}
             </ol>
-          </EarlierReleases>;
+          </FoldAway>;
         })()}
       </section>
 

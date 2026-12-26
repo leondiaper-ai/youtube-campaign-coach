@@ -62,6 +62,7 @@ export default function CoachPage({
   const router = useRouter();
   const [deletedSlugs, setDeletedSlugs] = useState<string[]>([]);
   const visiblePlans = savedPlans.filter(p => !deletedSlugs.includes(p.slug));
+  const [allPlans, setAllPlans] = useState(false);
   const [selectedSlug, setSelectedSlug] = useState('');
   const [artistName, setArtistName] = useState('');
   const [campaignName, setCampaignName] = useState('');
@@ -445,7 +446,7 @@ export default function CoachPage({
                 gap: 4,
               }}
             >
-              {visiblePlans.map((p) => (
+              {(allPlans ? visiblePlans : visiblePlans.slice(0, 8)).map((p) => (
                 <div key={p.slug} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Link
                   href={`/coach/${p.slug}${q}`}
@@ -464,8 +465,11 @@ export default function CoachPage({
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ fontSize: 13, fontWeight: 700 }}>
-                      {p.campaignName}
+                      {p.artist}
                     </span>
+                    {p.campaignName && p.campaignName !== p.artist && p.campaignName !== `${p.artist} Campaign` && (
+                      <span style={{ fontSize: 13, color: '#625E56' }}>{p.campaignName}</span>
+                    )}
                     {p.channelState && (
                       <span
                         style={{
@@ -499,6 +503,12 @@ export default function CoachPage({
                 </div>
               ))}
             </div>
+            {visiblePlans.length > 8 && (
+              <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)}
+                style={{ marginTop: 10, minHeight: 44, padding: '0 14px', borderRadius: 8, border: `1px solid ${BORDER}`, background: '#FFFFFF', color: INK, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>
+                {allPlans ? 'Show recent only' : `Show all ${visiblePlans.length}`}
+              </button>
+            )}
           </div>
         )}
 

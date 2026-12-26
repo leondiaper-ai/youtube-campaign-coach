@@ -251,6 +251,25 @@ export function daysSince(iso?: string | null) {
 }
 
 /**
+ * YouTube rounds public subscriber counts down to three significant figures, so a
+ * 13M channel only appears to move in steps of 100,000. This is that step.
+ */
+export function subsStep(subs: number): number {
+  return subs < 1000 ? 1 : 10 ** (Math.floor(Math.log10(subs)) - 2);
+}
+
+/**
+ * Can we honestly say subscribers stood still while views came in?
+ * Only when the count is fine-grained enough to have shown a gain. We allow for one
+ * hidden subscriber per 1,000 views (our threshold, not YouTube's); past that, "+0" means
+ * "too small to see", not "flat". No reading at all is never flat.
+ */
+export function subsReadFlat(subs: number | null | undefined, subs7: number | null | undefined, views7: number | null | undefined): boolean {
+  if (subs == null || subs7 == null || views7 == null || subs7 > 0) return false;
+  return subsStep(subs) <= Math.max(1, views7 / 1000);
+}
+
+/**
  * Derive ONE clear channel state from live YouTube data.
  *
  * Conversion-aware when ctx.subs7Delta / ctx.views7Delta are provided:
@@ -296,21 +315,20 @@ export function deriveFromLive(live: LiveSnap, ctx: DeriveCtx = {}): Derived | n
   // ── Conversion-aware states (when delta data is available) ────────────
   const viewsStrong = ctx.views7Delta != null && ctx.views7Delta > 5000;
   const viewsUp = ctx.views7Delta != null && ctx.views7Delta > 0;
-  const subsFlat = ctx.subs7Delta == null || ctx.subs7Delta <= 0;
-  const subsUp = ctx.subs7Delta != null && ctx.subs7Delta > 0;
+  const subsFlat = subsReadFlat(live.subs, ctx.subs7Delta, ctx.views7Delta);
 
   // ── WEAK CONVERSION: views converting but subs not ────────────────────
   if (u >= 3 && viewsStrong && subsFlat) {
     return {
       status: 'WEAK CONVERSION',
-      reason: `Strong output but subs flat — views not converting`,
+      reason: `Plenty of views, but subscribers haven’t moved this week`,
       watcherRead: `${u} uploads in 30d driving views, but subscriber growth is flat. Content is reaching people but not building connection.`,
       nextAction: 'Go deeper — post a breakdown, BTS, or artist-led context piece',
     };
   }
 
   // ── HEALTHY: cadence + conversion both positive ───────────────────────
-  if (u >= 5 && last <= 7 && (!viewsStrong || subsUp)) {
+  if (u >= 5 && last <= 7 && (!viewsStrong || !subsFlat)) {
     const reason = `Strong cadence — ${u} uploads / 30d`;
     return {
       status: 'HEALTHY',
@@ -324,7 +342,7 @@ export function deriveFromLive(live: LiveSnap, ctx: DeriveCtx = {}): Derived | n
   if (u >= 5 && last <= 7 && viewsUp && subsFlat) {
     return {
       status: 'WEAK CONVERSION',
-      reason: `Strong output but subs flat — views not converting`,
+      reason: `Plenty of views, but subscribers haven’t moved this week`,
       watcherRead: `Cadence is strong but subscriber growth is flat. Content is discoverable but not compelling enough to convert.`,
       nextAction: 'Add a deeper content piece — track breakdown, studio session, or artist-led moment',
     };

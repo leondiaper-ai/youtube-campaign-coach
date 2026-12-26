@@ -2,7 +2,7 @@ import { palayeLabelUploads } from '@/lib/coach/palayeSources';
 import { getLabelWorkspace } from '@/lib/labels';
 import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
-import { ARTISTS, mergeArtistLists, deriveFromLive, fmtNum, daysSince, type Artist, type RecentUpload } from '@/lib/artists';
+import { ARTISTS, mergeArtistLists, deriveFromLive, fmtNum, daysSince, subsReadFlat, type Artist, type RecentUpload } from '@/lib/artists';
 import { readLiveSnapByHandle } from '@/lib/kvCache';
 import { listCustomArtists } from '@/lib/artistStore';
 import { detectOpportunities, IMPACT_RANK, type Opportunity } from '@/lib/opportunities';
@@ -340,6 +340,7 @@ export default async function WatcherArtistView({
     momentLabel: artist.nextMomentLabel ?? null,
     uploads30d,
     lastUpDays,
+    subs: live?.subs ?? null,
     subs7delta: subs7?.delta ?? null,
     views7delta: views7?.delta ?? null,
     topMover,
@@ -639,6 +640,7 @@ export type WhatToDoCtx = {
   momentLabel: string | null;
   uploads30d: number;
   lastUpDays: number | null;
+  subs?: number | null;
   subs7delta: number | null;
   views7delta: number | null;
   /**
@@ -671,7 +673,7 @@ export function whatToDoNow(
 ): WhatToDo {
   const upload = readUploadContext(uploads);
   const nearMoment = ctx.daysToNextMoment != null && ctx.daysToNextMoment >= 0 && ctx.daysToNextMoment <= 14;
-  const subsFlat = ctx.subs7delta != null && ctx.subs7delta <= 0;
+  const subsFlat = subsReadFlat(ctx.subs, ctx.subs7delta, ctx.views7delta);
 
   // ── COLD — single clear reactivation move ──────────────────────────────
   if (ctx.isColdMode) {

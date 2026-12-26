@@ -19,7 +19,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { fmtNum, trustedViewDelta, type ChannelState } from '@/lib/artists';
+import { fmtNum, subsReadFlat, trustedViewDelta, type ChannelState } from '@/lib/artists';
 import { buildQuickUpdate, type ReportProps } from '@/components/WatcherReport';
 import type { CampaignNote } from '@/lib/campaignStore';
 import {
@@ -265,7 +265,7 @@ export function whatHappening(card: CardData): string {
   const viewsStrong = card.views7Delta != null && card.views7Delta > 5000;
   const viewsUp = card.views7Delta != null && card.views7Delta > 0;
   const subsUp = card.subs7Delta != null && card.subs7Delta > 0;
-  const subsFlat = card.subs7Delta == null || card.subs7Delta <= 0;
+  const subsFlat = subsReadFlat(card.subs, card.subs7Delta, card.views7Delta);
   const spk = subsPerKViews(card);
   const cadenceLow = card.uploads30d <= 2;
 
@@ -471,7 +471,7 @@ export function WeeklySummary({ cards }: { cards: CardData[] }) {
   const weakConvCount = nonCold.filter((c) => {
     if (c.movementConfidence === 'stale') return false;
     return c.views7Delta != null && c.views7Delta > 5000 &&
-      (c.subs7Delta == null || c.subs7Delta <= 0);
+      subsReadFlat(c.subs, c.subs7Delta, c.views7Delta);
   }).length;
 
   const underfedCount = nonCold.filter((c) => {

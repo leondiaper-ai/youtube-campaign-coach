@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import type { ConversionResult } from '@/lib/conversion';
+import { subsReadFlat } from '@/lib/artists';
 
 const INK = '#0E0E0E';
 const SIGNAL = '#FF4A1C';
@@ -194,7 +195,7 @@ function gatherInsights(p: ReportProps): string[] {
       text: `${fmtDelta(stats.subs7d)} subscribers in the last 7 days`,
     });
   }
-  if (stats.subs7d != null && stats.subs7d <= 0 && stats.views7d != null && stats.views7d > 5000) {
+  if (stats.views7d != null && stats.views7d > 5000 && subsReadFlat(stats.subs, stats.subs7d, stats.views7d)) {
     pool.push({
       priority: 5,
       text: `Views are climbing but subscribers are flat — audience is watching without committing`,
@@ -288,7 +289,7 @@ function generateRecommendation(p: ReportProps): string {
   const { stats, recentUploads, conv7, campaign } = p;
   const viewsUp = stats.views7d != null && stats.views7d > 0;
   const viewsStrong = stats.views7d != null && stats.views7d > 5_000;
-  const subsFlat = stats.subs7d != null && stats.subs7d <= 0;
+  const subsFlat = subsReadFlat(stats.subs, stats.subs7d, stats.views7d);
   const subsUp = stats.subs7d != null && stats.subs7d > 0;
   const cadenceStrong = stats.uploads30d >= 5;
   const cadenceWeak = stats.uploads30d <= 2;

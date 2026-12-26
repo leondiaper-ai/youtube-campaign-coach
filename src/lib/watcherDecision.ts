@@ -1,4 +1,4 @@
-import type { Artist, LiveSnap } from './artists';
+import { subsReadFlat, type Artist, type LiveSnap } from './artists';
 import type { Opportunity } from './opportunities';
 import type { ConversionResult } from './conversion';
 
@@ -128,7 +128,7 @@ export function decideWatcher(input: DecisionInput): WatcherDecision {
   // Subs growing: either 0.5%+ growth OR 50+ absolute gain (protects smaller channels)
   // When movement is stale, don't diagnose from unreliable data — treat as unknown
   const subsGrowing = !staleMovement && subs7 != null && subs7.delta > 0 && (subs7.pct >= 0.005 || subs7.delta >= 50);
-  const subsFlat = !staleMovement && subs7 != null && subs7.delta <= 0;
+  const subsFlat = !staleMovement && subsReadFlat(live!.subs, subs7?.delta, input.views7?.delta);
 
   const channelOpps = opps.filter((o) => !o.videoId);
   const highChannel = channelOpps.filter((o) => o.impact === 'HIGH');

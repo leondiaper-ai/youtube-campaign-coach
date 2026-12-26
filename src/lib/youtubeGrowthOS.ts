@@ -9,6 +9,8 @@
 //                 and what should we do next?"
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { subsReadFlat } from './artists';
+
 // ── Thresholds (centralised, editable) ─────────────────────────────────────
 
 export const THRESHOLDS = {
@@ -113,7 +115,7 @@ export function getYouTubeGrowthState(input: GrowthInput): GrowthStateResult {
   const viewsUp = views7d != null && views7d > 0;
   const viewsStrong = views7d != null && views7d > T.scale.viewsStrong;
   const subsUp = subscribers7d != null && subscribers7d > 0;
-  const subsFlat = subscribers7d == null || subscribers7d <= 0;
+  const subsFlat = subsReadFlat(input.subscribers, subscribers7d, views7d);
   const hasData = views7d != null || subscribers7d != null;
   const cadenceLow = uploads30d <= T.underFed.maxUploads;
 
@@ -208,7 +210,7 @@ export function getYouTubeGrowthState(input: GrowthInput): GrowthStateResult {
   if (
     uploads30d >= T.healthy.minUploads &&
     lastUploadDaysAgo != null && lastUploadDaysAgo <= T.healthy.lastUploadDays &&
-    (!viewsStrong || subsUp)
+    (!viewsStrong || !subsFlat)
   ) {
     const momentum = subsUp && viewsStrong;
     return {
@@ -261,7 +263,7 @@ export function getPrimaryBlocker(input: GrowthInput): BlockerResult {
   const T = THRESHOLDS;
   const viewsStrong = views7d != null && views7d > T.conversionGap.viewsStrong;
   const viewsUp = views7d != null && views7d > 0;
-  const subsFlat = subscribers7d == null || subscribers7d <= 0;
+  const subsFlat = subsReadFlat(input.subscribers, subscribers7d, views7d);
   const subsWeak = subscribers7d == null || subscribers7d < 50;
 
   // Priority order — most urgent first
@@ -731,7 +733,7 @@ export function getCampaignSignal(input: GrowthInput): CampaignSignalResult {
   const viewsStrong = input.views7d != null && input.views7d > 5000;
   const viewsUp = input.views7d != null && input.views7d > 0;
   const subsUp = input.subscribers7d != null && input.subscribers7d > 0;
-  const subsFlat = input.subscribers7d == null || input.subscribers7d <= 0;
+  const subsFlat = subsReadFlat(input.subscribers, input.subscribers7d, input.views7d);
   const cadenceLow = input.uploads30d <= 2;
 
   // Strong momentum — both metrics accelerating

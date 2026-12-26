@@ -7,7 +7,7 @@ import { ROSTER_COMMENTS_PER_1K, type CommentDemand } from '@/lib/commentDemand'
 import { useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { fmtNum, trustedViewDelta, type ChannelState, type ArtistClassification } from '@/lib/artists';
+import { fmtNum, subsReadFlat, subsStep, trustedViewDelta, type ChannelState, type ArtistClassification } from '@/lib/artists';
 import Sparkline from './Sparkline';
 import ChannelAuditButton from './ChannelAuditButton';
 import { SectionHead } from './ui';
@@ -293,7 +293,7 @@ function computeInsights(rows: RowData[], topVideos: TopVideo[] = []): Insight[]
       add('catalogue', `${fmtDelta(views)} views${growth} in 7 days, no recent uploads`,
         'No recent uploads despite sustained audience activity. Where newer music is available, connect catalogue viewers through playlists, descriptions and eligible end screens.',
         70 + Math.log10(views + 1) * 5);
-    } if (goodViews && views >= 5000 && subs != null && subs <= 0) {
+    } if (goodViews && views >= 5000 && subsReadFlat(r.subs, subs, views)) {
       add('conversion', `${fmtNum(views)} weekly views, subscriber count flat`,
         'Give viewers a clear next watch: feature a relevant release in channel playlists and eligible video end screens.',
         62 + Math.log10(views + 1) * 4);
@@ -344,7 +344,7 @@ function computeInsights(rows: RowData[], topVideos: TopVideo[] = []): Insight[]
         'Identify the videos driving current listening before choosing a relevant next upload.',
         44);
     }
-    if (goodViews && views >= 3000 && subs != null && subs <= 0 && r.subs != null && r.subs >= 1000) {
+    if (goodViews && views >= 3000 && r.subs != null && r.subs >= 1000 && subsReadFlat(r.subs, subs, views)) {
       add('conversion', `${fmtNum(views)} weekly views without measured subscriber growth`,
         'Check the featured release, playlists and end screens to make the next watch easier. Public subscriber counts are rounded.',
         48);
@@ -386,15 +386,6 @@ function computeInsights(rows: RowData[], topVideos: TopVideo[] = []): Insight[]
 }
 
 // Colour indicates the kind of finding, not simply a positive or negative number.
-const INSIGHT_LABEL: Record<Insight['category'], string> = {
-  growth: 'Subscriber growth',
-  catalogue: 'Catalogue opportunity',
-  conversion: 'Audience conversion',
-  cadence: 'Publishing cadence',
-  momentum: 'Video momentum',
-  formats: 'Format gap',
-};
-
 const INSIGHT_ICON: Record<Insight['category'], { dot: string; color: string }> = {
   growth:     { dot: '#1FBE7A', color: '#0C6A3F' },
   catalogue:  { dot: '#487FCA', color: '#315D9D' },
@@ -835,7 +826,7 @@ export default function ChannelHealthBoard({
 
   // Insights & movers (managed view only)
   const insights = groupWeeklyInsights(view === 'managed' ? computeInsights(managedRows, topVideos ?? []) : []);
-  const currentInsightsPage = Math.min(insightsPage, Math.max(1, Math.ceil(insights.length / 5)));
+  const currentInsightsPage = Math.min(insightsPage, Math.max(1, Math.ceil(insights.length / 3)));
   const topMovers = view === 'managed' ? computeTopMovers(managedRows) : null;
 
   // Market benchmark read (market view)
@@ -976,44 +967,62 @@ export default function ChannelHealthBoard({
           <span className="text-xs text-muted">Few uploads, but 100K+ views this week</span>
           <span className="ml-auto text-xs font-semibold text-[#477BA7]">{quietDemandOnly ? 'Show all' : 'View artists →'}</span>
         </button>
-        {/* Multiformat belonged with the health read, not floating under it
-            as an unattached strip. Same component, quieter register. */}
-        {mfRows.length > 0 && (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-5 py-3 border-t border-line bg-raised/50 rounded-b-card">
-            <span className="text-[11px] font-bold uppercase tracking-label text-muted">
-              Formats (90d)
-            </span>
-            {([
-              ['strong',  mfStrong,  '#0C6A3F', 'Artists with 3 or more detected upload types; this is not a quality score'],
-              ['partial', mfPartial, '#7A5A00', 'Artists with 2 detected upload types'],
-              ['weak',    mfWeak,    '#625E56', 'Artists with 0 or 1 detected upload types; not necessarily a problem'],
-            ] as const).map(([band, count, colour, hint]) => {
-              const isOn = mfFilter === band;
-              return (
-                <button
-                  key={band}
-                  type="button"
-                  /* A zero is not a filter — pressing it would empty the
-                     board and look like a fault. */
-                  disabled={count === 0}
-                  onClick={() => {
-                    setMfFilter(isOn ? null : band);
-                    setQuietDemandOnly(false);
-                    scrollToRoster();
-                    setClassFilter(null);
-                    setPage(1);
-                  }}
-                  title={hint}
-                  aria-pressed={isOn}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-micro font-semibold shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${count === 0 ? 'opacity-45 cursor-not-allowed border-line bg-raised' : 'cursor-pointer border-line-strong bg-surface hover:border-ink hover:bg-raised hover:shadow-md active:scale-[0.98]'} ${isOn ? 'border-ink bg-raised ring-2 ring-ink/20 shadow-md' : ''}`}
+      </div>
+
+      {/* ─── MANAGED VIEW: the week's findings, each with one next step ── */}
+      {view === 'managed' && (
+        <div className="mb-8">
+          <SectionHead title="Start here this week" meta={`${insights.length} artists`} />
+          {/* Same surface as the health figures. These sections were sitting
+              on the page background with only a rule above them, so a long
+              board read as one undifferentiated column — the card is what
+              tells you where one answer ends and the next begins. */}
+          <div className="bg-surface border border-line rounded-card shadow-card divide-y divide-line-faint">
+            {insights.length === 0 && (
+              <div className="px-5 py-5 text-body text-muted">
+                <div className="font-semibold text-ink">No verified weekly changes to highlight yet</div>
+                <div className="mt-1 text-micro">This is not a clean bill of health. Only meaningful changes backed by recent data appear here; channels without comparable snapshots cannot be assessed reliably.</div>
+              </div>
+            )}
+            {insights.slice((currentInsightsPage - 1) * 3, currentInsightsPage * 3).map((ins, i) => {
+              const ic = INSIGHT_ICON[ins.category];
+              const body = (
+                <>
+                  <span className="w-1.5 h-1.5 rounded-full mt-[7px] shrink-0" style={{ background: ic.dot }} />
+                  <span className="min-w-0">
+                    <span className="block font-bold text-ink">{ins.text}</span>
+                    <span className="block text-meta mt-0.5 text-secondary">{ins.action}</span>
+                    {ins.related.length > 0 && <span className="block text-micro mt-1 text-muted">
+                      Also: {ins.related.map(other => other.text.replace(`${ins.text.split(': ')[0]}: `, '')).join(' · ')}
+                    </span>}
+                  </span>
+                </>
+              );
+              const cls = 'flex items-start gap-2.5 px-5 py-3 text-body leading-snug';
+              /* A signal names an artist, and the next thing anybody does is
+                 go and look at them. Only the ones WITH a subject become
+                 links — the aggregate cadence row stays plain text rather
+                 than carrying a hover state that leads nowhere. */
+              return ins.slug ? (
+                <Link
+                  key={i}
+                  scroll={true}
+                  href={`${linkPrefix}/${ins.slug}${linkSuffix}${linkSuffix.includes('?') ? '&' : '?'}${new URLSearchParams({weeklyCategory: ins.category, weeklySignal: ins.text, weeklyAction: ins.action, weeklyFindings: JSON.stringify([ins, ...ins.related].map(({category,text,action,videoId,videoTitle}) => ({category,text,action,videoId,videoTitle}))), ...(ins.videoId ? {weeklyVideoId: ins.videoId, weeklyTitle: ins.videoTitle ?? ''} : {})}).toString()}`}
+                  className={`${cls} transition-colors hover:bg-raised`}
+                  style={{ textDecoration: 'none' }}
                 >
-                  <span className="font-black tabular-nums" style={{ color: colour }}>{count}</span> {band === 'strong' ? 'artists · 3+ types' : band === 'partial' ? 'artists · 2 types' : 'artists · 0–1 types'}
-                </button>
+                  {body}
+                </Link>
+              ) : (
+                <div key={i} className={cls}>
+                  {body}
+                </div>
               );
             })}
+            <VideoPager count={insights.length} page={currentInsightsPage} onPage={setInsightsPage} pageSize={3} inset />
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* ─── EXPLAINER ─────────────────────────────────────────────────── */}
       <div className="mb-3">
@@ -1065,7 +1074,8 @@ export default function ChannelHealthBoard({
         </div>
       )}
 
-      <div id="channel-health-roster" className="mb-3 relative max-w-[280px] scroll-mt-24">
+      <div id="channel-health-roster" className="mb-3 flex flex-wrap items-center gap-3 scroll-mt-24">
+      <div className="relative w-full max-w-[280px]">
         <input
           type="text"
           value={search}
@@ -1090,6 +1100,26 @@ export default function ChannelHealthBoard({
             &times;
           </button>
         )}
+      </div>
+      {mfRows.length > 0 && (
+        <select
+          aria-label="Filter by number of formats in the last 90 days"
+          value={mfFilter ?? ''}
+          onChange={(e) => {
+            setMfFilter((e.target.value || null) as typeof mfFilter);
+            setQuietDemandOnly(false);
+            setClassFilter(null);
+            setExpandedRow(null);
+            setPage(1);
+          }}
+          className="py-2 px-3 text-meta text-ink bg-surface border border-line rounded-control"
+        >
+          <option value="">All formats</option>
+          <option value="strong" disabled={!mfStrong}>3+ formats ({mfStrong})</option>
+          <option value="partial" disabled={!mfPartial}>2 formats ({mfPartial})</option>
+          <option value="weak" disabled={!mfWeak}>0–1 formats ({mfWeak})</option>
+        </select>
+      )}
       </div>
 
       {/* ─── TABLE ──────────────────────────────────────────────────────── */}
@@ -1133,7 +1163,9 @@ export default function ChannelHealthBoard({
           const fmtViews7 = effectiveViews7 != null
             ? fmtDelta(effectiveViews7)
             : viewsUnavailable ? 'Updating' : '—';
-          const fmtSubs7Label = effectiveSubs7 != null
+          // A zero on a rounded count means "smaller than we can see", so say that.
+          const hiddenStep = effectiveSubs7 === 0 && r.subs != null && subsStep(r.subs) > 1 ? subsStep(r.subs) : null;
+          const fmtSubs7Label = hiddenStep ? `<${fmtNum(hiddenStep)}` : effectiveSubs7 != null
             ? `${effectiveSubs7 >= 0 ? '+' : ''}${effectiveSubs7.toLocaleString()}`
             : '—';
           const subsColor = effectiveSubs7 != null
@@ -1163,7 +1195,6 @@ export default function ChannelHealthBoard({
                 className={`group/row grid ${partnerRemovable ? 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)_20px]' : 'grid-cols-[minmax(190px,1.75fr)_minmax(85px,0.6fr)_minmax(145px,0.8fr)_minmax(100px,0.55fr)_minmax(75px,0.7fr)_minmax(80px,0.7fr)_minmax(85px,0.7fr)_minmax(75px,0.6fr)]'} gap-2 min-w-[1110px] px-5 py-3.5 items-center transition-colors cursor-pointer hover:bg-raised ${
                   i === paged.length - 1 && !isExpanded ? '' : 'border-b border-line-faint'
                 }`}
-                style={{ background: st.rowBg }}
                 onClick={() => setExpandedRow(isExpanded ? null : r.slug)}
               >
                 {/* ── ARTWORK IN THE ROW ──────────────────────────────
@@ -1211,7 +1242,7 @@ export default function ChannelHealthBoard({
                     )}
                     <span className="text-[9px] text-ink/25 shrink-0">{isExpanded ? '▲' : '▼'}</span>
                   </div>
-                  <div className="text-[11px] text-ink/40 mt-0.5 leading-snug truncate">{r.reason}</div>
+                  <div className="text-[11px] text-muted mt-0.5 leading-snug truncate">{r.reason}</div>
                   {/* The pin used to live here as a hover-only 📍 on the row.
                       Two problems: it was invisible until hover, so nobody
                       found it, and it sat a few pixels from the ✕ that removes
@@ -1251,7 +1282,8 @@ export default function ChannelHealthBoard({
                 </div>
                 <MultiformatCell multiformat={r.multiformat} formatSplit={r.formatSplit} uploads30d={r.uploads30d} />
                 <div className="text-right text-[13px] font-bold tabular-nums">{subsTotal}</div>
-                <div className="text-right text-[13px] tabular-nums font-bold" style={subsColor ? { color: subsColor } : { color: 'rgba(14,14,14,0.35)' }}>
+                <div className="text-right text-[13px] tabular-nums font-bold" style={subsColor ? { color: subsColor } : { color: 'rgba(14,14,14,0.35)' }}
+                  title={hiddenStep ? 'YouTube rounds public subscriber counts, so a smaller change than this can’t be seen' : undefined}>
                   {fmtSubs7Label}
                 </div>
                 <div className="text-right text-[13px] tabular-nums font-bold" style={viewsColor ? { color: viewsColor } : { color: 'rgba(14,14,14,0.35)' }}>
@@ -1382,55 +1414,6 @@ export default function ChannelHealthBoard({
           which put four screens of reading in front of the list. */}
       <div className="mt-12 mb-8 border-t border-line" />
 
-      {/* ─── MANAGED VIEW: What Changed This Week ──────────────────────── */}
-      {view === 'managed' && (
-        <div className="mb-8">
-          <SectionHead title="What changed this week" meta={`${insights.length} artists`} />
-          {/* Same surface as the health figures. These sections were sitting
-              on the page background with only a rule above them, so a long
-              board read as one undifferentiated column — the card is what
-              tells you where one answer ends and the next begins. */}
-          <div className="bg-surface border border-line rounded-card shadow-card divide-y divide-line-faint">
-            {insights.length === 0 && (
-              <div className="px-5 py-5 text-body text-muted">
-                <div className="font-semibold text-ink">No verified weekly changes to highlight yet</div>
-                <div className="mt-1 text-micro">This is not a clean bill of health. Only meaningful changes backed by recent data appear here; channels without comparable snapshots cannot be assessed reliably.</div>
-              </div>
-            )}
-            {insights.slice((currentInsightsPage - 1) * 5, currentInsightsPage * 5).map((ins, i) => {
-              const ic = INSIGHT_ICON[ins.category];
-              const body = (
-                <>
-                  <span className="w-1.5 h-1.5 rounded-full mt-[7px] shrink-0" style={{ background: ic.dot }} />
-                  <span className="min-w-0"><span className="inline-flex items-center rounded px-1.5 py-0.5 mr-2 text-[10px] font-bold uppercase tracking-wide border align-middle" style={{ borderColor: ic.dot, color: ic.color }}>{INSIGHT_LABEL[ins.category]}</span><span className="font-semibold">{ins.text}</span>{ins.related.map(other => <span key={other.category} className="block mt-2"><span className="inline-flex items-center rounded px-1.5 py-0.5 mr-2 text-[10px] font-bold uppercase tracking-wide border align-middle" style={{color:INSIGHT_ICON[other.category].color,borderColor:INSIGHT_ICON[other.category].dot}}>{INSIGHT_LABEL[other.category]}</span><span className="font-semibold">{other.text}</span></span>)}<span className="block text-micro mt-1 opacity-80">{ins.action}</span></span>
-                </>
-              );
-              const cls = 'flex items-start gap-2.5 px-5 py-3 text-body leading-snug border-l-[3px]';
-              /* A signal names an artist, and the next thing anybody does is
-                 go and look at them. Only the ones WITH a subject become
-                 links — the aggregate cadence row stays plain text rather
-                 than carrying a hover state that leads nowhere. */
-              return ins.slug ? (
-                <Link
-                  key={i}
-                  scroll={true}
-                  href={`${linkPrefix}/${ins.slug}${linkSuffix}${linkSuffix.includes('?') ? '&' : '?'}${new URLSearchParams({weeklyCategory: ins.category, weeklySignal: ins.text, weeklyAction: ins.action, weeklyFindings: JSON.stringify([ins, ...ins.related].map(({category,text,action,videoId,videoTitle}) => ({category,text,action,videoId,videoTitle}))), ...(ins.videoId ? {weeklyVideoId: ins.videoId, weeklyTitle: ins.videoTitle ?? ''} : {})}).toString()}`}
-                  className={`${cls} transition-colors hover:bg-raised`}
-                  style={{ color: ic.color, borderLeftColor: ic.dot, textDecoration: 'none' }}
-                >
-                  {body}
-                </Link>
-              ) : (
-                <div key={i} className={cls} style={{ color: ic.color, borderLeftColor: ic.dot }}>
-                  {body}
-                </div>
-              );
-            })}
-            <VideoPager count={insights.length} page={currentInsightsPage} onPage={setInsightsPage} pageSize={5} inset />
-          </div>
-        </div>
-      )}
-
       {/* ─── MANAGED VIEW: Top Performing Videos (split) ──────────────── */}
       {view === 'managed' && topVideos && topVideos.length > 0 && (() => {
         const topShorts = topVideos.filter((v) => v.isShort);
@@ -1555,6 +1538,13 @@ export default function ChannelHealthBoard({
         </div>
       )}
 
+      {/* Useful now and then, not every visit: one tap away. */}
+      {view === 'managed' && (latentShown.length > 0 || stacksShown.length > 0) && (
+      <details className="mb-8 group">
+      <summary className="mb-4 inline-flex cursor-pointer list-none rounded-control border border-line bg-surface px-3.5 py-2 text-meta font-bold text-ink hover:border-ink">
+        <span className="group-open:hidden">More lists: engaged fans and formats</span>
+        <span className="hidden group-open:inline">Hide these lists</span>
+      </summary>
       {/* ─── ACTIVE FANS, QUIET CHANNEL ──────────────────────────────── */}
       {view === 'managed' && latentShown.length > 0 && (
         <div className="mb-8">
@@ -1665,8 +1655,11 @@ export default function ChannelHealthBoard({
         </div>
       )}
 
+      </details>
+      )}
+
       {/* ─── BEST IN CLASS: Consistency Leaders ──────────────────────── */}
-      {consistencyLeaders.length > 0 && (
+      {view === 'market' && consistencyLeaders.length > 0 && (
         <div className="mb-8">
           {/* Named for what it ranks. With a second "best" card on the
               board (Top multiformat strategy) an unqualified "Best in
@@ -1705,9 +1698,7 @@ export default function ChannelHealthBoard({
             })}
           </div>
           <div className="px-5 py-3 border-t border-line bg-raised/50 text-micro text-muted leading-snug">
-            {view === 'managed'
-              ? 'Artists with the most uploads in the last 30 days.'
-              : 'Market artists with the most uploads in the last 30 days.'}
+            Market artists with the most uploads in the last 30 days.
           </div>
           </div>
         </div>
@@ -2118,7 +2109,7 @@ function buildQuickUpdate(r: RowData): string {
   if (r.subs7Delta != null && r.subs7Delta > 0) {
     pool.push({ p: 7, t: `${fmtDelta(r.subs7Delta)} subscribers in the last 7 days` });
   }
-  if (r.subs7Delta != null && r.subs7Delta <= 0 && r.views7Delta != null && r.views7Delta > 5000) {
+  if (r.views7Delta != null && r.views7Delta > 5000 && subsReadFlat(r.subs, r.subs7Delta, r.views7Delta)) {
     pool.push({ p: 6, t: 'Views are climbing but subscribers are flat — audience is watching without committing' });
   }
   if (r.uploads30d >= 8) {

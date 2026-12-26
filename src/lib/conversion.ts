@@ -1,4 +1,5 @@
 import type { ChannelSnapshot } from './snapshots';
+import { subsStep } from './artists';
 
 /**
  * View → Subscriber conversion rate.
@@ -40,7 +41,7 @@ export type ConversionResult = {
   ratePer1k: number;     // subs per 1,000 new views (can be negative for PURGE)
   ratePct: number;       // Δsubs / Δviews * 100
   band: ConversionBand;
-  insufficientReason?: 'no-history' | 'no-span' | 'no-view-growth';
+  insufficientReason?: 'no-history' | 'no-span' | 'no-view-growth' | 'rounded-subs';
 };
 
 export const CONVERSION_BAND_META: Record<
@@ -125,6 +126,12 @@ export function computeConversion(
       band: 'INSUFFICIENT',
       insufficientReason: 'no-view-growth',
     };
+  }
+
+  // YouTube rounds public subscriber counts to three figures. Once one rounding step is
+  // worth more than 2 per 1,000 views (a whole band), the band would be guesswork.
+  if ((subsStep(last.subs) / viewsDelta) * 1000 > 2) {
+    return { ...empty, spanDays, subsDelta, viewsDelta, insufficientReason: 'rounded-subs' };
   }
 
   const ratePer1k = (subsDelta / viewsDelta) * 1000;

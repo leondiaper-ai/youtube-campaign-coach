@@ -20,8 +20,8 @@ export default function DeleteCampaignButton({ slug, name, onDeleted, labelled =
   }
   return <div>
     <button type="button" aria-label={`Delete ${name}`} title={`Delete ${name}`} disabled={busy}
-      onClick={() => void remove()} style={{ minWidth: 44, minHeight: 44, border: '1px solid #E8E3DA', borderRadius: 8,
-        background: '#fff', color: '#9B3931', cursor: busy ? 'wait' : 'pointer', padding: '8px 12px', fontSize: labelled ? 12 : 22 }}>
+      onClick={() => void remove()} style={{ minWidth: 44, minHeight: 44, border: labelled ? '1px solid #E8E3DA' : 'none', borderRadius: 8,
+        background: labelled ? '#fff' : 'transparent', color: labelled ? '#9B3931' : '#8A857B', cursor: busy ? 'wait' : 'pointer', padding: '8px 12px', fontSize: labelled ? 12 : 22 }}>
       {busy ? '…' : labelled ? '× Delete campaign' : '×'}
     </button>
     {error && <p role="alert" style={{ color: '#9B3931', fontSize: 12 }}>{error}</p>}
