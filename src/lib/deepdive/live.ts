@@ -8,7 +8,7 @@ import { promises, type Mark } from './after';
 import type { ChannelRead, Clip, Deck, Format } from './types';
 
 export type CampDate = { kind: 'first' | 'single' | 'album' | 'other'; name?: string; date: string };
-export type Camp = { on: string; name?: string; dates: CampDate[] };
+export type Camp = { on: string; name?: string; dates: CampDate[]; /** Typed in by someone, and not on the channel yet. */ priv?: boolean };
 export const WARM = 14;
 /** How long after the record the full read is worth doing, so there's something to look back on. */
 export const SETTLE = 14;

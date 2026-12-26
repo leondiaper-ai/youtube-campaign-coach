@@ -87,6 +87,6 @@ export type Deck = {
   /** What this deck saw and asked for, so the one after it can check. */ mark?: { id: string; at: string; views: number; subs: number | null; next: Answers['next']; nextName?: string; nextDate?: string; moves: { key: string; title: string }[]; era: string };
   /** Which half of the cycle this is, and the deck on the other side of it. */ phase?: 'before' | 'during' | 'after'; /** The campaign it looked back at, for the loop at the end. */ looked?: string; before?: string; after?: string;
   /** Lower case or capitals, the way they write. */ casing?: 'lower' | 'upper' | 'mixed';
-  analysis: { heading: string; rows?: [string, string][]; text?: string }[]; /** The analysis as tables. Decks made before this have only the words above. */ numbers?: Table[]; /** When someone added the release artwork. Kept beside the deck, not in it. */ artwork?: string;
+  analysis: { heading: string; rows?: [string, string][]; text?: string }[]; /** The analysis as tables. Decks made before this have only the words above. */ numbers?: Table[]; /** What a finished campaign teaches the next one: verdicts only. Taken out before the deck is saved. */ learnt?: { era: string; stages: { key: string; verdict: string }[]; said: { key: string; verdict: 'done' | 'partly' | 'missing' }[] }; /** When someone added the release artwork. Kept beside the deck, not in it. */ artwork?: string;
   clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number; zoom?: number }>;
 };

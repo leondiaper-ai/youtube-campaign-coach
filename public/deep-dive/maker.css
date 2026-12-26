@@ -164,3 +164,18 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 
 
 .opts .pic img.sh{transform:scale(2.4)}
+
+/* Signing in, sharing, and people's own pages. Black and cream, whatever's behind it. */
+.kb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.62);display:grid;place-items:center;overflow:auto;padding:16px}
+.kc{--gb:#ff3b2f;--gk:#111;background:#f6efe0;color:#111;border-radius:18px;padding:clamp(24px,5vw,38px);width:min(100%,460px);display:grid;gap:14px;font:500 17px/1.4 Archivo,system-ui,sans-serif;color-scheme:light;text-align:left}
+.kc *{margin:0}.kc h2{font-family:'Bricolage Grotesque',Archivo,sans-serif;font-stretch:75%;font-weight:800;font-size:clamp(2.3rem,9vw,3rem);line-height:.92;letter-spacing:-.02em;color:#111;text-wrap:balance}
+.kc form{display:grid;gap:14px}.kc label{display:grid;gap:5px;font-weight:600}.kc input{background:#fff;color:#111;border:2px solid #111;border-radius:12px;min-height:54px;padding:8px 14px;font:600 1.15rem Archivo,sans-serif;width:100%}
+.kc .go{font-size:1.25rem;width:100%;min-height:58px;background:#ff3b2f;color:#111;padding:0 18px;white-space:normal;line-height:1}.kc .kl{min-height:44px;text-align:center;font-weight:600;text-decoration:underline;text-underline-offset:4px}.kc .kn{color:#5c564b;font-size:1rem}.kc [role=status]{font-weight:600}.kc [role=status]:empty{display:none}
+.kr{display:grid;gap:10px}.kr button{display:grid;gap:3px;border:2px solid #cfc6b2;border-radius:12px;padding:14px 16px 14px 48px;position:relative}.kr button::before{content:'';position:absolute;left:16px;top:17px;width:18px;height:18px;border-radius:50%;border:2px solid #111;box-sizing:border-box}.kr [aria-checked=true]{border-color:#111;background:#fff}.kr [aria-checked=true]::before{background:radial-gradient(#111 0 45%,transparent 50%)}.kr small{color:#5c564b;font-size:1rem;line-height:1.3}
+.kc :focus-visible{outline:3px solid #111;outline-offset:3px}
+.mk.plain .mid{align-self:start;max-width:860px}.mk.plain .mid>*{position:relative;z-index:6}.mk.plain h1{font-size:clamp(3rem,10vw,5.4rem);overflow-wrap:anywhere}
+.mine,.less{list-style:none;padding:0;display:grid}.mine a{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}.mine img,.mine i{width:52px;height:52px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}.mine span{flex:1;min-width:0}.mine b{display:block;font-weight:800;font-stretch:75%;font-size:1.6rem;line-height:1}.mine small{color:var(--dim);font-size:1rem}.mine em{font-style:normal;font-weight:600;border:1.5px solid var(--ink);border-radius:20px;padding:3px 12px}
+.acts{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center;border-top:1px solid var(--line);padding-top:18px}.acts button{padding:0;min-height:44px;font-weight:600;text-decoration:underline;text-underline-offset:5px}.acts label{display:flex;gap:10px;align-items:center}.acts select{font:600 1rem Archivo,sans-serif;min-height:44px;border-radius:10px;padding:0 10px;background:var(--ink);color:#111;border:0}.acts .help{margin:0;flex-basis:100%}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px}.tot dt{font-weight:800;font-stretch:75%;font-size:clamp(3.4rem,9vw,5rem);line-height:.9}.tot dd{margin:6px 0 0;color:var(--dim)}
+.less li{border-top:1px solid var(--line);padding:20px 0;display:grid;gap:8px}.less b{font-weight:800;font-stretch:75%;font-size:1.7rem;line-height:1.05}.less button{justify-self:start;min-height:48px;border:2px solid var(--ink);border-radius:26px;padding:0 20px;font-weight:700}.less [aria-pressed=true]{background:var(--ink);color:#111}
+.mk .safe{margin-top:0}

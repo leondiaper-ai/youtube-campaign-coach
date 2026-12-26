@@ -1,6 +1,7 @@
 /** The way in: who, a few taps, a look, done. */
 import { dress, esc, fitNames, font, hook, pic, showDeck, shrink, slideHtml, weight } from './deck.js';
 import { reel } from './reel.js';
+import { askIn, current, join, peek, shareSheet, signIn, signOut, useTeam, who, why } from './key.js';
 import { FLAT, cardHtml, flick, gate, glow, rackHtml, shine, sign, tint } from './rack.js';
 
 const app = document.getElementById('app');
@@ -30,11 +31,12 @@ function coat([c, hi] = []) {
 function start(message = '') {
   coat(); document.title = 'YouTube deep dive';
   app.className = 'mk front';
-  app.innerHTML = `<div class="top"><span>YouTube deep dive</span></div>
+  app.innerHTML = `<div class="top"><span>YouTube deep dive</span><button data-mine hidden>Your deep dives</button></div>
     <div class="mid"><h1>Build a deep dive on any artist’s YouTube.</h1>
       <div class="go-row"><div class="ask"><form><input id="q" name="q" aria-label="Artist name, @ or YouTube link" placeholder="Artist, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go">Start</button></form><p class="msg" role="status">${esc(message)}</p></div>
       <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck: what’s working, what’s missing and what to do next. It takes about a minute.</p></div></div>
     ${rackHtml(want)}`;
+  const own = app.querySelector('[data-mine]'); own.onclick = () => { history.pushState({}, '', '/deep-dive#mine'); mineView(); }; who().then(w => { own.hidden = !w.me && !w.some; });
   const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg');
   const halt = flick(app.querySelector('.signs'), (job, name) => { want = job; msg.textContent = job ? `${name}${/[?]$/.test(name) ? '' : '.'} Now name the artist.` : ''; if (job) q.focus({ preventScroll: true }); });
   q.addEventListener('input', halt);
@@ -142,11 +144,17 @@ function called(q) {
 }
 function when(kind) {
   const word = { album: 'Album or EP', single: 'Single', tour: 'Tour' }[kind];
-  frame(`<div><h1>Name and date?</h1></div><div class="more"><label>${word}<input id="nn" maxlength="60" autocomplete="off" value="${esc(answers.nextName ?? '')}"></label><label>${kind === 'tour' ? 'Starts' : 'Out'}<input id="nd" type="date" min="${new Date().toISOString().slice(0, 10)}" value="${esc(answers.nextDate ?? '')}"></label>${kind === 'tour' ? '' : `<label class="file">Artwork, if you’ve got it<input id="na" type="file" accept="image/*"><span>${artwork ? 'Added. Tap to change it' : 'Add a picture'}</span><small>For the channel page mock-up. Anyone with the deck’s link will see it.</small></label>`}</div><div class="end"><button class="go">Next</button><button class="skip">Skip</button></div>`, stepAt);
+  frame(`<div><h1>Name and date?</h1></div><div class="more"><label>${word}<input id="nn" maxlength="60" autocomplete="off" value="${esc(answers.nextName ?? '')}"></label><label>${kind === 'tour' ? 'Starts' : 'Out'}<input id="nd" type="date" min="${new Date().toISOString().slice(0, 10)}" value="${esc(answers.nextDate ?? '')}"></label>${kind === 'tour' ? '' : `<label class="file">Artwork, if you’ve got it<input id="na" type="file" accept="image/*"><span>${artwork ? 'Added. Tap to change it' : 'Add a picture'}</span><small>For the channel page mock-up.</small></label>`}</div><p class="help safe">${current() ? `Only ${esc(current().teams[0].name)} will see what you add, until you choose to show it.` : 'Adding something? A five-second sign-in keeps it private to your team. Or skip, and the plan works without it.'}</p><div class="end"><button class="go">Next</button><button class="skip">Skip</button></div>`, stepAt);
   const back = app.querySelector('[data-back]'); back.onclick = ask;
   const file = app.querySelector('#na'); if (file) file.onchange = async () => { const say = file.parentElement.querySelector('span'); try { artwork = file.files[0] ? await shrink(file.files[0]) : null; say.textContent = artwork ? 'Added. Tap to change it' : 'Add a picture'; } catch { artwork = null; say.textContent = 'That one didn’t work. Try a JPEG or PNG'; } };
-  app.querySelector('.go').onclick = () => { answers.nextName = app.querySelector('#nn').value.trim(); answers.nextDate = app.querySelector('#nd').value; stepAt++; ask(); };
-  app.querySelector('.skip').onclick = () => { delete answers.nextName; delete answers.nextDate; stepAt++; ask(); };
+  app.querySelector('.go').onclick = async () => {
+    const name = app.querySelector('#nn').value.trim(), date = app.querySelector('#nd').value;
+    // Only what they've added needs a name on it. Nothing added, nothing asked.
+    const own = name && name !== brief.coming?.name || date && date !== brief.coming?.date?.slice(0, 10) || artwork;
+    if (own && !await signIn({ no: 'Go back' })) return;
+    answers.nextName = name; answers.nextDate = date; stepAt++; ask();
+  };
+  app.querySelector('.skip').onclick = () => { delete answers.nextName; delete answers.nextDate; artwork = null; stepAt++; ask(); };
 }
 function looks(q) {
   const s = l => ({ id: `m-${l.id}`, scene: 'cover', art: l.cover, say: { kicker: 'On YouTube', head: answers.nextName || answers.eraName || brief.questions[0].options.find(o => o.value === answers.job)?.label.replace(/\n/g, ' ') || 'Deep dive' } });
@@ -176,7 +184,10 @@ async function make(before, back) {
     const [{ slug }] = await Promise.all([get('make', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: brief.id, answers, ...(before ? { before } : {}) }) }), new Promise(r => setTimeout(r, 4600))]);
     if (artwork && !before) { await send('art', { id: slug, image: artwork }).catch(() => {}); artwork = null; }
     stop(); history.pushState({}, '', `/deep-dive/${slug}`); await open(slug);
-  } catch (err) { stop(); if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' });
+  } catch (err) { stop();
+    // Signed out along the way. Sign in, and carry on from here.
+    if (err.message === 'sign') { if (await signIn()) return make(before, back); delete answers.nextName; delete answers.nextDate; artwork = null; return make(before, back); }
+    if (err.message === 'stale') return readIt({ id: brief.id, name: brief.artist, avatar: brief.avatar, uploads: '' });
     // A check-in that found nothing goes back to the deck it came from, with the reason beside the button.
     if (back) { await open(back); const n = app.querySelector('.ripe [role=status],.again [role=status]'); if (n) { n.textContent = say[err.message] ?? say.broke; n.scrollIntoView({ block: 'center' }); } return; }
     start(say[err.message] ?? say.broke); }
@@ -191,15 +202,59 @@ async function open(slug, goto, extra) {
     document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live');
     showDeck(app, d, again, { camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
       fetch: async p => get(`live?id=${encodeURIComponent(p)}`).catch(e => ({ sorry: say[e.message] ?? say.broke })),
-      art: (p, image) => send('art', { id: p, image }).catch(e => { throw Object.assign(e, { words: say[e.message] }); }),
-      set: (now.on || now.can) && ((p, v) => get('live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: p, ...v }) }).catch(e => { throw Object.assign(e, { words: say[e.message] }); })) });
+      art: d.you?.edit !== false && ((p, image) => trust(d, () => send('art', { id: p, image }), 'Sign in to add artwork', 'home')),
+      share: d.you?.team && (() => shareSheet(d, v => send('share', v)).then(r => { if (r === 'gone') { history.replaceState({}, '', '/deep-dive#mine'); mineView(); } return r; })),
+      set: (now.on || now.can) && d.you?.edit !== false && ((p, v) => trust(d, () => send('live', { id: p, ...v }), 'Sign in to add your dates')) });
   }
-  catch { start('That deep dive isn’t here. Make a new one?'); history.replaceState({}, '', '/deep-dive'); }
+  catch (e) { if (e.message === 'private') return shutView(slug); start('That deep dive isn’t here. Make a new one?'); history.replaceState({}, '', '/deep-dive'); }
 }
+/** Try it. If it turns out to need a name, ask for one, then carry on from the same press. */
+async function trust(d, go, title, goto) {
+  // Once it's theirs, the page is drawn again so Share knows it.
+  const again = r => { if (!d.you?.team && current()) setTimeout(() => open(slugNow(), goto), 0); return r; };
+  try { try { return again(await go()); } catch (e) { if (e.message !== 'sign' || !await signIn({ title })) throw e; return again(await go()); } }
+  catch (e) { throw Object.assign(e, { words: e.message === 'sign' ? 'Not saved. It needs a sign-in, so it stays private to you.' : say[e.message] }); }
+}
+const slugNow = () => location.pathname.match(/^\/deep-dive\/([a-z0-9]+-[0-9a-f]{10})\/?$/)?.[1];
+
+/* ── Their own pages ── */
+function page(inner, back = 'New deep dive') { coat(); app.className = 'mk plain'; app.innerHTML = `<div class="top"><button data-back>← ${back}</button></div><div class="mid">${inner}</div>`; app.querySelector('[data-back]').onclick = () => { history.pushState({}, '', '/deep-dive'); start(); }; scrollTo(0, 0); }
+const when_ = s => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+async function mineView() {
+  document.title = 'Your deep dives'; page('<h1>Your deep dives</h1>'); const { me, decks = [] } = await who(true), team = me?.teams[0];
+  page(`<h1>${team ? esc(team.name) : 'Your deep dives'}</h1>${decks.length ? `<ul class="mine">${decks.map(c => `<li><a href="/deep-dive/${esc(c.slug)}">${c.avatar ? `<img src="${esc(c.avatar)}" alt="" referrerpolicy="no-referrer">` : '<i></i>'}<span><b>${esc(c.artist)}</b><small>${esc(c.what)}, ${when_(c.made)}</small></span>${c.private ? '<em>Private</em>' : ''}</a></li>`).join('')}</ul>` : '<p class="help">Nothing here yet. The ones you make will show up here.</p>'}
+    <div class="acts">${me ? `${me.teams.length > 1 ? `<label>Working in<select data-team>${me.teams.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>` : ''}<button data-m="ask">Invite someone to ${esc(team.name)}</button>${me.owner ? '<button data-m="learn">What we’ve learned</button>' : ''}<button data-m="out">Sign out, ${esc(me.name)}</button>` : `<p class="help">These are the ones made in this browser. Sign in to see them anywhere, and share them with your team.</p><button data-m="in">Sign in</button>`}</div>`);
+  const on = { ask: askIn, in: async () => { if (await signIn({ title: 'Sign in', text: 'See your deep dives on any device, and keep your dates and artwork private to your team.' })) mineView(); }, out: async () => { await signOut().catch(() => {}); mineView(); }, learn: () => { history.pushState({}, '', '/deep-dive#learned'); learnView(); } };
+  app.querySelectorAll('[data-m]').forEach(b => { b.onclick = on[b.dataset.m]; }); const pick = app.querySelector('[data-team]'); if (pick) pick.onchange = async () => { await useTeam(pick.value).catch(() => {}); mineView(); };
+}
+function shutView(slug) {
+  page(`<h1>This one’s private.</h1><p class="help">It has dates or artwork in it that aren’t out yet. Ask whoever sent it to open it up, or sign in if you’re on their team.</p><div class="end"><button class="go">Sign in</button></div><p class="msg" role="status"></p>`);
+  app.querySelector('.go').onclick = async () => { const had = current(); if (had) { app.querySelector('.msg').textContent = `You’re signed in as ${had.name}, but this belongs to another team. Ask them for an invite.`; return; } if (await signIn({ title: 'Sign in' })) open(slug); }; who();
+}
+async function joinView(token) {
+  page('<h1>One moment.</h1>'); let i; try { [i] = await Promise.all([peek(token), who()]); } catch (e) { return page(`<h1>That link’s finished.</h1><p class="help">${esc(why(e))}</p>`); }
+  page(`<h1>${i.owner ? 'This tool is yours.' : `Join ${esc(i.team)}`}</h1><p class="help">${i.owner ? 'Set up your sign-in and you’ll see what every finished campaign teaches the next one.' : `${esc(i.by)} has asked you in. You’ll see the team’s deep dives, dates and artwork.`}</p><div class="end"><button class="go">${current() ? 'Join' : 'Set up my sign-in'}</button></div><p class="msg" role="status"></p>`);
+  app.querySelector('.go').onclick = async () => { try { const me = current() ? await join(token) : await signIn({ title: i.owner ? 'Set up your sign-in' : `Join ${i.team}`, text: 'It’s only for this tool. Your phone keeps the key.', token, team: !i.owner }); if (me) { history.replaceState({}, '', '/deep-dive#mine'); mineView(); } } catch (e) { app.querySelector('.msg').textContent = why(e); } };
+}
+/** For the owner. Plain counts, and nothing used until they say so. */
+async function learnView() {
+  document.title = 'What we’ve learned'; let l; try { l = await get('learn'); } catch { return start(); }
+  const left = Math.max(0, 10 - l.compared), pct = l.advice.given ? Math.round(l.advice.done / l.advice.given * 100) : 0;
+  page(`<h1>What we’ve learned</h1><dl class="tot"><div><dt>${l.made}</dt><dd>deep dive${l.made === 1 ? '' : 's'} made</dd></div><div><dt>${l.finished}</dt><dd>finished campaign${l.finished === 1 ? '' : 's'} learned from</dd></div><div><dt>${l.advice.given ? `${pct}%` : '0'}</dt><dd>${l.advice.given ? `of our advice was done, ${l.advice.done} of ${l.advice.given}` : 'pieces of advice checked so far'}</dd></div></dl>
+    ${l.found.length ? `<ul class="less">${l.found.map(f => `<li><b>${esc(l.using[f.key]?.think ?? f.think)}</b><p>${esc(f.proof)}</p><button data-key="${esc(f.key)}" aria-pressed="${!!l.using[f.key]}">${l.using[f.key] ? 'In use. Stop using it' : 'Use this in new deep dives'}</button></li>`).join('')}</ul><p class="help">These happened together. It doesn’t prove one caused the other, so nothing’s used until you say so.</p>` : `<p class="help">No lessons yet. ${left ? `It needs at least ${left} more finished ${left === 1 ? 'campaign' : 'campaigns'} it can compare with a last one, some that did a thing and some that didn’t.` : 'Nothing’s made a clear enough difference to call.'} Every “Compare the last one” counts too.</p>`}`, 'Your deep dives');
+  app.querySelector('[data-back]').onclick = () => { history.pushState({}, '', '/deep-dive#mine'); mineView(); };
+  app.querySelectorAll('[data-key]').forEach(b => { b.onclick = async () => { const f = l.found.find(q => q.key === b.dataset.key); b.disabled = true; await send('learn', { key: f.key, think: l.using[f.key] ? null : f.think }).catch(() => {}); learnView(); }; });
+}
+
 addEventListener('popstate', () => location.reload());
 
 const slug = location.pathname.match(/^\/deep-dive\/([a-z0-9]+-[0-9a-f]{10})\/?$/)?.[1];
+const hash = location.hash.slice(1);
 if (slug) open(slug);
+else if (hash === 'mine') mineView();
+else if (hash === 'learned') learnView();
+// The invite is taken out of the address straight away, so it isn't left in anyone's history.
+else if (hash.startsWith('join=')) { history.replaceState({}, '', '/deep-dive'); joinView(hash.slice(5)); }
 else {
   // From the end of a finished campaign: same artist, straight into the next plan.
   const from = new URLSearchParams(location.search), name = (from.get('artist') ?? '').slice(0, 80), job = from.get('job');

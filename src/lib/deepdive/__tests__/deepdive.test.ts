@@ -617,3 +617,11 @@ test('the live page counts what went up in the window and leads with the officia
   assert.deepEqual(moved.week, { n: 390_000, days: 7 });
   const quiet = buildLive(read, { on: 'x', dates: [] }, null, []); assert.equal(quiet.stale, true); assert.equal(quiet.views, 0); assert.ok(quiet.focus);
 });
+
+test('what a campaign teaches the next one never says whose it was', () => {
+  const { caseOf } = require('../learn');
+  const read = channel(), ans = cleanAnswers({ job: 'after', next: 'none', out: true }), deck = buildDeck(read, ans, buildLooks(read, {}), 'x'), A = analyse(read);
+  assert.equal(deck.phase, 'after'); const got = caseOf(read.channel.id, A, A.eras.find(e => e.id === deck.learnt.era), deck.learnt.stages, deck.learnt.said, false), flat = JSON.stringify(got);
+  assert.equal(got.case.parts.length, 5); for (const no of ['Mara', 'Night Bus', 'Harbour', read.channel.id, deck.handle, '2025-06']) assert.ok(!no || !flat.includes(no), no);
+  assert.equal(buildDeck(read, cleanAnswers({ job: 'fix' }), buildLooks(read, {}), 'x').learnt, undefined);
+});

@@ -1,0 +1,61 @@
+// @ts-nocheck
+/* eslint-disable @typescript-eslint/no-require-imports */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createHash, generateKeyPairSync, sign } = require('node:crypto');
+const { canEdit, canOpen, canSee, newKey, signed, sound } = require('../people');
+const { tally, advice, caseOf } = require('../learn');
+
+const ana = { id: 'p-1', name: 'Ana', teams: ['t-a'] }, bo = { id: 'p-2', name: 'Bo', teams: ['t-b'] }, on = (me, device = null) => ({ me, device });
+
+test('a deep dive opens for anyone, unless it was written around something private', () => {
+  assert.ok(canOpen(null, on(null))); assert.ok(canOpen({ device: 'd1' }, on(null))); assert.ok(canOpen({ team: 't-a' }, on(null)));
+  const typed = { team: 't-a', typed: true };
+  assert.ok(!canOpen(typed, on(null))); assert.ok(!canOpen(typed, on(bo))); assert.ok(canOpen(typed, on(ana))); assert.ok(canOpen({ ...typed, shown: true }, on(null)));
+});
+test('added dates and artwork stay with the team until they show them, and old ones stay as they were', () => {
+  const a = { team: 't-a' };
+  assert.ok(!canSee(a, on(null), true)); assert.ok(!canSee(a, on(bo), true)); assert.ok(canSee(a, on(ana), true)); assert.ok(canSee({ ...a, shown: true }, on(null), true));
+  assert.ok(canSee(null, on(null), undefined));
+  // Private with nobody's name on it is still private.
+  assert.ok(!canSee(null, on(ana), true));
+});
+test('only the browser that made it, or its team, can change it', () => {
+  assert.ok(canEdit({ device: 'd1' }, on(null, 'd1'))); assert.ok(!canEdit({ device: 'd1' }, on(null, 'd2'))); assert.ok(!canEdit({ device: 'd1' }, on(null)));
+  assert.ok(!canEdit({ device: 'd1', team: 't-a' }, on(null, 'd1'))); assert.ok(canEdit({ team: 't-a' }, on(ana))); assert.ok(!canEdit({ team: 't-a' }, on(bo)));
+  assert.ok(canEdit(null, on(null)));
+});
+
+const HOST = 'example.com', ORIGIN = `https://${HOST}`, b64 = b => Buffer.from(b).toString('base64url');
+function phone(alg = 'ec') {
+  const { publicKey, privateKey } = alg === 'ec' ? generateKeyPairSync('ec', { namedCurve: 'P-256' }) : generateKeyPairSync('ed25519'), id = Buffer.from('a-credential-id!');
+  const auth = (flags, more = Buffer.alloc(0), host = HOST) => Buffer.concat([createHash('sha256').update(host).digest(), Buffer.from([flags]), Buffer.alloc(4), more]);
+  const len = Buffer.alloc(2); len.writeUInt16BE(id.length);
+  return { id: b64(id), key: b64(publicKey.export({ type: 'spki', format: 'der' })), made: auth(0x45, Buffer.concat([Buffer.alloc(16), len, id])), auth,
+    client: (type, challenge, origin = ORIGIN) => Buffer.from(JSON.stringify({ type, challenge, origin })), sign: (a, c) => b64(sign('sha256', Buffer.concat([a, createHash('sha256').update(c).digest()]), privateKey)) };
+}
+test('a sign-in only counts when it is our question, on our page, answered by the right phone', () => {
+  const p = phone(), ask = { kind: 'in', host: HOST, challenge: 'abc123' }, c = p.client('webauthn.get', 'abc123'), a = p.auth(5), key = newKey(p.made, p.id, p.key);
+  assert.ok(key); const got = sound(ask, ORIGIN, 'webauthn.get', b64(c), b64(a)); assert.ok(got); assert.ok(signed(got, key.key, p.sign(a, c)));
+  assert.equal(sound(ask, ORIGIN, 'webauthn.get', b64(p.client('webauthn.get', 'other')), b64(a)), null, 'an old question');
+  assert.equal(sound(ask, ORIGIN, 'webauthn.get', b64(p.client('webauthn.get', 'abc123', 'https://evil.com')), b64(a)), null, 'another site');
+  assert.equal(sound(ask, ORIGIN, 'webauthn.create', b64(c), b64(a)), null, 'the wrong step');
+  assert.equal(sound(ask, ORIGIN, 'webauthn.get', b64(c), b64(p.auth(1))), null, 'nobody looked at the phone');
+  assert.equal(sound(ask, ORIGIN, 'webauthn.get', b64(c), b64(p.auth(5, undefined, 'evil.com'))), null, 'a key for another site');
+  assert.ok(!signed(got, key.key, phone().sign(a, c)), 'another phone'); assert.ok(!signed(got, key.key, 'AAAA')); assert.ok(!signed(got, key.key, undefined));
+});
+test('a new key has to match the phone’s own answer', () => {
+  const p = phone(); assert.equal(newKey(p.made, b64('someone-elses-id'), p.key), null); assert.equal(newKey(p.auth(5), p.id, p.key), null); assert.equal(newKey(p.made, p.id, b64('not a key')), null); const e = phone('ed'); assert.equal(newKey(e.made, e.id, e.key), null);
+});
+
+const row = (release, ahead) => ({ case: { id: 'c', parts: [{ key: 'release', verdict: release }], said: [{ key: 'quiet', verdict: release }] }, went: ahead === null ? null : { ahead } });
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+test('a lesson needs enough campaigns on both sides, and a real difference', () => {
+  assert.deepEqual(tally([]), []);
+  assert.deepEqual(tally([...many(4, () => row('done', true)), ...many(9, () => row('missing', false))]), [], 'too few that did it');
+  assert.deepEqual(tally([...many(8, i => row('done', i < 4)), ...many(8, i => row('missing', i < 3))]), [], 'too close to call');
+  assert.deepEqual(tally([...many(8, () => row('done', null)), ...many(8, () => row('missing', false))]), [], 'nothing to compare with');
+  const [l] = tally([...many(8, i => row('done', i < 6)), ...many(4, i => row('missing', i < 1)), ...many(3, () => row('partly', false))]);
+  assert.equal(l.key, 'release'); assert.match(l.proof, /^6 of 8 campaigns .* Without it, 1 of 7\.$/); assert.doesNotMatch(l.proof, /because|caused|thanks to/);
+  assert.deepEqual(advice([row('done', true), row('missing', null)]), { given: 2, done: 1, partly: 0 });
+});

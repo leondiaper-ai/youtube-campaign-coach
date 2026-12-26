@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { analyse, sortClips } from '@/lib/deepdive/analyse';
 import { askClaude, writerOn } from '@/lib/deepdive/claude';
 import { buildLive, cleanCamp, focusOf, windowOf, type Camp, type CampDate, type Live, type Reading } from '@/lib/deepdive/live';
+import { accessOf, canEdit, canOpen, canSee, claim, ours, whois } from '@/lib/deepdive/people';
 import { load, mayEdit, mayPeek, mayTranslate, save, visitor } from '@/lib/deepdive/store';
 import { english } from '@/lib/deepdive/tongue';
 import type { ChannelRead, Deck } from '@/lib/deepdive/types';
@@ -29,10 +30,20 @@ async function guess(deck: Deck): Promise<{ name?: string; dates: CampDate[] } |
   return { ...(e.named ? { name: e.name } : {}), dates };
 }
 
+/** Everything in it can already be seen on the channel. */
+async function known(c: Camp, g: { name?: string; dates: CampDate[] } | null) {
+  if (!c.dates.length && !c.name) return true;
+  const same = (p?: string, q?: string) => (p ?? '').trim().toLowerCase() === (q ?? '').trim().toLowerCase();
+  return !!g && (!c.name || same(c.name, g.name)) && c.dates.every(d => g.dates.some(q => q.date === d.date && q.kind === d.kind) && (!d.name || same(d.name, g.name)));
+}
+
 /** GET ?id=slug → the live page for a deep dive, or { on: false } when campaign mode is off. */
 export async function GET(req: NextRequest) {
   const at = await planOf(req.nextUrl.searchParams.get('id') ?? ''); if (!at) return json({ error: 'missing' }, 404);
-  const { plan, deck } = at, camp = await load<Camp>(`dd:camp:${plan}`); if (!camp) return json(deck.canGoLive ? { on: false, can: true, guess: await guess(deck) } : { on: false });
+  const { plan, deck } = at, [camp, a, y] = await Promise.all([load<Camp>(`dd:camp:${plan}`), accessOf(plan), whois(req)]), edit = canEdit(a, y);
+  // Dates that aren't out there yet are the team's until they show them. To anyone else, this is just a deep dive.
+  if (!canOpen(a, y) || camp && !canSee(a, y, camp.priv)) return json({ on: false });
+  if (!camp) return json(deck.canGoLive && edit ? { on: false, can: true, guess: await guess(deck) } : { on: false });
   const key = `dd:now:${plan}`, had = await load<{ camp: string; live: Live }>(key), same = had?.camp === camp.on;
   if (had && same && Date.now() - Date.parse(had.live.checked) < HALF_HOUR) return json({ on: true, camp, live: had.live });
   // The deck draws straight away with the last page we had, then asks again for a new one.
@@ -74,10 +85,15 @@ export async function GET(req: NextRequest) {
 /** POST { id, name, dates } turns campaign mode on or changes the dates. { id, off: true } turns it off. The deck itself is never touched. */
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as { id?: string; off?: boolean; name?: unknown; dates?: unknown } | null, at = await planOf(body?.id ?? '');
-  if (!body || !at) return json({ error: 'missing' }, 404);
+  if (!body || !at || !ours(req)) return json({ error: 'missing' }, 404);
   if (!await mayEdit(visitor(req.headers))) return json({ error: 'slow' }, 429);
   if (!at.deck.canGoLive && !await load<Camp>(`dd:camp:${at.plan}`)) return json({ error: 'older' }, 403);
-  if (body.off) { await save(`dd:camp:${at.plan}`, null, 1); return json({ on: false }); }
-  const camp = cleanCamp(body, Date.now()); await save(`dd:camp:${at.plan}`, camp, YEAR);
+  const [had, a, y] = await Promise.all([load<Camp>(`dd:camp:${at.plan}`), accessOf(at.plan), whois(req)]); if (!canEdit(a, y)) return json({ error: 'theirs' }, 403);
+  const camp = body.off ? null : cleanCamp(body, Date.now()), priv = !!camp && !await known(camp, a?.typed ? null : await guess(at.deck));
+  // Dates already on the channel, or none at all, need nobody's name. New ones do, and so does changing someone's.
+  if (!y.me && (priv || had?.priv || had?.dates.length && !a?.device)) return json({ error: 'sign' }, 401);
+  if (!camp) { await save(`dd:camp:${at.plan}`, null, 1); return json({ on: false }); }
+  if (priv) { camp.priv = true; await claim(at.plan, a, y.me!, a ? undefined : { slug: at.plan, artist: at.deck.artist, avatar: at.deck.avatar, what: 'deep dive', made: at.deck.made ?? at.deck.readAt }); }
+  await save(`dd:camp:${at.plan}`, camp, YEAR);
   return json({ on: true, camp });
 }

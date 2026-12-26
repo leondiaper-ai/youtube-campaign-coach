@@ -15,6 +15,12 @@ export async function load<T>(key: string): Promise<T | null> {
 }
 export const save = (key: string, v: unknown, seconds: number) => store()?.set(key, pack(v), { ex: seconds });
 
+/** Read it and remove it in one go, so nothing can be used twice. */
+export async function take<T>(key: string): Promise<T | null> {
+  const s = await store()?.getdel<string>(key);
+  return typeof s === 'string' && s.startsWith('z:') ? JSON.parse(gunzipSync(Buffer.from(s.slice(2), 'base64')).toString()) as T : null;
+}
+
 /** YouTube's allowance starts again at midnight in California. */
 const quotaDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
 async function count(key: string, seconds: number): Promise<number> {
@@ -33,6 +39,7 @@ export const mayPeek = async () => (await count(`dd:p:${quotaDay()}`, 172_800)) 
 /** A few comments put into English, a fraction of a cent. */
 export const mayTranslate = async () => (await count(`dd:tr:${new Date().toISOString().slice(0, 10)}`, 172_800)) <= 60;
 export const mayEdit = async (who: string) => (await count(`dd:ed:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 30;
+export const mayKnock = async (who: string) => (await count(`dd:kn:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= 60;
 /** A written deep dive costs about ten US cents. This is the most it can spend in a day, whoever turns up. */
 const WRITES_A_DAY = 40, WRITES_AN_HOUR = 6;
 export const mayWrite = async (who: string) => (await count(`dd:wh:${who}:${new Date().toISOString().slice(0, 13)}`, 3600)) <= WRITES_AN_HOUR && (await count(`dd:w:${new Date().toISOString().slice(0, 10)}`, 172_800)) <= WRITES_A_DAY;

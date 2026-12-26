@@ -148,7 +148,7 @@ const SCENE = {
       <div class="mt"><div class="mi">${d.avatar ? own(d.avatar, 240) : '<span class="ph"></span>'}<div><h3>${esc(d.artist)}</h3><p>${esc(d.handle)}${x.subs ? ` · ${esc(x.subs)} subscribers` : ''}</p><p class="ln">${esc(x.line)}${tag(x.bioOk ? '' : 'New line')}</p></div></div>
       <div class="mfe"><div>${shot(x.lead.id)}${tag(x.lead.ok ? '' : 'Top video')}</div><p><b>${esc(x.lead.label)}</b>${esc(x.lead.views)} views<br>${esc(x.lead.when)}</p></div></div>
       ${x.shelves.map(q => `<div class="ms"><h4>${esc(q.title)}${tag(q.tag)}</h4><div>${q.ids.map(v => `<span>${shot(v)}<small>${esc(d.clips[v]?.label ?? '')}</small></span>`).join('')}</div></div>`).join('')}</div>
-      <ol class="mc">${x.changes.map(c => `<li class="is-${c.state}"><i aria-hidden="true">${S[c.state][0]}</i><div><em>${esc(c.what)}</em><b>${esc(c.to)}</b>${c.what === 'Banner' && d.banner ? `<span class="was">Now ${own(d.banner, 1060)}</span>` : c.now ? `<span class="was">Now: ${esc(c.now)}</span>` : ''}${S[c.state][1] ? `<small>${S[c.state][1]}</small>` : ''}</div></li>`).join('')}<li class="aa" data-art hidden><label><input type="file" accept="image/*">${art ? 'Change the artwork' : 'Add the artwork'}</label>${art ? '<button type="button" data-a="noart">Take it off</button>' : ''}<span role="status">Anyone with this link will see it.</span></li></ol></div>`;
+      <ol class="mc">${x.changes.map(c => `<li class="is-${c.state}"><i aria-hidden="true">${S[c.state][0]}</i><div><em>${esc(c.what)}</em><b>${esc(c.to)}</b>${c.what === 'Banner' && d.banner ? `<span class="was">Now ${own(d.banner, 1060)}</span>` : c.now ? `<span class="was">Now: ${esc(c.now)}</span>` : ''}${S[c.state][1] ? `<small>${S[c.state][1]}</small>` : ''}</div></li>`).join('')}<li class="aa" data-art hidden><label><input type="file" accept="image/*">${art ? 'Change the artwork' : 'Add the artwork'}</label>${art ? '<button type="button" data-a="noart">Take it off</button>' : ''}<span role="status">${d.you?.openArt || d.you?.shown ? 'Anyone with this link can see it.' : d.you?.team ? `Only ${esc(d.you.team)} can see it.` : 'Only your team will see it, until you choose to show it.'}</span></li></ol></div>`;
   },
   /** The campaign part by part: what landed, what half landed, what never came. */
   score(s, d) {
@@ -256,13 +256,13 @@ export function showDeck(root, d, make, on = {}) {
   const drawn = l => l.filter(s => SCENE[s.scene]);
   const all = drawn(d.slides);
   const long = s => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  const kit = () => ({ esc, pic, style: look.style, news, made: d.made ?? d.readAt, after: !!tail });
+  const kit = () => ({ esc, pic, style: look.style, news, made: d.made ?? d.readAt, after: !!tail, edit: !!on.set });
   const above = () => (live ? liveHtml(live, d, plan, kit()) : waitHtml(d, kit(), camp, sorry));
   /** Only the live part changes, so nobody loses their place in the deck. */
   const redraw = () => { const w = root.querySelector('.lwrap'); if (!w) return; w.innerHTML = above(); w.querySelectorAll('.slide').forEach(dressLive); snug(); };
   const dressLive = s => { s.style.cssText = `${dress(look)};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}`; if (ratio('#ffffff', look.bg) < 9 && ratio('#0b0b0c', look.bg) < 15) s.classList.add('bright'); s.classList.add('in'); };
   const refresh = async () => { const r = await on.fetch?.(plan); if (off.signal.aborted || !r) return; if (r.live) { live = r.live; news = sinceLast(plan, live); sorry = ''; } else if (!live) sorry = r.sorry ?? 'Try again in a minute.'; redraw(); };
-  const sheet = (guess = on.guess) => { root.querySelector('.camp')?.remove(); const s = campSheet(camp, guess, esc); root.insertAdjacentHTML('beforeend', s.html); document.body.style.overflow = 'hidden'; const f = root.querySelector('.camp'); f.row = s.row; f.onsubmit = e => { e.preventDefault(); store(campFrom(f)); }; f.querySelector('[data-name]').focus({ preventScroll: true }); };
+  const sheet = (guess = on.guess) => { root.querySelector('.camp')?.remove(); const s = campSheet(camp, guess, esc, d.you); root.insertAdjacentHTML('beforeend', s.html); document.body.style.overflow = 'hidden'; const f = root.querySelector('.camp'); f.row = s.row; f.onsubmit = e => { e.preventDefault(); store(campFrom(f)); }; f.querySelector('[data-name]').focus({ preventScroll: true }); };
   const shut = () => { root.querySelector('.camp')?.remove(); document.body.style.overflow = ''; };
   const store = async v => { const f = root.querySelector('.camp'), note = f.querySelector('[role=status]'); note.textContent = 'Saving…'; try { const r = await on.set(plan, v); shut(); camp = r.on ? r.camp : null; live = null; news = null; paint(); snug(); watchIn(); scrollTo(0, 0); if (camp) refresh(); } catch (err) { note.textContent = err.words ?? 'That didn’t save. Try again.'; } };
   const paint = () => {
@@ -331,6 +331,7 @@ export function showDeck(root, d, make, on = {}) {
     else if (a === 'campweek') store({ name: '', dates: [] });
     else if (a === 'campoff') store({ off: true });
     else if (a === 'share') {
+      if (on.share && await on.share() !== 'link') return;
       const url = location.href.split('#')[0];
       if (navigator.share && matchMedia('(pointer:coarse)').matches) navigator.share({ title: document.title, url }).catch(() => {});
       else { await navigator.clipboard?.writeText(url).catch(() => {}); toast('Link copied'); }

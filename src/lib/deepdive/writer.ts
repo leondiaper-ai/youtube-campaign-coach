@@ -28,11 +28,11 @@ const LIKE: Record<string, string> = { nolive: 'live', winner: 'unsung', unsung:
 const flat = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\u2011/g, '-');
 const bare = (s: string) => ` ${flat(s).replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
-export function factSheet(deck: Deck, read: ChannelRead, said: Said[] = []): { said: Said[]; artist: string; records: string[]; songs: string[]; captions: string[]; past: Past[]; slides: (Say & { id: string; facts: unknown; do?: string })[] } {
+export function factSheet(deck: Deck, read: ChannelRead, said: Said[] = [], learned: string[] = []): { said: Said[]; /** Lessons the owner has approved from finished campaigns. */ learned: string[]; artist: string; records: string[]; songs: string[]; captions: string[]; past: Past[]; slides: (Say & { id: string; facts: unknown; do?: string })[] } {
   const A = analyse(read);
   const caption = A.clips.filter(c => c.short || c.fmt === 'other' || c.fmt === 'bts').sort((p, q) => q.at.localeCompare(p.at)).map(c => c.title.replace(/#\S+|https?:\S+/g, '').replace(/\s+/g, ' ').trim());
   return {
-    said: said.filter(q => q.artist !== deck.artist),
+    said: said.filter(q => q.artist !== deck.artist), learned,
     artist: deck.artist, records: A.eras.filter(e => e.named).map(e => e.name),
     songs: Array.from(A.songs.values()).map(s => s.name).slice(0, 60),
     captions: Array.from(new Set(caption)).filter(s => s.length > 5).slice(0, 60),
@@ -104,7 +104,7 @@ export type Ask = (system: string, user: string, kind: 'write' | 'check') => Pro
 type Sheet = ReturnType<typeof factSheet>;
 const clean = (v: unknown): Lines => Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).map(([id, l]) => [id, Object.fromEntries(Object.entries(l && typeof l === 'object' ? l : {}).filter(([k, x]) => ['head', 'punch'].includes(k) && typeof x === 'string'))]));
 
-export const writePrompt = (sheet: Sheet) => `PAST DEEP DIVES, for how to think. Never reuse their words.\n${sheet.past.map(p => `${p.artist}. ${p.idea}\n${p.lines.map(l => `  “${l}”`).join('\n')}`).join('\n')}\n\nWHAT WE'VE LEARNED, across about thirty channels\n${LESSONS.map(l => `- ${l.think}`).join('\n')}\n\nALREADY SAID\n${sheet.said.slice(-12).map(q => `${q.artist}: ${q.lines.slice(0, 9).map(l => l.replace('\n', ' / ')).join(' | ')}`).join('\n') || '(nothing yet)'}\n\nTHIS ARTIST\n${JSON.stringify({ ...sheet, past: undefined, said: undefined })}`;
+export const writePrompt = (sheet: Sheet) => `PAST DEEP DIVES, for how to think. Never reuse their words.\n${sheet.past.map(p => `${p.artist}. ${p.idea}\n${p.lines.map(l => `  “${l}”`).join('\n')}`).join('\n')}\n\nWHAT WE'VE LEARNED, across about thirty channels\n${[...LESSONS.map(l => l.think), ...sheet.learned].map(l => `- ${l}`).join('\n')}\n\nALREADY SAID\n${sheet.said.slice(-12).map(q => `${q.artist}: ${q.lines.slice(0, 9).map(l => l.replace('\n', ' / ')).join(' | ')}`).join('\n') || '(nothing yet)'}\n\nTHIS ARTIST\n${JSON.stringify({ ...sheet, past: undefined, said: undefined, learned: undefined })}`;
 export const checkPrompt = (before: Deck, after: Deck, sheet: Sheet, only?: string[]) => JSON.stringify({
   their_own_words: sheet.captions,
   slides: after.slides.filter(s => after.plain?.say[s.id] && (!only || only.includes(s.id))).map(s => { const plain = before.slides.find(q => q.id === s.id)!.say; return { id: s.id, facts: slim(s), plain, new: { head: s.say.head, ...(s.say.punch !== plain.punch ? { punch: s.say.punch } : {}) } }; }),

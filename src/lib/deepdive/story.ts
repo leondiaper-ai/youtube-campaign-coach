@@ -12,7 +12,7 @@ import { fanLines,
   a, analyse, cap, DAY, dateKey, day, days, daysBetween, FORMAT_NAME, isNews, list, median, month, planStart, playbook, plural, shape, short, shortKind, t, thingOf, words,
   type Analysis, type Shape,
 } from './analyse';
-import { afterCover, markOf, movedSlide, phaseOf, scoreSlide, sides, versusSlide, type Mark, pairsSlide } from './after';
+import { afterCover, markOf, movedSlide, phaseOf, promises, scoreSlide, sides, versusSlide, type Mark, pairsSlide } from './after';
 import { toolsSlide } from './tools';
 import { compareSlide, lessonsSlide } from './compare';
 import { numbers, smallPrint } from './numbers';
@@ -411,6 +411,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   return {
     id, made: new Date().toISOString(), readAt: read.at, artist: A.artist, handle: read.channel.handle, channelId: read.channel.id, avatar: read.channel.avatar, banner: frames['@banner'] ? read.channel.banner : '', look, looks,
     title: cover.say.head.replace('\n', ' ').replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet, clips, casing: W.casing, phase, looked: eraLabel(era).length <= 40 ? eraLabel(era) : undefined, mark: markOf(id, read, ans, three.moves, era), ...(mark ? { before: mark.id } : {}),
+    ...(phase === 'after' ? { learnt: { era: era.id, stages: stages.map(q => ({ key: q.key, verdict: q.verdict })), said: mark ? promises(A, mark).map(({ key, verdict }) => ({ key, verdict })) : [] } } : {}),
     analysis: smallPrint(read, [...line, ...all].map(m => m.practice)), numbers: numbers(read, A, era),
   };
 }

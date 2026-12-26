@@ -48,7 +48,7 @@ export function liveHtml(l, d, plan, x) {
       ${rest.length ? `<div class="lt${rest.length > SHOW ? ' cut' : ''}">${rest.map((a, i) => `<a href="${link(a)}" target="_blank" rel="noopener" class="${i >= SHOW - 1 && rest.length > SHOW ? 'x' : ''}" title="${esc(a.name)}">${pic(a.id, clip(a), a.name)}<em>${short(a.views)}</em></a>`).join('')}${rest.length > SHOW ? `<button data-a="more">+${l.total - 1 - (SHOW - 1)}</button>` : ''}</div>` : ''}</div>
       <div class="lr">
         <dl>${nums.filter(Boolean).map(([n, k, u]) => `<div><dt>${esc(n)}</dt><dd><b>${esc(k)}</b>${esc(u)}</dd></div>`).join('')}</dl>
-        <div class="lx"><h3>What’s next</h3>${next.length ? `<ul>${next.map(q => `<li><b>${away(q.in)}</b><span>${esc(q.what)}${q.name ? `<em>${esc(q.name)}</em>` : ''}</span><i>${day(q.date)}</i></li>`).join('')}</ul>` : l.dates.length ? `<p>${todo ? `No dates left. From the deep dive: <b>${esc(todo.title)}.</b> ${esc(todo.do)}` : 'That’s every date we’ve got. Add the next one.'}</p>` : '<p>Add the release dates and this page follows the whole campaign.</p>'}<button data-a="camp">${l.dates.length ? 'Change dates' : 'Add dates'}</button></div></div></div>
+        <div class="lx"><h3>What’s next</h3>${next.length ? `<ul>${next.map(q => `<li><b>${away(q.in)}</b><span>${esc(q.what)}${q.name ? `<em>${esc(q.name)}</em>` : ''}</span><i>${day(q.date)}</i></li>`).join('')}</ul>` : l.dates.length ? `<p>${todo ? `No dates left. From the deep dive: <b>${esc(todo.title)}.</b> ${esc(todo.do)}` : 'That’s every date we’ve got. Add the next one.'}</p>` : '<p>Add the release dates and this page follows the whole campaign.</p>'}${x.edit ? `<button data-a="camp">${l.dates.length ? 'Change dates' : 'Add dates'}</button>` : ''}</div></div></div>
     ${week ? '' : track(l, esc)}
   </section>
   ${full ? `<section class="again ripe"><div><h2>${w.stage === 'done' ? 'It’s been out two weeks.<br>Time for the full read.' : 'It’s been a month.<br>See what changed.'}</h2><p>We check the campaign against the plan and against last time, then add it to the end of this page.</p></div><button data-a="again">Add the ${w.stage === 'done' ? 'post-campaign' : 'next'} deep dive</button><p role="status"></p></section>` : ''}
@@ -59,7 +59,7 @@ export function liveHtml(l, d, plan, x) {
 export const waitHtml = (d, x, camp, sorry) => `<section class="slide ${x.style} s-live wait" id="live"><header class="lh"><p class="lk"><i></i><b>${sorry ? 'Couldn’t update' : 'Checking the channel'}</b></p><h2><span>${x.esc(camp?.name || d.artist)}</span></h2><p class="lw">${sorry ? x.esc(sorry) : 'Getting today’s numbers.'}</p></header></section>`;
 
 /** Name it, date it, turn it on. */
-export function campSheet(camp, guess, esc) {
+export function campSheet(camp, guess, esc, you) {
   const has = k => camp?.dates.find(d => d.kind === k), g = camp ? null : guess, val = (k, f) => esc((has(k) ?? g?.dates?.find(d => d.kind === k))?.[f] ?? '');
   const row = d => `<div class="cpr"><label>Name<input data-n maxlength="60" autocomplete="off" value="${esc(d?.name ?? '')}" placeholder="Second single"></label><label>Date<input data-d type="date" value="${esc(d?.date ?? '')}"></label></div>`;
   return { row, html: `<form class="camp" role="dialog" aria-modal="true" aria-label="Campaign mode"><div class="cb"><button type="button" class="cx" data-a="campshut">Close</button><h2>Campaign mode</h2><p>A live page above the deep dive. It’s up to date every time someone opens this link.</p>
@@ -69,7 +69,7 @@ export function campSheet(camp, guess, esc) {
     <p class="cnote">We count from two weeks before the first single, so the warm-up is in.</p>
     <div class="more2">${(camp?.dates ?? []).filter(d => d.kind === 'single' || d.kind === 'other').map(row).join('')}</div><button type="button" class="ca" data-a="campadd">+ Add another date</button>
     <button class="cgo">${camp ? 'Save' : 'Turn it on'}</button>${camp ? '<button type="button" class="cs" data-a="campoff">Turn campaign mode off</button>' : '<button type="button" class="cs" data-a="campweek">No dates yet? Just show the last 7 days</button>'}
-    <p role="status"></p><p class="cnote">Anyone with this link can see the dates.</p></div></form>` };
+    <p role="status"></p><p class="cnote">${you?.shown || camp && !camp.priv && camp.dates.length ? 'Anyone with this link can see the dates.' : `Dates you add are only seen by ${you?.team ? esc(you.team) : 'your team'}, until you choose to show them.`}</p></div></form>` };
 }
 export function campFrom(form) {
   const v = s => form.querySelector(s)?.value.trim() ?? '', dates = [];

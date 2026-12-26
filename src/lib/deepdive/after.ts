@@ -69,7 +69,7 @@ export function scoreSlide(A: Analysis, era: Era, stages: StageCheck[], phase: P
 }
 
 /** The three things the first deck asked for, checked against what's gone up since. Anything we can't see is left out. */
-export function promises(A: Analysis, mark: Mark): { title: string; verdict: 'done' | 'partly' | 'missing'; proof: string }[] {
+export function promises(A: Analysis, mark: Mark): { key: string; title: string; verdict: 'done' | 'partly' | 'missing'; proof: string }[] {
   const since = A.clips.filter(c => t(c.at) > t(mark.at)), long = since.filter(c => !c.short && c.fmt !== 'trailer'), shorts = since.filter(c => c.short), weeks = Math.max(1, (A.now - t(mark.at)) / WEEK), grade = (a: boolean, b: boolean) => (a ? 'done' as const : b ? 'partly' as const : 'missing' as const);
   const label = (cs: Clip[]) => list(Array.from(new Set(cs.map(c => c.label))).slice(0, 3));
   const check: Record<string, () => { verdict: 'done' | 'partly' | 'missing'; proof: string }> = {
@@ -80,7 +80,7 @@ export function promises(A: Analysis, mark: Mark): { title: string; verdict: 'do
     build: () => { const n = shorts.length; return { verdict: grade(n >= 8, n >= 3), proof: `${cap(plural(n, 'Short'))} since.` }; },
   };
   const as: Record<string, string> = { stopped: 'shorts', noshorts: 'shorts', spike: 'shorts', busy: 'shorts', winner: 'onefmt', gap: 'nolive' };
-  return mark.moves.flatMap(m => { const f = check[as[m.key] ?? m.key]; return f ? [{ title: m.title, ...f() }] : []; }).slice(0, 3);
+  return mark.moves.flatMap(m => { const f = check[as[m.key] ?? m.key]; return f ? [{ key: m.key, title: m.title, ...f() }] : []; }).slice(0, 3);
 }
 
 /** Two campaigns, side by side. */
