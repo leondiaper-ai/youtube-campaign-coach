@@ -13,7 +13,7 @@ type Tool = { tool: string; big: string; says: string; do: string; tag: 'Keep do
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
 const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 /** The title without the artist's name in front or the brackets behind. */
-const tidy = (c: Clip, artist: string) => { const x = c.title.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').replace(new RegExp(`^${artist.replace(/[^\w\s]/g, '\\$&')}\\b[\\s:–—|/-]*`, 'i'), '').replace(/\s+/g, ' ').replace(/[\s.…-]+$/, '').trim(); return cap(x || c.label); };
+const tidy = (c: Clip, artist: string) => { const x = c.title.replace(/\s*[([][^)\]]*[)\]]\s*/g, ' ').replace(new RegExp(`^${artist.replace(/[^\w\s]/g, '\\$&')}\\b[\\s:,&+–—|/-]*`, 'i'), '').replace(/\s+/g, ' ').replace(/[\s.…-]+$/, '').trim(); return cap(x || c.label); };
 const monthYear = (d: string) => new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const times = (k: number) => (k >= 1.9 && k < 2.15 ? 'twice' : `${k >= 10 ? Math.round(k) : k.toFixed(1).replace(/\.0$/, '')} times`);
 

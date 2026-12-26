@@ -35,13 +35,13 @@ export function tuneRows(A: Analysis): Tune {
   const rows = top.map(c => ({ id: c.id, label: c.label, views: c.views, ok: checks.map(k => k.test(c)) }));
   return { cols: checks.map(({ test: _, ...k }) => k), rows, fixes: rows.reduce((n, r) => n + r.ok.filter(k => k === false).length, 0) };
 }
-export function tuneSlide(A: Analysis, taken: boolean): Slide | null {
+export function tuneSlide(A: Analysis, taken: boolean, ans?: Answers): Slide | null {
   const T = tuneRows(A); if (T.rows.length < 5 || T.fixes < 4) return null;
   const miss = T.cols.map((c, i) => ({ c, n: T.rows.filter(r => r.ok[i] === false).length })), worst = [...miss].sort((p, q) => q.n - p.n).filter(m => m.n), first = T.rows.find(r => r.ok.includes(false))!;
   return {
     id: 'tune', scene: 'tune', art: first.id, say: { kicker: `The ${words(T.rows.length)} biggest videos, against YouTube’s own advice`, head: `${T.fixes} quick fixes.\nNothing to film.` },
     data: { cols: miss.map(m => ({ name: m.c.gone, n: m.n, of: T.rows.length })), rows: T.rows.map(r => ({ id: r.id, label: r.label, views: short(r.views), ok: r.ok })) },
-    next: taken ? undefined : next({ key: 'tune', title: `Update the ${words(T.rows.length)} biggest descriptions`, do: `${worst.slice(0, 2).map(m => m.c.do).join('. ')}. Start with ${first.label}.`, effort: 'This week', practice: 'refresh', clips: [first.id], score: 5.6, start: '' }),
+    next: taken ? undefined : next({ key: 'tune', title: `Update the ${words(T.rows.length)} biggest descriptions`, do: `${worst.slice(0, 2).map(m => (ans?.nextName && /in the first line$/.test(m.c.do) ? `Put ${ans.nextName} in the first line` : m.c.do)).join('. ')}. Start with ${first.label}.`, effort: 'This week', practice: 'refresh', clips: [first.id], score: 5.6, start: '' }),
   };
 }
 

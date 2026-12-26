@@ -245,7 +245,7 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
     cover: [`${short(sum)} views.`, 'Point them at the new one.'], head: S.quiet >= S.checked.length ? `None of the top ten\nmention ${S.latest?.name ?? 'what’s new'}.` : `${cap(words(S.quiet))} of the top ten\ndon’t mention ${S.latest?.name ?? 'what’s new'}.`,
     what: `The ten most-watched videos have ${short(sum)} views between them, and ${S.quiet >= S.checked.length ? 'not one description points to it' : 'most of them say nothing about it'}.`,
     why: E.alive && E.alive.n >= 10 ? `People still turn up: ${E.alive.n >= 100 ? 'more than 100' : E.alive.n} new comments on ${E.alive.clip.label} last month.` : 'Anyone who lands on an old song should be one tap from the new one.',
-    next: mk('signs', 'refresh', 'This week', `Point the top ten at ${upNext}`, 'New first line and a link on each one. Pin a comment that says the same. An afternoon.', S.checked[0].id),
+    next: mk('signs', 'refresh', 'This week', `Point the top ten at ${ans.nextName || (S.latest?.name ?? upNext)}`, 'New first line and a link on each one. Pin a comment that says the same. An afternoon.', S.checked[0].id),
   });
 
   /* Shorts: none, stopped, or one that flew. */
