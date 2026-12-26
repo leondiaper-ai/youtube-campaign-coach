@@ -1,8 +1,8 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
-import { advice, approved, banked, bankOld, cases, setApproved, tally } from '@/lib/deepdive/learn';
-import { facts, FEW, idOf, isApproved, keepFact, lines, marketText, real, sayYes, sizes, takeBack, theYes } from '@/lib/deepdive/market';
+import { advice, approved, banked, bankOld, cases, lookAgain, setApproved, tally } from '@/lib/deepdive/learn';
+import { channels, facts, FEW, idOf, isApproved, keepFact, lines, marketText, real, sayYes, sizes, takeBack, theYes } from '@/lib/deepdive/market';
 import { ours, tidyName, whois } from '@/lib/deepdive/people';
 import { pulse } from '@/lib/deepdive/pulse';
 import { load, mayFill, store } from '@/lib/deepdive/store';
@@ -21,8 +21,10 @@ const been = (handle: string) => idOf(`by:${handle}`);
 export async function GET(req: NextRequest) {
   const { me } = await whois(req); if (!me?.owner) return json({ error: 'theirs' }, 403);
   await bankOld().catch(() => {});
-  const yes = await isApproved(), used = await banked(), [rows, using, made, needs, who, all, list] = await Promise.all([cases(), approved(), store()?.zcard('dd:all'), pulse(), theYes(), yes ? facts() : {}, yes ? followed() : []]);
-  const xs = real(all), market = { on: yes, yes: who, few: FEW, n: xs.length, banked: used.length, left: list.filter(h => !(been(h) in all)).length + (yes ? used.filter(c => !(idOf(c) in all)).length : 0), lines: lines(xs), sizes: sizes(xs), summary: marketText(xs) };
+  const yes = await isApproved(), used = await banked(), own = Object.entries(await channels()).map(([id, c]) => ({ id, ...c })).sort((p, q) => q.subs - p.subs), [rows, using, made, needs, who, all, list] = await Promise.all([cases(), approved(), store()?.zcard('dd:all'), pulse(), theYes(), yes ? facts() : {}, yes ? followed() : []]);
+  const xs = real(all), market = { on: yes, yes: who, few: FEW, n: xs.length, banked: used.length, channels: own.slice(0, 300), left: list.filter(h => !(been(h) in all)).length + (yes ? used.filter(c => !(idOf(c) in all)).length : 0), lines: lines(xs), sizes: sizes(xs), summary: marketText(xs) };
+  // Opening this page brings a few more up to date, so it's fuller next time.
+  after(async () => { try { for (let i = 0; i < 3 && await lookAgain(readChannel, mayFill); i++); } catch (e) { console.error('[deep-dive/learn]', e instanceof Error ? e.message : e); } });
   return json({ made: made ?? 0, finished: rows.length, compared: rows.filter(r => r.went).length, advice: advice(rows), found: tally(rows), using, needs, market });
 }
 /**

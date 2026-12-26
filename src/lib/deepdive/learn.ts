@@ -5,7 +5,7 @@
 import { sides } from './after';
 import { analyse, type Analysis } from './analyse';
 import type { ChannelRead, Deck, Era, StageCheck } from './types';
-import { isApproved } from './market';
+import { collect, isApproved } from './market';
 import { hash, SLUG } from './people';
 import { load, save, store } from './store';
 
@@ -41,7 +41,7 @@ export function caseOf(channelId: string, A: Analysis, era: Era, stages: StageCh
 }
 export async function remember(got: ReturnType<typeof caseOf>) {
   const s = store(); if (!s) return;
-  await Promise.all([save(`dd:case:${got.case.id}`, got.case, 1095 * DAY), s.zadd('dd:cases', { score: Date.now(), member: got.case.id }), got.went && save(`dd:went:${got.case.id}`, got.went, (await isApproved() ? 1095 : 30) * DAY)]);
+  await Promise.all([save(`dd:case:${got.case.id}`, got.case, 1095 * DAY), s.zadd('dd:cases', { score: Date.now(), member: got.case.id }), got.went && save(`dd:went:${got.case.id}`, got.went, (await isApproved() ? 1095 : 28) * DAY)]);
 }
 
 /** Two groups, side by side. It says what happened, never why. */
@@ -71,30 +71,31 @@ export async function learnFrom(read: ChannelRead, deck: Deck, planned: boolean)
   const A = analyse(read), l = deck.learnt; if (deck.phase !== 'after' || !l || !SLUG.test(deck.id)) return;
   const era = A.eras.find(e => e.id === l.era), s = store(); if (!era || !s) return;
   if (!finished(A, era)) { const id = caseId(read.channel.id, era); await Promise.all([s.del(`dd:case:${id}`, `dd:went:${id}`), s.zrem('dd:cases', id)]); console.log('[deep-dive/learn] not over yet'); return; }
-  await remember(caseOf(read.channel.id, A, era, l.stages as StageCheck[], l.said, planned)); await s.zadd('dd:look', { score: Date.now(), member: read.channel.id }); console.log('[deep-dive/learn] kept');
+  await remember(caseOf(read.channel.id, A, era, l.stages as StageCheck[], l.said, planned)); console.log('[deep-dive/learn] kept');
 }
 
 /* ── Keeping it all ── */
 /** Every channel anyone has made a deep dive on, so the market can catch up on all of them the day it's switched on. */
-export const bank = async (channelId: string) => { await store()?.zadd('dd:used', { score: Date.now(), member: channelId }); };
+export const bank = async (read: ChannelRead) => { await store()?.zadd('dd:used', { score: Date.parse(read.at), member: read.channel.id }); await collect(read, analyse(read)); };
 export const banked = async () => await store()?.zrange<string[]>('dd:used', 0, 1999, { rev: true }) ?? [];
 /** Once: the decks made before there was a list. */
 export async function bankOld() {
-  const s = store(); if (!s || !await s.set('dd:used:old', '1', { nx: true })) return;
+  const s = store(); if (!s || !await s.set('dd:used:old2', '1', { nx: true })) return;
   for (const slug of await s.zrange<string[]>('dd:all', 0, 99, { rev: true })) {
     const d = await load<Deck>(`dd:deck:${slug}`); if (!d?.channelId) continue;
-    const at = { score: Date.parse(d.readAt) || Date.now(), member: d.channelId }; await s.zadd('dd:used', at); if (d.phase === 'after') await s.zadd('dd:look', at);
+    // Marked as due, so the next few people to make a deck bring these up to date.
+    if (await s.zscore('dd:used', d.channelId) === null) await s.zadd('dd:used', { score: 1, member: d.channelId });
   }
 }
 /** YouTube lets a figure stay past 30 days only if it's read again. The one looked at longest ago gets a fresh look. */
 export const STALE = 20;
 export async function lookAgain(get: (id: string) => Promise<ChannelRead | null>, may: () => Promise<boolean>): Promise<boolean> {
   const s = store(); if (!s) return false;
-  const [id] = await s.zrange<string[]>('dd:look', 0, 0), at = id ? Number(await s.zscore('dd:look', id)) : 0;
+  const [id] = await s.zrange<string[]>('dd:used', 0, 0), at = id ? Number(await s.zscore('dd:used', id)) : 0;
   if (!id || Date.now() - at < STALE * DAY * 1000 || !await may()) return false;
   // Moved to the back first, so one that won't load can't hold up the rest.
-  await s.zadd('dd:look', { score: Date.now(), member: id }); const read = await get(id); if (!read) return false;
-  const A = analyse(read), keep = (await isApproved() ? 1095 : 30) * DAY;
+  await s.zadd('dd:used', { score: Date.now(), member: id }); const read = await get(id); if (!read) return false;
+  const A = analyse(read), keep = (await isApproved() ? 1095 : 28) * DAY; await collect(read, A);
   for (const era of A.eras) { const c = caseId(id, era), went = await load<Case>(`dd:case:${c}`) ? wentOf(A, era) : null; if (went) await save(`dd:went:${c}`, went, keep); }
   return true;
 }

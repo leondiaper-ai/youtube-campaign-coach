@@ -642,3 +642,8 @@ test('an audit keeps its numbers on the cover, whatever the headline writer send
   assert.equal(after.slides[0].say.head, audit.slides[0].say.head); assert.ok(!factSheet(audit, read).slides.some(s => s.id === 'cover'));
   assert.equal(made('all')[1].slides[0].say.head, 'Get set.\nHere it comes.', 'other covers can still be written');
 });
+
+test('each channel is collected with its own figures, dated from when it was read', () => {
+  const { channelOf, HOLD } = require('../market'), read = channel(); read.channel.subs = 50_000; const c = channelOf(read, analyse(read));
+  assert.equal(c.name, read.channel.name); assert.equal(c.read, read.at); assert.equal(HOLD, 30); assert.ok(c.of >= 3 && c.words <= c.of); assert.deepEqual(Object.keys(c).sort(), ['full', 'live', 'name', 'of', 'read', 'short', 'shorts', 'subs', 'wait', 'words']);
+});

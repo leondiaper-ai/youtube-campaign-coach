@@ -48,6 +48,25 @@ export async function facts(): Promise<Record<string, Fact>> {
   return out;
 }
 
+/* ── Each channel's own figures, collected the way Watcher does. Nothing here is added up. ── */
+export type Channel = { name: string; subs: number; read: string; full: number; shorts: number; wait: number; of: number; words: number; live: number; short: number };
+/** YouTube's limit is 30 days from the day it was read, and a read can be two days old when a deck is made from it. */
+export const HOLD = 30;
+const tooOld = (c: Channel, now = Date.now()) => now - Date.parse(c.read) > HOLD * DAY;
+export function channelOf(read: ChannelRead, A: Analysis): Channel | null {
+  const f = factOf(read, A); return f && read.channel.subs !== null ? { name: read.channel.name, subs: read.channel.subs, read: read.at, full: f.full, shorts: f.shorts, wait: f.wait, of: f.of, words: f.words, live: f.live, short: f.short } : null;
+}
+export async function channels(): Promise<Record<string, Channel>> {
+  const got = await store()?.hgetall<Record<string, unknown>>('dd:chan') ?? {}, out: Record<string, Channel> = {}, gone: string[] = [];
+  for (const [k, v] of Object.entries(got)) { const c = (typeof v === 'string' ? JSON.parse(v) : v) as Channel; if (tooOld(c)) gone.push(k); else out[k] = c; }
+  if (gone.length) await store()?.hdel('dd:chan', ...gone); return out;
+}
+/** Each new one clears out any that have run out, and if nobody comes for a month they all go. */
+export async function collect(read: ChannelRead, A: Analysis) {
+  const c = channelOf(read, A), s = store(); if (!s) return; await channels();
+  if (c && !tooOld(c)) { await s.hset('dd:chan', { [read.channel.id]: JSON.stringify(c) }); await s.expire('dd:chan', HOLD * 86_400); }
+}
+
 /* ── All of them together ── */
 /** Fewer than this and it's gossip, not a market. */
 export const FEW = 20;
