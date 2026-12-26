@@ -326,7 +326,7 @@
     status.textContent = '';
     demo = isDemo;
     history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
-    if (document.fonts) await Promise.race([document.fonts.load('800 80px "Bricolage Grotesque"'), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+    if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('38px "Gochi Hand"')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
     // The first video needs a tap on it. After that the same player can carry on by itself.
     if (music ? !tv.unlocked : arriving && !awake) standby(d);
     else { show(d); if (music) tv.play(tv.now); }
@@ -870,7 +870,7 @@
     const post = [d.last, ...d.hits].find(v => v && v.comments !== null) || d.hits[0], picked = new Set();
     const s = slide('vote', 'var(--red)', 'var(--ink)', `
       <h2>${d.channel.past ? 'circle what you’d love to see.' : 'circle what you want!'}</h2>
-      <div class="stage"><div class="letter"><p class="dear">${d.channel.past ? 'we’d love…' : `dear ${esc(clip(d.channel.name.toLowerCase(), 18))}, please can we have…`}</p><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false" aria-label="vote for: ${esc(t)}"><i aria-hidden="true"><svg viewBox="-1.3 -1.9 2.6 2.5"><path d="${HEART}"/></svg></i><span>${esc(t)}</span><b></b></button>`).join('')}</div>
+      <div class="stage"><div class="letter"><p class="dear">${d.channel.past ? 'we’d love…' : `dear ${esc(clip(d.channel.name.toLowerCase(), 18))}, can we have…`}</p><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false" aria-label="vote for: ${esc(t)}"><i aria-hidden="true"><svg viewBox="-1.3 -1.9 2.6 2.5"><path d="${HEART}"/></svg></i><span>${esc(t)}</span><b></b></button>`).join('')}</div>
         <canvas class="ink" aria-hidden="true"></canvas><canvas class="fx" aria-hidden="true"></canvas>
         <div class="pen" aria-hidden="true"><svg viewBox="0 0 90 90"><g stroke="#111" stroke-width="4" stroke-linejoin="round"><path d="M3 87L11 66 24 79Z" fill="#ffd23e"/><path d="M11 66L62 15 75 28 24 79Z" fill="#ff5db1"/><path d="M52 25L62 15 75 28 65 38Z" fill="#b06bff"/></g><path d="M20 66L54 32" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><g transform="translate(75 20) rotate(45) scale(11)"><path d="${HEART}" fill="#ff3b2f" stroke="#111" stroke-width=".36"/></g></svg></div></div></div>
       <div class="tell"><p class="say" aria-live="polite">circle as many as you like, <br>or just tap them.</p><button class="pill" type="button" hidden>tell them on youtube ↗</button></div>`, el => {
@@ -888,7 +888,7 @@
       const size = () => {
         if (paper.clientWidth === W && paper.clientHeight === H) return;
         W = paper.clientWidth; H = paper.clientHeight; g.size(W, H, Math.max(4.5, Math.min(7, H / 9 * .17)));
-        [...btns.map(b => $('span', b)), $('.dear', el)].forEach(n => { n.style.fontSize = ''; const room = n.parentElement === paper ? W - 122 : n.parentElement.clientWidth - 112; const wide = n.scrollWidth; if (wide > room) n.style.fontSize = parseFloat(getComputedStyle(n).fontSize) * room / wide + 'px'; });
+        [...btns.map(b => $('span', b)), $('.dear', el)].forEach(n => { n.style.fontSize = ''; const room = n.parentElement === paper ? W - 146 : n.parentElement.clientWidth - 112; const wide = n.scrollWidth; if (wide > room) n.style.fontSize = parseFloat(getComputedStyle(n).fontSize) * room / wide + 'px'; });
         btns.filter(b => picked.has(b.dataset.k)).forEach(b => loop(b, 0)); rest();
       };
       s.fit = () => { if (W) size(); };
