@@ -97,7 +97,7 @@ export async function readSince(id: string, since: number, focus: (list: Upload[
   const top = focus(uploads).slice(0, 4), ask = [...top.map(v => [v, 'relevance', '60']), ...top.slice(0, 1).map(v => [v, 'time', '100'])], threads = await Promise.all(ask.map(([videoId, order, maxResults]) => maybe(yt('commentThreads', { part: 'snippet', videoId, order, maxResults, textFormat: 'plainText' }))));
   const th = c.snippet.thumbnails ?? {};
   return {
-    at: new Date().toISOString(), uploads, playlists: null, pulse: {}, remarks: Array.from(new Map(threads.flatMap((j, i) => (j?.items ?? []).map((x: any) => [x.id as string, remark(x, ask[i][0], c.id)] as const))).values()),
+    at: new Date().toISOString(), uploads, playlists: null, pulse: {}, remarks: Array.from(new Map<string, Remark>(threads.flatMap((j, i) => (j?.items ?? []).map((x: any): [string, Remark] => [x.id, remark(x, ask[i][0], c.id)]))).values()),
     channel: { id: c.id, name: artistName(c.snippet.title), handle: c.snippet.customUrl ?? '', avatar: (th.medium ?? th.default)?.url ?? '', banner: '', subs: c.statistics.hiddenSubscriberCount ? null : Number(c.statistics.subscriberCount ?? 0), views: Number(c.statistics.viewCount ?? 0), since: c.snippet.publishedAt, about: '', trailer: false, genres: [] },
   };
 }
