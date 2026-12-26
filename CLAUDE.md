@@ -11,7 +11,7 @@ Read `docs/DESIGN.md` before changing how anything looks.
 | Tool | Page | Code |
 |---|---|---|
 | Watcher | `/growth`, `/watcher/[slug]` | `src/components/ChannelHealthBoard.tsx`, `src/lib/channelScore.ts` |
-| Coach | `/coach/[slug]` | `src/components/coach/`, `src/lib/coach/` |
+| Coach | `/coach/[slug]` | `src/components/coach/`, `src/lib/coach/`. `readCampaign.ts` works out everything the page shows. **Ask about this campaign** (`ask.ts`, `coach/[slug]/ask/route.ts`, `AskBar.tsx`) sends that to Claude with a question: read only, team pages only, never on a shared page. It spends the same prepaid Vercel AI credit as the deep dive writer, stops for good at `ASK_BUDGET` (counted in Redis at `coach:ask:spent`), and `COACH_ASK=off` turns it off. Ask Leon before raising the limit |
 | Content Planner | `/coach` | `src/app/coach/page.tsx`, `src/lib/planEngine.ts` |
 | Label workspaces | `/labels/[label]` | `src/lib/labels.ts`, `src/middleware.ts` |
 | Deep dives | `/ezra`, `/idles` and others | `public/<name>/index.html`, linked in `next.config.js` |

@@ -1,3 +1,5 @@
+import { campaignLook } from '@/lib/coach/campaignLook';
+import { sized } from '@/lib/deepdive/youtube';
 import { behaviourRoster } from '@/lib/behaviourRoster';
 import {
   ARTISTS, mergeArtistLists, deriveFromLive, isVirginOwned,
@@ -24,7 +26,7 @@ import { listEntries, type TeamWatcherEntry } from '@/lib/teamWatcherStore';
 import ChannelHealthBoard, { type RowData } from '@/components/ChannelHealthBoard';
 import TeamCampaignCards from '@/components/TeamCampaignCards';
 import TeamBoardShell from '@/components/TeamBoardShell';
-import { AppHeader } from '@/components/ui/AppHeader';
+import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
 import type { CardData } from '@/components/CampaignDecisionCard';
 import type { TeamCardData } from '@/components/TeamCampaignCards';
 import { computeWeeklyWindows } from '@/lib/campaignWeeks';
@@ -356,6 +358,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
         campaignSignal: campSig.signal,
         campaignSignalLabel: campSig.label,
         thumbnail: snap?.thumbnail ?? undefined,
+        look: snap?.thumbnail ? await campaignLook([sized(snap.thumbnail, 400)]) : null,
         /* Same banner the campaigns board gives its cards — the channel's
            best recent upload, so a team's priority tiles are fronted by
            the work rather than by a stretched avatar. */
@@ -411,27 +414,10 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
   const hasEntries = entries.length > 0;
 
   const header = (
-    <div className="flex items-start justify-between gap-6 mb-6">
-      <div>
-        <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-ink/45">
-          YouTube Campaign System
-        </div>
-        <h1 className="font-black text-[28px] leading-tight mt-1">
-          {team.name}
-        </h1>
-        <p className="text-[11px] text-ink/35 mt-1">
-          {team.blurb}
-        </p>
-      </div>
-      <div className="flex items-center gap-3 flex-wrap justify-end">
-        <AddArtistModal team={team.slug} regionTag={team.regionTag} />
-        {syncMeta && (
-          <span className="text-[10px] uppercase tracking-[0.14em] text-ink/35 text-right">
-            Last sync: {new Date(syncMeta.lastSyncAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-          </span>
-        )}
-      </div>
-    </div>
+    <PageTitle title={team.name.replace(/ — Campaign Board$/, '')} lede={team.blurb} aside={<div className="flex flex-col items-end gap-2">
+      <span className="act"><AddArtistModal team={team.slug} regionTag={team.regionTag} /></span>
+      {syncMeta && <span className="text-[13px] text-[#d6cfc0]">Updated {new Date(syncMeta.lastSyncAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
+    </div>} />
   );
 
   if (!hasEntries) {
@@ -445,7 +431,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
           { href: '/labels', label: 'Labels' },
           { href: '/resources', label: 'Resources' },
         ]} />
-        <div className="max-w-[1180px] mx-auto px-6 py-8">
+        <div className="max-w-[1180px] mx-auto px-6 pb-16">
           {header}
           <div className="text-center py-20">
             <h2 className="text-[24px] font-black mb-2">No artists yet</h2>

@@ -1,4 +1,5 @@
-import { buildUploadSchedule, upcomingUploadDays, scheduleByTimeline } from '@/lib/coach/uploadSchedule';
+import { readCampaign } from '@/lib/coach/readCampaign';
+import { upcomingUploadDays, scheduleByTimeline } from '@/lib/coach/uploadSchedule';
 import { resolveArtistIdentity } from '@/lib/artistIdentity';
 import { palayeLabelUploads } from '@/lib/coach/palayeSources';
 import { YOUTUBE_UK_ROSTER } from '@/lib/youtubeUkRoster';
@@ -11,7 +12,6 @@ import { readLiveSnapByHandle, readChannelMapping } from '@/lib/kvCache';
 import { readHistory } from '@/lib/snapshots';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
-import { watcherActivity, type WatcherActivity } from '@/lib/publishingActivity';
 import { normalizeChannelData, rawDelta } from '@/lib/youtube/normalizeChannelData';
 import { loadDriveLibrary } from '@/lib/driveStore';
 import { reclassifyFromPlan } from '@/lib/driveAssets';
@@ -19,14 +19,8 @@ import { mappingConfigFor, getCampaignConfig } from '@/lib/campaignConfig';
 import CampaignWarRoom from '@/components/CampaignWarRoom';
 import CoachLanding from '@/components/coach/CoachLanding';
 import CoachTimelineEditor from '@/components/coach/CoachTimelineEditor';
-import { loadCoachEvidence, readDecisions } from '@/lib/coach/evidence';
-import { buildRoadmap } from '@/lib/coach/roadmap';
-import { explicitVideoFormat } from '@/lib/coach/uploadFormats';
-import { buildCoachStatus } from '@/lib/coach/status';
-import { buildLandingModel } from '@/lib/coach/landingSource';
+import { askOn } from '@/lib/coach/ask';
 import { campaignLook } from '@/lib/coach/campaignLook';
-import { sized } from '@/lib/deepdive/youtube';
-import { readVideoSeriesMany } from '@/lib/videoSnapshots';
 import type { RecentUpload } from '@/lib/artists';
 
 // Short window while the planner is in active development — drops stale HTML
@@ -83,6 +77,20 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     if (!allowed.has(norm(saved.artist))) notFound();
   }
 
+  if (!classic) {
+    const { artistConfig, model, tracks, uploadSchedule, channelActivity, channelIdForAudit, channelPicture } = await readCampaign(saved);
+    const upcomingDays = upcomingUploadDays(uploadSchedule.days, tracks, model.today);
+    const look = await campaignLook([channelPicture, model.leading && `https://i.ytimg.com/vi/${model.leading.id}/mqdefault.jpg`].filter((url): url is string => !!url));
+
+    return (
+      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} expectedAssets={scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner || shared} shared={shared} look={look} picture={channelPicture} ask={!partner && !shared && askOn()} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
+      <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
+        timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
+        channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />
+    } />
+    );
+  }
+
   // Try to fetch live channel data
   let liveChannel: {
     subs?: number;
@@ -94,13 +102,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
     subs7Delta?: number | null;
   } | null = null;
 
-  let channelActivity: WatcherActivity | undefined;
   let recentUploads: RecentUpload[] = [];
-  /* Hoisted so the channel audit can use the same reading the war room
-     does, rather than taking a second, possibly different one. */
-  let channelIdForAudit: string | null = null;
-  let dataAtForAudit: string | null = null;
-  let channelPicture: string | null = null;
 
   // Find the artist's channel handle
   const custom = await listCustomArtists();
@@ -119,7 +121,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       // without manual intervention. This costs one YouTube API call per
       // broken channel, per ISR window (60s), and writes the correct
       // mapping so future loads are free.
-      if (classic && !snap && process.env.YOUTUBE_API_KEY) {
+      if (!snap && process.env.YOUTUBE_API_KEY) {
         try {
           const { fetchChannelSnapLite } = await import('@/lib/youtube');
           const { writeChannelMapping, writeLiveSnap } = await import('@/lib/kvCache');
@@ -140,12 +142,8 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
 
       if (snap) {
         const channelId = await readChannelMapping(artistConfig.channelHandle);
-        channelIdForAudit = channelId ?? snap.channelId ?? null;
-        dataAtForAudit = snap.cachedAt ?? null;
-        channelPicture = snap.thumbnail ? sized(snap.thumbnail, 400) : null;
-        const history = classic && channelId ? await readHistory(channelId) : [];
+        const history = channelId ? await readHistory(channelId) : [];
         const nc = normalizeChannelData(snap, history);
-        channelActivity = watcherActivity(snap, nc.cadence);
 
         liveChannel = {
           subs: nc.subs ?? undefined,
@@ -187,80 +185,6 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   // A folder URL attached at runtime (saved to KV via the in-app control) wins
   // over the baked-in config, so any campaign can connect its own folder.
   const driveFolderUrl = driveLibrary?.folderUrl || getCampaignConfig(saved.slug)?.driveFolderUrl;
-
-  if (!classic) {
-    const [evidence, decisions] = await Promise.all([
-      loadCoachEvidence({
-        slug: artistConfig?.slug ?? saved.slug,
-        name: saved.artist,
-        channelId: channelIdForAudit ?? undefined,
-        uploads: recentUploads,
-        dataAt: dataAtForAudit,
-      }),
-      readDecisions(saved.slug),
-    ]);
-
-    const now = Date.now();
-    const tracks = buildRoadmap(saved.plan, evidence, now, driveLibrary);
-
-    /* Only the videos the roadmap matched. Nothing speculative. */
-    const matchedIds = tracks.flatMap(t => t.actions.filter(a => a.role === 'launch').map(a => a.video?.id)).filter((x): x is string => !!x);
-    const series = matchedIds.length ? Object.fromEntries(await readVideoSeriesMany(Array.from(new Set(matchedIds))).catch(() => new Map())) : {};
-
-    // What each single actually launched with, so targets follow reality.
-    const shippedReleases = Object.fromEntries(tracks.flatMap(track => {
-      const video = track.actions.find(action => action.role === 'launch' && action.video && !action.scheduled)?.video;
-      const format = video ? explicitVideoFormat(video.title) : undefined;
-      return format ? [[track.name.toLowerCase(), format] as const] : [];
-    }));
-    const uploadSchedule = buildUploadSchedule({
-      shippedReleases,
-      plan: saved.plan, channelCtx: saved.channelCtx, campaignStartDate: artistConfig?.campaignStartDate, dive: evidence.dive, audit: evidence.audit,
-      channelWarmUp: channelActivity?.status === 'INACTIVE' ? (() => {
-        const today = new Date(now).toISOString().slice(0, 10);
-        const started = saved.createdAt?.slice(0, 10);
-        return { from: started && started < today ? started : today, today };
-      })() : undefined,
-    });
-
-    const status = buildCoachStatus({
-      plan: saved.plan,
-      evidence,
-      tracks,
-      now,
-      campaignStartDate: artistConfig?.campaignStartDate,
-      series,
-      postAlbumEnd: uploadSchedule.scope.postAlbum?.end,
-    });
-
-    const model = buildLandingModel({
-      plan: saved.plan, status, tracks, evidence, decisions, now,
-      incompleteSources: saved.artist.toLowerCase() === 'palaye royale' && palayeLabelVideos.length === 0,
-      artistName: saved.artist,
-      projectName: saved.campaignName || saved.plan.campaignName || 'Campaign',
-    });
-
-    const upcomingDays = upcomingUploadDays(uploadSchedule.days, tracks, model.today);
-    const postAlbum = uploadSchedule.scope.postAlbum;
-    if (postAlbum && !model.completed) {
-      model.timeline.push({
-        ...postAlbum, title: 'Post-album rollout', kind: 'post-album',
-        state: model.today < postAlbum.date ? 'upcoming' : model.today <= postAlbum.end ? 'current' : 'past',
-        phases: [],
-      });
-      model.timeline.sort((a, b) => a.date.localeCompare(b.date));
-    }
-
-    const look = await campaignLook([channelPicture, model.leading && `https://i.ytimg.com/vi/${model.leading.id}/mqdefault.jpg`].filter((url): url is string => !!url));
-
-    return (
-      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} expectedAssets={scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner || shared} shared={shared} look={look} picture={channelPicture} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
-      <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
-        timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
-        channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />
-    } />
-    );
-  }
 
   return (
     <CampaignWarRoom

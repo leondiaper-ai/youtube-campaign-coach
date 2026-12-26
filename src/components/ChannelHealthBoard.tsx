@@ -993,7 +993,7 @@ export default function ChannelHealthBoard({
             setExpandedRow(null);
             setPage(1);
           }}
-          className="py-2 px-3 text-meta text-ink bg-surface border border-line rounded-control"
+          className="pick"
         >
           <option value="">All formats</option>
           <option value="strong" disabled={!mfStrong}>3+ formats ({mfStrong})</option>
@@ -1186,19 +1186,18 @@ export default function ChannelHealthBoard({
               {/* ── Expanded: Actions ───────── */}
               {isExpanded && (
                 <div
-                  className={`px-4 sm:px-5 py-4 ${i === paged.length - 1 ? '' : 'border-b'}`}
-                  style={{ borderColor: MUTED, background: SOFT }}
+                  className={`pt-1 pb-6 ${i === paged.length - 1 ? '' : 'border-b'}`}
+                  style={{ borderColor: MUTED }}
                 >
                   {/* Action buttons row */}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="btns even">
                     {(
                       <Link
                         href={behaviourBase.startsWith('/labels/') ? `${behaviourBase}/${r.slug}` : `${behaviourBase}${behaviourBase.includes('?') ? '&' : '?'}behaviour=${encodeURIComponent(r.slug)}`}
-                        className="px-3 py-1.5 rounded text-[10px] font-bold uppercase tracking-[0.08em] transition-colors no-underline"
-                        style={{ background: '#2C25FF', color: '#fff' }}
+                        className="btn solid"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        Behaviour
+                        Channel behaviour
                       </Link>
                     )}
                     <QuickCopyButton row={r} />
@@ -1207,15 +1206,13 @@ export default function ChannelHealthBoard({
                       <button
                         onClick={(e) => { e.stopPropagation(); handlePin(r.channelId!, pinnedSet.has(r.channelId!)); }}
                         disabled={pinningId === r.channelId}
-                        className="px-3 py-1.5 rounded text-[10px] font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer"
-                        style={pinnedSet.has(r.channelId)
-                          ? { background: '#E8F8F0', color: '#0A7A45', border: 'none' }
-                          : { background: '#F6F1E7', color: 'rgba(14,14,14,0.55)', border: 'none' }}
+                        className="btn"
+                        aria-pressed={pinnedSet.has(r.channelId)}
                         title={pinnedSet.has(r.channelId)
                           ? `Stop tracking ${r.name} as a priority campaign`
                           : `Track ${r.name} as a priority campaign`}
                       >
-                        {pinningId === r.channelId ? '…' : pinnedSet.has(r.channelId) ? 'Tracked' : 'Track channel'}
+                        {pinningId === r.channelId ? '…' : pinnedSet.has(r.channelId) ? '✓ Tracking' : 'Track channel'}
                       </button>
                     )}
                   </div>
@@ -2062,14 +2059,9 @@ function QuickCopyButton({ row }: { row: RowData }) {
   return (
     <button
       onClick={(e) => { e.stopPropagation(); handleCopy(); }}
-      className="px-3 py-1.5 rounded text-[10px] font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer"
-      style={{
-        background: copied ? '#E6F8EE' : '#F6F1E7',
-        color: copied ? '#0C6A3F' : 'rgba(14,14,14,0.55)',
-        border: 'none',
-      }}
+      className="btn"
     >
-      {copied ? 'Copied' : 'Channel report'}
+      {copied ? 'Copied' : 'Copy report'}
     </button>
   );
 }

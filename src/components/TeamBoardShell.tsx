@@ -42,6 +42,7 @@ import {
 } from 'react';
 import dynamic from 'next/dynamic';
 import { AppHeader } from '@/components/ui/AppHeader';
+import { BehaviourFrame } from '@/components/BehaviourFrame';
 
 const CampaignBehaviour = dynamic(() => import('./CampaignBehaviour'), {
   ssr: false,
@@ -87,14 +88,6 @@ const TAB_BLURB: Record<Tab, string> = {
   priority:  'Pinned artists — the ones this team is working right now',
   behaviour: 'What a workspace channel has actually been publishing, and what moved after it',
   tools:     'Things this board can build for you, and what each one is for',
-};
-
-const STATUS_DOT: Record<string, string> = {
-  HEALTHY: '#1FBE7A',
-  'WEAK CONVERSION': '#F08A3C',
-  BUILDING: '#2C25FF',
-  'AT RISK': '#FF4A1C',
-  COLD: '#8A847A',
 };
 
 export default function TeamBoardShell({
@@ -153,108 +146,30 @@ export default function TeamBoardShell({
      what is in there. */
   const current = rail.find(a => a.slug === behaviourSlug) ?? rail[0] ?? null;
 
+  const place = marketId === 'au' ? 'Virgin Music Australia' : teamName.replace(/ — Campaign Board$/, '');
+  const nav = [
+    { href: `/growth?market=${marketId}`, label: 'Channel Health' },
+    { href: `/campaigns?market=${marketId}`, label: 'Active Campaigns' },
+    { href: `/coach?market=${marketId}`, label: 'Coach' },
+    { href: `/teams?market=${marketId}`, label: 'Workspaces' },
+    { href: `/labels?market=${marketId}`, label: 'Labels' },
+    { href: `/resources?market=${marketId}`, label: 'Resources' },
+  ];
+
   /* ─── CHANNEL BEHAVIOUR ─────────────────────────────────────────────
      Reached by a tab, but it is a page. The board's header, tab bar and
-     centred column all step aside, because this is the same view our
-     own campaigns board gives a channel and it should be the same view
-     here — the logo strip, the dark rail of workspace artists, the chart
-     with the window to itself. Nothing above it, nothing beside it.
-
-     "← Board" is how you come back, which is also what the arrow at the
-     top of the rail does and what the chart's own "← Summary" does.
-     Three ways out of one room, all going to the same place. */
+     content step aside, because this is the same view our own campaigns
+     board gives a channel. "← Board" is how you come back. */
   if (tab === 'behaviour' && current) {
     return (
-      <div style={{
-        display: 'flex', flexDirection: 'column', minHeight: '100vh',
-        background: PAPER, color: INK,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12,
-                      padding: '12px 20px', background: PAPER }}>
-          <button
-            onClick={() => leaveBehaviour('priority')}
-            className="text-[11px] uppercase tracking-[0.18em] text-ink/55 hover:text-ink"
-            style={{ background: 'none', border: 'none', cursor: 'pointer',
-                     padding: 0, marginRight: 8 }}
-          >
-            &larr; Board
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/virgin-music-group.svg" alt="Virgin Music Group" style={{ height: 24 }} />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/youtube-logo.svg" alt="YouTube" style={{ height: 16, opacity: 0.7 }} />
+      <main className="min-h-screen bg-paper text-ink">
+        <AppHeader workspace={place} nav={nav} />
+        <div className="max-w-[1180px] mx-auto px-6 pb-16">
+          <BehaviourFrame artists={rail} current={current.slug} onPick={open} onBack={() => leaveBehaviour('priority')} backLabel="Board">
+            <CampaignBehaviour key={current.slug} slug={current.slug} artistName={current.name} />
+          </BehaviourFrame>
         </div>
-
-        <div style={{ display: 'flex', flex: 1 }}>
-          <div style={{
-            width: 72, minWidth: 72, background: '#1A1A1A', display: 'flex',
-            flexDirection: 'column', alignItems: 'center', paddingTop: 16,
-            paddingBottom: 16, gap: 6, overflowY: 'auto', position: 'sticky',
-            top: 0, height: 'calc(100vh - 52px)',
-            borderRight: '1px solid rgba(255,255,255,0.06)',
-          }}>
-            <button
-              onClick={() => leaveBehaviour('priority')}
-              title="Back to board"
-              style={{
-                width: 42, height: 42, borderRadius: '50%', border: 'none',
-                background: 'rgba(255,255,255,0.06)', color: 'rgba(250,247,242,0.7)',
-                cursor: 'pointer', display: 'flex', alignItems: 'center',
-                justifyContent: 'center', fontSize: 18, marginBottom: 10, flexShrink: 0,
-              }}
-            >
-              &#x2190;
-            </button>
-
-            {rail.map((a) => {
-              const isActive = a.slug === current.slug;
-              const initials = a.name.split(/\s+/).map(w => w[0]).join('')
-                .substring(0, 2).toUpperCase();
-              return (
-                <button
-                  key={a.slug}
-                  onClick={() => open(a.slug)}
-                  title={a.name}
-                  style={{
-                    width: 42, height: 42, borderRadius: '50%',
-                    border: isActive ? '2.5px solid #FAF7F2' : '2.5px solid transparent',
-                    background: a.thumbnail ? 'transparent'
-                      : (isActive ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.06)'),
-                    color: isActive ? '#FAF7F2' : 'rgba(250,247,242,0.5)',
-                    cursor: 'pointer', display: 'flex', alignItems: 'center',
-                    justifyContent: 'center', fontSize: 11, fontWeight: 700,
-                    position: 'relative', flexShrink: 0, padding: 0,
-                    overflow: 'hidden', opacity: isActive ? 1 : 0.7,
-                    transition: 'all 0.15s ease',
-                  }}
-                >
-                  {a.thumbnail ? (
-                    /* eslint-disable-next-line @next/next/no-img-element */
-                    <img src={a.thumbnail} alt={a.name}
-                         style={{ width: '100%', height: '100%', objectFit: 'cover',
-                                  borderRadius: '50%' }} />
-                  ) : initials}
-                  <span style={{
-                    position: 'absolute', bottom: 0, right: 0, width: 10, height: 10,
-                    borderRadius: '50%', background: STATUS_DOT[a.status] ?? '#8A847A',
-                    border: '2px solid #1A1A1A',
-                  }} />
-                </button>
-              );
-            })}
-          </div>
-
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <CampaignBehaviour
-              key={current.slug}
-              slug={current.slug}
-              artistName={current.name}
-              onClose={() => leaveBehaviour('priority')}
-              noBreakout
-            />
-          </div>
-        </div>
-      </div>
+      </main>
     );
   }
 
@@ -283,15 +198,8 @@ export default function TeamBoardShell({
   /* ─── THE BOARD ─────────────────────────────────────────────────── */
   return (
     <main className="min-h-screen bg-paper text-ink">
-    <AppHeader workspace={marketId === 'au' ? 'Virgin Music Australia' : teamName.replace(/ — Campaign Board$/, '')} nav={[
-      { href: `/growth?market=${marketId}`, label: 'Channel Health' },
-      { href: `/campaigns?market=${marketId}`, label: 'Active Campaigns' },
-      { href: `/coach?market=${marketId}`, label: 'Coach' },
-      { href: `/teams?market=${marketId}`, label: 'Workspaces' },
-      { href: `/labels?market=${marketId}`, label: 'Labels' },
-      { href: `/resources?market=${marketId}`, label: 'Resources' },
-    ]} />
-    <div className="max-w-[1180px] mx-auto px-6 py-8">
+    <AppHeader workspace={place} nav={nav} />
+    <div className="max-w-[1180px] mx-auto px-6 pb-16">
     <OpenBehaviourContext.Provider value={open}>
       {header}
       {/* Workspace opens directly on the artist roster. Behaviour remains

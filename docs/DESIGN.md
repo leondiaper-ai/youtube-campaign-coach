@@ -18,6 +18,11 @@ Quiet and quick to read. The data is the interest.
 Coach, Watcher and the hub (`/intelligence`) share one look: black on top, cream underneath, tall Bricolage type for names and headings, one lit block that says where to start.
 
 - The shell is `AppHeader` and `PageTitle` (`.band`, `.bigtype` and `.act` in `globals.css`), so every internal page gets it. Section headings are `SectionHead`.
+- **Light.** Every part of the site is lit in its own two colours, falling from the header across the black (`.top` in `globals.css`): Watcher red to orange, Campaigns pink to amber, Coach violet to pink, Workspaces blue to mint, Labels teal to lime, Resources amber to coral. A page about one artist takes the artist's own colour instead (`Glow`), and each campaign card wears its artist's. Two neighbouring colours at a time, never a rainbow, and never the only thing carrying a meaning.
+- **Logos.** The real Virgin Music Group and YouTube marks, top left, then the place. Never typed out as text. A label's workspace shows the label's logo instead.
+- **Menu.** The three daily pages always show. The rest sit under More on a phone. Nothing scrolls sideways.
+- **Buttons.** One set: `.btn` is an outline, `.btn.solid` is the one to press first, `.btns` spaces them, `.pick` is a menu. 44px at least, plain case. Don't style a button by hand.
+- Campaign cards, Channel Behaviour, the audit and the report window share `src/components/board.css`. `BehaviourFrame` is the way back and the artist picker on every Channel Behaviour page.
 - Watcher's stage reuses `coach.css` (`.wst` on top, `.wbd` underneath). The lit block is this week's first channel, with its picture in the doorway. On a phone each channel is a card with three figures, never a sideways table.
 - The hub is one static page, `public/intelligence/index.html`. Live campaigns come first, then a search across every artist.
 

@@ -1,3 +1,5 @@
+import { campaignLook, type CampaignLook } from '@/lib/coach/campaignLook';
+import { sized } from '@/lib/deepdive/youtube';
 import { listPartnerSlugs } from '@/lib/youtubeUkPartnerStore';
 import { redirect, notFound } from 'next/navigation';
 import { YOUTUBE_UK_ROSTER } from '@/lib/youtubeUkRoster';
@@ -134,6 +136,8 @@ export type StatusCardData = {
   campaignSignalLabel: string;
   // YouTube channel thumbnail URL
   thumbnail?: string;
+  /** The artist's own colour, from that picture. */
+  look?: CampaignLook | null;
   // Wide banner for the card head, from the channel's own recent work
   // The channel's uploads, ranked by what is moving
   recentVideos?: { id: string; title: string; views: number; recentGain: number | null; daysAgo: number; isShort: boolean }[];
@@ -495,6 +499,7 @@ async function loadCard(
     campaignSignal: campSig.signal,
     campaignSignalLabel: campSig.label,
     thumbnail: snap.thumbnail ?? undefined,
+    look: snap.thumbnail ? await campaignLook([sized(snap.thumbnail, 400)]) : null,
     /* Ranked by views added in the last week, not by publish date.
        Newest-first answers "what went out", which the cadence figures
        already cover; a campaign card should lead with what is actually
@@ -580,18 +585,8 @@ export default async function CampaignsPage({
 
   const mq = market.id === 'uk' ? '' : `?market=${market.id}`;
 
-  /* ── WHO OWNS THE CHROME ──────────────────────────────────────────
-     The Channel Behaviour view is a full-bleed takeover with its own
-     logo strip, back link and sidebar. This page was rendering its
-     header and title above it anyway, so that URL showed the VMG
-     wordmark twice, the nav once, and "Active Campaigns" as both a page
-     title and a back link.
-
-     So the shell is suppressed when the behaviour view is the one on
-     screen. The condition has to match the board's own exactly —
-     a slug that is present but does NOT resolve to this workspace's roster falls
-     through to the normal list, and hiding the header on that would
-     leave the page with no navigation at all. */
+  /* The title steps aside when one artist's behaviour is open. The check has
+     to match the board's own: a slug outside this roster falls back to the list. */
   const sp = (await searchParams) ?? {};
   const rawBehaviour = sp.behaviour;
   const behaviourSlug = typeof rawBehaviour === 'string' ? rawBehaviour : null;
@@ -599,25 +594,24 @@ export default async function CampaignsPage({
 
   return (
     <div className="min-h-screen bg-paper text-ink">
-      {!behaviourOpen && (
-        <AppHeader
-          nav={[
-            { href: `/growth${mq}`, label: 'Channel Health', match: '/growth' },
-            { href: `/campaigns${mq}`, label: 'Active Campaigns', match: '/campaigns' },
-            { href: `/coach${mq}`, label: 'Coach', match: '/coach' },
-            { href: '/teams', label: 'Workspaces', match: '/teams' },
-            { href: '/resources', label: 'Resources', match: '/resources' },
-          ]}
-          workspace={market.orgName}
-          hideAutoLabels={partner}
-        />
-      )}
+      {/* YouTube's own view of an artist gets a way back to their Watcher and none of our menu. */}
+      <AppHeader
+        nav={partner && behaviourOpen ? [{ href: '/youtube-uk', label: 'Channel Health', match: '/youtube-uk' }] : [
+          { href: `/growth${mq}`, label: 'Channel Health', match: '/growth' },
+          { href: `/campaigns${mq}`, label: 'Active Campaigns', match: '/campaigns' },
+          { href: `/coach${mq}`, label: 'Coach', match: '/coach' },
+          { href: '/teams', label: 'Workspaces', match: '/teams' },
+          { href: '/resources', label: 'Resources', match: '/resources' },
+        ]}
+        workspace={partner && behaviourOpen ? 'YouTube UK · Shared Watcher' : market.orgName}
+        hideAutoLabels={partner}
+      />
 
-      <div className={behaviourOpen ? '' : 'max-w-[1180px] mx-auto px-6'}>
+      <div className="max-w-[1180px] mx-auto px-6 pb-16">
         {!behaviourOpen && (
           <PageTitle
             title="Active Campaigns"
-            lede="The campaigns this team is working, with the decision each one is asking for."
+            lede="Every campaign we’re working, how it’s doing and what it needs."
           />
         )}
 

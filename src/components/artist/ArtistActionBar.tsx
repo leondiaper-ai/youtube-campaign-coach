@@ -25,9 +25,6 @@ import Link from 'next/link';
 import ChannelAuditButton from '@/components/ChannelAuditButton';
 import { useCopyUpdate, type ReportProps } from '@/components/WatcherReport';
 import type { DeepDiveLink } from '@/lib/deepDiveLink';
-import { INK, PAPER, RULE } from './primitives';
-
-const PIN_ON = '#2C25FF';
 
 /**
  * Where "back" goes, where Behaviour goes, and which store the pin writes
@@ -123,15 +120,15 @@ export default function ArtistActionBar({
     }
   }
 
-  const chip = 'px-2 py-2 rounded text-[13px] font-semibold no-underline transition-colors whitespace-nowrap';
-  return <div className="band z-20 flex flex-wrap items-center gap-x-3 gap-y-1 pt-4 pb-3">
-    {!ctx.hideBack && <><Link href={ctx.backHref} className={chip+' pl-0 text-[#b9b3a6] hover:text-[#f6efe0]'}>{ctx.backLabel}</Link><span className="h-4 w-px bg-white/20" aria-hidden /></>}
-    <Link href={ctx.behaviourHref} className={chip+' text-[#f6efe0] hover:underline'}>Channel behaviour ↗</Link>
-    {deepDive && <Link href={deepDive.href} title={deepDive.title+(deepDive.updated?' · '+deepDive.updated:'')} className={chip+' text-[#b9b3a6] hover:text-[#f6efe0] hover:underline'}>Deep dive ↗</Link>}
-    <div className="ml-auto flex items-center gap-3">
-      <button type="button" onClick={togglePin} disabled={busy} aria-pressed={pinned} className={chip+' text-[#b9b3a6] hover:text-[#f6efe0]'} title={pinned?'Stop following this campaign':'Follow this campaign'}>{pinned?'★ Following':'☆ Follow'}</button>
-      <span className="act"><ChannelAuditButton slug={slug} name={reportProps.artistName} /></span>
-      <details className="relative"><summary className="list-none cursor-pointer text-xl px-2 py-1 rounded hover:bg-white/10" aria-label="More channel actions" title="More actions">⋯</summary><div className="absolute right-0 top-full mt-2 z-30 bg-white text-ink border rounded-lg p-1 shadow-lg min-w-[180px]" style={{borderColor:RULE}}><button type="button" onClick={()=>copy('report')} className="text-xs text-left w-full px-3 py-2 rounded hover:bg-black/5">{copied==='report'?'✓ Report copied':'Copy channel report'}</button></div></details>
+  const quiet = 'inline-flex items-center min-h-[44px] text-[15px] font-semibold text-[#f6efe0] no-underline underline-offset-4 hover:underline';
+  return <div className="band night z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4 pb-3">
+    {!ctx.hideBack && <Link href={ctx.backHref} className={quiet}>{ctx.backLabel}</Link>}
+    <div className="btns even max-sm:w-full">
+      <Link href={ctx.behaviourHref} className="btn solid">Channel behaviour</Link>
+      <ChannelAuditButton slug={slug} name={reportProps.artistName} />
+      <button type="button" className="btn" onClick={() => copy('report')}>{copied === 'report' ? 'Copied' : 'Copy report'}</button>
+      <button type="button" className="btn" onClick={togglePin} disabled={busy} aria-pressed={pinned} title={pinned ? 'Stop following this campaign' : 'Follow this campaign'}>{pinned ? '✓ Following' : 'Follow'}</button>
+      {deepDive && <Link href={deepDive.href} title={deepDive.title + (deepDive.updated ? ' · ' + deepDive.updated : '')} className="btn">Deep dive</Link>}
     </div>
   </div>;
 }

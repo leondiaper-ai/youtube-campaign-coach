@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui';
+import AskBar from './AskBar';
+import { askIdeas } from '@/lib/coach/askIdeas';
 import PlanReel, { MiniReel } from './PlanReel';
 import { daysUntil, Gate, LitControls, Row, ShareButton, Sign, Strip, useReveal } from './CoachStage';
 import './coach.css';
@@ -370,7 +372,7 @@ function FoldAway({ id, show, hide, className = '', children }: { id: string; sh
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, expectedAssets, channelActivity, channel, scheduleScope, scheduleTotals, followUpReference, readOnly = false, shared = false, market, look, picture }: {
+export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, expectedAssets, channelActivity, channel, scheduleScope, scheduleTotals, followUpReference, readOnly = false, shared = false, market, look, picture, ask }: {
   model: LandingModel; slug: string; timelineEditor?: ReactNode; timelineUploads?: Record<string, TimelineUploadGroup>;
   channelActivity?: WatcherActivity;
   expectedAssets?: Record<string, TimelineUploadGroup>;
@@ -381,6 +383,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   readOnly?: boolean; market?: string;
   /** The version people are sent: no menus, no way to change it. Tidier, not locked. */ shared?: boolean;
   look?: CampaignLook | null; picture?: string | null;
+  /** Whether to offer the Ask bar. */ ask?: boolean;
 }) {
   const router = useRouter();
   const label = getLabelWorkspace(market);
@@ -590,6 +593,8 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         {others.length > 0 && <ul className="then">{others.map(action => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1}>
           <b>Then</b><a href={`#${slotAnchor(action.slotId)}`}>{actionTitle(action)}</a>
         </li>)}</ul>}
+
+        {ask && !readOnly && <AskBar slug={slug} artist={model.artist} ideas={askIdeas(model)} market={market} />}
 
         <Strip start={scheduleScope?.start ?? undefined} end={scheduleScope?.end ?? undefined} today={model.today} uploads={model.assets}
           marks={model.timeline.filter(isRelease).map(item => ({ id: item.id, name: plain(item.title), date: item.date, next: item.id === next?.id }))} />

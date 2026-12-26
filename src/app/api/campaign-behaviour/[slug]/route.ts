@@ -14,6 +14,9 @@
  * Uses existing KV data — zero additional YouTube API calls.
  */
 
+import { campaignLook, type CampaignLook } from '@/lib/coach/campaignLook';
+import { readable } from '@/lib/deepdive/look';
+import { sized } from '@/lib/deepdive/youtube';
 import { NextRequest, NextResponse } from 'next/server';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import type { RecentUpload } from '@/lib/artists';
@@ -131,6 +134,8 @@ type ChannelStats = {
 type CampaignBehaviourResponse = {
   artist: { slug: string; name: string; channelState?: string };
   channelStats: ChannelStats;
+  picture: string | null;
+  look: (CampaignLook & { line: string }) | null;
   observationWindow: { startDate: string; endDate: string; days: number; label: string };
   projectedEndDate: string | null; // extends chart into future for planning windows
   viewVelocity: VelocityPoint[];
@@ -1077,7 +1082,13 @@ export async function GET(
     weeklyAvgViews,
   };
 
+  const picture = liveSnap.thumbnail ? sized(liveSnap.thumbnail, 400) : null;
+  const look = picture ? await campaignLook([picture]) : null;
+
   const response: CampaignBehaviourResponse = {
+    picture,
+    // `line` is the same colour, dark enough to draw with on cream.
+    look: look && { ...look, line: readable(look.lit, '#FAF7F2', 3.2) },
     artist: {
       slug: artist.slug,
       name: artist.name,

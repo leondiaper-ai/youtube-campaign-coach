@@ -60,7 +60,7 @@ assert.equal(merged.length,2);assert.equal(merged[0].viewCount,2000);assert.equa
 assert.equal(mergeAuditUploads({...cat,fetchedAt:'2026-11-17'},{cachedAt:'2026-11-10',recentUploads:[newer]})[0].viewCount,1000,'An older cache must not overwrite the newer catalogue');
 const {default:Intel}=load('src/components/ChannelAuditIntel.tsx');
 for(const a of [sparse,releases,shortsHeavy,regular,bursts,mismatch,hidden,partial,stale,early,zero,onlyShorts]){
- const markup=renderToStaticMarkup(React.createElement(Intel,{audit:a}));assert(markup.includes('Quick channel intel'));assert(!markup.includes('NaN'));assert.equal(a.intel.proof.length,new Set(a.intel.proof.map(p=>p.id)).size);
+ const markup=renderToStaticMarkup(React.createElement(Intel,{audit:a}));assert(markup.includes('In short'));assert(!markup.includes('NaN'));assert.equal(a.intel.proof.length,new Set(a.intel.proof.map(p=>p.id)).size);
  const output=auditIntelText(a.name,a.intel);assert(!output.includes('3.2×'));assert(!output.includes('conversion rate'));assert(channelAuditText(a).includes(a.intel.headline));
 }
 console.log('Quick intel: scenario-specific reads; six-month audio-inclusive cadence; coverage/freshness gates; unknown counters; no invented conversion; merge freshness; copy and server rendering passed.');

@@ -1,3 +1,6 @@
+import { Glow } from '@/components/ui/Glow';
+import { campaignLook } from '@/lib/coach/campaignLook';
+import { sized } from '@/lib/deepdive/youtube';
 import { palayeLabelUploads } from '@/lib/coach/palayeSources';
 import { getLabelWorkspace } from '@/lib/labels';
 import type { ReactNode } from 'react';
@@ -354,9 +357,12 @@ export default async function WatcherArtistView({
   const campaignPinned = initiallyPinned
     ?? (ownActions && !actionContext ? await isPinned(slug, market) : false);
   const deepDive = ownActions ? deepDiveFor(artist.name) : null;
+  const look = live?.thumbnail ? await campaignLook([sized(live.thumbnail, 400)]) : null;
 
   return (
     <main className="bg-paper min-h-screen" style={{ color: INK }}>
+      <Glow look={look} />
+      <div className="top" aria-hidden="true" />
       {/* Wider than the old 880px column: the overview runs a five-across
           metric row and two four-across thumbnail grids, which a narrow
           column turns into a stack of tiny tiles. */}

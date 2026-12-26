@@ -16,6 +16,7 @@
    decoration; it is the answer to "whose data am I looking at".
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { getLabelWorkspace } from '@/lib/labels';
 import { getGeographicMarketId, labelsDirectoryHref, MARKET_IDS, MARKETS } from '@/lib/market';
@@ -27,6 +28,9 @@ export interface NavItem {
   /** Matched against the pathname when the href carries a query string. */
   match?: string;
 }
+
+/** Which light the page is in. See "light" in globals.css. */
+const ROOMS: Record<string, string> = { '/campaigns': 'campaigns', '/coach': 'coach', '/teams': 'workspaces', '/labels': 'labels', '/resources': 'resources' };
 
 export function AppHeader({
   nav, workspace, meta, actions, hideAutoLabels = false,
@@ -72,67 +76,59 @@ export function AppHeader({
     ]),
   ] : marketItems;
 
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (event: Event) => { if (event instanceof KeyboardEvent ? event.key === 'Escape' : !menu.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener('click', away); document.addEventListener('keydown', away);
+    return () => { document.removeEventListener('click', away); document.removeEventListener('keydown', away); };
+  }, [open]);
+
+  const targetOf = (item: NavItem) => item.match ?? item.href.split('?')[0];
+  const isHere = (item: NavItem) => {
+    const target = targetOf(item);
+    return pathname === target || !!(label && pathname === '/growth' && target === `/labels/${label.slug}`)
+      || (target === '/growth/owned' && pathname.startsWith('/growth/owned/'))
+      || (target === `/labels/${label?.slug}/behaviour` && pathname.startsWith(`${target}/`));
+  };
+  const daily = items.length > 4 ? items.slice(0, 3) : items, rest = items.slice(daily.length);
+  const link = (item: NavItem) => <Link key={item.href} href={withMarket(item.href)} aria-current={isHere(item) ? 'page' : undefined} onClick={() => setOpen(false)}>{item.label}</Link>;
+  const room = label && /^\/labels/.test(pathname) ? undefined : ROOMS[Object.keys(ROOMS).find(path => pathname === path || pathname.startsWith(`${path}/`)) ?? ''];
+  // The logo already says Virgin Music, so only the part that differs is shown.
+  const place = workspace?.match(/^Virgin Music (.+)$/)?.[1];
+
   return (
-    <header className="bg-[#111] text-[#f6efe0]">
-      <div className="max-w-[1180px] mx-auto px-6">
-        {/* Identity rail. The wordmark follows the hub: one word in ink,
-            one in the accent, so the product has a mark rather than a
-            sentence. */}
-        <div className="flex items-center justify-between gap-6 min-h-[60px]">
-          <div className="flex items-center gap-3 min-w-0">
-            {/* The wordmark is a mark, not navigation. It linked to "/",
-                a separate landing page that is not where anybody working
-                wants to end up — and every destination that matters is
-                already one click away in the nav directly below it. */}
-            {label ? <span className="flex items-center gap-3 shrink-0">
-              {label.logo && <img src={label.logo} width={36} height={36} alt="" className="h-9 w-9 rounded bg-[#f6efe0] object-contain p-0.5" />}
-              <span className="text-[14px] font-black tracking-[0.03em]">{label.name}</span>
-              <span className="text-[13px] font-bold text-[#b9b3a6]">YouTube</span>
-            </span> : <span className="shrink-0">
-              <span className="text-[14px] font-extrabold">VMG</span>
-              <span className="text-[14px] font-extrabold text-[#ff3b2f] ml-1">YouTube</span>
+    <header className="top night" data-room={room}>
+      <div className="relative z-[2] max-w-[1180px] mx-auto px-6">
+        <div className="flex items-center justify-between gap-4 pt-4 pb-1">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            {/* The marks aren't links: every place worth going is in the menu below. */}
+            {/* eslint-disable @next/next/no-img-element */}
+            {label ? <>
+              {label.logo && <img src={label.logo} width={44} height={44} alt="" className="h-11 w-11 shrink-0 rounded-md bg-[#f6efe0] object-contain p-0.5" />}
+              <span className="bigtype text-[22px] leading-none truncate">{label.name}</span>
+            </> : <img src="/virgin-music-group.svg" width={71} height={47} alt="Virgin Music Group" className="h-[47px] w-auto shrink-0" />}
+            <span className="w-px h-7 bg-white/25 shrink-0" aria-hidden />
+            <img src="/youtube-icon-sm.png" width={34} height={24} alt="YouTube" className="h-6 w-auto shrink-0" />
+            {/* eslint-enable @next/next/no-img-element */}
+            {workspace && !label && <span className="bigtype text-[22px] leading-none truncate">
+              {place ? <><span className="sr-only">Virgin Music </span>{place}</> : workspace}
             </span>}
-            {workspace && !label && (
-              <>
-                <span className="w-px h-3.5 bg-white/25 shrink-0" aria-hidden />
-                <span className="text-[13px] font-semibold text-[#b9b3a6] truncate">
-                  {workspace}
-                </span>
-              </>
-            )}
           </div>
           <div className="flex items-center gap-4 shrink-0">
-            {meta && <div className="hidden sm:block text-[12px] text-[#b9b3a6] text-right leading-snug">{meta}</div>}
+            {meta && <div className="hidden sm:block text-[12px] text-[#d6cfc0] text-right leading-snug">{meta}</div>}
             {actions && <div className="act">{actions}</div>}
           </div>
         </div>
-
-        {/* Navigation rail. Active state is a weight and an underline that
-            meets the header's bottom edge — a filled pill competes with
-            the page's own cards for attention. */}
-        <nav className="rail flex items-center gap-1 -mx-6 px-6 overflow-x-auto">
-          {items.map((item) => {
-            const target = item.match ?? item.href.split('?')[0];
-            const isActive = pathname === target || (label && pathname === '/growth' && target === `/labels/${label.slug}`) || (target === '/growth/owned' && pathname.startsWith('/growth/owned/'));
-            return (
-              <Link
-                key={item.href}
-                href={withMarket(item.href)}
-                aria-current={isActive ? 'page' : undefined}
-                className={[
-                  'group relative shrink-0 px-3 first:pl-0 py-3 text-body no-underline transition-colors',
-                  isActive
-                    ? 'font-bold text-[#f6efe0]'
-                    : 'font-semibold text-[#b9b3a6] hover:text-[#f6efe0]',
-                ].join(' ')}
-              >
-                {item.label}
-                {isActive && (
-                  <span className="absolute left-3 group-first:left-0 right-3 bottom-1 h-[3px] bg-[#ff3b2f]" />
-                )}
-              </Link>
-            );
-          })}
+        <nav ref={menu} className="menu relative" aria-label="Main">
+          {daily.map(link)}
+          {rest.length > 0 && <>
+            <button type="button" className="more" aria-expanded={open} data-here={rest.some(isHere)} onClick={() => setOpen(!open)}>
+              More <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={open ? 'M1 6l4-4 4 4' : 'M1 1l4 4 4-4'} /></svg>
+            </button>
+            <div className="rest" data-open={open}>{rest.map(link)}</div>
+          </>}
         </nav>
       </div>
     </header>
@@ -151,7 +147,7 @@ export function PageTitle({
   aside?: React.ReactNode;
 }) {
   return (
-    <div className="band flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-6 pb-8 mb-8">
+    <div className="band night flex flex-wrap items-end justify-between gap-x-8 gap-y-4 pt-6 pb-8 mb-8">
       <div className="min-w-0">
         <h1 className="bigtype m-0 text-[clamp(3rem,9vw,5.6rem)] leading-[.88] text-balance">{title}</h1>
         {lede && <p className="text-bodyLg font-medium text-[#b9b3a6] mt-3 mb-0 max-w-[56ch]">{lede}</p>}

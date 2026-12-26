@@ -27,7 +27,10 @@
  *  - PNG export updates
  */
 
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from 'react';
+import { Glow } from '@/components/ui/Glow';
+import type { CampaignLook } from '@/lib/coach/campaignLook';
+import './board.css';
 import { FORMAT_COLORS, SHORT_TYPE_LABELS, type UploadFormat, type ClassifiedUpload, type ShortType } from '@/lib/formatClassifier';
 
 // ── Design tokens ────────────────────────────────────────────────────────
@@ -35,12 +38,11 @@ import { FORMAT_COLORS, SHORT_TYPE_LABELS, type UploadFormat, type ClassifiedUpl
 const INK    = '#0E0E0E';
 const PAPER  = '#FAF7F2';
 const BONE   = '#E8E3DA';
-const SMOKE  = '#8A847A';
+const SMOKE  = '#6A645B';
 const GHOST  = '#D4CFC6';
 const SIGNAL = '#FF4A1C';
 const MINT   = '#1FBE7A';
 const SUN    = '#FFD24C';
-const CREAM  = '#F6F1E7';
 const ELECTRIC = '#2C25FF';
 
 // ── Types ────────────────────────────────────────────────────────────────
@@ -136,6 +138,8 @@ type ChannelStats = {
 type BehaviourData = {
   artist: { slug: string; name: string; channelState?: string };
   channelStats?: ChannelStats;
+  picture?: string | null;
+  look?: (CampaignLook & { line: string }) | null;
   observationWindow: { startDate: string; endDate: string; days: number; label: string };
   projectedEndDate: string | null;
   viewVelocity: VelocityPoint[];
@@ -151,12 +155,7 @@ type BehaviourData = {
   lastUpdated: string;
 };
 
-type Props = {
-  slug: string;
-  artistName: string;
-  onClose?: () => void;
-  noBreakout?: boolean;
-};
+type Props = { slug: string; artistName: string };
 
 type ShortGroupData = {
   x: number;
@@ -279,8 +278,8 @@ function generateHeadline(data: BehaviourData): string {
   const shorts = uploads.filter((u) => u.format === 'short');
 
   if (vel.length < 7) {
-    if (uploads.length === 0) return 'No upload activity recorded during this observation window.';
-    return `${uploads.length} upload${uploads.length !== 1 ? 's' : ''} recorded across ${data.observationWindow.days} days.`;
+    if (uploads.length === 0) return 'Nothing posted in this period.';
+    return `${uploads.length} upload${uploads.length !== 1 ? 's' : ''} in ${data.observationWindow.days} days.`;
   }
 
   // Split velocity into thirds for trend detection
@@ -318,55 +317,55 @@ function generateHeadline(data: BehaviourData): string {
   // Rising + content — reference specific content
   if (change > 0.15 && longform.length >= 2) {
     if (strongest && recentLFTitles.length > 0) {
-      return `View momentum strengthened during this period, coinciding with ${strongest.meta.label} releases including ${recentLFTitles[recentLFTitles.length - 1]}.`;
+      return `Views are up over this period. Best format: ${strongest.meta.label.toLowerCase()}. Latest full video: ${recentLFTitles[recentLFTitles.length - 1]}.`;
     }
     if (strongest) {
-      return `Channel momentum strengthened during this period, with ${strongest.meta.label} content associated with the strongest view periods.`;
+      return `Views are up over this period. Best format: ${strongest.meta.label.toLowerCase()}.`;
     }
-    return 'Channel momentum strengthened as content activity increased.';
+    return 'Views are up over this period.';
   }
 
   // Declining + gap — behaviour-focused
   if (change < -0.15 && longestGap && longestGap.durationDays >= 14) {
     if (daysSince != null && daysSince <= 7) {
-      return `Views declined during a ${longestGap.durationDays}-day content gap and began recovering as activity resumed.`;
+      return `Views are down over this period, which had ${longestGap.durationDays} days with nothing posted. Uploads have started again.`;
     }
-    return `Views declined during a ${longestGap.durationDays}-day content gap. Consistent upload cadence is associated with sustained momentum.`;
+    return `Views are down over this period, which had ${longestGap.durationDays} days with nothing posted.`;
   }
 
   // Declining + recent inactivity
   if (change < -0.15 && daysSince != null && daysSince > 14) {
     const lastTitle = lastUpload?.shortTitle;
     if (lastTitle) {
-      return `Channel momentum has slowed since ${lastTitle} (${daysSince} days ago). Resuming uploads is associated with recovery.`;
+      return `Views are down. The last upload was ${lastTitle}, ${daysSince} days ago.`;
     }
-    return `Channel momentum has slowed, with the most recent upload ${daysSince} days ago.`;
+    return `Views are down. The last upload was ${daysSince} days ago.`;
   }
 
   // Declining generally
   if (change < -0.15) {
-    return 'View momentum has gradually declined across the observation window.';
+    return 'Views have drifted down over this period.';
   }
 
   // Shorts-heavy, few longform — reference pattern
   if (shorts.length > longform.length * 3 && longform.length <= 2 && shorts.length >= 5) {
     if (longform.length === 0) {
-      return `Shorts activity remained consistent (${shorts.length} uploads), but no long-form content was released during this period.`;
+      return `${shorts.length} Shorts in this period, and no full videos.`;
     }
-    return `Shorts activity has remained consistent, but long-form uploads have been limited to ${longform.length} during this window.`;
+    return `${shorts.length} Shorts in this period, and only ${longform.length} full video${longform.length === 1 ? '' : 's'}.`;
   }
 
   // Stable + active — reference content
   if (Math.abs(change) <= 0.15 && uploads.length >= 5) {
     if (strongest) {
-      return `Channel views have remained stable, with ${strongest.meta.label} content performing most strongly at ${formatNum(strongest.avgViews)} average views.`;
+      return `Views are holding steady. Best format: ${strongest.meta.label.toLowerCase()}, at ${formatNum(strongest.avgViews)} views on average.`;
     }
-    return 'Channel views have remained stable throughout the observation period.';
+    return 'Views are holding steady.';
   }
 
   // Very few uploads
   if (uploads.length <= 2) {
-    return `Limited upload activity — ${uploads.length} upload${uploads.length !== 1 ? 's' : ''} across ${data.observationWindow.days} days.`;
+    return `Only ${uploads.length} upload${uploads.length !== 1 ? 's' : ''} in ${data.observationWindow.days} days.`;
   }
 
   // Default — mention cadence
@@ -375,24 +374,24 @@ function generateHeadline(data: BehaviourData): string {
     .filter((d): d is number => d != null);
   if (daysSinceValues.length >= 2) {
     const avgCadence = daysSinceValues.reduce((s, d) => s + d, 0) / daysSinceValues.length;
-    return `Channel activity spans ${uploads.length} uploads over ${data.observationWindow.days} days, averaging one upload every ${avgCadence.toFixed(0)} days.`;
+    return `${uploads.length} uploads in ${data.observationWindow.days} days, about one every ${Math.max(1, Math.round(avgCadence))} day${Math.round(avgCadence) > 1 ? 's' : ''}.`;
   }
 
-  return `Channel activity spans ${uploads.length} uploads over ${data.observationWindow.days} days.`;
+  return `${uploads.length} uploads in ${data.observationWindow.days} days.`;
 }
 
 // ── Chart layout constants (V5) ────────────────────────────────────────
 
-const M = { left: 20, right: 24, top: 4, bottom: 4 };
+const M = { left: 34, right: 24, top: 4, bottom: 4 };
 
 const VIEWS_H   = 340;   // Hero: view momentum line area (expanded for full-screen feel)
-const CONTENT_H = 70;    // Content markers zone (room for two-line labels + shorts)
+const CONTENT_H = 80;    // Content markers zone (room for two-line labels + shorts)
 const AXIS_H    = 20;    // Date tick labels
 const SUBS_GAP  = 6;     // Gap between axis and subs strip
-const SUBS_H    = 24;    // Subscriber sparkline strip
+const SUBS_H    = 34;    // Subscriber sparkline strip
 
 const LF_OFFSET = 18;    // Long-form marker Y within content zone
-const SH_OFFSET = 54;    // Short marker Y within content zone
+const SH_OFFSET = 60;    // Short marker Y within content zone
 
 const TOTAL_CHART_H = VIEWS_H + CONTENT_H + AXIS_H + SUBS_GAP + SUBS_H;
 
@@ -418,7 +417,7 @@ function computeLabelPositions(
      is the release the rest orbit, so left-to-right keeps the label on
      the asset that opened the day. */
   const positions = new Map<string, 'above' | 'below' | 'hidden'>();
-  const MIN_GAP = 46;
+  const MIN_GAP = 72;
 
   const xs = longform
     .map((u) => ({ id: u.id, x: toX(u.publishedAt) }))
@@ -554,6 +553,7 @@ function StoryChart({
   hoveredShortGroup: ShortGroupData | null;
 }) {
   const chartW = width - M.left - M.right;
+  const line = data.look?.line ?? SIGNAL;
   const svgH = TOTAL_CHART_H + M.top + M.bottom;
 
   // Use projected end date (future) to extend the chart x-axis for planning
@@ -757,8 +757,8 @@ function StoryChart({
           go quiet. */}
       <defs>
         <linearGradient id="cbViewArea" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={SIGNAL} stopOpacity={0.14} />
-          <stop offset="100%" stopColor={SIGNAL} stopOpacity={0} />
+          <stop offset="0%" stopColor={line} stopOpacity={0.34} />
+          <stop offset="100%" stopColor={line} stopOpacity={0} />
         </linearGradient>
         <linearGradient id="cbSubsArea" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={MINT} stopOpacity={0.18} />
@@ -792,26 +792,25 @@ function StoryChart({
             <text
               x={futureStartX + 4}
               y={12}
-              fontSize={8}
+              fontSize={10.5}
               fill={SMOKE}
-              opacity={0.6}
+             
               fontWeight={600}
             >
-              TODAY
+              Today
             </text>
             {/* "PLANNING" label in the future zone */}
-            <text
+            {chartW - futureStartX > 130 && <text
               x={(futureStartX + chartW) / 2}
               y={VIEWS_H / 2}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={11}
               fill={SMOKE}
-              opacity={0.3}
+             
               fontWeight={700}
-              letterSpacing="0.12em"
             >
-              PLANNING WINDOW
-            </text>
+              Still to come
+            </text>}
           </g>
         )}
 
@@ -851,9 +850,9 @@ function StoryChart({
               x={(windowHighlights.impactWindow.x1 + windowHighlights.impactWindow.x2) / 2}
               y={VIEWS_H - 4}
               textAnchor="middle"
-              fontSize={7}
+              fontSize={10.5}
               fill={ELECTRIC}
-              opacity={0.4}
+             
               fontWeight={600}
             >
               Day 0–7
@@ -895,9 +894,9 @@ function StoryChart({
               x={(windowHighlights.followUpWindow.x1 + windowHighlights.followUpWindow.x2) / 2}
               y={VIEWS_H - 4}
               textAnchor="middle"
-              fontSize={7}
+              fontSize={10.5}
               fill={SIGNAL}
-              opacity={0.4}
+             
               fontWeight={600}
             >
               Day 7–14
@@ -921,7 +920,7 @@ function StoryChart({
           stroke={BONE} strokeWidth={0.5} opacity={0.15}
         />
         {/* Zero label */}
-        <text x={-6} y={VIEWS_H + 3} textAnchor="end" fontSize={8} fill={GHOST}>
+        <text x={-6} y={VIEWS_H + 3} textAnchor="end" fontSize={10.5} fill={SMOKE}>
           0
         </text>
 
@@ -939,9 +938,9 @@ function StoryChart({
                 />
                 <text
                   x={x} y={-2} textAnchor="middle"
-                  fontSize={7} fill={GHOST} opacity={0.5}
+                  fontSize={10.5} fill={SMOKE}
                 >
-                  Campaign Start
+                  Campaign starts
                 </text>
               </g>
             );
@@ -961,7 +960,7 @@ function StoryChart({
                 />
                 <text
                   x={x} y={-2} textAnchor="middle"
-                  fontSize={8} fill={SMOKE} opacity={0.7}
+                  fontSize={10.5} fill={SMOKE}
                 >
                   {m.label.length > 20 ? m.label.slice(0, 20) + '…' : m.label}
                 </text>
@@ -979,7 +978,7 @@ function StoryChart({
             />
             <text
               x={-6} y={velToY(baseline.avgDailyViews) + 3}
-              textAnchor="end" fontSize={7} fill={GHOST}
+              textAnchor="end" fontSize={10.5} fill={SMOKE}
             >
               avg
             </text>
@@ -994,8 +993,8 @@ function StoryChart({
           <path
             d={velLine}
             fill="none"
-            stroke={SIGNAL}
-            strokeWidth={1.5}
+            stroke={line}
+            strokeWidth={3}
             strokeLinejoin="round"
             strokeLinecap="round"
           />
@@ -1012,11 +1011,11 @@ function StoryChart({
             const gx2 = Math.min(chartW, toX(gap.endDate));
             const midX = (gx1 + gx2) / 2;
             const gapW = gx2 - gx1;
-            if (gapW < 40) return null; // Too narrow to label
+            if (gapW < 130) return null; // Too narrow to label
             const label =
               gap.type === 'all_content'
-                ? `${gap.durationDays}d no content`
-                : `${gap.durationDays}d no long-form`;
+                ? `${gap.durationDays} days, nothing posted`
+                : `${gap.durationDays} days, no full video`;
             return (
               <g key={`gap-${i}`}>
                 <line
@@ -1025,8 +1024,7 @@ function StoryChart({
                 />
                 <text
                   x={midX} y={4} textAnchor="middle"
-                  fontSize={7} fill={SMOKE} fontWeight={600} opacity={0.6}
-                  style={{ textTransform: 'uppercase' } as React.CSSProperties}
+                  fontSize={10.5} fill={SMOKE} fontWeight={600}
                 >
                   {label}
                 </text>
@@ -1083,7 +1081,7 @@ function StoryChart({
                     x={x}
                     y={labelAbove ? LF_OFFSET - size - 5 : LF_OFFSET + size + 10}
                     textAnchor="middle"
-                    fontSize={7.5} fill={FORMAT_COLORS[u.format]} opacity={0.75}
+                    fontSize={10.5} fill={FORMAT_COLORS[u.format]}
                     fontWeight={500}
                   >
                     {shortTitle}
@@ -1120,7 +1118,7 @@ function StoryChart({
                 {group.count > 1 && (
                   <text
                     x={group.x} y={SH_OFFSET - dotR - 3} textAnchor="middle"
-                    fontSize={7} fill={SMOKE} fontWeight={600}
+                    fontSize={10.5} fill={SMOKE} fontWeight={600}
                     opacity={isHovered || isSelected ? 0.9 : 0.5}
                   >
                     ×{group.count}
@@ -1130,8 +1128,8 @@ function StoryChart({
                 {(isHovered || isSelected) && shortLabel && (
                   <text
                     x={group.x} y={SH_OFFSET + dotR + 10} textAnchor="middle"
-                    fontSize={7} fill={FORMAT_COLORS.short} fontWeight={500}
-                    opacity={0.8}
+                    fontSize={10.5} fill={FORMAT_COLORS.short} fontWeight={500}
+                   
                   >
                     {shortLabel}
                   </text>
@@ -1147,7 +1145,7 @@ function StoryChart({
           {axisTicks.map((tick, i) => (
             <g key={i}>
               <line x1={tick.x} y1={0} x2={tick.x} y2={3} stroke={BONE} strokeWidth={1} />
-              <text x={tick.x} y={14} textAnchor="middle" fontSize={9} fill={SMOKE}>
+              <text x={tick.x} y={14} textAnchor="middle" fontSize={11} fill={SMOKE}>
                 {formatDate(tick.date)}
               </text>
             </g>
@@ -1183,9 +1181,9 @@ function StoryChart({
           {/* SUBS label */}
           <text
             x={6} y={SUBS_H / 2 + 3} textAnchor="start"
-            fontSize={7} fill={MINT} fontWeight={600} opacity={0.5}
+            fontSize={10.5} fill={MINT} fontWeight={600}
           >
-            SUBS
+            Subscribers
           </text>
         </g>
 
@@ -1205,7 +1203,7 @@ function StoryChart({
               const velPoint = data.viewVelocity.find((d) => d.date === hoveredDate);
               if (!velPoint?.rollingAvg7d) return null;
               const yDot = velToY(velPoint.rollingAvg7d);
-              const tooltipW = 80;
+              const tooltipW = 92;
               const tooltipX =
                 hoverX + tooltipW + 10 > chartW
                   ? hoverX - tooltipW - 8
@@ -1213,7 +1211,7 @@ function StoryChart({
               return (
                 <g>
                   {/* Dot on view line */}
-                  <circle cx={hoverX} cy={yDot} r={4} fill={SIGNAL} />
+                  <circle cx={hoverX} cy={yDot} r={5} fill={line} />
 
                   {/* Tooltip card */}
                   <rect
@@ -1224,7 +1222,7 @@ function StoryChart({
                     x={tooltipX + 8} y={Math.max(4, yDot - 12) + 14}
                     fontSize={10} fill="white" fontWeight={600}
                   >
-                    {formatNum(velPoint.rollingAvg7d)}/d
+                    {formatNum(velPoint.rollingAvg7d)} a day
                   </text>
                 </g>
               );
@@ -1238,7 +1236,7 @@ function StoryChart({
               />
               <text
                 x={hoverX} y={9} textAnchor="middle"
-                fontSize={8} fill="white" fontWeight={600}
+                fontSize={10.5} fill="white" fontWeight={600}
               >
                 {formatDate(hoveredDate)}
               </text>
@@ -1269,20 +1267,8 @@ function UploadDetailPanel({
   onClose: () => void;
 }) {
   const [playing, setPlaying] = useState(false);
-
-  const followUpSignalColor = (signal?: string): string => {
-    if (!signal) return SMOKE;
-    if (signal.includes('Long-form follow-up')) return MINT;
-    if (signal === 'Shorts only') return SUN;
-    return SMOKE;
-  };
-
-  const followUpSignalBg = (signal?: string): string => {
-    if (!signal) return CREAM;
-    if (signal.includes('Long-form follow-up')) return '#E8F8F0';
-    if (signal === 'Shorts only') return '#FFF8E1';
-    return CREAM;
-  };
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => { panel.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, []);
 
   const thumbnailUrl = `https://img.youtube.com/vi/${upload.id}/mqdefault.jpg`;
   const youtubeUrl = `https://www.youtube.com/watch?v=${upload.id}`;
@@ -1291,359 +1277,38 @@ function UploadDetailPanel({
     ? `https://www.youtube.com/embed/${upload.id}?autoplay=1&loop=1`
     : `https://www.youtube.com/embed/${upload.id}?autoplay=1`;
 
+  const box = { aspectRatio: isShort ? '9 / 16' : '16 / 9', maxWidth: isShort ? 190 : undefined };
+  const seen: [string, number | null, number | null][] = observation ? [
+    ['The week before', observation.viewsBefore7d, observation.subsBefore7d],
+    ['The week after', observation.viewsAfter7d, observation.subsAfter7d],
+    ...(observation.viewsAfter14d != null ? [['Two weeks after', observation.viewsAfter14d, observation.subsAfter14d] as [string, number, number | null]] : []),
+  ] : [];
+
   return (
-    <div
-      style={{
-        background: 'white',
-        border: `1px solid ${BONE}`,
-        borderRadius: 10,
-        padding: '16px 20px',
-        marginTop: 12,
-      }}
-    >
-      {/* Header with thumbnail */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 16,
-          alignItems: 'flex-start',
-          marginBottom: 12,
-        }}
-      >
-        {/* Video thumbnail / player */}
-        <div style={{ flexShrink: 0 }}>
-          {playing ? (
-            <div
-              style={{
-                width: isShort ? 120 : 200,
-                height: isShort ? 214 : 112,
-                borderRadius: 8,
-                overflow: 'hidden',
-                background: INK,
-              }}
-            >
-              <iframe
-                src={embedUrl}
-                width={isShort ? 120 : 200}
-                height={isShort ? 214 : 112}
-                style={{ border: 'none', borderRadius: 8 }}
-                allow="autoplay; encrypted-media"
-                allowFullScreen
-              />
-            </div>
-          ) : (
-            <div
-              onClick={() => setPlaying(true)}
-              style={{
-                position: 'relative',
-                width: isShort ? 120 : 200,
-                height: isShort ? 214 : 112,
-                borderRadius: 8,
-                overflow: 'hidden',
-                cursor: 'pointer',
-                background: INK,
-              }}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={thumbnailUrl}
-                alt={upload.title}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  display: 'block',
-                }}
-              />
-              {/* Play button overlay */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  width: 40,
-                  height: 40,
-                  borderRadius: '50%',
-                  background: 'rgba(0,0,0,0.7)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <svg width={16} height={16} viewBox="0 0 16 16" fill="white">
-                  <path d="M4 2l10 6-10 6V2z" />
-                </svg>
-              </div>
-            </div>
-          )}
-          {/* Watch on YouTube link */}
-          <a
-            href={youtubeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'block',
-              textAlign: 'center',
-              fontSize: 10,
-              color: SMOKE,
-              marginTop: 4,
-              textDecoration: 'none',
-            }}
-          >
-            Watch on YouTube ↗
-          </a>
-        </div>
-
-        {/* Text info */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <span
-              style={{
-                background: FORMAT_COLORS[upload.format],
-                color: 'white',
-                fontSize: 10,
-                fontWeight: 700,
-                padding: '2px 8px',
-                borderRadius: 4,
-                textTransform: 'uppercase',
-              }}
-            >
-              {upload.formatMeta.label}
-            </span>
-            {upload.shortTitle && (
-              <span style={{ fontSize: 13, fontWeight: 600, color: INK }}>
-                {upload.shortTitle}
-              </span>
-            )}
-            <span style={{ fontSize: 12, color: SMOKE }}>
-              {formatDate(upload.publishedAt)}
-            </span>
-          </div>
-          <div style={{ fontSize: 14, fontWeight: 600, color: INK }}>{upload.title}</div>
-          <div style={{ fontSize: 12, color: SMOKE, marginTop: 2 }}>
-            {formatNum(upload.viewCount)} views
-            {upload.daysSincePrevious != null &&
-              ` · ${upload.daysSincePrevious}d since previous upload`}
-          </div>
-        </div>
-        <button
-          onClick={onClose}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            fontSize: 18,
-            color: SMOKE,
-            padding: '0 4px',
-            flexShrink: 0,
-          }}
-        >
-          ×
-        </button>
+    <div className="vid" ref={panel}>
+      <div>
+        {playing ? <iframe src={embedUrl} title={upload.title} style={{ ...box, width: '100%', border: 0, borderRadius: 8, display: 'block' }} allow="autoplay; encrypted-media" allowFullScreen />
+          : <button type="button" className="play" style={box} onClick={() => setPlaying(true)} aria-label={`Play ${upload.title}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumbnailUrl} alt="" />
+          </button>}
       </div>
-
-      {/* Before / After metrics — 3-column grid */}
-      {observation && (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: observation.viewsAfter14d != null ? '1fr 1fr 1fr' : '1fr 1fr',
-            gap: 12,
-            marginBottom: 12,
-          }}
-        >
-          <div style={{ background: PAPER, borderRadius: 8, padding: '10px 12px' }}>
-            <div
-              style={{
-                fontSize: 9,
-                color: SMOKE,
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                marginBottom: 4,
-              }}
-            >
-              7 Days Before
-            </div>
-            <div style={{ fontSize: 13, color: INK }}>
-              {observation.viewsBefore7d != null
-                ? `+${formatNum(observation.viewsBefore7d)} views`
-                : 'No data'}
-            </div>
-            {observation.subsBefore7d != null && (
-              <div style={{ fontSize: 12, color: SMOKE }}>
-                +{formatNum(observation.subsBefore7d)} subs
-              </div>
-            )}
-          </div>
-          <div style={{ background: PAPER, borderRadius: 8, padding: '10px 12px' }}>
-            <div
-              style={{
-                fontSize: 9,
-                color: SMOKE,
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                marginBottom: 4,
-              }}
-            >
-              7 Days After
-            </div>
-            <div style={{ fontSize: 13, color: INK }}>
-              {observation.viewsAfter7d != null
-                ? `+${formatNum(observation.viewsAfter7d)} views`
-                : 'No data'}
-            </div>
-            {observation.subsAfter7d != null && (
-              <div style={{ fontSize: 12, color: SMOKE }}>
-                +{formatNum(observation.subsAfter7d)} subs
-              </div>
-            )}
-          </div>
-          {observation.viewsAfter14d != null && (
-            <div style={{ background: PAPER, borderRadius: 8, padding: '10px 12px' }}>
-              <div
-                style={{
-                  fontSize: 9,
-                  color: SMOKE,
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  marginBottom: 4,
-                }}
-              >
-                14 Days After
-              </div>
-              <div style={{ fontSize: 13, color: INK }}>
-                +{formatNum(observation.viewsAfter14d)} views
-              </div>
-              {observation.subsAfter14d != null && (
-                <div style={{ fontSize: 12, color: SMOKE }}>
-                  +{formatNum(observation.subsAfter14d)} subs
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Next uploads */}
-      {observation?.nextUpload && (
-        <div style={{ fontSize: 12, color: SMOKE, marginBottom: 4 }}>
-          Next upload:{' '}
-          <strong style={{ color: INK }}>{observation.nextUpload.title}</strong> — Day +
-          {observation.nextUpload.daysAfter}
-        </div>
-      )}
-      {observation?.nextLongform &&
-        observation.nextLongform.daysAfter !== observation.nextUpload?.daysAfter && (
-          <div style={{ fontSize: 12, color: SMOKE, marginBottom: 4 }}>
-            Next long-form:{' '}
-            <strong style={{ color: INK }}>{observation.nextLongform.title}</strong> — Day +
-            {observation.nextLongform.daysAfter}
-          </div>
-        )}
-
-      {/* ═══ FOLLOW-UP WINDOW SECTION (V5) ═══ */}
-      {observation && upload.formatMeta.isLongform && observation.followUpSignal && (
-        <div
-          style={{
-            borderTop: `1px solid ${BONE}`,
-            paddingTop: 10,
-            marginTop: 10,
-            marginBottom: 10,
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              marginBottom: 8,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 9,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                color: SMOKE,
-              }}
-            >
-              Day 7–14 Follow-up
-            </span>
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 600,
-                padding: '2px 8px',
-                borderRadius: 4,
-                background: followUpSignalBg(observation.followUpSignal),
-                color: followUpSignalColor(observation.followUpSignal),
-                border: `1px solid ${followUpSignalColor(observation.followUpSignal)}20`,
-              }}
-            >
-              {observation.followUpSignal}
-            </span>
-          </div>
-
-          {/* Summary text */}
-          {observation.followUpWindow?.summary && (
-            <div style={{ fontSize: 12, color: INK, lineHeight: 1.5, marginBottom: 6 }}>
-              {observation.followUpWindow.summary}
-            </div>
-          )}
-
-          {/* Follow-up uploads list */}
-          {observation.followUpWindow &&
-            observation.followUpWindow.uploads.length > 0 && (
-              <div style={{ marginTop: 4 }}>
-                {observation.followUpWindow.uploads.map((fu, i) => (
-                  <div
-                    key={i}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      fontSize: 11,
-                      color: SMOKE,
-                      marginBottom: 2,
-                    }}
-                  >
-                    <svg width={10} height={10}>
-                      <circle
-                        cx={5} cy={5} r={3.5}
-                        fill={fu.format === 'audio' ? 'white' : FORMAT_COLORS[fu.format]}
-                        stroke={FORMAT_COLORS[fu.format]}
-                        strokeWidth={fu.format === 'audio' ? 1.5 : 0}
-                      />
-                    </svg>
-                    <span style={{ color: INK, fontWeight: 500 }}>
-                      {fu.shortTitle || fu.title}
-                    </span>
-                    <span>Day +{fu.daysAfter}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-        </div>
-      )}
-
-      {/* Observation text */}
-      {observation?.observation && (
-        <div
-          style={{
-            fontSize: 12,
-            color: INK,
-            lineHeight: 1.5,
-            borderTop: `1px solid ${BONE}`,
-            paddingTop: 8,
-            marginTop: 8,
-            fontStyle: 'italic',
-          }}
-        >
-          {observation.observation}
-        </div>
-      )}
+      <div className="min-w-0">
+        <p className="m-0 text-[14px] font-semibold text-secondary">{upload.formatMeta.label}, {formatDate(upload.publishedAt)}</p>
+        <h3 className="bigtype m-0 mt-1 text-[clamp(1.6rem,3vw,2.3rem)] leading-[.95]">{upload.title}</h3>
+        <p className="m-0 mt-2 text-[16px] font-semibold">{formatNum(upload.viewCount)} views{upload.daysSincePrevious != null && `, ${upload.daysSincePrevious} days after the one before`}</p>
+        {seen.length > 0 && <>
+          <p className="m-0 mt-6 mb-3 text-[15px] font-bold">What the whole channel gained around it</p>
+          <dl className="figs sm" style={{ '--n': 3 } as CSSProperties}>
+            {seen.map(([when, views, subs]) => <div key={when}><dt>{when}{subs != null && <small>{subs < 0 ? '' : '+'}{formatNum(subs)} subscribers</small>}</dt><dd>{views != null ? `${views < 0 ? '' : '+'}${formatNum(views)}` : '—'}</dd></div>)}
+          </dl>
+        </>}
+        {observation?.nextUpload && <p className="m-0 mt-5 text-[15px] font-medium">Next up was <strong>{observation.nextUpload.title}</strong>, {observation.nextUpload.daysAfter} day{observation.nextUpload.daysAfter === 1 ? '' : 's'} later.
+          {observation.nextLongform && observation.nextLongform.daysAfter !== observation.nextUpload.daysAfter && <> The next full video was <strong>{observation.nextLongform.title}</strong>, {observation.nextLongform.daysAfter} days later.</>}</p>}
+        {upload.formatMeta.isLongform && observation?.followUpWindow?.summary && <p className="m-0 mt-3 text-[15px] font-medium">The second week: {observation.followUpWindow.summary}</p>}
+        {observation?.observation && <p className="m-0 mt-3 text-[15px] font-medium text-secondary">{observation.observation}</p>}
+        <div className="btns mt-6"><a className="btn solid" href={youtubeUrl} target="_blank" rel="noopener noreferrer">Watch on YouTube</a><button type="button" className="btn" onClick={onClose}>Close</button></div>
+      </div>
     </div>
   );
 }
@@ -1654,60 +1319,26 @@ function FormatBreakdownPanel({ breakdown }: { breakdown: FormatBreakdown[] }) {
   if (breakdown.length === 0) return null;
 
   const dirLabel: Record<FormatBreakdown['recentDirection'], string> = {
-    accelerating: 'Accelerating',
-    stable: 'Stable',
-    declining: 'Declining',
-    insufficient: '—',
+    accelerating: 'Going up',
+    stable: 'Holding steady',
+    declining: 'Going down',
+    insufficient: 'Too early to say',
   };
   const dirColor: Record<FormatBreakdown['recentDirection'], string> = {
-    accelerating: MINT,
+    accelerating: '#0C6A3F',
     stable: SMOKE,
-    declining: SIGNAL,
+    declining: '#B3261E',
     insufficient: GHOST,
   };
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))',
-        gap: 8,
-        marginTop: 8,
-      }}
-    >
+    <div className="grid gap-x-8 gap-y-6 grid-cols-2 md:grid-cols-4 mt-6">
       {breakdown.map((fb) => (
-        <div
-          key={fb.format}
-          style={{
-            background: 'white',
-            border: `1px solid ${BONE}`,
-            borderRadius: 8,
-            padding: '10px 12px',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-            <svg width={12} height={12}>
-              <circle
-                cx={6} cy={6} r={4.5}
-                fill={fb.format === 'audio' ? 'white' : FORMAT_COLORS[fb.format]}
-                stroke={FORMAT_COLORS[fb.format]}
-                strokeWidth={fb.format === 'audio' ? 1.5 : 0}
-              />
-            </svg>
-            <span style={{ fontSize: 12, fontWeight: 600, color: INK }}>
-              {fb.meta.label}
-            </span>
-          </div>
-          <div style={{ fontSize: 11, color: SMOKE, lineHeight: 1.6 }}>
-            <div>
-              {fb.count} upload{fb.count !== 1 ? 's' : ''} · Avg:{' '}
-              {formatNum(fb.avgViews)}
-            </div>
-            {fb.count >= 3 && <div>Median: {formatNum(fb.medianViews)}</div>}
-            <div style={{ color: dirColor[fb.recentDirection] }}>
-              {dirLabel[fb.recentDirection]}
-            </div>
-          </div>
+        <div key={fb.format}>
+          <p className="m-0 text-[14px] font-bold flex items-center gap-2"><i className="inline-block w-3 h-3 rounded-full" style={{ background: FORMAT_COLORS[fb.format] }} />{fb.meta.label}</p>
+          <b className="bigtype block mt-1.5 text-[2rem] leading-none">{formatNum(fb.avgViews)}</b>
+          <p className="m-0 mt-1 text-[14px] font-medium">views on average over {fb.count} upload{fb.count !== 1 ? 's' : ''}{fb.count >= 3 && <>. A typical one gets {formatNum(fb.medianViews)}</>}</p>
+          {fb.recentDirection !== 'insufficient' && <p className="m-0 mt-1 text-[14px] font-semibold" style={{ color: dirColor[fb.recentDirection] }}>{dirLabel[fb.recentDirection]}</p>}
         </div>
       ))}
     </div>
@@ -1725,34 +1356,12 @@ function PeriodSelector({
   currentDays: number;
   onSelect: (days: number) => void;
 }) {
+  const name = (w: AvailableWindow) => w.days >= 9999 ? 'All' : `${w.days} days`;
   return (
-    <div style={{ display: 'flex', gap: 4 }}>
-      {windows
-        .filter((w) => w.available)
-        .map((w) => {
-          const isActive =
-            (w.days >= 9999 && currentDays >= 9999) ||
-            (w.days < 9999 && currentDays === w.days);
-          return (
-            <button
-              key={w.label}
-              onClick={() => onSelect(w.days)}
-              style={{
-                background: isActive ? INK : 'transparent',
-                color: isActive ? 'white' : SMOKE,
-                border: `1px solid ${isActive ? INK : BONE}`,
-                borderRadius: 4,
-                padding: '3px 10px',
-                fontSize: 10,
-                fontWeight: 700,
-                cursor: 'pointer',
-                letterSpacing: '0.04em',
-              }}
-            >
-              {w.label}
-            </button>
-          );
-        })}
+    <div className="pills" role="group" aria-label="Period">
+      {windows.filter((w) => w.available).map((w) => (
+        <button key={w.label} type="button" className="btn" aria-pressed={w.days >= 9999 ? currentDays >= 9999 : currentDays === w.days} onClick={() => onSelect(w.days)}>{name(w)}</button>
+      ))}
     </div>
   );
 }
@@ -1851,7 +1460,7 @@ async function exportToPNG(
   // Header
   ctx.fillStyle = SIGNAL;
   ctx.font = 'bold 11px Inter, system-ui, sans-serif';
-  ctx.fillText('CHANNEL BEHAVIOUR', 40, 38);
+  ctx.fillText('Channel behaviour', 40, 38);
   // Reset for artist name below
   ctx.fillStyle = INK;
   ctx.font = 'bold 28px Inter, system-ui, sans-serif';
@@ -2043,8 +1652,6 @@ type FormatSplitPayload = {
   };
 };
 
-const LF_COLOR = ELECTRIC;
-const SH_COLOR = FORMAT_COLORS.short;
 
 function splitPct(x: number): string {
   if (x <= 0) return '0%';
@@ -2065,19 +1672,13 @@ function compact(n: number): string {
   return String(n);
 }
 
-function SplitBar({
-  longShare,
-  shortShare,
-  width,
-  height,
-  dim,
-}: { longShare: number; shortShare: number; width: number; height: number; dim?: boolean }) {
-  return (
-    <div style={{ display: 'flex', width, height, borderRadius: 2, overflow: 'hidden', background: BONE }}>
-      <div style={{ width: `${longShare * 100}%`, background: LF_COLOR, opacity: dim ? 0.45 : 1 }} />
-      <div style={{ width: `${shortShare * 100}%`, background: SH_COLOR, opacity: dim ? 0.45 : 1 }} />
-    </div>
-  );
+/** Full videos against Shorts, as one bar with the figures under it. */
+function Split({ long, short, format }: { long: number; short: number; format: (n: number) => string }) {
+  const total = long + short;
+  return <>
+    <div className="split" aria-hidden="true"><i style={{ width: `${long / total * 100}%`, background: 'linear-gradient(90deg,var(--line),color-mix(in srgb,var(--line) 62%,var(--lift)))' }} /><i style={{ width: `${short / total * 100}%`, background: '#111' }} /></div>
+    <p className="sides"><span><b className="bigtype">{splitPct(long / total)}</b>Full videos, {format(long)}</span><span><b className="bigtype">{splitPct(short / total)}</b>Shorts, {format(short)}</span></p>
+  </>;
 }
 
 function ViewingVsPublishing({
@@ -2113,130 +1714,39 @@ function ViewingVsPublishing({
   const pubLf = inWindow.length - pubSh;
   const pubTotal = inWindow.length;
 
-  const label = (t: string) => (
-    <div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: SMOKE, marginBottom: 5 }}>
-      {t}
-    </div>
-  );
-
   return (
-    <div style={{ marginTop: 14, padding: '0 16px' }}>
-      {/* heading + window switch */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 9, flexWrap: 'wrap' }}>
-        <div style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: SMOKE }}>
-          Where the viewing is coming from
+    <section>
+      <h2 className="bigtype rule">Where the views come from</h2>
+      <div className="pills mb-6" role="group" aria-label="Period for this comparison">
+        {([7, 30, 90] as const).map(w => {
+          const t = a.trends?.[`d${w}` as 'd7' | 'd30' | 'd90'];
+          return <button key={w} type="button" className="btn" aria-pressed={viewWindow === w} onClick={() => onWindow(w)}
+            title={t?.ready ? undefined : `Needs ${t?.daysRequired ?? 'more'} days of readings. ${t?.daysAvailable ?? 0} so far.`}>{w} days</button>;
+        })}
+      </div>
+      <div className="two">
+        <div>
+          <h3>What people watched</h3>
+          {viewReady ? <Split long={viewLf} short={viewSh} format={compact} />
+            : <p className="note">{trend?.ready ? 'No change in views that we can measure over this period.'
+              : readings?.total === 0 ? 'We haven’t taken any daily readings yet.' : `Still collecting. ${trend?.daysAvailable ?? 0} of the ${trend?.daysRequired ?? 'needed'} days so far.`}</p>}
         </div>
-        <div style={{ display: 'flex', gap: 3 }}>
-          {([7, 30, 90] as const).map((w) => {
-            const t = a.trends?.[`d${w}` as 'd7' | 'd30' | 'd90'];
-            const on = viewWindow === w;
-            const avail = !!t?.ready;
-            return (
-              <button
-                key={w}
-                onClick={() => onWindow(w)}
-                title={avail ? `${w}-day viewing window` : `${w}d needs ${t?.daysRequired ?? '—'} comparable daily readings — ${t?.daysAvailable ?? 0} so far`}
-                style={{
-                  fontSize: 9, fontWeight: 700, letterSpacing: '0.06em',
-                  padding: '2px 6px', borderRadius: 3, cursor: 'pointer',
-                  border: `1px solid ${on ? INK : GHOST}`,
-                  background: on ? INK : 'transparent',
-                  color: on ? PAPER : avail ? SMOKE : GHOST,
-                }}
-              >
-                {w}D
-              </button>
-            );
-          })}
+        <div>
+          <h3>What was posted</h3>
+          {pubTotal > 0 ? <Split long={pubLf} short={pubSh} format={String} /> : <p className="note">Nothing in the last {viewWindow} days.</p>}
         </div>
       </div>
-
-      <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        {/* ── VIEWING (primary) ────────────────────────────── */}
-        <div style={{ minWidth: 210 }}>
-          {label(`Viewing · last ${viewWindow} days`)}
-          {viewReady ? (
-            <>
-              <SplitBar longShare={viewLf / viewTotal} shortShare={viewSh / viewTotal} width={200} height={8} />
-              <div style={{ fontSize: 12, marginTop: 5, color: INK }}>
-                <strong style={{ color: LF_COLOR }}>{splitPct(viewLf / viewTotal)}</strong>
-                <span style={{ color: SMOKE }}> long-form </span>
-                <strong>{compact(viewLf)}</strong>
-                <span style={{ color: GHOST }}> · </span>
-                <strong style={{ color: SH_COLOR }}>{splitPct(viewSh / viewTotal)}</strong>
-                <span style={{ color: SMOKE }}> Shorts </span>
-                <strong>{compact(viewSh)}</strong>
-              </div>
-              <div style={{ fontSize: 9, color: SMOKE, marginTop: 2 }}>
-                View gains on videos we hold, matched across consecutive daily readings.
-              </div>
-            </>
-          ) : trend?.ready ? (
-            <div style={{ fontSize: 11, color: SMOKE, marginTop: 2 }}>
-              No measurable view gain across our inventory in this window.
-            </div>
-          ) : (
-            <div style={{ fontSize: 11, color: SIGNAL, marginTop: 2, maxWidth: 230 }}>
-              {readings && readings.total === 0
-                ? 'Collecting not started — no daily readings stored yet.'
-                : `Collecting — ${trend?.daysAvailable ?? 0} of ${trend?.daysRequired ?? '—'} comparable days.`}
-              <div style={{ fontSize: 9, color: SMOKE, marginTop: 2 }}>
-                Lifetime figures are shown below and are not a substitute.
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* ── PUBLISHING (same window) ─────────────────────── */}
-        <div style={{ minWidth: 190 }}>
-          {label(`Publishing · same ${viewWindow} days`)}
-          {pubTotal > 0 ? (
-            <>
-              <SplitBar longShare={pubLf / pubTotal} shortShare={pubSh / pubTotal} width={170} height={8} />
-              <div style={{ fontSize: 12, marginTop: 5, color: INK }}>
-                <strong style={{ color: LF_COLOR }}>{splitPct(pubLf / pubTotal)}</strong>
-                <span style={{ color: SMOKE }}> long-form </span>
-                <strong>{pubLf}</strong>
-                <span style={{ color: GHOST }}> · </span>
-                <strong style={{ color: SH_COLOR }}>{splitPct(pubSh / pubTotal)}</strong>
-                <span style={{ color: SMOKE }}> Shorts </span>
-                <strong>{pubSh}</strong>
-              </div>
-              <div style={{ fontSize: 9, color: SMOKE, marginTop: 2 }}>
-                {pubTotal} upload{pubTotal === 1 ? '' : 's'} in this window.
-              </div>
-            </>
-          ) : (
-            <div style={{ fontSize: 11, color: SMOKE, marginTop: 2 }}>
-              Nothing published in the last {viewWindow} days.
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ── LIFETIME (secondary context) ───────────────────── */}
-      {life && life.longformViews + life.shortsViews > 0 && (
-        <div style={{ marginTop: 10, paddingTop: 8, borderTop: `1px solid ${BONE}`, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <SplitBar longShare={life.longformShare} shortShare={life.shortsShare} width={110} height={4} dim />
-          <div style={{ fontSize: 10, color: SMOKE }}>
-            <strong style={{ color: INK }}>Lifetime</strong> {splitPct(life.longformShare)} long-form ·{' '}
-            {splitPct(life.shortsShare)} Shorts
-          </div>
-          <div
-            style={{ fontSize: 9, color: life.coverage.confidence === 'complete' ? SMOKE : SIGNAL }}
-            title={a.coverageLabel}
-          >
-            {life.coverage.confidence === 'complete'
-              ? 'whole channel'
-              : `across ${coveragePct(life.coverage.viewsCovered)} of channel views we hold — not the channel`}
-          </div>
-        </div>
-      )}
-    </div>
+      {life && life.longformViews + life.shortsViews > 0 && <p className="note">
+        Over the channel’s life it’s {splitPct(life.longformShare)} full videos and {splitPct(life.shortsShare)} Shorts{life.coverage.confidence === 'complete' ? '.' : `, going by the videos we hold, which cover ${coveragePct(life.coverage.viewsCovered)} of its views.`}
+      </p>}
+    </section>
   );
 }
 
-export default function CampaignBehaviour({ slug, artistName, onClose, noBreakout }: Props) {
+/** On a phone the chart keeps enough width to read and scrolls sideways. */
+const fit = (width: number) => width < 640 ? 760 : width;
+
+export default function CampaignBehaviour({ slug, artistName }: Props) {
   const [data, setData] = useState<BehaviourData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -2248,6 +1758,7 @@ export default function CampaignBehaviour({ slug, artistName, onClose, noBreakou
   const [hoveredShortGroup, setHoveredShortGroup] = useState<ShortGroupData | null>(null);
   const [shortGroupSvgRect, setShortGroupSvgRect] = useState<DOMRect | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const chartRef = useRef<HTMLDivElement | null>(null);
   const [chartWidth, setChartWidth] = useState(700);
 
   /* Viewing-vs-publishing comparison. /api/format-split reads cached
@@ -2315,10 +1826,12 @@ export default function CampaignBehaviour({ slug, artistName, onClose, noBreakou
     roRef.current?.disconnect();
     roRef.current = null;
     if (!node) return;
-    setChartWidth(Math.max(400, node.getBoundingClientRect().width));
+    // The scroller bleeds into the page's margins, which the chart doesn't use.
+    setChartWidth(fit(node.clientWidth - 48));
+    node.scrollLeft = node.scrollWidth;
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        setChartWidth(Math.max(400, entry.contentRect.width));
+        setChartWidth(fit(entry.contentRect.width));
       }
     });
     ro.observe(node);
@@ -2385,13 +1898,13 @@ export default function CampaignBehaviour({ slug, artistName, onClose, noBreakou
       .sort((a, b) => b.durationDays - a.durationDays);
 
     if (daysSinceLastLF != null && daysSinceLastLF >= 14) {
-      notableText = `${daysSinceLastLF} days since last long-form`;
+      notableText = `${daysSinceLastLF} days since a full video`;
       notableDetail = lastLF ? `Last: ${formatDate(lastLF.publishedAt)}` : '';
     } else if (lfGaps[0] && lfGaps[0].durationDays >= 21) {
-      notableText = `${lfGaps[0].durationDays}-day long-form gap`;
+      notableText = `${lfGaps[0].durationDays} days without a full video`;
       notableDetail = `${formatDate(lfGaps[0].startDate)} – ${formatDate(lfGaps[0].endDate)}`;
     } else if (allGaps[0] && allGaps[0].durationDays >= 10) {
-      notableText = `${allGaps[0].durationDays}-day content gap`;
+      notableText = `${allGaps[0].durationDays} days with nothing posted`;
       notableDetail = `${formatDate(allGaps[0].startDate)} – ${formatDate(allGaps[0].endDate)}`;
     } else if (data.uploads.length >= 3) {
       const daysSinceValues = data.uploads
@@ -2400,15 +1913,15 @@ export default function CampaignBehaviour({ slug, artistName, onClose, noBreakou
       if (daysSinceValues.length >= 2) {
         const avgCadence =
           daysSinceValues.reduce((s, d) => s + d, 0) / daysSinceValues.length;
-        notableText = `Upload every ${avgCadence.toFixed(1)} days`;
-        notableDetail = `${data.uploads.length} uploads in window`;
+        notableText = `One upload every ${avgCadence.toFixed(1)} days`;
+        notableDetail = `${data.uploads.length} uploads in this period`;
       } else {
         notableText = `${data.uploads.length} uploads`;
-        notableDetail = `${data.observationWindow.days}-day window`;
+        notableDetail = `over ${data.observationWindow.days} days`;
       }
     } else {
       notableText = `${data.uploads.length} total uploads`;
-      notableDetail = `${data.observationWindow.days}-day window`;
+      notableDetail = `over ${data.observationWindow.days} days`;
     }
 
     return { strongest, shorts, notableText, notableDetail };
@@ -2425,516 +1938,102 @@ export default function CampaignBehaviour({ slug, artistName, onClose, noBreakou
   }, []);
 
   const dirLabel: Record<string, string> = {
-    accelerating: 'Accelerating',
-    stable: 'Stable',
-    declining: 'Declining',
-    insufficient: '—',
+    accelerating: 'Going up',
+    stable: 'Holding steady',
+    declining: 'Going down',
+    insufficient: 'Too early to say',
   };
-  const dirColor: Record<string, string> = {
-    accelerating: MINT,
-    stable: SMOKE,
-    declining: SIGNAL,
-    insufficient: GHOST,
-  };
-
-  if (loading) {
-    return (
-      <div
-        ref={attachContainer}
-        style={{
-          background: PAPER,
-          padding: '40px 20px',
-          textAlign: 'center',
-          color: SMOKE,
-          fontSize: 13,
-          ...(noBreakout ? { width: '100%' } : { width: '100vw', marginLeft: 'calc(-50vw + 50%)' }),
-        }}
-      >
-        Loading channel behaviour data...
-      </div>
-    );
-  }
-
-  if (error || !data) {
-    return (
-      <div
-        ref={attachContainer}
-        style={{
-          background: PAPER,
-          padding: '24px 20px',
-          color: SMOKE,
-          fontSize: 13,
-          ...(noBreakout ? { width: '100%' } : { width: '100vw', marginLeft: 'calc(-50vw + 50%)' }),
-        }}
-      >
-        {error === '404'
-          ? 'Insufficient historical data for this artist. At least 2 daily snapshots are required.'
-          : `Unable to load behaviour data: ${error}`}
-      </div>
-    );
-  }
-
-  const {
-    observationWindow,
-    uploads,
-    formatBreakdown,
-    lastUpdated,
-    baseline,
-    availableWindows,
-  } = data;
-
-  // Activity state
-  const lastUpload = uploads.length > 0 ? uploads[uploads.length - 1] : null;
-  const daysSinceLastUpload = lastUpload
-    ? Math.round(
-        (new Date(observationWindow.endDate).getTime() -
-          new Date(lastUpload.publishedAt).getTime()) /
-          86400000,
-      )
-    : null;
-
-  let activityState = 'Unknown';
-  if (daysSinceLastUpload != null) {
-    if (daysSinceLastUpload <= 7) activityState = 'Active';
-    else if (daysSinceLastUpload <= 21) activityState = 'Slowing';
-    else activityState = 'Quiet';
-  } else if (uploads.length === 0) {
-    activityState = 'No uploads';
-  }
+  const lastUpload = data?.uploads.length ? data.uploads[data.uploads.length - 1] : null;
+  const daysSinceLastUpload = data && lastUpload
+    ? Math.round((new Date(data.observationWindow.endDate).getTime() - new Date(lastUpload.publishedAt).getTime()) / 86400000) : null;
+  const stats = data?.channelStats;
+  const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  const longforms = data?.uploads.filter(u => u.formatMeta.isLongform).length ?? 0;
+  const shortsOut = data?.uploads.filter(u => u.format === 'short').length ?? 0;
+  const pauses = data?.gaps.filter(g => g.type === 'all_content').length ?? 0;
+  const learnt = learningData && ([
+    learningData.strongest && ['Does best', learningData.strongest.meta.label, `${formatNum(learningData.strongest.avgViews)} views on average, over ${count(learningData.strongest.count, 'upload')}`],
+    learningData.shorts && learningData.shorts.count > 0 && ['Shorts', dirLabel[learningData.shorts.recentDirection] ?? '', `${formatNum(learningData.shorts.avgViews)} views on average, over ${learningData.shorts.count}`],
+    learningData.notableText && ['Worth knowing', learningData.notableText, learningData.notableDetail],
+  ].filter(Boolean) as [string, string, string][]);
 
   return (
-    <div
-      ref={attachContainer}
-      style={{
-        background: PAPER,
-        borderRadius: 0,
-        padding: '12px 0',
-        position: 'relative',
-        overflowX: 'hidden',
-        // Break out of parent max-w-4xl container to go full-width (skip if inside sidebar layout)
-        ...(noBreakout ? { width: '100%' } : { width: '100vw', marginLeft: 'calc(-50vw + 50%)' }),
-      }}
-    >
-      {/* ═══ HEADER ═══ */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          marginBottom: 8,
-          padding: '0 16px',
-        }}
-      >
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-            <span
-              style={{
-                fontSize: 10,
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                color: SIGNAL,
-              }}
-            >
-              Channel Behaviour
-            </span>
-            <span
-              style={{
-                fontSize: 9,
-                fontWeight: 600,
-                textTransform: 'uppercase',
-                color:
-                  activityState === 'Active'
-                    ? MINT
-                    : activityState === 'Slowing'
-                      ? SUN
-                      : SMOKE,
-                padding: '1px 6px',
-                borderRadius: 3,
-                border: `1px solid ${activityState === 'Active' ? MINT : activityState === 'Slowing' ? SUN : GHOST}`,
-              }}
-            >
-              {activityState}
-            </span>
-          </div>
-          <div style={{ fontSize: 16, fontWeight: 700, color: INK }}>{artistName}</div>
-          <div style={{ fontSize: 11, color: SMOKE, marginTop: 2 }}>
-            {observationWindow.startDate} to {observationWindow.endDate} ·{' '}
-            {observationWindow.days} days
-          </div>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <PeriodSelector
-            windows={availableWindows || []}
-            currentDays={periodDays}
-            onSelect={handlePeriodChange}
-          />
-          <button
-            onClick={handleExport}
-            style={{
-              background: INK,
-              color: 'white',
-              border: 'none',
-              borderRadius: 6,
-              padding: '6px 12px',
-              fontSize: 10,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            PNG
-          </button>
-          {onClose && (
-            <button
-              onClick={onClose}
-              style={{
-                background: 'none',
-                border: `1px solid ${BONE}`,
-                borderRadius: 6,
-                padding: '5px 10px',
-                fontSize: 11,
-                cursor: 'pointer',
-                color: SMOKE,
-              }}
-            >
-              ← Summary
-            </button>
-          )}
-        </div>
+    <div className="bhv" style={{ '--line': data?.look?.line ?? SIGNAL } as CSSProperties}>
+      <Glow look={data?.look} />
+      <header className="band night crown">
+        <h1 className="bigtype m-0 text-[clamp(3.2rem,9.5vw,6.6rem)] leading-[.86] max-w-[9ch] text-balance">{artistName}</h1>
+        <p className="mt-3 mb-0 text-[16px] font-semibold text-[#d6cfc0]">
+          {data ? <>{formatDate(data.observationWindow.startDate)} to {formatDate(data.observationWindow.endDate)}, {data.observationWindow.days} days</> : 'What’s been posted, and what the channel did next'}
+        </p>
+        {data?.picture && <span className="gate" aria-hidden="true">
+          <svg viewBox="0 0 200 150" strokeWidth="8">{[60, 76, 92].map(r => <path key={r} d={`M${100 - r} 150V96a${r} ${r} 0 0 1 ${2 * r} 0V150`} />)}</svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={data.picture} alt="" referrerPolicy="no-referrer" />
+        </span>}
+      </header>
+      <div className="band night pb-9 pt-7 border-t border-white/15">
+        {loading ? <p className="lede" role="status">Reading the channel…</p>
+          : error || !data ? <p className="lede" role="alert">{error === '404' ? 'We need two days of figures before we can draw this one.' : 'That didn’t load. Try again in a minute.'}</p>
+          : <>
+            <p className="lede">{headline}</p>
+            {stats && <dl className="figs mt-7">
+              {stats.totalSubs != null && <div><dt>Subscribers</dt><dd>{formatNum(stats.totalSubs)}</dd></div>}
+              {stats.weeklyAvgViews != null && <div><dt>Views a week</dt><dd>{formatNum(stats.weeklyAvgViews)}</dd></div>}
+              {stats.totalViews != null && <div><dt>Views, all time</dt><dd>{formatNum(stats.totalViews)}</dd></div>}
+              {daysSinceLastUpload != null && <div><dt>{daysSinceLastUpload === 1 ? 'Day' : 'Days'} since the last upload</dt><dd>{daysSinceLastUpload}</dd></div>}
+            </dl>}
+          </>}
       </div>
 
-      {/* ═══ CHANNEL STATS BAR (Spotify-style) ═══ */}
-      {data.channelStats && (
-        <div
-          style={{
-            display: 'flex',
-            gap: 0,
-            padding: '0 16px',
-            marginBottom: 12,
-            borderBottom: `1px solid ${BONE}`,
-            paddingBottom: 12,
-          }}
-        >
-          {data.channelStats.totalSubs != null && (
-            <div style={{ paddingRight: 24 }}>
-              <div style={{ fontSize: 22, fontWeight: 700, color: INK, lineHeight: 1.1 }}>
-                {formatNum(data.channelStats.totalSubs)}
-              </div>
-              <div style={{ fontSize: 10, color: SMOKE, marginTop: 2 }}>Subscribers</div>
-            </div>
-          )}
-          {data.channelStats.totalViews != null && (
-            <div style={{ paddingRight: 24 }}>
-              <div style={{ fontSize: 22, fontWeight: 700, color: INK, lineHeight: 1.1 }}>
-                {formatNum(data.channelStats.totalViews)}
-              </div>
-              <div style={{ fontSize: 10, color: SMOKE, marginTop: 2 }}>Total Views</div>
-            </div>
-          )}
-          {data.channelStats.weeklyAvgViews != null && (
-            <div style={{ paddingRight: 24 }}>
-              <div style={{ fontSize: 22, fontWeight: 700, color: INK, lineHeight: 1.1 }}>
-                {formatNum(data.channelStats.weeklyAvgViews)}
-              </div>
-              <div style={{ fontSize: 10, color: SMOKE, marginTop: 2 }}>Views/Week</div>
-            </div>
-          )}
-          {data.channelStats.subsPerMille != null && (
-            <div style={{ paddingRight: 24 }}>
-              <div style={{ fontSize: 22, fontWeight: 700, color: INK, lineHeight: 1.1 }}>
-                {data.channelStats.subsPerMille.toFixed(1)}
-              </div>
-              <div style={{ fontSize: 10, color: SMOKE, marginTop: 2 }}>
-                Subs/1K Views
-              </div>
-            </div>
-          )}
-          <div>
-            <div
-              style={{
-                fontSize: 22,
-                fontWeight: 700,
-                color:
-                  activityState === 'Active'
-                    ? MINT
-                    : activityState === 'Slowing'
-                      ? SUN
-                      : SMOKE,
-                lineHeight: 1.1,
-              }}
-            >
-              {activityState}
-            </div>
-            <div style={{ fontSize: 10, color: SMOKE, marginTop: 2 }}>Channel State</div>
+      {data && !loading && <>
+        <section>
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+            <PeriodSelector windows={data.availableWindows || []} currentDays={periodDays} onSelect={handlePeriodChange} />
+            <button type="button" className="btn" onClick={handleExport}>Save as a picture</button>
           </div>
-        </div>
-      )}
-
-      {/* ═══ HEADLINE INSIGHT ═══ */}
-      {headline && (
-        <div
-          style={{
-            fontSize: 13,
-            color: INK,
-            lineHeight: 1.5,
-            fontStyle: 'italic',
-            marginBottom: 12,
-            maxWidth: 640,
-            padding: '0 16px',
-          }}
-        >
-          {headline}
-        </div>
-      )}
-
-      {/* ═══ STORY CHART (V5 — bigger) ═══ */}
-      <div style={{ position: 'relative' }}>
-        <StoryChart
-          data={data}
-          startDate={observationWindow.startDate}
-          endDate={observationWindow.endDate}
-          projectedEndDate={data.projectedEndDate ?? null}
-          width={chartWidth}
-          hoveredDate={hoveredDate}
-          onHover={setHoveredDate}
-          selectedUpload={selectedUpload}
-          onSelectUpload={setSelectedUpload}
-          baseline={baseline}
-          onShortGroupHover={handleShortGroupHover}
-          hoveredShortGroup={hoveredShortGroup}
-        />
-
-        {/* ═══ SHORTS HOVER TOOLTIP (HTML overlay) ═══ */}
-        {hoveredShortGroup && shortGroupSvgRect && containerRef.current && (
-          <ShortsTooltip
-            group={hoveredShortGroup}
-            svgRect={shortGroupSvgRect}
-            containerRect={containerRef.current.getBoundingClientRect()}
-          />
-        )}
-      </div>
-
-      {/* ═══ UPLOAD DETAIL PANEL (on marker click) ═══ */}
-      {selectedUploadData && (
-        <div style={{ padding: '0 20px' }}>
-          <UploadDetailPanel
-            upload={selectedUploadData}
-            observation={uploadObs}
-            onClose={() => setSelectedUpload(null)}
-          />
-        </div>
-      )}
-
-      {/* ═══ CONTENT SUMMARY (compact) ═══ */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 16,
-          marginTop: 12,
-          padding: '0 16px',
-          fontSize: 11,
-          color: SMOKE,
-        }}
-      >
-        <span>
-          <strong style={{ color: INK }}>{uploads.length}</strong> uploads
-        </span>
-        <span>
-          <strong style={{ color: INK }}>
-            {uploads.filter((u) => u.formatMeta.isLongform).length}
-          </strong>{' '}
-          long-form
-        </span>
-        <span>
-          <strong style={{ color: INK }}>
-            {uploads.filter((u) => u.format === 'short').length}
-          </strong>{' '}
-          shorts
-        </span>
-        <span>
-          <strong style={{ color: INK }}>
-            {data.gaps.filter((g) => g.type === 'all_content').length}
-          </strong>{' '}
-          gaps (7d+)
-        </span>
-        {daysSinceLastUpload != null && (
-          <span>
-            <strong
-              style={{ color: daysSinceLastUpload > 14 ? SIGNAL : INK }}
-            >
-              {daysSinceLastUpload}d
-            </strong>{' '}
-            since last upload
-          </span>
-        )}
-      </div>
-
-      {/* ═══ VIEWING vs PUBLISHING ═══ */}
-      <ViewingVsPublishing
-        payload={formatPayload}
-        uploads={uploads}
-        viewWindow={viewWindow}
-        onWindow={setViewWindow}
-      />
-
-      {/* ═══ WHAT WE'RE LEARNING ═══ */}
-      {learningData && (
-        <div style={{ marginTop: 16, padding: '0 20px' }}>
-          <div
-            style={{
-              fontSize: 10,
-              fontWeight: 700,
-              textTransform: 'uppercase',
-              letterSpacing: '0.08em',
-              color: SMOKE,
-              marginBottom: 10,
-            }}
-          >
-            What We're Learning
+          <p className="m-0 mb-4 text-[15px] font-medium">The line is daily views. Under it, every upload on the day it went out. Tap one to see what happened next.</p>
+          <div className="scroll" ref={attachContainer}>
+            <div style={{ position: 'relative', width: chartWidth }} ref={chartRef}>
+              <StoryChart
+                data={data}
+                startDate={data.observationWindow.startDate}
+                endDate={data.observationWindow.endDate}
+                projectedEndDate={data.projectedEndDate ?? null}
+                width={chartWidth}
+                hoveredDate={hoveredDate}
+                onHover={setHoveredDate}
+                selectedUpload={selectedUpload}
+                onSelectUpload={setSelectedUpload}
+                baseline={data.baseline}
+                onShortGroupHover={handleShortGroupHover}
+                hoveredShortGroup={hoveredShortGroup}
+              />
+              {hoveredShortGroup && shortGroupSvgRect && chartRef.current && (
+                <ShortsTooltip group={hoveredShortGroup} svgRect={shortGroupSvgRect} containerRect={chartRef.current.getBoundingClientRect()} />
+              )}
+            </div>
           </div>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(3, 1fr)',
-              gap: 8,
-            }}
-          >
-            {/* STRONGEST */}
-            {learningData.strongest && (
-              <div
-                style={{
-                  background: 'white',
-                  border: `1px solid ${BONE}`,
-                  borderRadius: 8,
-                  padding: '10px 12px',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 9,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    color: SMOKE,
-                    marginBottom: 4,
-                  }}
-                >
-                  Strongest
-                </div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: INK, marginBottom: 2 }}>
-                  {learningData.strongest.meta.label}
-                </div>
-                <div style={{ fontSize: 11, color: SMOKE }}>
-                  {learningData.strongest.count} uploads ·{' '}
-                  {formatNum(learningData.strongest.avgViews)} average
-                </div>
-              </div>
-            )}
+          <p className="m-0 mt-3 text-[15px] font-semibold">
+            {count(data.uploads.length, 'upload')}: {count(longforms, 'full video')} and {count(shortsOut, 'Short')}.{pauses > 0 && ` ${count(pauses, 'stretch', 'stretches')} of a week or more with nothing.`}
+          </p>
+          {selectedUploadData && <UploadDetailPanel key={selectedUploadData.id} upload={selectedUploadData} observation={uploadObs} onClose={() => setSelectedUpload(null)} />}
+        </section>
 
-            {/* SHORTS */}
-            {learningData.shorts && learningData.shorts.count > 0 && (
-              <div
-                style={{
-                  background: 'white',
-                  border: `1px solid ${BONE}`,
-                  borderRadius: 8,
-                  padding: '10px 12px',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 9,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    color: SMOKE,
-                    marginBottom: 4,
-                  }}
-                >
-                  Shorts
-                </div>
-                <div
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: dirColor[learningData.shorts.recentDirection] || SMOKE,
-                    marginBottom: 2,
-                  }}
-                >
-                  {dirLabel[learningData.shorts.recentDirection] || '—'}
-                </div>
-                <div style={{ fontSize: 11, color: SMOKE }}>
-                  {learningData.shorts.count} uploads · Avg:{' '}
-                  {formatNum(learningData.shorts.avgViews)}
-                </div>
-              </div>
-            )}
-
-            {/* NOTABLE */}
-            {learningData.notableText && (
-              <div
-                style={{
-                  background: 'white',
-                  border: `1px solid ${BONE}`,
-                  borderRadius: 8,
-                  padding: '10px 12px',
-                }}
-              >
-                <div
-                  style={{
-                    fontSize: 9,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    color: SMOKE,
-                    marginBottom: 4,
-                  }}
-                >
-                  Notable
-                </div>
-                <div style={{ fontSize: 13, fontWeight: 600, color: INK, marginBottom: 2 }}>
-                  {learningData.notableText}
-                </div>
-                {learningData.notableDetail && (
-                  <div style={{ fontSize: 11, color: SMOKE }}>
-                    {learningData.notableDetail}
-                  </div>
-                )}
-              </div>
-            )}
+        {!!learnt?.length && <section>
+          <h2 className="bigtype rule">What we’re learning</h2>
+          <div className="learnt">
+            {learnt.map(([what, big, more]) => <div key={what}><h3>{what}</h3><b className="bigtype">{big}</b>{more && <p>{more}</p>}</div>)}
           </div>
+          <button type="button" className="btn mt-7" aria-expanded={showFormats} onClick={() => setShowFormats(!showFormats)}>{showFormats ? 'Hide the formats' : 'See every format'}</button>
+          {showFormats && <FormatBreakdownPanel breakdown={data.formatBreakdown} />}
+        </section>}
 
-          {/* Toggle format breakdown */}
-          <button
-            onClick={() => setShowFormats(!showFormats)}
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: '8px 0',
-              fontSize: 11,
-              color: SMOKE,
-              cursor: 'pointer',
-              marginTop: 6,
-            }}
-          >
-            {showFormats ? '← Hide Format Breakdown' : 'View Format Breakdown →'}
-          </button>
+        <ViewingVsPublishing payload={formatPayload} uploads={data.uploads} viewWindow={viewWindow} onWindow={setViewWindow} />
 
-          {showFormats && <FormatBreakdownPanel breakdown={formatBreakdown} />}
-        </div>
-      )}
-
-      {/* ═══ FOOTER ═══ */}
-      <div style={{ marginTop: 16, fontSize: 10, color: GHOST, textAlign: 'right', padding: '0 20px' }}>
-        Last updated:{' '}
-        {new Date(lastUpdated).toLocaleString('en-GB', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        })}
-      </div>
+        <p className="mt-12 mb-0 text-[13px] text-secondary">
+          Figures from YouTube, updated {new Date(data.lastUpdated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.
+        </p>
+      </>}
     </div>
   );
 }

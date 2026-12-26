@@ -16,12 +16,12 @@
    construction, which is the point of the move.
    ═══════════════════════════════════════════════════════════════════ */
 
-import { useState, useEffect } from 'react';
-import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import { fmtNum, subsReadFlat, trustedViewDelta, type ChannelState } from '@/lib/artists';
 import { buildQuickUpdate, type ReportProps } from '@/components/WatcherReport';
 import type { CampaignNote } from '@/lib/campaignStore';
+import type { CampaignLook } from '@/lib/coach/campaignLook';
+import './board.css';
 import {
   type GrowthInput, type GrowthRead,
   generateYouTubeGrowthRead,
@@ -34,11 +34,8 @@ import {
 } from '@/lib/youtubeGrowthOS';
 import type { StructureWarning } from '@/lib/contentStructure';
 import Sparkline from './Sparkline';
-import CampaignBehaviour from './CampaignBehaviour';
-import CampaignMetrics from './CampaignMetrics';
 
 const INK = '#0E0E0E';
-const PAPER = '#FAF7F2';
 const SOFT = '#F6F1E7';
 const MUTED = '#E9E2D3';
 
@@ -154,6 +151,8 @@ export type CardData = {
   campaignSignalLabel: string;
   /** YouTube channel thumbnail URL — the round avatar. */
   thumbnail?: string;
+  /** The artist's own colour, from that picture. */
+  look?: CampaignLook | null;
   /** The channel's uploads, ranked by views added in the last week.
       Shown as a strip at the foot of the card so a campaign is judged
       against the work, not only against its numbers. */
@@ -421,8 +420,10 @@ function cardToReportProps(card: CardData): ReportProps {
    is one generator to fix when the wording is wrong. */
 
 // ─── Snapshot Modal ─────────────────────────────────────────────────────
-function SnapshotModal({ text, onClose }: { text: string; onClose: () => void }) {
+function SnapshotModal({ name, text, onClose }: { name: string; text: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { ref.current?.showModal(); }, []);
 
   function handleCopy() {
     navigator.clipboard.writeText(text).then(() => {
@@ -432,35 +433,14 @@ function SnapshotModal({ text, onClose }: { text: string; onClose: () => void })
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center"
-      style={{ background: 'rgba(14,14,14,0.35)' }}
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-lg rounded-xl shadow-lg p-6 mx-4 max-h-[85vh] flex flex-col"
-        style={{ background: PAPER }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink/50">Report</h3>
-          <button onClick={onClose} className="text-ink/30 hover:text-ink/60 text-[18px]">&times;</button>
-        </div>
-        <pre
-          className="flex-1 overflow-y-auto text-[12px] leading-[1.6] whitespace-pre-wrap mb-4"
-          style={{ color: INK, fontFamily: 'system-ui, -apple-system, sans-serif' }}
-        >
-          {text}
-        </pre>
-        <button
-          onClick={handleCopy}
-          className="self-end text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-2 rounded-lg transition-all"
-          style={{ background: copied ? '#E6F8EE' : INK, color: copied ? '#0C6A3F' : PAPER }}
-        >
-          {copied ? 'Copied' : 'Copy to clipboard'}
-        </button>
+    <dialog ref={ref} className="sheet slim" aria-label={`Report for ${name}`} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+      <button type="button" className="shut" onClick={onClose} aria-label="Close">×</button>
+      <div className="head"><h2 className="bigtype">{name}</h2><p>The update, ready to paste.</p></div>
+      <div className="main">
+        <button type="button" className="btn solid" onClick={handleCopy}>{copied ? 'Copied' : 'Copy the update'}</button>
+        <pre className="m-0 mt-5 whitespace-pre-wrap text-[15px] leading-[1.55]" style={{ fontFamily: 'inherit' }}>{text}</pre>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -624,8 +604,8 @@ export function SectionIssueNote({ cards }: { cards: CardData[] }) {
     : blocker.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
   return (
-    <div className="text-[11px] text-ink/35 mb-3 px-1">
-      Common issue: {label} — affects {names.join(', ')}
+    <div className="text-[15px] font-medium text-secondary mb-5">
+      Most common gap here: {label.toLowerCase()}. {names.join(', ')}.
     </div>
   );
 }
@@ -746,223 +726,78 @@ export function DecisionCard({
   const [snapshot, setSnapshot] = useState<string | null>(null);
 
   const gs = gsFor(card.boardStatus);
-  // Match the Watcher roster: publishing frequency, not an overall health score.
-  const activityTemperature = card.uploads30d >= 4 ? 'Active'
-    : card.uploads30d >= 1 ? 'Occasional' : 'Inactive';
-  const temperatureStyle = {
-    Active: { bg: '#E6F8EE', fg: '#0C6A3F' },
-    Occasional: { bg: '#FFF5D6', fg: '#7A5A00' },
-    Inactive: { bg: '#F0EFEC', fg: '#625E56' },
-  }[activityTemperature];
   const read = getGrowthRead(card);
   const dStyle = DECISION_STYLE[read.decision];
   const spk = subsPerKViews(card);
-  const isFix = read.decision === 'FIX';
-  const cardBorder = isFix ? dStyle.border : MUTED;
   const cw = card.campaignWindow;
   const ct = card.campaignTrend;
+  const views7d = trustedViewDelta(card.views7Delta);
+  const stale = card.movementConfidence === 'stale';
+  const longform = card.uploads30d - card.shorts30d;
+  const signed = (n: number) => `${n > 0 ? '+' : ''}${fmtNum(n)}`;
+  const mix = (videos: number, shorts: number) => `${videos} video${videos === 1 ? '' : 's'}, ${shorts} Short${shorts === 1 ? '' : 's'}`;
+  const plain = read.decision === 'PUSH' ? 'Keep building on what works.' : read.decision === 'HOLD' ? 'Worth a look.' : 'Needs attention.';
 
   return (
-    <div
-      className="rounded-2xl relative group overflow-hidden"
-      style={{
-        background: '#FFFFFF',
-        border: `${isFix ? '2px' : '1px'} solid ${cardBorder}`,
-        boxShadow: isFix ? `0 0 0 1px ${dStyle.border}40` : undefined,
-      }}
-    >
-      <div className="p-5">
-      {/* Keep the remove control visible for mouse, touch and keyboard users. */}
-      {/* On a bannered card this sits over the image, where the decision
-          chip is; on a plain one it keeps its old corner. Hiding it
-          outright would have removed a working action rather than moved
-          it. */}
-      <button
-        onClick={() => onUnpin(card.slug)}
-        className="absolute top-3 right-3 w-6 h-6 rounded-full flex items-center justify-center text-[14px] text-ink/40 hover:text-ink/70 hover:bg-black/5 transition-all"
-        title="Remove from followed campaigns"
-        aria-label={`Remove ${card.name} from followed campaigns`}
-      >
-        &times;
-      </button>
-
-      {/* ─── 1. Artist name + decision + dual state ─────────────────── */}
-      <div className="mb-3">
-        <div className="flex items-center justify-between mb-1">
-          <div className="flex items-center gap-2.5">
-            {card.thumbnail && (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={card.thumbnail}
-                alt=""
-                loading="lazy"
-                className="w-10 h-10 rounded-full object-cover shrink-0 border border-line"
-              />
-            )}
-            <div className="min-w-0">
-              <h2 className="font-black text-[20px] leading-tight truncate">{card.name}</h2>
-              {card.campaign && (
-                <div className="text-micro font-semibold text-muted mt-0.5 truncate">
-                  {card.campaign}
-                </div>
-              )}
-            </div>
-          {card.confidence === 'LOW' && (
-            <span className="text-[8px] font-bold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded" style={{ background: '#F3F0EA', color: 'rgba(14,14,14,0.35)' }} title={card.healthNote ?? 'Limited data'}>
-              Limited
-            </span>
-          )}
-          {card.confidence === 'MEDIUM' && (
-            <span className="text-[8px] font-bold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded" style={{ background: '#FFF5D6', color: '#7A5A00' }} title={card.healthNote ?? 'Partial data'}>
-              Partial
-            </span>
-          )}
-          {read.showConfidence && (
-            <span className="text-[9px] font-bold uppercase tracking-[0.06em]" style={{ color: `${dStyle.fg}88` }}>
-              {read.confidence}
-            </span>
-          )}
-          </div>{/* close inner name+badges row */}
-
-          {/* ─── Action buttons: Channel Behaviour + Slack + Email ──── */}
-          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-            {onViewBehaviour && (
-              <button
-                onClick={() => onViewBehaviour(card.slug)}
-                className="px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-[0.08em] transition-colors"
-                style={{ background: '#2C25FF', color: '#fff' }}
-              >
-                Channel Behaviour
-              </button>
-            )}
-            <button
-              onClick={() => setSnapshot(buildQuickUpdate(cardToReportProps(card)))}
-              className="px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-[0.08em] transition-colors"
-              style={{ background: SOFT, color: 'rgba(14,14,14,0.55)' }}
-            >
-              Report
-            </button>
-          </div>
-        </div>
-        {/* One channel status badge, with campaign findings expressed as context. */}
-        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-          <span
-            className="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-label"
-            style={{ background: temperatureStyle.bg, color: temperatureStyle.fg }}
-            title="Channel activity, matching the Watcher overview"
-          >
-            {activityTemperature}
-          </span>
-          <span className="text-[11px] text-ink/60">
-            {read.decision === 'PUSH' ? 'Keep building on what works'
-              : read.decision === 'HOLD' ? 'Review recent activity'
-              : 'Needs attention'}
-            {card.campaignSignal !== 'NO_CAMPAIGN' && card.campaignSignalLabel
-              ? ` · ${card.campaignSignalLabel.toLowerCase()}` : ''}
-          </span>
-        </div>
+    <article className="cmp" style={card.look ? { '--lit': card.look.lit, '--lift': card.look.lift } as CSSProperties : undefined}>
+      {/* ── The campaign ── */}
+      <div className="theirs night">
+        <h3 className="bigtype name">{card.name}</h3>
+        <p className="what">
+          {card.campaign && <>{card.campaign}{cw ? `, day ${cw.campaignDay}` : ''}<br /></>}
+          <span>{plain}{card.campaignSignal !== 'NO_CAMPAIGN' && card.campaignSignalLabel ? ` ${card.campaignSignalLabel[0].toUpperCase()}${card.campaignSignalLabel.slice(1).toLowerCase()}.` : ''}
+            {card.confidence === 'LOW' ? ' We only have a little to go on.' : ''}</span>
+        </p>
+        <dl className="figs" style={{ '--n': 2 } as CSSProperties}>
+          {cw ? <>
+            <div><dt>Views on campaign videos</dt><dd>{cw.contentViews != null ? fmtNum(cw.contentViews) : '—'}</dd></div>
+            <div><dt>Uploads so far<small>{mix(cw.contentMix.videos, cw.contentMix.shorts)}</small></dt><dd>{cw.contentMix.uploads}</dd></div>
+          </> : <>
+            <div><dt>Uploads in 30 days<small>{mix(longform, card.shorts30d)}</small></dt><dd>{card.uploads30d}</dd></div>
+          </>}
+        </dl>
+        {card.thumbnail && <span className="door" aria-hidden="true">
+          <svg viewBox="0 0 200 150" strokeWidth="8">{[60, 76, 92].map(r => <path key={r} d={`M${100 - r} 150V96a${r} ${r} 0 0 1 ${2 * r} 0V150`} />)}</svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={card.thumbnail.replace(/=[^=/]*$/, '=s400')} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        </span>}
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-5 items-start">
-        <div className="min-w-0 flex-1 w-full">
-      {cw && <CampaignMetrics campaign={cw} />}
-      <h3 className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/45 mb-2">Channel overview</h3>
-      {/* Current channel totals and recent activity. */}
-      {(() => {
-        const isStaleMovement = card.movementConfidence === 'stale';
-        const views7d = trustedViewDelta(card.views7Delta);
-        const isBadReading = card.views7Delta != null && views7d == null;
-        const hasViews = views7d != null && !(isStaleMovement && views7d === 0);
-        const hasSubs7 = card.subs7Delta != null && !(isStaleMovement && card.subs7Delta === 0);
-        const showUpdating = isStaleMovement || isBadReading;
+      <div className="rest">
+        <div className="min-w-0">
+          <h4>The whole channel</h4>
+          <dl className="figs sm" style={{ '--n': 4 } as CSSProperties}>
+            {card.subs != null && <div><dt>Subscribers</dt><dd>{fmtNum(card.subs)}</dd></div>}
+            <div><dt>Views, 7 days</dt><dd className={views7d != null && views7d > 0 && !stale ? 'text-[#0c6a3f]' : ''}>{views7d != null && !(stale && views7d === 0) ? signed(views7d) : '—'}</dd></div>
+            {card.subs7Delta != null && !(stale && card.subs7Delta === 0) && <div><dt>Subscribers, 7 days</dt><dd>{signed(card.subs7Delta)}</dd></div>}
+            <div><dt>Uploads, 30 days{cw && <small>{mix(longform, card.shorts30d)}</small>}</dt><dd>{card.uploads30d}</dd></div>
+          </dl>
+          {(stale || card.movementConfidence === 'limited') && <p className="m-0 mt-4 text-[14px] font-medium text-secondary">
+            {stale && trustedViewDelta(card.lastKnownGoodViews7d) != null
+              ? (card.lastKnownGoodDaysAgo === 0 ? 'Views last confirmed today.' : `YouTube is slow updating views. Last confirmed ${card.lastKnownGoodDaysAgo ?? 'a few'} days ago.`)
+              : stale ? 'YouTube is slow updating views for this channel.' : 'We’ve only just started following this channel, so weekly changes are still filling in.'}
+          </p>}
 
-        const longform = card.uploads30d - card.shorts30d;
-        const mixParts: string[] = [];
-        if (longform > 0) mixParts.push(`${longform} long-form`);
-        if (card.shorts30d > 0) mixParts.push(`${card.shorts30d} shorts`);
-
-        return (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-            {/* A dash is not a reading. Figures with nothing to report are
-                left out rather than printed as "—", which was filling
-                the panel with placeholders and making the real numbers
-                harder to find. The caveat row below already says when
-                movement data is still building. */}
-            {card.subs != null && <StatCell value={fmtNum(card.subs)} label="Subs" />}
-            {(hasViews || showUpdating) && (
-              <StatCell
-                value={hasViews ? `+${fmtNum(views7d!)}` : 'Updating'}
-                label="Views (7d)"
-                tone={hasViews ? deltaColor(views7d) : undefined}
-              />
-            )}
-            {hasSubs7 && (
-              <StatCell
-                value={`${card.subs7Delta! >= 0 ? '+' : ''}${fmtNum(card.subs7Delta!)}`}
-                label="Subs (7d)"
-                tone={deltaColor(card.subs7Delta)}
-              />
-            )}
-            <StatCell
-              value={String(card.uploads30d)}
-              label="Uploads (30d)"
-              sub={mixParts.length ? mixParts.join(' · ') : null}
-            />
-
+          <div className="btns even mt-7">
+            {onViewBehaviour && <button type="button" className="btn solid" onClick={() => onViewBehaviour(card.slug)}>Channel behaviour</button>}
+            <button type="button" className="btn" onClick={() => setSnapshot(buildQuickUpdate(cardToReportProps(card)))}>Report</button>
+            <button type="button" className="btn" aria-expanded={showDetail} onClick={() => setShowDetail(!showDetail)}>{showDetail ? 'Hide detail' : 'Show detail'}</button>
+            <button type="button" className="quiet" onClick={() => onUnpin(card.slug)} aria-label={`Remove ${card.name} from followed campaigns`}>Remove</button>
           </div>
-        );
-      })()}
-
-      {/* Keep data freshness visible while assessment sits in the disclosure. */}
-      {(card.movementConfidence === 'stale' ||
-        card.movementConfidence === 'limited') && (
-        <div className="space-y-1 mb-2.5">
-          {(card.movementConfidence === 'stale' || card.movementConfidence === 'limited') && (
-            <div className="flex items-center gap-1.5">
-              <span
-                className="inline-block w-[5px] h-[5px] rounded-full shrink-0"
-                style={{ background: card.movementConfidence === 'stale' ? '#D4A017' : 'rgba(14,14,14,0.2)' }}
-              />
-              <span className="text-micro text-muted">
-                {card.movementConfidence === 'stale' && trustedViewDelta(card.lastKnownGoodViews7d) != null
-                  ? (card.lastKnownGoodDaysAgo === 0 ? 'Latest confirmed view reading: today' : `View reading delayed · last confirmed ${card.lastKnownGoodDaysAgo ?? '?'} days ago`)
-                  : card.movementConfidence === 'stale'
-                    ? 'Public YouTube totals updating'
-                    : 'Movement data building — limited history'}
-              </span>
-            </div>
-          )}
-        </div>
-      )}
-
-      <button
-        aria-expanded={showDetail}
-        onClick={() => setShowDetail(!showDetail)}
-        className="text-micro font-semibold text-muted hover:text-ink mb-2 transition-colors"
-      >
-        {showDetail ? 'Hide detail' : 'Show detail'}
-      </button>
 
       {showDetail && (
-        <div className="rounded-lg p-4 mb-3" style={{ background: SOFT }}>
-          <h3 className="text-[11px] font-bold text-ink/60 mb-2">Channel assessment</h3>
-      <div
-        className="rounded-lg px-4 py-3.5 mb-3"
-        style={{
-          background: isFix ? dStyle.bg : 'rgba(14,14,14,0.02)',
-          borderLeft: `3px solid ${dStyle.fg}`,
-        }}
-      >
-        <div className="text-body font-semibold text-ink leading-snug">
+        <div className="mt-7 pt-5 border-t-2 border-ink/10">
+      <div className="mb-5">
+        <div className="bigtype text-[1.8rem] leading-none text-ink">
           {whatHappening(card)}
         </div>
-        <div className="text-meta text-muted mt-1">
+        <div className="text-[15px] font-medium text-secondary mt-2">
           {whyCause(read, card)}
         </div>
         {read.actions.doNow.length > 0 && (
           <div className="space-y-1 mt-3 pt-3" style={{ borderTop: '1px solid rgba(14,14,14,0.07)' }}>
             {read.actions.doNow.slice(0, 3).map((step, i) => (
-              <div key={i} className="text-meta font-medium leading-snug flex gap-2">
+              <div key={i} className="text-[15px] font-semibold leading-snug flex gap-2">
                 <span style={{ color: dStyle.fg }} className="shrink-0">→</span>
                 <span className="text-ink">{step}</span>
               </div>
@@ -976,7 +811,7 @@ export function DecisionCard({
             {spk != null && (
               <StatCell
                 value={spk.toFixed(1)}
-                label="Subs / 1K"
+                label="New subscribers per 1,000 views"
                 sub={conversionLabel(spk).text}
                 tone={conversionColor(spk)}
               />
@@ -987,16 +822,17 @@ export function DecisionCard({
               fill={GOS_SPARK_STYLE[gs].fill}
             />
           </div>
-          {ct && <div className="text-[11px] text-ink/45 mb-2">Channel tracking weeks: {momentumLine(ct)}. The latest tracking week may be incomplete.</div>}
+          {cw && (trustedViewDelta(cw.channelViewsDelta) != null || cw.subsGained != null) && <p className="m-0 mb-2 text-[14px] text-secondary">Whole channel since we started tracking this campaign: {[trustedViewDelta(cw.channelViewsDelta) != null && `${signed(trustedViewDelta(cw.channelViewsDelta)!)} views, older videos included`, cw.subsGained != null && `${signed(cw.subsGained)} subscribers`].filter(Boolean).join(', ')}.</p>}
+          {ct && <div className="text-[14px] text-secondary mb-2">Channel tracking weeks: {momentumLine(ct)}. The latest tracking week may be incomplete.</div>}
           {/* Weekly progress (expandable dropdown) */}
           {card.weeklyProgress.length > 0 && (
             <div className="mt-1.5">
               <button
                 onClick={() => setShowWeeks(!showWeeks)}
-                className="flex items-center gap-1.5 text-micro font-semibold text-muted hover:text-ink transition-colors"
+                className="flex items-center gap-1.5 text-[14px] font-semibold text-muted hover:text-ink transition-colors"
               >
                 <span
-                  className="inline-block transition-transform text-[8px]"
+                  className="inline-block transition-transform text-[14px]"
                   style={{ transform: showWeeks ? 'rotate(90deg)' : 'rotate(0deg)' }}
                 >
                   ▶
@@ -1008,14 +844,14 @@ export function DecisionCard({
                   const partialCount = card.weeklyProgress.filter(w => w.status === 'partial').length;
                   if (gapCount > 0) {
                     return (
-                      <span className="font-normal normal-case tracking-normal text-ink/25 ml-1">
+                      <span className="font-normal normal-case tracking-normal text-secondary ml-1">
                         · {gapCount === 1 ? '1 monitoring gap' : `${gapCount} monitoring gaps`}
                       </span>
                     );
                   }
                   if (partialCount > 0) {
                     return (
-                      <span className="font-normal normal-case tracking-normal text-ink/25 ml-1">
+                      <span className="font-normal normal-case tracking-normal text-secondary ml-1">
                         · {confirmedCount}/{card.weeklyProgress.length} confirmed
                       </span>
                     );
@@ -1027,7 +863,7 @@ export function DecisionCard({
                     const viewsTrend = (last.views7d != null && first.views7d != null) ? (last.views7d > first.views7d ? '↑' : last.views7d < first.views7d ? '↓' : '→') : '→';
                     const subsTrend = (last.subs7d != null && first.subs7d != null) ? (last.subs7d > first.subs7d ? '↑' : last.subs7d < first.subs7d ? '↓' : '→') : '→';
                     return (
-                      <span className="font-semibold normal-case tracking-normal text-ink/25 ml-1">
+                      <span className="font-semibold normal-case tracking-normal text-secondary ml-1">
                         — views {viewsTrend} · subs {subsTrend}
                       </span>
                     );
@@ -1040,39 +876,39 @@ export function DecisionCard({
                   {card.weeklyProgress.map((w) => (
                     <div
                       key={w.week}
-                      className="flex items-center gap-3 text-[10px] rounded-md px-2.5 py-1.5"
+                      className="flex items-center gap-3 text-[14px] rounded-md px-2.5 py-1.5"
                       style={{ background: w.status === 'missing' ? 'rgba(14,14,14,0.015)' : 'rgba(14,14,14,0.03)' }}
                     >
                       <span
-                        className="font-bold w-[40px] shrink-0"
-                        style={{ color: w.status === 'missing' ? 'rgba(14,14,14,0.25)' : 'rgba(14,14,14,0.4)' }}
+                        className="font-bold w-[52px] shrink-0"
+                        style={{ color: w.status === 'missing' ? '#5d574e' : '#5d574e' }}
                       >
                         Wk {w.week}
                       </span>
 
                       {w.status === 'missing' ? (
-                        <span className="text-ink/25 italic font-normal">Monitoring gap</span>
+                        <span className="text-secondary font-normal">Monitoring gap</span>
                       ) : w.status === 'partial' ? (
                         <>
                           {w.views7d != null && (
-                            <span className="font-bold tabular-nums" style={{ color: w.views7d > 0 ? '#0C6A3F' : w.views7d < 0 ? '#8A1F0C' : 'rgba(14,14,14,0.3)' }}>
+                            <span className="font-bold tabular-nums" style={{ color: w.views7d > 0 ? '#0C6A3F' : w.views7d < 0 ? '#8A1F0C' : '#5d574e' }}>
                               {w.views7d >= 0 ? '+' : ''}{fmtNum(w.views7d)} views
                             </span>
                           )}
                           {w.subs7d != null && (
-                            <span className="font-bold tabular-nums" style={{ color: w.subs7d > 0 ? '#0C6A3F' : w.subs7d < 0 ? '#8A1F0C' : 'rgba(14,14,14,0.3)' }}>
+                            <span className="font-bold tabular-nums" style={{ color: w.subs7d > 0 ? '#0C6A3F' : w.subs7d < 0 ? '#8A1F0C' : '#5d574e' }}>
                               {w.subs7d >= 0 ? '+' : ''}{fmtNum(w.subs7d)} subs
                             </span>
                           )}
-                          <span className="text-ink/20 italic font-normal">· partial</span>
+                          <span className="text-secondary font-normal">· partial</span>
                         </>
                       ) : (
                         <>
-                          <span className="font-bold tabular-nums" style={{ color: w.views7d != null ? (w.views7d > 0 ? '#0C6A3F' : w.views7d < 0 ? '#8A1F0C' : 'rgba(14,14,14,0.3)') : 'rgba(14,14,14,0.25)' }}>
+                          <span className="font-bold tabular-nums" style={{ color: w.views7d != null ? (w.views7d > 0 ? '#0C6A3F' : w.views7d < 0 ? '#8A1F0C' : '#5d574e') : '#5d574e' }}>
                             {w.views7d != null ? `${w.views7d >= 0 ? '+' : ''}${fmtNum(w.views7d)} views` : '— views'}
                           </span>
-                          <span className="text-ink/15">·</span>
-                          <span className="font-bold tabular-nums" style={{ color: w.subs7d != null ? (w.subs7d > 0 ? '#0C6A3F' : w.subs7d < 0 ? '#8A1F0C' : 'rgba(14,14,14,0.3)') : 'rgba(14,14,14,0.25)' }}>
+                          <span className="text-secondary">·</span>
+                          <span className="font-bold tabular-nums" style={{ color: w.subs7d != null ? (w.subs7d > 0 ? '#0C6A3F' : w.subs7d < 0 ? '#8A1F0C' : '#5d574e') : '#5d574e' }}>
                             {w.subs7d != null ? `${w.subs7d >= 0 ? '+' : ''}${fmtNum(w.subs7d)} subs` : '— subs'}
                           </span>
                         </>
@@ -1084,24 +920,24 @@ export function DecisionCard({
             </div>
           )}
           {/* Cadence */}
-          <div className="text-[11px] text-ink/40 mb-2">{card.cadenceLine}</div>
+          <div className="text-[14px] text-secondary mb-2">{card.cadenceLine}</div>
 
           {/* Impact */}
           {card.impact && card.impact.daysSinceTakeover >= 2 && (
-            <div className="mt-2 pt-2 text-[10px] text-ink/35" style={{ borderTop: `1px solid rgba(14,14,14,0.06)` }}>
-              <span className="font-bold uppercase tracking-[0.08em]">Channel since takeover ({card.impact.daysSinceTakeover}d):</span>{' '}
-              <span className="tabular-nums" style={{ color: card.impact.subsDelta != null ? (card.impact.subsDelta > 0 ? '#0C6A3F' : '#8A1F0C') : 'rgba(14,14,14,0.25)' }}>
+            <div className="mt-2 pt-2 text-[14px] text-secondary" style={{ borderTop: `1px solid rgba(14,14,14,0.06)` }}>
+              <span className="font-bold">Channel since takeover ({card.impact.daysSinceTakeover}d):</span>{' '}
+              <span className="tabular-nums" style={{ color: card.impact.subsDelta != null ? (card.impact.subsDelta > 0 ? '#0C6A3F' : '#8A1F0C') : '#5d574e' }}>
                 {card.impact.subsDelta != null ? `${card.impact.subsDelta >= 0 ? '+' : ''}${fmtNum(card.impact.subsDelta)} subs` : '— subs'}
               </span>
               {' · '}
-              <span className="tabular-nums" style={{ color: card.impact.viewsDelta != null ? (card.impact.viewsDelta > 0 ? '#0C6A3F' : '#8A1F0C') : 'rgba(14,14,14,0.25)' }}>
+              <span className="tabular-nums" style={{ color: card.impact.viewsDelta != null ? (card.impact.viewsDelta > 0 ? '#0C6A3F' : '#8A1F0C') : '#5d574e' }}>
                 {card.impact.viewsDelta != null ? `${card.impact.viewsDelta >= 0 ? '+' : ''}${fmtNum(card.impact.viewsDelta)} views` : '— views'}
               </span>
             </div>
           )}
 
           {/* Watch */}
-          <div className="text-[10px] text-ink/35 mt-2">
+          <div className="text-[14px] text-secondary mt-2">
             Watch: {read.watch}
           </div>
 
@@ -1114,113 +950,33 @@ export function DecisionCard({
 
         </div>
 
-      {/* ─── The work ───────────────────────────────────────────────
-          A campaign card that never shows the work is a spreadsheet row.
-          Both rows live in a rail beside the read rather than under it.
-
-          Stacked underneath, four Shorts at 9:16 across the full width
-          of the card were 450px tall on their own and the card ran past
-          1000px, so the numbers and the videos could not be held in one
-          look — which is the whole job of a campaign card. In a 300px
-          rail the same four tiles are 124px, the long-form row becomes
-          three rows of thumbnail-and-title, and the card reads at a
-          glance without the tiles getting so small they stop being
-          pictures. */}
-      <aside className="shrink-0 w-full lg:w-[300px] lg:border-l lg:pl-5" style={{ borderColor: 'rgba(14,14,14,0.07)' }}>
-        {card.recentVideos && card.recentVideos.length > 0 && (
-          <div>
-            <div className="text-[11px] font-bold uppercase tracking-eyebrow text-muted mb-2">
-              Moving now · Long-form
-            </div>
-            <div className="flex flex-col gap-2.5">
-              {card.recentVideos.map((v) => (
-                <a
-                  key={v.id}
-                  href={`https://www.youtube.com/watch?v=${v.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group/vid no-underline flex gap-2.5 items-start"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="relative rounded-md overflow-hidden bg-sunken shrink-0 w-[104px]" style={{ aspectRatio: '16 / 9' }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`}
-                      alt=""
-                      loading="lazy"
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover/vid:scale-[1.04]"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-semibold text-ink leading-snug line-clamp-2">
-                      {v.title}
-                    </div>
-                    <div className="text-[10px] mt-0.5 tabular-nums">
-                      {v.recentGain != null ? (
-                        <>
-                          <span className="font-bold" style={{ color: '#0C6A3F' }}>
-                            +{fmtNum(v.recentGain)}
-                          </span>
-                          <span className="text-muted"> · {fmtNum(v.views)} · {v.daysAgo}d</span>
-                        </>
-                      ) : (
-                        <span className="text-muted">{fmtNum(v.views)} · {v.daysAgo}d</span>
-                      )}
-                    </div>
-                  </div>
-                </a>
-              ))}
-            </div>
+      <aside className="min-w-0">
+        {!!card.recentVideos?.length && <>
+          <h4>Moving now</h4>
+          <div className="vids">
+            {card.recentVideos.map(v => <a key={v.id} href={`https://www.youtube.com/watch?v=${v.id}`} target="_blank" rel="noopener noreferrer">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" />
+              <div className="min-w-0"><b>{v.title}</b><span>{v.recentGain != null ? <><span className="up">+{fmtNum(v.recentGain)} this week</span>, {fmtNum(v.views)} in all</> : `${fmtNum(v.views)} views`}</span></div>
+            </a>)}
           </div>
-        )}
-
-        {card.recentShorts && card.recentShorts.length > 0 && (
-          <div className="mt-4 pt-4" style={{ borderTop: '1px solid rgba(14,14,14,0.07)' }}>
-            <div className="text-[11px] font-bold uppercase tracking-eyebrow text-muted mb-2">
-              Moving now · Shorts
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {card.recentShorts.map((v) => (
-                <a
-                  key={v.id}
-                  href={`https://www.youtube.com/shorts/${v.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group/sh no-underline"
-                  title={v.title}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <ShortThumb id={v.id} />
-                  <div className="text-[10px] mt-1 tabular-nums">
-                    {v.recentGain != null ? (
-                      <span className="font-bold" style={{ color: '#0C6A3F' }}>
-                        +{fmtNum(v.recentGain)}
-                      </span>
-                    ) : (
-                      <span className="text-muted">{fmtNum(v.views)}</span>
-                    )}
-                  </div>
-                </a>
-              ))}
-            </div>
+        </>}
+        {!!card.recentShorts?.length && <>
+          <h4 className={card.recentVideos?.length ? 'mt-7' : ''}>{card.recentVideos?.length ? 'And in Shorts' : 'Moving now in Shorts'}</h4>
+          <div className="shorts">
+            {card.recentShorts.map(v => <a key={v.id} href={`https://www.youtube.com/shorts/${v.id}`} target="_blank" rel="noopener noreferrer" title={v.title} aria-label={v.title}>
+              <ShortThumb id={v.id} />
+              {v.recentGain != null ? <strong className="up">+{fmtNum(v.recentGain)}</strong> : <strong>{fmtNum(v.views)}</strong>}
+            </a>)}
           </div>
-        )}
-
-        {/* The order of BOTH rows is a claim about what is being watched,
-            so the basis for it is printed rather than assumed — and it is
-            printed once, at the foot, because one ranking pass produces
-            both rows on one basis. Under the long-form row alone it read
-            as a caveat about long-form. */}
-        {card.recentVideosNote && (
-          <div className="text-[10px] text-faint mt-3 leading-tight">{card.recentVideosNote}</div>
-        )}
+        </>}
+        {/* What put them in this order. */}
+        {card.recentVideosNote && <p className="m-0 mt-4 text-[13px] text-secondary">{card.recentVideosNote}</p>}
       </aside>
-
       </div>
 
-      {snapshot && <SnapshotModal text={snapshot} onClose={() => setSnapshot(null)} />}
-      </div>{/* close padded body */}
-    </div>
+      {snapshot && <SnapshotModal name={card.name} text={snapshot} onClose={() => setSnapshot(null)} />}
+    </article>
   );
 }
 
@@ -1307,18 +1063,18 @@ function StatCell({
   tone?: string;
 }) {
   return (
-    <div className="rounded-control border border-line bg-raised px-3 py-2.5">
+    <div>
       <div
-        className="text-[25px] font-black leading-none tabular-nums truncate"
+        className="bigtype text-[2.1rem] leading-none tabular-nums"
         style={{ color: tone ?? INK }}
       >
         {value}
       </div>
-      <div className="text-[9px] font-bold uppercase tracking-label text-muted leading-none mt-2">
+      <div className="text-[14px] font-semibold mt-1.5">
         {label}
       </div>
       {sub && (
-        <div className="text-[9px] uppercase tracking-label leading-tight mt-1" style={{ color: 'rgba(14,14,14,0.32)' }}>
+        <div className="text-[14px] text-secondary mt-0.5">
           {sub}
         </div>
       )}
@@ -1330,12 +1086,12 @@ function TrendCell({
   data, stroke, fill,
 }: { data: React.ComponentProps<typeof Sparkline>['data']; stroke: string; fill: string }) {
   return (
-    <div className="rounded-control border border-line bg-raised px-3 py-2.5 col-span-2 sm:col-span-3 flex flex-col">
+    <div className="col-span-2 sm:col-span-3 flex flex-col">
       <div className="flex-1 flex items-end min-h-[38px] w-full">
         <Sparkline data={data} width={320} height={38} stroke={stroke} fill={fill} stretch />
       </div>
-      <div className="text-[9px] font-bold uppercase tracking-label text-muted leading-none mt-2">
-        30d trend
+      <div className="text-[14px] font-semibold mt-1.5">
+        Subscribers, last 30 days
       </div>
     </div>
   );
@@ -1351,23 +1107,11 @@ export function DecisionSectionHeader({
   subtitle: string;
   count: number;
 }) {
-  const dStyle = decision === 'BUILD'
-    ? { bg: '#FFF5D6', fg: '#7A5A00', border: '#E8D590' }
-    : decision === 'HOLD'
-    ? DECISION_STYLE.HOLD
-    : DECISION_STYLE[decision as DecisionLabel];
-
+  const name = decision === 'PUSH' ? 'Build on this' : decision === 'FIX' ? 'Needs attention' : decision === 'BUILD' ? 'Getting going' : 'Worth a look';
   return (
-    <div className="flex items-center gap-3 mb-4">
-      <span
-        className="px-2.5 py-1 rounded-md text-[11px] font-black uppercase tracking-[0.12em]"
-        style={{ background: dStyle.bg, color: dStyle.fg, border: `1px solid ${dStyle.border}` }}
-      >
-        {decision === 'PUSH' ? 'Build on this' : decision === 'HOLD' ? 'Review' : decision}
-      </span>
-      <span className="text-[12px] text-ink/40">{subtitle}</span>
-      <span className="text-[10px] text-ink/20 tabular-nums">({count})</span>
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 pb-3 mb-6 rule">
+      <h2 className="bigtype m-0 text-[clamp(2rem,4.6vw,3rem)] leading-[.92]">{name}</h2>
+      <p className="m-0 text-[15px] font-medium">{subtitle} <span className="text-secondary">{count} campaign{count === 1 ? '' : 's'}</span></p>
     </div>
   );
 }
-

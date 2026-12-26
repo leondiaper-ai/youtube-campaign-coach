@@ -1,3 +1,7 @@
+/* The two colours a page is lit in. Registered so they fade from one page's to the next instead of jumping. */
+@property --lit { syntax: '<color>'; inherits: true; initial-value: #ff3b2f; }
+@property --lift { syntax: '<color>'; inherits: true; initial-value: #ff9a4d; }
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -39,19 +43,67 @@ html { scroll-behavior: smooth; }
   font-weight: 600;
 }
 
+/* Every part of the site has its own light. A page about one artist takes the artist's instead (Glow.tsx). */
+:root { --lit: #ff3b2f; --lift: #ff9a4d; transition: --lit .9s ease, --lift .9s ease; }
+:root:has([data-room=campaigns]) { --lit: #ff2f7e; --lift: #ffa24a; }
+:root:has([data-room=coach]) { --lit: #8b5cff; --lift: #ff7fb6; }
+:root:has([data-room=workspaces]) { --lit: #2f7bff; --lift: #4fe0c8; }
+:root:has([data-room=labels]) { --lit: #12a5a0; --lift: #a6e85c; }
+:root:has([data-room=resources]) { --lit: #f0a008; --lift: #ff6a4d; }
+@media (prefers-reduced-motion: reduce) { :root { transition: none; } }
+
 /* The shell every tool shares: black on top, cream underneath, tall type for names and headings. The colour does one job per page. */
 .bigtype { font-family: var(--font-big), "Bricolage Grotesque", Archivo, system-ui, sans-serif; font-weight: 800; font-stretch: 75%; letter-spacing: -.008em; }
 /* Black edge to edge from inside a centred column, without making the page scroll sideways. */
 .band { position: relative; margin-top: -1px; background: #111; color: #f6efe0; box-shadow: 0 0 0 100vmax #111; clip-path: inset(0 -100vmax); }
 .band:has(details[open]) { clip-path: inset(0 -100vmax -240px); box-shadow: 100vmax 0 #111, -100vmax 0 #111; }
-.act > button { background: #f6efe0 !important; color: #111 !important; min-height: 40px; border-radius: 22px !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 13px !important; white-space: nowrap; }
-.rail { scrollbar-width: none; }
-.rail::-webkit-scrollbar { display: none; }
+/* The light falls from the header across whatever black is under it. Screen leaves cream and white alone, so it never needs to know where the black ends. */
+.top { position: relative; background: #111; color: #f6efe0; }
+.top::after { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 560px; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(56% 78% at 96% 6%, color-mix(in srgb, var(--lit) 62%, transparent), color-mix(in srgb, var(--lit) 20%, transparent) 55%, transparent),
+    radial-gradient(44% 62% at 58% 0, color-mix(in srgb, var(--lift) 26%, transparent), transparent); }
 
+/* One set of buttons for the whole site. Plain is an outline, solid is the one to press first. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 24px; background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.1; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+.btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.btn.solid, .btn[aria-pressed=true] { background: #111; color: #f6efe0; box-shadow: none; }
+.btn.solid:hover { background: #000; }
+.btn:disabled { opacity: .45; cursor: default; }
+.night .btn.solid, .night .btn[aria-pressed=true] { background: #f6efe0; color: #111; }
+.night .btn.solid:hover { background: #fff; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) { .btns.even { display: grid; grid-template-columns: 1fr 1fr; } .btns.even > .btn { padding: 0 10px; } }
+/* A menu that looks like the buttons on every phone and browser. */
+.pick { appearance: none; -webkit-appearance: none; min-height: 48px; max-width: 100%; padding: 0 44px 0 18px; border: 0; border-radius: 26px; color: #111; font-size: 16px; font-weight: 600; box-shadow: inset 0 0 0 2px #111;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23111' stroke-width='2.4'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E") right 18px center no-repeat; }
+.night .pick { background-color: #f6efe0; box-shadow: none; }
+
+/* Headings end in the page's own light. */
+.rule { border-bottom: 3px solid; border-image: linear-gradient(90deg, var(--lit), var(--lift) 34%, #111 78%) 1; }
+
+/* The menu. Three places people go every day, then the rest. On a phone the rest folds away. */
+.menu { display: flex; align-items: center; gap: 0 24px; }
+.menu a, .menu button { position: relative; display: inline-flex; align-items: center; min-height: 46px; border: 0; padding: 0; background: none; color: #d6cfc0; font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.menu a:hover, .menu button:hover { color: #fffaf0; }
+.menu [aria-current=page], .menu button[data-here=true] { color: #fffaf0; font-weight: 700; }
+.menu [aria-current=page]::after, .menu button[data-here=true]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 5px; height: 3px; background: linear-gradient(90deg, var(--lit), var(--lift)); }
+.menu .rest { display: contents; }
+.menu .more { display: none; }
+@media (max-width: 700px) {
+  .menu { justify-content: space-between; gap: 0 10px; }
+  .menu > a, .menu .more { font-size: clamp(12.5px, 3.45vw, 15px); }
+  .menu .more { display: inline-flex; gap: 5px; }
+  .menu .rest { display: none; }
+  .menu .rest[data-open=true] { display: grid; position: absolute; z-index: 40; right: 20px; top: calc(100% - 2px); min-width: 210px; padding: 6px 18px; border-radius: 10px; background: #f6efe0; box-shadow: 0 14px 40px #0007; }
+  .menu .rest a { color: #111; font-size: 16px; min-height: 48px; }
+  .menu .rest a:hover { color: #111; }
+  .menu .rest a + a { border-top: 1px solid #1111; }
+}
+.act > button { background: #f6efe0 !important; color: #111 !important; min-height: 40px; border-radius: 22px !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 13px !important; white-space: nowrap; }
 /* The artist's picture in the doorway, beside their name. */
 .crown { padding: 14px 0 34px; min-height: 230px; }
 .crown > :not(h1, .gate) { max-width: 54%; }
 .crown .gate { position: absolute; right: 0; bottom: 0; width: min(46%, 300px); aspect-ratio: 4/3; }
-.crown .gate svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #ff3b2f; }
+.crown .gate svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--lit); }
 .crown .gate img { position: absolute; left: 24%; top: 29.3%; width: 52%; height: 70.7%; object-fit: cover; border-radius: 999px 999px 0 0; background: #111; }
 @media (max-width: 640px) { .crown { min-height: 270px; } }

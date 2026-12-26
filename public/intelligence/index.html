@@ -27,7 +27,7 @@ h1,h2,h3,.big{font-family:var(--big);font-weight:800;font-stretch:75%;letter-spa
 .stage{padding:14px 0 clamp(34px,5vw,60px)}
 .stage::before{content:'';position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 70% at 8% 92%,color-mix(in srgb,var(--lit) 44%,transparent),color-mix(in srgb,var(--lit) 12%,transparent) 58%,transparent)}
 .nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px;min-height:44px;font-size:14px;font-weight:600}
-.nav .mark{font-weight:800;margin-right:auto}.nav .mark b{color:var(--lit)}
+.nav .mark{display:flex;align-items:center;gap:14px;margin-right:auto}.nav .mark i{width:1px;height:28px;background:#ffffff40}.nav .mark b{font-size:22px;line-height:1}@media(max-width:640px){.nav .mark{flex:0 0 100%;padding:4px 0 2px}}
 .nav a{display:inline-flex;align-items:center;min-height:44px}.nav a:not(.mark){color:var(--dim)}.nav a:hover{color:var(--cream)}
 h1{font-size:clamp(3.6rem,12.4vw,9rem);line-height:.84;margin-top:clamp(16px,3vw,32px);padding-bottom:.1em;background:linear-gradient(180deg,#fffaf0 24%,color-mix(in srgb,var(--lift) 42%,#f6efe0) 104%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .stage .sub{margin:8px 0 0;font-size:16px;font-weight:600;color:var(--dim);max-width:44ch}
@@ -109,7 +109,7 @@ footer{padding:0 0 44px;font-size:13px;font-weight:600;color:var(--soft)}
 
 <div class="dark stage"><div class="in">
   <nav class="nav" aria-label="Hub">
-    <a class="mark" href="/intelligence">VMG&nbsp;<b>YouTube Hub</b></a>
+    <span class="mark"><img src="/virgin-music-group.svg" width="71" height="47" alt="Virgin Music Group"><i></i><img src="/youtube-icon-sm.png" width="34" height="24" alt="YouTube"><b class="big">Hub</b></span>
     <a href="#artists">Artists</a>
     <a href="#spotlight">This week</a>
     <a href="/foundry">Foundry</a>

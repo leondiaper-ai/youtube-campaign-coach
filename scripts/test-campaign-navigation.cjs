@@ -21,6 +21,11 @@ function req(name){
   if(name==='@/lib/youtubeGrowthOS')return {DECISION_STYLE:{}};
   if(name==='./CampaignBehaviour')return {__esModule:true,default:({slug})=>React.createElement('div',{'data-behaviour':slug},'Behaviour for '+slug)};
   if(name==='./CampaignDecisionCard')return {};
+  if(name==='./BehaviourFrame') {
+    const m={exports:{}};
+    new Function('require','module','exports',ts.transpileModule(fs.readFileSync('src/components/BehaviourFrame.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText)(req,m,m.exports);
+    return m.exports;
+  }
   return require(name);
 }
 new Function('require','module','exports',code)(req,mod,mod.exports);

@@ -3,25 +3,16 @@
 import { behaviourRoster } from '@/lib/behaviourRoster';
 import { useState, useCallback } from 'react';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
-import Link from 'next/link';
 import { getLabelWorkspace, labelRecordKey } from '@/lib/labels';
-import { fmtNum, type ChannelState } from '@/lib/artists';
 import type { CampaignNote } from '@/lib/campaignStore';
-import {
-  DECISION_STYLE,
-  type DecisionLabel,
-} from '@/lib/youtubeGrowthOS';
 import CampaignBehaviour from './CampaignBehaviour';
+import { BehaviourFrame } from './BehaviourFrame';
 import {
   DecisionCard, DecisionSectionHeader,
-  SectionIssueNote, classifyCard, whatHappening, getGrowthRead,
+  SectionIssueNote, getGrowthRead,
   type CardData, type AvailableArtist, type CardApi,
 } from './CampaignDecisionCard';
 
-const INK = '#0E0E0E';
-const PAPER = '#FAF7F2';
-const SOFT = '#F6F1E7';
-const MUTED = '#E9E2D3';
 
 // ─── Board ──────────────────────────────────────────────────────────────
 export default function CampaignStatusBoard({
@@ -156,221 +147,54 @@ export default function CampaignStatusBoard({
     // Membership comes from this workspace's full roster, independently of pins.
     const sidebarCampaigns = behaviourRoster<{ slug: string; name: string; thumbnail?: string | null; boardStatus?: string }>([...cards, ...available]);
 
-    const statusDot = (status: string) => {
-      if (status === 'PUSH') return '#1FBE7A';
-      if (status === 'FIX') return '#FF4A1C';
-      if (status === 'BUILD') return '#2C25FF';
-      return '#8A847A';
-    };
-
+    const partner = searchParams.get('partner') === 'youtube-uk';
     return (
-      <div style={{
-        display: 'flex',
-        flexDirection: 'column',
-        minHeight: '100vh',
-        width: '100vw',
-        marginLeft: 'calc(-50vw + 50%)',
-        position: 'relative',
-      }}>
-        {/* ─── Logo strip above sidebar ─── */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          padding: '12px 20px',
-          background: PAPER,
-        }}>
-          {/* The product mark, not two vendor logos. Matches the global
-              header so the behaviour view reads as the same product
-              rather than a document that arrived from elsewhere. */}
-          <Link href={searchParams.get("partner") === "youtube-uk" ? "/youtube-uk" : labelWorkspace ? `/labels/${labelWorkspace.slug}` : `/growth${mq}`} className="no-underline shrink-0">
-            {labelWorkspace ? <span className="flex items-center gap-3">
-              <img src={labelWorkspace.logo} width={32} height={32} alt="" />
-              <span className="text-[13px] font-black">{labelWorkspace.name}</span>
-            </span> : <><span className="text-[13px] font-black tracking-[0.1em] text-ink">VMG</span>
-            <span className="text-[13px] font-black tracking-[0.1em] text-signal ml-1.5">YOUTUBE</span></>}
-          </Link>
-          <span className="w-px h-3.5 bg-line-strong shrink-0" aria-hidden />
-          <Link href={searchParams.get("partner") === "youtube-uk" ? "/youtube-uk" : `/campaigns${mq}`} className="text-[11px] font-bold uppercase tracking-label text-muted hover:text-ink no-underline">
-            {searchParams.get("partner") === "youtube-uk" ? "← YouTube UK Watcher" : "← Active Campaigns"}
-          </Link>
-        </div>
-
-        {/* ─── Sidebar + Content row ─── */}
-        <div style={{ display: 'flex', flex: 1 }}>
-        {/* ─── Sidebar ─── */}
-        <div
-          style={{
-            width: 72,
-            minWidth: 72,
-            background: '#1A1A1A',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            paddingTop: 16,
-            paddingBottom: 16,
-            gap: 6,
-            overflowY: 'auto',
-            position: 'sticky',
-            top: 0,
-            height: 'calc(100vh - 52px)',
-            borderRight: '1px solid rgba(255,255,255,0.06)',
-          }}
-        >
-          {/* Back arrow */}
-          <button
-            onClick={() => openBehaviour(null)}
-            title="Back to board"
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: '50%',
-              border: 'none',
-              background: 'rgba(255,255,255,0.06)',
-              color: 'rgba(250,247,242,0.7)',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 18,
-              marginBottom: 10,
-              flexShrink: 0,
-              transition: 'background 0.15s ease',
-            }}
-          >
-            &#x2190;
-          </button>
-
-          {/* Campaign list */}
-          {sidebarCampaigns.map((c) => {
-            const isActive = c.slug === behaviourSlug;
-            const initials = c.name
-              .split(/\s+/)
-              .map((w) => w[0])
-              .join('')
-              .substring(0, 2)
-              .toUpperCase();
-            return (
-              <button
-                key={c.slug}
-                onClick={() => openBehaviour(c.slug)}
-                title={c.name}
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: '50%',
-                  border: isActive ? '2.5px solid #FAF7F2' : '2.5px solid transparent',
-                  background: c.thumbnail ? 'transparent' : (isActive ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.06)'),
-                  color: isActive ? '#FAF7F2' : 'rgba(250,247,242,0.5)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: 11,
-                  fontWeight: 700,
-                  letterSpacing: '0.02em',
-                  position: 'relative',
-                  flexShrink: 0,
-                  transition: 'all 0.15s ease',
-                  padding: 0,
-                  overflow: 'hidden',
-                  opacity: isActive ? 1 : 0.7,
-                }}
-              >
-                {c.thumbnail ? (
-                  <img
-                    src={c.thumbnail}
-                    alt={c.name}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      borderRadius: '50%',
-                    }}
-                  />
-                ) : (
-                  initials
-                )}
-                {/* Status dot */}
-                <span
-                  style={{
-                    position: 'absolute',
-                    bottom: 0,
-                    right: 0,
-                    width: 10,
-                    height: 10,
-                    borderRadius: '50%',
-                    background: statusDot(c.boardStatus ?? ''),
-                    border: '2px solid #1A1A1A',
-                  }}
-                />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ─── Main content ─── */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <CampaignBehaviour
-            slug={behaviourSlug}
-            artistName={behaviourCard.name}
-            onClose={() => openBehaviour(null)}
-            noBreakout
-          />
-        </div>
-        </div>{/* close sidebar+content row */}
-      </div>
+      <BehaviourFrame artists={sidebarCampaigns} current={behaviourSlug} onPick={openBehaviour}
+        back={partner ? '/youtube-uk' : `/campaigns${mq}`} backLabel={partner ? 'YouTube UK Watcher' : 'Active Campaigns'}>
+        <CampaignBehaviour key={behaviourSlug} slug={behaviourSlug} artistName={behaviourCard.name} />
+      </BehaviourFrame>
     );
   }
 
   return (
     <>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
+      <div className="mb-8">
         {!showAdd ? (
-          <button
-            onClick={() => setShowAdd(true)}
-            className="text-micro font-bold uppercase tracking-label px-3 py-2 rounded-control border border-line text-secondary hover:text-ink hover:border-line-strong transition-colors"
-          >
-            + Add campaign
-          </button>
+          <button type="button" className="btn solid" onClick={() => setShowAdd(true)}>+ Add campaign</button>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <select
-              className="rounded-lg border px-3 py-2 text-[13px] outline-none"
-              style={{ borderColor: MUTED, background: SOFT }}
+              className="pick max-sm:w-full"
+              aria-label="Artist to add"
               defaultValue=""
               onChange={(e) => { if (e.target.value) handlePin(e.target.value); }}
               disabled={pinning}
             >
               <option value="" disabled>
-                {available.length === 0 ? 'All artists already added' : 'Select an artist…'}
+                {available.length === 0 ? 'All artists already added' : 'Choose an artist'}
               </option>
               {available.map((a) => (
                 <option key={a.slug} value={a.slug}>{a.name}</option>
               ))}
             </select>
-            <button onClick={() => setShowAdd(false)} className="text-[12px] text-ink/30 hover:text-ink/50">
-              Cancel
-            </button>
+            <button type="button" className="btn" onClick={() => setShowAdd(false)}>Cancel</button>
           </div>
         )}
-        </div>
-        <div className="flex items-center gap-3" />
       </div>
 
       {cards.length === 0 ? (
-        <div className="rounded-2xl p-16 text-center" style={{ background: SOFT }}>
-          <div className="text-[15px] font-bold mb-1">No campaigns yet</div>
-          <div className="text-[13px] text-ink/40">Add artists to start tracking campaign status.</div>
+        <div className="py-10">
+          <div className="bigtype text-[2.6rem] leading-none mb-2">No campaigns yet</div>
+          <div className="text-[16px] font-medium">Add an artist to start following their campaign.</div>
         </div>
       ) : (
-        <div className="space-y-10">
+        <div className="space-y-14">
           {/* ─── PUSH — Strong performance, ready to scale ──────────── */}
           {pushCards.length > 0 && (
             <div>
+              <DecisionSectionHeader decision="PUSH" subtitle="Working. Do more of it." count={pushCards.length} />
               <SectionIssueNote cards={pushCards} />
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {pushCards.map((card) => (
                   <DecisionCard
                     key={card.slug}
@@ -388,9 +212,9 @@ export default function CampaignStatusBoard({
           {/* ─── FIX — High reach, weak conversion ──────────────────── */}
           {fixCards.length > 0 && (
             <div>
-              <DecisionSectionHeader decision="FIX" subtitle="High reach but weak conversion" count={fixCards.length} />
+              <DecisionSectionHeader decision="FIX" subtitle="Lots of views, few new subscribers" count={fixCards.length} />
               <SectionIssueNote cards={fixCards} />
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {fixCards.map((card) => (
                   <DecisionCard
                     key={card.slug}
@@ -408,9 +232,9 @@ export default function CampaignStatusBoard({
           {/* ─── BUILD — Early signal or underfed ───────────────────── */}
           {buildCards.length > 0 && (
             <div>
-              <DecisionSectionHeader decision="BUILD" subtitle="Early signal or underfed channel" count={buildCards.length} />
+              <DecisionSectionHeader decision="BUILD" subtitle="Early days, or not enough going out" count={buildCards.length} />
               <SectionIssueNote cards={buildCards} />
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {buildCards.map((card) => (
                   <DecisionCard
                     key={card.slug}
@@ -428,8 +252,8 @@ export default function CampaignStatusBoard({
           {/* ─── HOLD — No clear signal or inactive ─────────────────── */}
           {holdCards.length > 0 && (
             <div>
-              <DecisionSectionHeader decision="HOLD" subtitle="Check recent activity and decide what to do next" count={holdCards.length} />
-              <div className="space-y-4">
+              <DecisionSectionHeader decision="HOLD" subtitle="No clear signal yet, or not much posted lately." count={holdCards.length} />
+              <div className="space-y-6">
                 {holdCards.map((card) => (
                   <DecisionCard
                     key={card.slug}
