@@ -24,6 +24,8 @@ import { buildRoadmap } from '@/lib/coach/roadmap';
 import { explicitVideoFormat } from '@/lib/coach/uploadFormats';
 import { buildCoachStatus } from '@/lib/coach/status';
 import { buildLandingModel } from '@/lib/coach/landingSource';
+import { campaignLook } from '@/lib/coach/campaignLook';
+import { sized } from '@/lib/deepdive/youtube';
 import { readVideoSeriesMany } from '@/lib/videoSnapshots';
 import type { RecentUpload } from '@/lib/artists';
 
@@ -36,10 +38,15 @@ type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function generateMetadata({ params }: PageProps) {
+export async function generateMetadata({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const saved = await loadPlan(slug);
   if (!saved) return { title: 'Campaign Not Found' };
+  // A shared link says who it's for and what it is, and none of the plan itself.
+  if ((await searchParams)?.share === '1') {
+    const title = `${saved.artist} on YouTube`, description = 'What’s next, what to make and when.';
+    return { title: { absolute: title }, description, robots: { index: false }, openGraph: { title, description }, twitter: { title, description } };
+  }
   return {
     title: `${saved.artist} — ${saved.campaignName}`,
     description: saved.plan.strategy.priority,
@@ -55,8 +62,8 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   const sp = (await searchParams) ?? {};
   const partner = sp.partner === 'youtube-uk';
   const classic = !partner && (Array.isArray(sp.view) ? sp.view[0] : sp.view) === 'classic';
-  // Reviewed usability layout, now the default. ?pilot=0 shows the previous layout.
-  const pilot = (Array.isArray(sp.pilot) ? sp.pilot[0] : sp.pilot) !== '0';
+  // What people are sent: the same plan without our menus or anything that changes it.
+  const shared = (Array.isArray(sp.share) ? sp.share[0] : sp.share) === '1';
   const saved = await loadPlan(slug);
   if (!saved) notFound();
   const requestedMarket = Array.isArray(sp.market) ? sp.market[0] : sp.market;
@@ -93,6 +100,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
      does, rather than taking a second, possibly different one. */
   let channelIdForAudit: string | null = null;
   let dataAtForAudit: string | null = null;
+  let channelPicture: string | null = null;
 
   // Find the artist's channel handle
   const custom = await listCustomArtists();
@@ -134,6 +142,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
         const channelId = await readChannelMapping(artistConfig.channelHandle);
         channelIdForAudit = channelId ?? snap.channelId ?? null;
         dataAtForAudit = snap.cachedAt ?? null;
+        channelPicture = snap.thumbnail ? sized(snap.thumbnail, 400) : null;
         const history = classic && channelId ? await readHistory(channelId) : [];
         const nc = normalizeChannelData(snap, history);
         channelActivity = watcherActivity(snap, nc.cadence);
@@ -242,8 +251,10 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       model.timeline.sort((a, b) => a.date.localeCompare(b.date));
     }
 
+    const look = await campaignLook([channelPicture, model.leading && `https://i.ytimg.com/vi/${model.leading.id}/mqdefault.jpg`].filter((url): url is string => !!url));
+
     return (
-      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} expectedAssets={scheduleByTimeline(uploadSchedule.days, model.timeline)} pilot={pilot} model={model} slug={saved.slug} readOnly={partner} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
+      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} expectedAssets={scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner || shared} shared={shared} look={look} picture={channelPicture} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
         channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />
