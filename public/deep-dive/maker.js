@@ -2,7 +2,7 @@
 import { dress, esc, fitNames, font, hook, pic, showDeck, shrink, slideHtml, weight } from './deck.js';
 import { reel } from './reel.js';
 import { askIn, current, join, peek, shareSheet, signIn, signOut, useTeam, who, why } from './key.js';
-import { FLAT, cardHtml, flick, gate, glow, rackHtml, shine, sign, tint } from './rack.js';
+import { FLAT, cardHtml, credit, flick, gate, glow, rackHtml, shine, sign, tint } from './rack.js';
 
 const app = document.getElementById('app');
 const API = '/api/deep-dive/';
@@ -34,7 +34,7 @@ function start(message = '') {
   app.innerHTML = `<div class="top"><span>YouTube deep dive</span><button data-mine hidden>Your deep dives</button></div>
     <div class="mid"><h1>Build a deep dive on any artist’s YouTube.</h1>
       <div class="go-row"><div class="ask"><form><input id="q" name="q" type="search" aria-label="Artist, @ or YouTube link" placeholder="Artist, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go">Start</button></form><p class="msg" role="status">${esc(message)}</p></div>
-      <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck: what’s working, what’s missing and what to do next. It takes about a minute.</p></div></div>
+      <p class="does">We read the whole channel and check it against YouTube’s own advice. You get a deck: what’s working, what’s missing and what to do next. It takes about a minute.</p>${credit('Made by Leon Diaper')}</div></div>
     ${rackHtml(want)}`;
   const own = app.querySelector('[data-mine]'); own.onclick = () => { history.pushState({}, '', '/deep-dive#mine'); mineView(); }; who().then(w => { own.hidden = !w.me && !w.some; });
   const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg');

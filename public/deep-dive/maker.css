@@ -192,3 +192,9 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 @media(max-width:480px){.many.two .txt b{font-size:1.42rem;padding-right:26px}}
 .ask input{-webkit-appearance:none;appearance:none}.ask input::-webkit-search-cancel-button,.ask input::-webkit-search-decoration{-webkit-appearance:none;display:none}
 .front .does.picked{display:grid;align-items:end;font-weight:700}
+.credit{display:flex;align-items:center;justify-content:space-between;gap:10px 28px;flex-wrap:wrap;margin:0;font-size:.95rem;font-weight:600;position:relative;z-index:6}
+/* The badge file has a lot of air in it. This trims the air, not the badge. YouTube allows it down to 20px tall here. */
+.ytd{display:block;flex:none;width:154px;height:36px;overflow:hidden}.ytd img{display:block;width:210px;height:75px;max-width:none;margin:-19.5px 0 0 -29px}
+.ytd:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.go-row .credit{grid-column:2;justify-content:flex-start}.go-row:has(.credit){row-gap:12px}.go-row:has(.credit) .ask{grid-row:1/3}
+@media(max-width:760px){.go-row .credit{grid-column:1;justify-content:space-between;margin:-10px 0 -6px}.go-row:has(.credit) .ask{grid-row:auto}.credit{font-size:.88rem}}
