@@ -1,7 +1,7 @@
 /** The way in: who, a few taps, a look, done. */
 import { dress, esc, fitNames, font, hook, pic, showDeck, slideHtml, weight } from './deck.js';
 import { reel } from './reel.js';
-import { FLAT, cardHtml, flick, gate, rackHtml, sign, tint } from './rack.js';
+import { FLAT, cardHtml, flick, gate, glow, rackHtml, sign, tint } from './rack.js';
 
 const app = document.getElementById('app');
 const API = '/api/deep-dive/';
@@ -19,8 +19,8 @@ const fmt = n => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, '')}M` : n >
 let brief, answers = {}, stepAt = 0, want = null;
 
 /** Black until they've said what they need. After that the whole page is that colour. */
-function coat(c) {
-  document.body.style.cssText = c ? `--bg:${c};--ink:#111;--dim:#111;--line:color-mix(in srgb,#111 26%,${c});--gb:#111;--gk:#f6efe0` : '';
+function coat([c, hi] = []) {
+  document.body.style.cssText = c ? `--bg:${c};--up:${hi};--ink:#111;--dim:#111;--line:color-mix(in srgb,#111 26%,${c});--gb:#111;--gk:#f6efe0` : '';
   document.documentElement.style.background = c ?? ''; document.querySelector('meta[name=theme-color]').content = c ?? '#111111';
 }
 
@@ -48,7 +48,7 @@ const door = src => gate(src ? `<img src="${esc(src)}" alt="" referrerpolicy="no
 const flat = i => `--c:${FLAT[i % FLAT.length][0]};--k:${FLAT[i % FLAT.length][1]}`;
 function choose(found, typed) {
   const one = found.length === 1, line = f => `${esc(f.handle)} · ${fmt(f.subs)} subscribers`;
-  app.className = 'mk'; if (want) app.style.setProperty('--lit', tint(want));
+  app.className = 'mk'; if (want) glow(app, want);
   app.innerHTML = `<div class="top"><button data-back>← Back</button></div>
     <div class="mid"><h1>${one ? 'Is this them?' : 'Which one?'}</h1>${one
     ? `<button class="hit" data-id="${esc(found[0].id)}">${door(found[0].avatar)}<span class="card${found[0].name.length <= 8 ? ' brief' : ''}"><b>${esc(found[0].name)}</b><small>${line(found[0])}</small><em>Yes</em></span></button>`
@@ -108,6 +108,7 @@ function ask() {
   if (!q) return make();
   if (q.key === 'look') return answers.job === 'after' ? (answers.look = brief.looks[0].id, make()) : looks(q);
   if (q.key === 'name') return called(q);
+  if (q.key === 'job') glow(app, (q.options.find(o => o.why) ?? q.options[0]).value, 20);
   const picked = new Set([].concat(answers[q.key] ?? []));
   const card = (o, i) => q.key === 'job' ? cardHtml(o) : `<button data-v="${esc(o.value)}" ${q.many ? `aria-pressed="${picked.has(o.value)}"` : ''} style="${flat(i)}"><span class="txt"><b>${esc(o.label)}</b>${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</span>${o.clip ? `<span class="pic">${still(o.clip)}</span>` : q.many ? '<span class="box"></span>' : ''}</button>`;
   frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><div class="${q.key === 'job' ? 'opts squares' : `opts${q.many ? ' many' : ''}${q.options.length > 6 ? ' two' : ''}`}">${q.options.filter(o => !o.for || o.for.includes(answers.job)).map(card).join('')}</div>${q.many ? '<div class="end"><button class="go">Next</button></div>' : ''}`, stepAt);

@@ -1,6 +1,6 @@
 /** The first page: eight panels, one for each thing you can ask for. Each has a striped sign, the way Expo 67 and Mexico 68 marked their pavilions. */
 const INK = '#111111';
-const n = i => `style="--n:${i}"`, fill = 'fill="currentColor" stroke="none"';
+const n = i => `style="--n:${i}"`, fill = 'class="f"';
 const arch = (x, y, r, i) => `<path ${n(i)} d="M${x - r} 100V${y}a${r} ${r} 0 0 1 ${2 * r} 0V100"/>`;
 const heart = (k, i) => `<path ${n(i)} transform="translate(50 52) scale(${k}) translate(-50 -52)" stroke-width="${(7 / k).toFixed(1)}" d="M50 93C15 66 5 49 5 32A22.6 22.6 0 0 1 50 25A22.6 22.6 0 0 1 95 32C95 49 85 66 50 93Z"/>`;
 const SIGNS = {
@@ -20,25 +20,30 @@ const SIGNS = {
   // The whole world of it.
   all: `<circle ${n(2)} cx="50" cy="50" r="46.5"/><ellipse ${n(1)} cx="50" cy="50" rx="30" ry="46.5"/><ellipse ${n(0)} cx="50" cy="50" rx="12" ry="46.5"/><path ${n(1)} d="M4 50H96"/>`,
 };
+// Each colour, and the lighter one it fades up into.
 const JOBS = [
-  ['plan', 'Release<br>coming?', '#ff3b2f'], ['after', 'Compare<br>the last one', '#b9a0ff'], ['fix', 'What’s<br>wrong?', '#ffb81f'], ['moment', 'Gone<br>viral?', '#c9f53a'],
-  ['good', 'What’s<br>working?', '#7fd0ff'], ['audit', 'What’s<br>missing?', '#ff7b1c'], ['fans', 'Fan<br>favourites', '#ff9fce'], ['all', 'The full<br>deep dive', '#f6efe0'],
+  ['plan', 'Release<br>coming?', '#ff3b2f', '#ff8f5a'], ['after', 'Compare<br>the last one', '#a88bff', '#ddceff'], ['fix', 'What’s<br>wrong?', '#ffa51a', '#ffe08a'], ['moment', 'Gone<br>viral?', '#b4ec2f', '#efffa3'],
+  ['good', 'What’s<br>working?', '#62c0fa', '#c4ebff'], ['audit', 'What’s<br>missing?', '#ff6a1c', '#ffb868'], ['fans', 'Fan<br>favourites', '#ff86c0', '#ffd2e6'], ['all', 'The full<br>deep dive', '#e6d8b8', '#fffdf7'],
 ];
 export const FLAT = JOBS.map(([, , c]) => [c, INK]);
-export const tint = job => JOBS.find(j => j[0] === job)?.[2];
-export const sign = job => `<svg class="sign" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="7">${SIGNS[job]}</svg>`;
+export const tint = job => JOBS.find(j => j[0] === job)?.slice(2);
+const fade = (id, a, b, y) => `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${y}"><stop style="stop-color:${a}"/><stop offset="1" style="stop-color:${b}"/></linearGradient></defs>`;
+export const sign = job => { const [c, hi] = tint(job); return `<svg class="sign" style="--fade:url(#s-${job})" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true" stroke-width="7">${fade(`s-${job}`, hi, c, 100)}${SIGNS[job]}</svg>`; };
 const plain = s => s.replace(/[&<>"]/g, q => `&#${q.charCodeAt(0)};`);
 /** The same signs as cards, once we know who it's about. The small line is what we've already found. */
-export const cardHtml = o => { const [job, name, c] = JOBS.find(s => s[0] === o.value); return `<button class="j-${job}${o.why ? ' lead' : ''}" data-v="${job}" style="--c:${c}"><b>${o.title ? plain(o.title).replace('\n', '<br>') : name}</b>${o.why ? `<small>${plain(o.why)}</small>` : o.tag ? `<small>${plain(o.tag)}</small>` : ''}${sign(job)}</button>${o.why ? '<p class="or">Or pick one</p>' : ''}`; };
-export const rackHtml = want => `<div class="signs" role="group" aria-label="Or start with what you need">${JOBS.map(([job, name, c], i) => `<button type="button" class="booth${job === (want ?? 'plan') ? ' on' : ''}" data-job="${job}" aria-pressed="${job === want}" style="--c:${c};--i:${i}"><b>${name}</b>${sign(job)}</button>`).join('')}</div>`;
+export const cardHtml = o => { const [job, name, c, hi] = JOBS.find(s => s[0] === o.value); return `<button class="j-${job}${o.why ? ' lead' : ''}" data-v="${job}" style="--c:${c};--hi:${hi}"><b>${o.title ? plain(o.title).replace('\n', '<br>') : name}</b>${o.why ? `<small>${plain(o.why)}</small>` : o.tag ? `<small>${plain(o.tag)}</small>` : ''}${sign(job)}</button>${o.why ? '<p class="or">Or pick one</p>' : ''}`; };
+export const rackHtml = want => `<div class="signs" role="group" aria-label="Or start with what you need">${JOBS.map(([job, name, c, hi], i) => `<button type="button" class="booth${job === (want ?? 'plan') ? ' on' : ''}" data-job="${job}" aria-pressed="${job === want}" style="--c:${c};--hi:${hi}"><b>${name}</b>${sign(job)}</button>`).join('')}</div>`;
 /** Their picture in a doorway, with the stripes going out from it. */
-export const gate = img => `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" fill="none" stroke="currentColor" stroke-width="8">${[60, 76, 92].map((r, i) => `<path ${n(i)} d="M${100 - r} 150V96a${r} ${r} 0 0 1 ${2 * r} 0V150"/>`).join('')}</svg>${img}</span>`;
+export const gate = img => `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" fill="none" stroke="url(#s-gate)" stroke-width="8">${fade('s-gate', 'var(--lift)', 'var(--lit)', 150)}${[60, 76, 92].map((r, i) => `<path ${n(i)} d="M${100 - r} 150V96a${r} ${r} 0 0 1 ${2 * r} 0V150"/>`).join('')}</svg>${img}</span>`;
+
+/** The mist takes the colour of whatever's lit, and sits behind it. */
+export function glow(el, job, x) { const [c, hi] = tint(job); el?.style.setProperty('--lit', c); el?.style.setProperty('--lift', hi); if (x !== undefined) el?.style.setProperty('--x', `${x.toFixed(1)}%`); }
 
 /** Lights one panel every few seconds until someone takes over. The Start button takes its colour. */
 export function flick(el, pick) {
   const all = [...el.children]; let at = Math.max(0, all.findIndex(b => b.classList.contains('on'))), timer = 0;
   const face = (i, move = true) => {
-    at = i; all.forEach((b, k) => b.classList.toggle('on', k === i)); el.parentElement?.style.setProperty('--lit', JOBS[i][2]);
+    at = i; all.forEach((b, k) => b.classList.toggle('on', k === i)); glow(el.parentElement, JOBS[i][0], el.scrollWidth > el.clientWidth + 4 ? 36 : (i + .5) / all.length * 100);
     // On a phone the lit panel is wider than the rest, so its place is worked out from the narrow width.
     if (move && el.scrollWidth > el.clientWidth + 4) { const w = Math.min(...all.map(b => b.offsetWidth)); el.scrollTo({ left: Math.max(0, i * w), behavior: 'smooth' }); }
   };
