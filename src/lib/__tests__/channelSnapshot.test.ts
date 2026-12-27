@@ -3,7 +3,7 @@ import { channelSnapshot, mostWatched, namedCampaign } from '../channelSnapshot'
 
 const day = new Date('2026-12-27T12:00:00Z');
 const busy = channelSnapshot({ name: 'Test Artist', subs: 79_600, subs7: 200, views7: 329_591, uploads30: 10, shorts30: 9,
-  top: { title: 'Song (Official Audio)', views: 69_279, kind: 'Video', daysAgo: 1 }, campaign: namedCampaign('Album', 24, 2_300_000) }, day);
+  top: { title: 'Test Artist - Song (Official Audio)', views: 69_279, kind: 'Video', daysAgo: 1 }, campaign: namedCampaign('Album', 24, 2_300_000) }, day);
 assert.equal(busy, `Test Artist on YouTube
 27 December 2026
 
@@ -14,6 +14,8 @@ assert.equal(busy, `Test Artist on YouTube
 • Album so far: 24 uploads, 2.3M views
 
 Next: Follow up “Song (Official Audio)” while it’s fresh.`);
+
+assert(channelSnapshot({ name: 'A', uploads30: 9, shorts30: 4, top: { title: 'Older', views: 10, kind: 'Video', daysAgo: 26 } }, day).endsWith('Next: Build on “Older”, the most watched of the last month.'));
 
 // A reading YouTube hasn't updated is left out, not reported as nothing.
 const quiet = channelSnapshot({ name: 'Quiet', subs: 1000, subs7: 0, views7: 0, uploads30: 0, shorts30: 0, lastUploadDays: 37 }, day);

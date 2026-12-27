@@ -19,10 +19,15 @@ function next({ uploads30, shorts30, lastUploadDays, top }: SnapshotInput): stri
   if (!shorts30) return top?.kind === 'Video' ? `Cut a Short from ${quoted(top.title)} and link it to the full video.` : 'Make a Short from the latest video and link the two.';
   if (uploads30 <= 2) return 'Post a bit more often. One Short a week keeps the channel moving between releases.';
   if (shorts30 === uploads30) return 'Follow the Shorts with a full-length video, and link them to it.';
-  return top ? `Follow up ${quoted(top.title)} while it’s fresh.` : 'Keep going at this pace.';
+  if (!top) return 'Keep going at this pace.';
+  return top.daysAgo <= 14 ? `Follow up ${quoted(top.title)} while it’s fresh.` : `Build on ${quoted(top.title)}, the most watched of the last month.`;
 }
 
-export function channelSnapshot(s: SnapshotInput, today = new Date()): string {
+/** Their name is already at the top, so “Artist - Song” is just the song. */
+const songOnly = (title: string, name: string) => title.toLowerCase().startsWith(name.toLowerCase()) ? title.slice(name.length).replace(/^\s*[-–—:|]\s*/, '') || title : title;
+
+export function channelSnapshot(input: SnapshotInput, today = new Date()): string {
+  const s = input.top ? { ...input, top: { ...input.top, title: songOnly(input.top.title, input.name) } } : input;
   const lines: string[] = [];
   // Nothing at all in a week is nearly always YouTube not having updated yet, so it's left out rather than called flat.
   if (s.subs != null) lines.push(`${num(s.subs)} subscribers${s.subs7 ? `, ${s.subs7 > 0 ? 'up' : 'down'} ${num(Math.abs(s.subs7))} this week` : ''}`);
