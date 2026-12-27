@@ -519,7 +519,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           <b>Then</b><a href={`#${slotAnchor(action.slotId)}`}>{actionTitle(action)}</a>
         </li>)}</ul>}
 
-        {ask && !readOnly && <AskBar title="Ask about this campaign" about="this campaign’s figures" ideas={askIdeas(model)} url={`/coach/${encodeURIComponent(slug)}/ask${market?.startsWith('label-') ? `?market=${market}` : ''}`} />}
+        {ask && !readOnly && <AskBar title="Ask about this campaign" ideas={askIdeas(model)} url={`/coach/${encodeURIComponent(slug)}/ask${market?.startsWith('label-') ? `?market=${market}` : ''}`} />}
 
         <Strip start={scheduleScope?.start ?? undefined} end={scheduleScope?.end ?? undefined} today={model.today} uploads={model.assets}
           marks={model.timeline.filter(isRelease).map(item => ({ id: item.id, name: plain(item.title), date: item.date, next: item.id === next?.id }))} />
