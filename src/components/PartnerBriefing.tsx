@@ -54,7 +54,7 @@ const nextUp = (c: Campaign) => {
 
 function Out({ m, market }: { m: Moment; market: string }) {
   const to = whereTo(m, market), kind = releaseKind(m.moment, m.eventType);
-  const inner = <><div><b>{m.artist}</b><span>{m.moment}</span></div>{kind && <em>{kind}</em>}</>;
+  const inner = <><div><b>{m.artist}</b><span>{m.moment}</span></div>{kind && kind !== m.moment && <em>{kind}</em>}</>;
   return to ? <a href={to.href} {...to.props}>{inner}</a> : <div>{inner}</div>;
 }
 
