@@ -14,7 +14,7 @@ export default async function Image() {
     <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: 'linear-gradient(120deg,#111 45%,#5a1d12)', color: '#f6efe0', fontFamily: 'Big' }}>
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 72, width: 740 }}>
         <div style={{ fontSize: 112, lineHeight: 0.95, letterSpacing: -3, display: 'flex' }}>YouTube Campaign Coach</div>
-        <div style={{ fontSize: 34, marginTop: 34, color: '#d6cfc0', display: 'flex' }}>What’s happening, and what to do next.</div>
+        <div style={{ fontSize: 29, marginTop: 34, color: '#d6cfc0', display: 'flex' }}>What’s happening, and what to do next.</div>
       </div>
       <div style={{ position: 'absolute', right: 48, bottom: 0, width: 440, height: 520, display: 'flex' }}>
         {arch(440, '#ff4a1c')}{arch(320, '#ff6a3a')}{arch(200, '#ffb25a')}
