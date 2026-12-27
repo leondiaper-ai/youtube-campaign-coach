@@ -115,3 +115,6 @@ html, body { overflow-x: clip; }
 .crown .gate img { position: absolute; left: 24%; top: 29.3%; width: 52%; height: 70.7%; object-fit: cover; border-radius: 999px 999px 0 0; background: #111; }
 @media (max-width: 640px) { .crown { min-height: 270px; } }
 @media (max-width: 640px) { .artist { display: flex; flex-direction: column; } .artist > *, .artist > .contents > * { order: 2; } .artist > :first-child, .artist > .contents > :first-child, .artist > .crown { order: 0; } .artist > .contents > .after-crown { order: 1; } }
+
+/* An iPhone zooms the page in when you tap a box with text under 16px, and doesn't zoom back out. */
+@media (max-width: 640px) { input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: max(16px, 1em); } }

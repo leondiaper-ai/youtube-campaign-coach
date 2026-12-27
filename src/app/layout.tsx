@@ -20,9 +20,11 @@ const big = Bricolage_Grotesque({ subsets: ['latin', 'latin-ext'], axes: ['wdth'
 export const metadata: Metadata = {
   metadataBase: new URL('https://youtube-campaign-coach.vercel.app'),
   title: {
-    default: 'YouTube Campaign Coach — Decision System',
-    template: '%s — Decision System',
+    default: 'YouTube Campaign Coach',
+    template: '%s',
   },
+  // A working tool, not a website to be found. The same goes out as a header on every address (next.config.js).
+  robots: { index: false, follow: false },
   description:
     'Plan your YouTube rollout around release moments. Turn weekly activity into a clear next move.',
   openGraph: {
@@ -30,7 +32,7 @@ export const metadata: Metadata = {
     description:
       'Plan your YouTube rollout around release moments. Turn weekly activity into a clear next move.',
     type: 'website',
-    siteName: 'Decision System',
+    siteName: 'YouTube Campaign Coach',
     url: 'https://youtube-campaign-coach.vercel.app',
   },
   twitter: {
@@ -44,7 +46,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

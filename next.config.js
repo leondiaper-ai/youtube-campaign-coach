@@ -6,6 +6,14 @@ const nextConfig = {
     '/api/deep-dive/page': ['./public/deep-dive/index.html'],
     '/api/deep-dive/card': ['./src/lib/deepdive/fonts/BricolageGrotesque-Bold.ttf'],
   },
+  async headers() {
+    // Out of Google on every address, decks and files included, without touching a deck. Links still show a preview when they're shared.
+    return [{ source: '/:path*', headers: [
+      { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    ] }];
+  },
   async redirects() {
     return [{ source: '/vaccines/station', destination: '/vaccines#station', permanent: false },
       // Channel Surf has its own site, built from /channel-surf.
