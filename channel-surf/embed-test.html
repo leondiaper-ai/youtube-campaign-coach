@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>embed test</title><pre id="o">running</pre><div id="p" style="display:flex;flex-wrap:wrap"></div>
+<script>
+const out=[];let done='';const show=()=>{o.textContent=out.join('\n')+'\n'+done};
+const names=new URLSearchParams(location.search).get('n').split(',');
+const all=d=>{const m=new Map(),w=(x,p)=>{if(!x||typeof x!=='object')return;if(x.id&&'embed'in x){const k=p[0]||'?';m.has(x.id)?m.get(x.id).at.add(k):m.set(x.id,{v:x,at:new Set([k])});return}for(const k in x)w(x[k],isNaN(k)?[...p,k]:p)};w(d,[]);return[...m.values()]};
+window.onYouTubeIframeAPIReady=async()=>{
+ for(const n of names){const r=await fetch('/api/surf?c='+encodeURIComponent(n)).then(r=>r.json()).catch(()=>null);if(!r?.hits){out.push(n+' | no data '+(r?.error||'')+' '+(r?.maybe||[]).map(m=>m.handle).join(' '));show();continue}
+  const vs=all(r),bad={};
+  for(let i=0;i<vs.length;i+=14){await Promise.all(vs.slice(i,i+14).map(({v})=>new Promise(ok=>{const d=document.createElement('div');p.append(d);setTimeout(ok,5000);
+    if(v.embed===false){bad[v.id]='off';return}
+    new YT.Player(d,{host:'https://www.youtube-nocookie.com',width:200,height:200,videoId:v.id,playerVars:{playsinline:1,origin:location.origin},events:{onError:e=>{bad[v.id]=e.data}}})})));p.innerHTML=''}
+  const b=vs.filter(x=>bad[x.v.id]);
+  out.push([n,r.channel.name,r.channel.handle,'subs '+r.channel.subs,'blocked '+b.length+'/'+vs.length,'hits '+b.filter(x=>x.at.has('hits')).length+'/'+r.hits.length,b.map(x=>x.v.song.slice(0,18)+' '+bad[x.v.id]+' ('+[...x.at]+')').join('; ')].join(' | '));show()}
+ done='ALL DONE';show()};
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.append(s);
+</script>
