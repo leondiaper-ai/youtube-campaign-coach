@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>channel surf: who’s watching</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#111111">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#111;color:#f6efe0;font:800 20px/1.15 "Bricolage Grotesque","Arial Narrow",Arial,sans-serif;font-stretch:75%;padding:calc(28px + env(safe-area-inset-top)) 22px calc(40px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;-webkit-text-size-adjust:100%}
+h1{font-size:clamp(48px,15vw,84px);line-height:.88;letter-spacing:-.045em}
+h2{font-size:30px;letter-spacing:-.025em;margin:34px 0 8px}
+.tabs{display:flex;gap:8px;margin:24px 0 18px}
+button{flex:1;font:inherit;color:#f6efe0;background:none;border:3px solid #f6efe0;border-radius:99px;padding:9px 4px 11px;cursor:pointer}
+button[aria-pressed=true]{background:#c9f53a;border-color:#c9f53a;color:#111}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big div{border-radius:22px;padding:14px 18px 16px;color:#111}
+.big b{display:block;font-size:68px;line-height:.95;letter-spacing:-.045em}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;gap:16px;border-top:3px solid #333;padding:11px 0 13px}
+li b{color:#c9f53a}
+p{margin-top:24px;font-weight:600;font-size:17px;line-height:1.3;color:#a9a294}
+a{color:inherit}
+</style>
+</head>
+<body>
+<h1>who’s watching</h1>
+<main id="out"><p>one sec…</p></main>
+<script>
+(async () => {
+  const out = document.querySelector('#out');
+  const NAMES = { linkedin: 'linkedin', x: 'x', whatsapp: 'whatsapp', search: 'google and other searches', other: 'another site or app', none: 'no label (whatsapp, texts, typed in)' };
+  const n = x => Number(x || 0).toLocaleString('en-GB');
+  const key = location.hash.slice(1);
+  let d;
+  try {
+    const r = await fetch('/api/seen', key ? { headers: { 'x-surf-key': key } } : {});
+    if (r.status === 403) { out.innerHTML = '<p>nothing to see here. <a href="/">go and surf something</a></p>'; return; }
+    if (!r.ok) throw new Error();
+    d = await r.json();
+  } catch { out.innerHTML = '<p>couldn’t get the numbers. try again in a minute.</p>'; return; }
+  // This phone is remembered now, so the private part can leave the address bar.
+  history.replaceState(null, '', location.pathname);
+  const show = k => {
+    const p = d[k];
+    out.innerHTML = `<div class="tabs">${[['today', 'today'], ['week', '7 days'], ['month', '30 days']].map(([id, t]) => `<button type="button" data-k="${id}" aria-pressed="${id === k}">${t}</button>`).join('')}</div>
+      <div class="big">${[['people', 'people', '#c9f53a'], ['open', 'visits', '#ff9fce'], ['finish', 'got to the end', '#ffb81f'], ['share', 'tapped share', '#b9a0ff']].map(([f, t, c]) => `<div style="background:${c}"><b>${n(p[f])}</b>${t}</div>`).join('')}</div>
+      <h2>what they did</h2>
+      <ul>${[['start', 'switched the telly on'], ['own', 'picked their own artist'], ['save', 'saved the card']].map(([f, t]) => `<li>${t}<b>${n(p[f])}</b></li>`).join('')}</ul>
+      <h2>where they came from</h2>
+      <ul>${p.from.map(f => `<li>${NAMES[f.name] || f.name}<b>${n(f.people)}</b></li>`).join('') || '<li>nobody yet</li>'}</ul>
+      <p>people is a close guess, not exact. counting started on 27 december 2026. this phone isn’t counted. <a href="/">open channel surf</a></p>`;
+    out.querySelectorAll('button').forEach(b => { b.onclick = () => show(b.dataset.k); });
+  };
+  show('today');
+})();
+</script>
+</body>
+</html>
