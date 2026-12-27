@@ -68,7 +68,7 @@ const from = r => (r.countries || []).map(c => c.name).join(' and ');
 const days = r => typeof r.channel?.daysSinceUpload === 'number' ? r.channel.daysSinceUpload : Infinity;
 const channelUrl = r => `https://www.youtube.com/channel/${encodeURIComponent(r.channelId)}`;
 /* A row of hashtags isn't a title. */
-const called = t => { const s = (t || '').replace(/#\S+/g, ' ').replace(/\s+/g, ' ').trim(); return s || 'A new Short'; };
+const called = t => { const s = (t || '').replace(/#\S+/g, ' ').replace(/\s+/g, ' ').trim(); return s || 'A new upload'; };
 
 let rows = [], kind = '';
 const KIND = { week: ['Posted this week', r => days(r) <= 7], mix: ['Three or more formats', r => (r.channel?.formats?.count ?? 0) >= 3], quiet: ['Quiet', r => days(r) > 30], ours: ['With us too', r => r.vmgManaged] };
@@ -77,7 +77,7 @@ function card(r, i) {
   const c = r.channel, l = c.latest, lit = i === 0;
   return `<a class="camp ${lit ? 'lit' : ''}" href="https://www.youtube.com/watch?v=${esc(l.videoId)}" target="_blank" rel="noopener">
     ${lit ? (c.avatar ? `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" stroke-width="8">${[60, 76, 92].map(x => `<path d="M${100 - x} 150V96a${x} ${x} 0 0 1 ${2 * x} 0V150"/>`).join('')}</svg><img src="${esc(c.avatar.replace(/=s\d+/, '=s400'))}" alt="" referrerpolicy="no-referrer"></span>` : '') : `<img class="art" src="${esc(l.thumb)}" alt="" loading="lazy">`}
-    <p class="eye">${lit ? 'Most watched this week' : `Posted ${ago(c.daysSinceUpload)}`}</p>
+    <p class="eye">${lit ? 'Most watched new upload' : `Posted ${ago(c.daysSinceUpload)}`}</p>
     <h2>${esc(r.name)}</h2>
     <p class="title">${esc(from(r))}</p>
     <div class="foot"><span class="big">${compact(l.views)}</span><small>views on their newest upload${lit ? `, posted ${ago(c.daysSinceUpload)}` : ''}</small>
@@ -110,8 +110,8 @@ function habits() {
   const on = known.filter(r => r.channel.uploads30d > 0), all = on.map(r => r.channel.uploads30d).sort((a, b) => a - b);
   const sum = k => known.reduce((n, r) => n + (r.channel[k] || 0), 0), kinds = Object.keys(FORMAT).map(k => [FORMAT[k], known.filter(r => r.channel.formats?.names?.includes(k)).length]).sort((a, b) => b[1] - a[1]);
   if (!on.length || !sum('uploads30d')) return;
-  const next = kinds.find(k => k[0] !== 'Shorts');
-  $('lesson').textContent = `${kinds[0][0] === 'Shorts' ? 'Nearly everyone makes Shorts. After that, the thing' : 'The thing'} most of them put up is ${next[0].toLowerCase()}. Worth asking whether our own developing artists have one.`;
+  const shorts = kinds.find(k => k[0] === 'Shorts')[1], rest = kinds.filter(k => k[0] !== 'Shorts');
+  $('lesson').textContent = `${shorts} of the ${known.length} make Shorts. After that, ${rest[0][0].toLowerCase()} are the most common, ahead of ${rest[1][0].toLowerCase()} and ${rest[2][0].toLowerCase()}. Worth asking how many of our own developing artists have one.`;
   $('facts').innerHTML = [[`${on.length} of ${known.length}`, 'posted in the last 30 days'], [all[Math.floor(all.length / 2)], 'uploads in 30 days is typical for those'], [`${Math.round(100 * sum('shorts30d') / sum('uploads30d'))}%`, 'of those uploads were Shorts']].map(([v, k]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   $('kinds').innerHTML = kinds.filter(k => k[1]).map(([name, n]) => `<li><span>${name}</span><span><i style="display:block;--w:${100 * n / known.length}%"></i></span><b>${n}</b></li>`).join('') + '<li style="display:block;font-size:13px;color:var(--dim)">How many artists put out each kind in the last 90 days, going by the titles.</li>';
   $('habits').hidden = false;
