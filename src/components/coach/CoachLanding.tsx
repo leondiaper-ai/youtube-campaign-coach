@@ -252,12 +252,13 @@ function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['total
 }
 
 /** What opens under a release: what's delivered, what's missing and what's planned. */
-function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expected, expectedGroup, biggest, launchFormat, trackingComplete = true, leadSlot }: {
+function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expected, expectedGroup, biggest, launchFormat, trackingComplete = true, leadSlot, outside = false }: {
   item: TimelineItem; metricIds: Map<string, string>; controls: PlanControls; today: string;
   /** What's still to make, and what's already up. */ scenes?: Scene[]; name: string;
   /** What a past release should have had. */ expected?: TimelineUploadGroup['totals']; expectedGroup?: TimelineUploadGroup;
   biggest?: UploadRef; launchFormat?: AssetFormat; trackingComplete?: boolean;
   /** Already on the lit block, so it isn't asked twice. */ leadSlot?: string;
+  /** YouTube is reading it, so the advice stays out. */ outside?: boolean;
 }) {
   const hasCompactSlots = item.phases.length > 0 && item.kind === 'single';
   const allUploads = item.phases.flatMap(phase => phase.uploads);
@@ -286,7 +287,7 @@ function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expecte
   return (
     <>
       {item.note && <p className="m-0 mb-3 text-bodyLg text-secondary">{item.note}</p>}
-      {biggest && <p className="m-0 mb-3 text-bodyLg"><strong>The biggest video so far, {compact(biggest.views ?? 0)} views.</strong> Pin it, point end screens at it and cut more Shorts from it.</p>}
+      {biggest && <p className="m-0 mb-3 text-bodyLg"><strong>The biggest video so far, {compact(biggest.views ?? 0)} views.</strong>{!outside && ' Pin it, point end screens at it and cut more Shorts from it.'}</p>}
       {checklist.length > 0 && <ul className="m-0 mb-4 flex list-none flex-wrap gap-1.5 p-0 text-meta font-semibold">
         {[...checklist].sort((a, b) => entryGroup(a) - entryGroup(b)).map(({ format, count, got, tone, label }) => {
           const name = ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'];
@@ -341,7 +342,7 @@ function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expecte
             })}
           </div>
         )}
-      {!scenes && !phases.length && !checklist.length && !item.note && <p className="m-0 text-bodyLg text-secondary">No uploads planned around this date.</p>}
+      {!scenes && !phases.length && !checklist.length && !item.note && <p className="m-0 text-bodyLg text-secondary">{outside ? `${fullDate(item.date)}.` : 'No uploads planned around this date.'}</p>}
     </>
   );
 }
@@ -372,7 +373,7 @@ function FoldAway({ id, show, hide, className = '', children }: { id: string; sh
   );
 }
 
-export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, expectedAssets, channelActivity, channel, scheduleScope, scheduleTotals, followUpReference, readOnly = false, shared = false, market, look, picture, ask }: {
+export default function CoachLanding({ model, slug, timelineEditor, timelineUploads, expectedAssets, channelActivity, channel, scheduleScope, scheduleTotals, followUpReference, readOnly = false, shared = false, outside = false, market, look, picture, ask }: {
   model: LandingModel; slug: string; timelineEditor?: ReactNode; timelineUploads?: Record<string, TimelineUploadGroup>;
   channelActivity?: WatcherActivity;
   expectedAssets?: Record<string, TimelineUploadGroup>;
@@ -382,6 +383,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   followUpReference?: ReturnType<typeof buildUploadSchedule>['followUpReference'];
   readOnly?: boolean; market?: string;
   /** The version people are sent: no menus, no way to change it. Tidier, not locked. */ shared?: boolean;
+  /** YouTube is reading it. `forYouTube` has already taken our notes out of the model. */ outside?: boolean;
   look?: CampaignLook | null; picture?: string | null;
   /** Whether to offer the Ask bar. */ ask?: boolean;
 }) {
@@ -393,7 +395,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const activityAge = channelActivity?.snapshotDate
     ? (Date.parse(model.today) - Date.parse(channelActivity.snapshotDate)) / 86_400_000
     : null;
-  const warmUpRelease = channelActivity?.status === 'INACTIVE' && activityAge !== null
+  const warmUpRelease = !outside && channelActivity?.status === 'INACTIVE' && activityAge !== null
     && activityAge >= 0 && activityAge <= 3 && !model.completed ? model.nextMoment : null;
   const headlineAssets = scheduleTotals?.filter(asset => headlineAssetFormats.has(asset.format)) ?? [];
   const supportingAssets = scheduleTotals?.filter(asset => !headlineAssetFormats.has(asset.format)) ?? [];
@@ -501,7 +503,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
 
   // The one thing this page is for.
   const follow = !!lead?.slotId.endsWith('-follow-up');
-  const block = warmUpRelease ? { eye: 'Do this now', title: `Post 2 Shorts a week until ‘${warmUpRelease.name}’`, sign: 'wake' as const,
+  const block = outside && !model.completed ? next ? { eye: days === 0 ? 'Out today' : next.kind === 'album' ? 'Next, the album' : 'Next release', title: plain(next.name), sign: null, why: days === 0 ? 'It’s out now.' : `Out ${fullDate(next.date)}.` }
+      : { eye: 'Coming up', title: 'No dates yet', sign: null, why: 'The next release shows here once it has a date.' }
+    : warmUpRelease ? { eye: 'Do this now', title: `Post 2 Shorts a week until ‘${warmUpRelease.name}’`, sign: 'wake' as const,
       why: `${channelActivity?.lastUploadDaysAgo != null ? `${exact(channelActivity.lastUploadDaysAgo)} days since the last upload. ` : ''}Fans need to be back before it lands.` }
     : lead ? { eye: lead.state === 'future' ? 'Do this next' : 'Do this now', title: actionTitle(lead), sign: follow ? 'missing' as const : null, why: lead.timingLine ?? lead.reason }
     : model.completed ? { eye: 'That’s a wrap', title: views && views.value !== '—' ? `${views.value} views` : 'Campaign finished', sign: 'good' as const,
@@ -531,7 +535,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         : [videos && `${videos} ${videos === 1 ? 'video' : 'videos'}`, shorts && `${shorts} ${shorts === 1 ? 'Short' : 'Shorts'}`].filter(Boolean).join(' · ') || undefined}>
       <ReleaseDetail item={item} metricIds={metricIds} controls={controls} today={model.today} scenes={scenes} name={plain(item.title)}
         expected={done && release ? group?.totals : undefined} expectedGroup={done ? group : undefined} launchFormat={group?.launchFormat}
-        biggest={biggest?.id === item.id ? biggest.top : undefined} trackingComplete={model.trackingComplete} leadSlot={lead?.slotId} />
+        biggest={biggest?.id === item.id ? biggest.top : undefined} outside={outside} trackingComplete={model.trackingComplete} leadSlot={lead?.slotId} />
     </Row>;
   };
   const checks = <div className="grid gap-2.5 sm:grid-cols-3">
@@ -543,7 +547,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     <main className="cst" style={look ? { '--lit': look.lit, '--lift': look.lift } as CSSProperties : undefined}>
       <div className="stage"><div className="in">
         {!shared && <nav aria-label="Coach navigation" className="nav">
-          <a href={watcherHref}>← Back to Watcher</a>
+          <a href={watcherHref}>{outside ? '← Channel Health' : '← Back to Watcher'}</a>
           {!label && <a href={campaignsHref}>All campaigns</a>}
           {!readOnly && <ShareButton artist={model.artist} line={`${model.artist}. ${block.eye}: ${block.title}`} />}
         </nav>}
@@ -572,7 +576,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               <img src={`https://i.ytimg.com/vi/${lead.related.id}/mqdefault.jpg`} alt="" />
               <span>{lead.related.title}{lead.related.views != null && <><br />{compact(lead.related.views)} views</>}</span>
             </a>}
-            {lead && !follow && best && biggest?.top?.views != null && <p className="far">Biggest so far: {best.title}, {/^[aeiou]/i.test(biggest.top.format) ? 'an' : 'a'} {biggest.top.format.toLowerCase()} with {compact(biggest.top.views)} views.</p>}
+            {(lead || outside) && !follow && best && biggest?.top?.views != null && <p className="far">Biggest so far: {best.title}, {/^[aeiou]/i.test(biggest.top.format) ? 'an' : 'a'} {biggest.top.format.toLowerCase()} with {compact(biggest.top.views)} views.</p>}
             {supports && followUpReference && <details>
               <summary>{follow ? `Why ${followUpReference.format.toLowerCase()}?` : `No music video? Lead with ${/^[aeiou]/i.test(followUpReference.format) ? 'an' : 'a'} ${followUpReference.format.toLowerCase()}`}</summary>
               <p>It’s this channel’s strongest second format: {compact(followUpReference.median)} median lifetime views across {followUpReference.count} uploads. <a href={videoHref(followUpReference.example.id)} target="_blank" rel="noopener noreferrer">See one ↗</a></p>
@@ -583,7 +587,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
           </section>
 
           {!model.completed && topAssets.length > 0 && <section className="make" aria-labelledby="make">
-            <h2 id="make">What to make</h2>
+            <h2 id="make">{outside ? 'What’s planned' : 'What to make'}</h2>
             {scheduleScope?.start && scheduleScope.end && <p>{shortDate(scheduleScope.start)} to {fullDate(scheduleScope.end)}</p>}
             <dl>{topAssets.map(({ format, count }) => <div key={format}>
               <dt>{ASSET_FORMATS[format][count === 1 ? 'single' : 'plural']}{format === 'short' && scheduleScope ? <small>{scheduleScope.shortsPerWeek} a week</small> : null}</dt><dd>{exact(count)}</dd>

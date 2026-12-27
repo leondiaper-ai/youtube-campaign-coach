@@ -20,6 +20,7 @@ import CampaignWarRoom from '@/components/CampaignWarRoom';
 import CoachLanding from '@/components/coach/CoachLanding';
 import CoachTimelineEditor from '@/components/coach/CoachTimelineEditor';
 import { askOn } from '@/lib/coach/ask';
+import { forYouTube } from '@/lib/coach/forYouTube';
 import { campaignLook } from '@/lib/coach/campaignLook';
 import type { RecentUpload } from '@/lib/artists';
 
@@ -37,7 +38,8 @@ export async function generateMetadata({ params, searchParams }: PageProps) {
   const saved = await loadPlan(slug);
   if (!saved) return { title: 'Campaign Not Found' };
   // A shared link says who it's for and what it is, and none of the plan itself.
-  if ((await searchParams)?.share === '1') {
+  const sent = await searchParams;
+  if (sent?.share === '1' || sent?.share === 'youtube' || sent?.partner === 'youtube-uk') {
     const title = `${saved.artist} on YouTube`, description = 'What’s next, what to make and when.';
     return { title: { absolute: title }, description, robots: { index: false }, openGraph: { title, description }, twitter: { title, description } };
   }
@@ -55,9 +57,12 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
      revert — and the old view keeps working from the same data. */
   const sp = (await searchParams) ?? {};
   const partner = sp.partner === 'youtube-uk';
-  const classic = !partner && (Array.isArray(sp.view) ? sp.view[0] : sp.view) === 'classic';
+  const classic = !partner && sp.share === undefined && (Array.isArray(sp.view) ? sp.view[0] : sp.view) === 'classic';
   // What people are sent: the same plan without our menus or anything that changes it.
-  const shared = (Array.isArray(sp.share) ? sp.share[0] : sp.share) === '1';
+  const share = Array.isArray(sp.share) ? sp.share[0] : sp.share;
+  const shared = share === '1' || share === 'youtube';
+  // Opened from a page we send to YouTube: the plan and how it's doing, without our notes.
+  const outside = partner || share === 'youtube';
   const saved = await loadPlan(slug);
   if (!saved) notFound();
   const requestedMarket = Array.isArray(sp.market) ? sp.market[0] : sp.market;
@@ -78,12 +83,13 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   }
 
   if (!classic) {
-    const { artistConfig, model, tracks, uploadSchedule, channelActivity, channelIdForAudit, channelPicture } = await readCampaign(saved);
+    const { artistConfig, model: ours, tracks, uploadSchedule, channelActivity, channelIdForAudit, channelPicture } = await readCampaign(saved);
+    const model = outside ? forYouTube(ours) : ours;
     const upcomingDays = upcomingUploadDays(uploadSchedule.days, tracks, model.today);
     const look = await campaignLook([channelPicture, model.leading && `https://i.ytimg.com/vi/${model.leading.id}/mqdefault.jpg`].filter((url): url is string => !!url));
 
     return (
-      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} expectedAssets={scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner || shared} shared={shared} look={look} picture={channelPicture} ask={!partner && !shared && askOn()} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={
+      <CoachLanding channelActivity={channelActivity} channel={{ handle: artistConfig?.channelHandle, id: channelIdForAudit }} scheduleScope={uploadSchedule.scope} scheduleTotals={uploadSchedule.days.length ? uploadSchedule.totals : undefined} followUpReference={outside ? undefined : uploadSchedule.followUpReference} timelineUploads={model.completed ? undefined : scheduleByTimeline(upcomingDays, model.timeline)} expectedAssets={outside ? undefined : scheduleByTimeline(uploadSchedule.days, model.timeline)} model={model} slug={saved.slug} readOnly={partner || shared} shared={shared} outside={outside} look={look} picture={channelPicture} ask={!partner && !shared && askOn()} market={labelWorkspace?.workspaceId ?? saved.market} timelineEditor={partner || shared ? undefined :
       <CoachTimelineEditor slug={saved.slug} artist={saved.artist} campaignName={saved.campaignName}
         timeline={saved.plan.events.map(e => `${e.dateISO} - ${e.title}`).join('\n') || saved.timelineText}
         channelCtx={saved.channelCtx} campaignStartDate={artistConfig?.campaignStartDate} market={saved.market} />

@@ -38,8 +38,8 @@ const lit = (look?: CampaignLook | null) => look ? { '--lit': look.lit, '--lift'
 /* Thumbnails arrive letterboxed at 4:3. This size isn't. */
 const wide = (url: string) => url.replace(/\/(hq|mq|sd)?default\.jpg/, '/mqdefault.jpg');
 
-/** People outside the team open these, so a plan is always the shared version: nothing to edit, and no Ask box. */
-const planHref = (slug: string, market: string) => `/coach/${slug}?share=1${market === 'uk' ? '' : `&market=${market}`}`;
+/** People outside the team open these, so a plan is always the YouTube version: nothing to edit, no Ask box and none of our notes. */
+const planHref = (slug: string, market: string) => `/coach/${slug}?share=youtube${market === 'uk' ? '' : `&market=${market}`}`;
 function whereTo(c: { coachPlanSlug: string | null; channelUrl: string | null }, market: string) {
   if (c.coachPlanSlug) return { href: planHref(c.coachPlanSlug, market), label: 'See the plan', props: {} };
   return c.channelUrl ? { href: c.channelUrl, label: 'Open on YouTube', props: away } : null;
