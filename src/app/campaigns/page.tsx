@@ -618,7 +618,7 @@ export default async function CampaignsPage({
           />
         )}
 
-        {!behaviourOpen && !partner && cards.length > 0 && askOn() && <AskBar slim title="Ask about your campaigns" about="your channels’ public figures" ideas={CAMPAIGN_IDEAS} url={`/growth/ask?market=${market.id}`} />}
+        {!behaviourOpen && !partner && cards.length > 0 && askOn() && <AskBar slim title="Ask about your campaigns" about="your channels’ figures and plans" ideas={CAMPAIGN_IDEAS} url={`/growth/ask?market=${market.id}`} />}
 
         <Suspense fallback={null}>
           {partner ? <PartnerLinkGuard allowedSlugs={allArtists.map(a => a.slug)}><CampaignStatusBoard market={market.id} initialCards={cards} availableArtists={available.map(a => ({ slug: a.slug, name: a.name }))} /></PartnerLinkGuard> : <CampaignStatusBoard market={market.id} initialCards={cards} availableArtists={available.map((a) => ({ slug: a.slug, name: a.name }))} />}

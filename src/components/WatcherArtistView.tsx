@@ -443,7 +443,7 @@ export default async function WatcherArtistView({
           ) : fixNow[0] ? (
             <FixCard o={fixNow[0]} daysToNextMoment={daysToNextMoment} momentLabel={artist.nextMomentLabel ?? null} />
           ) : null}
-          askSlot={askUrl && isLive && askOn() ? <AskBar slim title={`Ask about ${artist.name}`} about="this channel’s public figures" ideas={ARTIST_IDEAS} url={`${askUrl}&artist=${encodeURIComponent(slug)}`} /> : null}
+          askSlot={askUrl && isLive && askOn() ? <AskBar slim title={`Ask about ${artist.name}`} about="this channel’s figures and your plans" ideas={ARTIST_IDEAS} url={`${askUrl}&artist=${encodeURIComponent(slug)}`} /> : null}
           launchSlot={
             <LaunchModule
               recentUploads={launchUploads}

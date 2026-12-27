@@ -17,6 +17,8 @@ const list = rosterFacts('2026-12-27', [quiet, busy], [moment('BUSY act', 'Song 
 assert(list.channels[0].startsWith('Busy Act: active campaign (Album)'), 'the ones being worked come first');
 assert(text.includes('Song One (Official Video) | video') && text.includes('1.2M views') && text.includes('2027-01-15: Song Two'));
 assert(text.includes('not measured yet'), 'a week we haven’t measured isn’t called flat');
+const still = { ...busy, history: [14, 7, 0].map(d => ({ date: ago(d).slice(0, 10), ts: Date.now() - d * 86_400_000, subs: 41_400, views: 9_000_000 })) as unknown as Channel['history'] };
+assert(!/\+0 /.test(JSON.stringify(rosterFacts('2026-12-27', [still]))), 'views YouTube hasn’t updated aren’t called flat');
 assert(list.channels[1] === 'Quiet Act: no figures yet');
 assert(!text.includes('Not theirs') && !text.includes('vid1') && !text.includes('UCsecret'), 'nobody else’s dates, and no ids');
 

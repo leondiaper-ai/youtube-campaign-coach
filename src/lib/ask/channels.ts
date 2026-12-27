@@ -22,7 +22,8 @@ export type Channel = { name: string; snap: LiveSnap | null; history: ChannelSna
 const day = (iso?: string | null) => iso?.slice(0, 10) ?? '';
 const isShort = (u: RecentUpload) => u.durationSec <= 62;
 const video = (u: RecentUpload) => `${u.title.slice(0, 90)} | ${u.live === 'upcoming' ? `Premiere or stream set for ${day(u.scheduledStart) || 'a date to come'}` : `${isShort(u) ? 'Short' : 'video'} | ${day(u.publishedAt)} | ${figure(u.viewCount) ?? 'no'} views`}`;
-const change = (n: number | null, what: string) => n == null ? `${what} this week not measured yet` : `${n < 0 ? '-' : '+'}${figure(Math.abs(n))} ${what} this week`;
+/** A week of exactly nothing is nearly always YouTube not having updated yet, or a rounded subscriber count, so it isn't called flat. */
+const change = (n: number | null, what: 'views' | 'subscribers') => n === 0 ? (what === 'views' ? 'views this week not updated by YouTube yet' : 'subscribers this week too small a change to see') : n == null ? `${what} this week not measured yet` : `${n < 0 ? '-' : '+'}${figure(Math.abs(n))} ${what} this week`;
 const plain = (name: string) => name.toLowerCase().replace(new RegExp('[^\\p{L}\\p{N}]', 'gu'), '');
 const same = (a: string, b: string) => plain(a) === plain(b);
 const releases = (name: string, moments: MarketMoment[]) => Array.from(new Set(moments.filter(m => same(m.artist, name) && m.daysFromNow >= 0).map(m => `${m.dateISO}: ${m.title}`)));
