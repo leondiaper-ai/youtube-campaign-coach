@@ -59,6 +59,8 @@ test('goes straight to a clear match, and asks when it is not sure', () => {
 test('finds the song inside a video title', () => {
   assert.equal(songName('Test Band - Big Song (Official Video)', 'Test Band'), 'Big Song');
   assert.equal(songName('Big Song [Lyric Video]', 'Test Band'), 'Big Song');
+  assert.equal(songName('Paramore: Decode [OFFICIAL VIDEO]', 'Paramore'), 'Decode');
+  assert.equal(songName('Chapter One: The Start', 'Test Band'), 'Chapter One: The Start');
   assert.equal(songName('Aphex Twin - #19 (Official Audio)', 'Aphex Twin'), '#19');
   assert.equal(songName('Test Band - Big Song #shorts #newmusic', 'Test Band'), 'Big Song');
   assert.equal(songName('Test Band - Big Song (feat. Someone)', 'TestBandVEVO'), 'Big Song (feat. Someone)');
@@ -116,6 +118,13 @@ test('keeps unkind, sad and spammy comments off the page', () => {
   ], new Map([['a', 'Big Song']]));
   assert.equal(picked.length, 1);
   assert.equal(picked[0].song, 'Big Song');
+});
+
+test('grief stays off the page', () => {
+  for (const bad of ['my boyfriend dedicated this song to me, continue to rest in peace 😭', 'We lost a big star today, sing with the angels up there 😭', 'fly high legend, we love you lol'])
+    assert.equal(commentScore(bad, 9000), -1, bad);
+  for (const good of ['They both sound like angels to me 😭', 'My neighbours called the police for playing this too loud. They were both arrested'])
+    assert.ok(commentScore(good, 9000) >= 1.5, good);
 });
 
 test('never jokes about a body, or what an artist went through', () => {
