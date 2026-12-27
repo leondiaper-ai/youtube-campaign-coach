@@ -779,9 +779,10 @@
       let W = 0, H = 0, X = 0, Y = 0, big = 0, raf = 0, last = 0, roll = 0, turn = 0, at = 0, trip = null, flash = 0, pop = 0, owed = 0, bits = [];
       const stars = Array.from({ length: 46 }, () => ({ a: Math.random() * 6.283, r: Math.random(), c: pick(['#fff', '#fff', '#ffe27a', '#ffc3ec']) }));
       const size = () => {
-        const a = el.getBoundingClientRect(), b = $('.stage', el).getBoundingClientRect(), y = spot.getBoundingClientRect(), k = Math.min(1.5, devicePixelRatio || 1);
-        W = a.width; H = a.height; X = y.left - a.left + y.width / 2; Y = y.top - a.top + y.height / 2; big = Math.min(y.width * .36, y.height * .7, 250);
-        cv.style.cssText = `left:${a.left - b.left}px;top:${a.top - b.top}px;width:${W}px;height:${H}px`; cv.width = W * k; cv.height = H * k; c.setTransform(k, 0, 0, k, 0, 0); c.lineJoin = c.lineCap = 'round';
+        // Offsets, not where things are on screen right now: the stage is still sliding in when this first runs.
+        const st = $('.stage', el), k = Math.min(1.5, devicePixelRatio || 1), w = spot.offsetWidth, t = spot.offsetHeight;
+        W = el.clientWidth; H = el.clientHeight; X = st.offsetLeft + spot.offsetLeft + w / 2; Y = st.offsetTop + spot.offsetTop + t / 2; big = Math.min(w * .36, t * .7, 250);
+        cv.style.cssText = `left:${-st.offsetLeft}px;top:${-st.offsetTop}px;width:${W}px;height:${H}px`; cv.width = W * k; cv.height = H * k; c.setTransform(k, 0, 0, k, 0, 0); c.lineJoin = c.lineCap = 'round';
       };
       const paint = heat => {
         const far = Math.hypot(Math.max(X, W - X), Math.max(Y, H - Y)), shake = heat * 5;
