@@ -2,6 +2,16 @@
 
 import { useRef, useState } from 'react';
 
+/** Paragraphs, and runs of lines that start with a dash as lists. */
+function blocks(text: string): (string | string[])[] {
+  const out: (string | string[])[] = [];
+  for (const line of text.split('\n').map(l => l.trim()).filter(Boolean)) {
+    const item = line.match(/^[-•*]\s+(.*)/)?.[1], last = out[out.length - 1];
+    if (!item) out.push(line); else if (Array.isArray(last)) last.push(item); else out.push([item]);
+  }
+  return out;
+}
+
 /** Ask Claude about this campaign. Only the team sees it, never the page people are sent. */
 export default function AskBar({ slug, artist, ideas, market }: { slug: string; artist: string; ideas: string[]; market?: string }) {
   const [question, setQuestion] = useState('');
@@ -36,7 +46,7 @@ export default function AskBar({ slug, artist, ideas, market }: { slug: string; 
       {state?.error && <p className="wait">{state.error}</p>}
       {state?.answer && <div className="answer">
         <p className="q">{state.asked}</p>
-        <div className="a">{state.answer.split(/\n{2,}/).map((part, i) => <p key={i}>{part}</p>)}</div>
+        <div className="a">{blocks(state.answer).map((block, i) => Array.isArray(block) ? <ul key={i}>{block.map((line, n) => <li key={n}>{line}</li>)}</ul> : <p key={i}>{block}</p>)}</div>
         {!!state.check?.length && <p className="fine">Check before you use: {state.check.join(', ')}. Claude worked {state.check.length === 1 ? 'that' : 'those'} out, it isn’t one of our figures.</p>}
         <div className="act2">
           <button type="button" onClick={() => void navigator.clipboard.writeText(state.answer!).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy'}</button>

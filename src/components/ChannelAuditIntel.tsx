@@ -1,13 +1,15 @@
 'use client';
 import { auditNumber as n, type ChannelAudit } from '@/lib/channelAudit';
 
+const day=(iso:string)=>new Date(iso.slice(0,10)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+
 export default function ChannelAuditIntel({audit:a}:{audit:ChannelAudit}) {
   const i=a.intel, activity=i.activity;
   const max=Math.max(1,...i.months.map(m=>m.videos+m.shorts+m.audio));
   const rate=(v:number|null)=>v==null?'Unavailable':v.toFixed(2)+'%';
   return <section aria-labelledby={'intel-'+a.slug} className="space-y-5">
     <div className="rounded-xl bg-[#fffdf8] p-5 sm:p-6">
-      <div className="flex justify-between gap-3 flex-wrap text-[13px] font-bold text-[#5d574e]"><span className="text-[#5d574e]">In short</span><span>{i.window.from} — {i.window.to}</span></div>
+      <div className="flex justify-between gap-3 flex-wrap text-[13px] font-bold text-[#5d574e]"><span className="text-[#5d574e]">In short</span><span>{day(i.window.from)} to {day(i.window.to)}</span></div>
       <h3 id={'intel-'+a.slug} className="bigtype text-[clamp(2rem,4.4vw,3.1rem)] leading-[.95] mt-3 max-w-[32ch]">{i.headline}</h3>
       <p className="text-[15px] text-[#5d574e] leading-relaxed mt-3 max-w-[90ch]">{i.read}</p>
       {i.coverageWarning && <p className="text-[14px] font-semibold mt-3 border-l-4 border-[var(--lit)] pl-3">{i.coverageWarning}</p>}
@@ -18,7 +20,7 @@ export default function ChannelAuditIntel({audit:a}:{audit:ChannelAudit}) {
       {i.reviewedReleases && <p className="text-[13px] text-[#5d574e] mt-2"><a className="underline" href={i.reviewedReleases.sourceUrl} target="_blank" rel="noreferrer">Includes reviewed artist Releases ↗</a> · source checked {i.reviewedReleases.checkedAt}</p>}
     </div>
     {!!i.proof.length && <div><h4 className="bigtype text-[1.9rem] leading-none mb-4">Where people respond</h4><div className="grid sm:grid-cols-2 gap-3">{i.proof.map(v=><article key={v.id} className="rounded-xl bg-[#fffdf8] overflow-hidden">
-      <a href={'https://www.youtube.com/watch?v='+v.id} target="_blank" rel="noreferrer" className="flex gap-3 p-4 items-start"><img src={'https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg'} width={120} height={68} alt="" className="w-24 sm:w-28 aspect-video object-cover rounded bg-black/5 shrink-0" onError={e=>{e.currentTarget.style.visibility='hidden';}}/><div className="min-w-0"><p className="text-[14px] text-[#5d574e]">{v.format} · {v.publishedAt.slice(0,10)}{v.older?' · older example':''}</p><h5 className="font-bold text-[15px] leading-snug mt-1 line-clamp-2">{v.title} ↗</h5></div></a>
+      <a href={'https://www.youtube.com/watch?v='+v.id} target="_blank" rel="noreferrer" className="flex gap-3 p-4 items-start"><img src={'https://i.ytimg.com/vi/'+v.id+'/mqdefault.jpg'} width={120} height={68} alt="" className="w-24 sm:w-28 aspect-video object-cover rounded bg-black/5 shrink-0" onError={e=>{e.currentTarget.style.visibility='hidden';}}/><div className="min-w-0"><p className="text-[14px] text-[#5d574e]">{v.format}, {day(v.publishedAt)}{v.older?' · older example':''}</p><h5 className="font-bold text-[15px] leading-snug mt-1 line-clamp-2">{v.title} ↗</h5></div></a>
       <div className="grid grid-cols-3 gap-2 px-4 pb-4">{[['Views',v.views],['Likes',v.likes],['Comments',v.comments]].map(([label,value])=><div key={String(label)}><b className="text-xl">{value==null?'—':n(value as number)}</b><p className="text-[13px] text-[#5d574e] mt-1">{label}</p></div>)}</div>
     </article>)}</div><p className="text-[13px] text-[#5d574e] mt-2">Lifetime counts on named uploads · comments measure participation, not sentiment or loyalty · — = not reported</p></div>}
     <div className="rounded-lg p-4 sm:p-5" style={{background:'#fffdf8'}}>

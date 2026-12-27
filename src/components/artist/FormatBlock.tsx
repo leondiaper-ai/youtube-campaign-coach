@@ -17,8 +17,8 @@
 
 import { useState } from 'react';
 
-const LF = '#2C6BFF';
-const SH = '#C77A16';
+const LF = 'color-mix(in srgb, var(--lit) 84%, #111)';
+const SH = '#111';
 const RULE = '#E9E2D3';
 
 export type FormatSplit = {

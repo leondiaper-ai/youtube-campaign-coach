@@ -600,12 +600,16 @@ export function SectionIssueNote({ cards }: { cards: CardData[] }) {
   const [blocker, names] = common.sort((a, b) => b[1].length - a[1].length)[0];
   const label = blocker === 'CADENCE_GAP' ? 'Upload cadence'
     : blocker === 'CONVERSION_GAP' ? 'Conversion'
-    : blocker === 'FORMAT_GAP' ? 'Format diversity'
+    : blocker === 'FORMAT_GAP' ? 'Different kinds of video'
+    : blocker === 'AUDIENCE_CONNECTION_GAP' ? 'Turning views into subscribers'
+    : blocker === 'MOMENTUM_GAP' ? 'Views have gone flat'
+    : blocker === 'ASSET_GAP' ? 'Videos that aren’t ready'
+    : blocker === 'CAMPAIGN_ALIGNMENT_GAP' ? 'Uploads that aren’t about the release'
     : blocker.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
   return (
     <div className="text-[15px] font-medium text-secondary mb-5">
-      Most common gap here: {label.toLowerCase()}. {names.join(', ')}.
+      What they have in common: {label.toLowerCase()}. {names.join(', ')}.
     </div>
   );
 }
@@ -739,7 +743,7 @@ export function DecisionCard({
   const plain = read.decision === 'PUSH' ? 'Keep building on what works.' : read.decision === 'HOLD' ? 'Worth a look.' : 'Needs attention.';
 
   return (
-    <article className="cmp" style={card.look ? { '--lit': card.look.lit, '--lift': card.look.lift } as CSSProperties : undefined}>
+    <article className="cmp" data-open={showDetail} style={card.look ? { '--lit': card.look.lit, '--lift': card.look.lift } as CSSProperties : undefined}>
       {/* ── The campaign ── */}
       <div className="theirs night">
         <h3 className="bigtype name">{card.name}</h3>
@@ -774,7 +778,7 @@ export function DecisionCard({
           </dl>
           {(stale || card.movementConfidence === 'limited') && <p className="m-0 mt-4 text-[14px] font-medium text-secondary">
             {stale && trustedViewDelta(card.lastKnownGoodViews7d) != null
-              ? (card.lastKnownGoodDaysAgo === 0 ? 'Views last confirmed today.' : `YouTube is slow updating views. Last confirmed ${card.lastKnownGoodDaysAgo ?? 'a few'} days ago.`)
+              ? (card.lastKnownGoodDaysAgo === 0 ? 'Views last confirmed today.' : `YouTube is slow updating views. Last confirmed ${card.lastKnownGoodDaysAgo === 1 ? 'yesterday' : `${card.lastKnownGoodDaysAgo ?? 'a few'} days ago`}.`)
               : stale ? 'YouTube is slow updating views for this channel.' : 'We’ve only just started following this channel, so weekly changes are still filling in.'}
           </p>}
 

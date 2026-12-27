@@ -112,7 +112,8 @@ export type LandingModel = {
 
 const number = new Intl.NumberFormat('en-GB');
 const compactNumber = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
-export const compact = (n: number) => compactNumber.format(n);
+/** 1.2M, whichever way this version of Node writes it. */
+export const compact = (n: number) => compactNumber.format(n).toUpperCase();
 export const exact = (n: number) => number.format(n);
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const fullDateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });

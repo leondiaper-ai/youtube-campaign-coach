@@ -43,10 +43,9 @@ import ArtistMarkets from './ArtistMarkets';
 import AudienceLine from './AudienceLine';
 import { Eyebrow, Metric, VideoGrid, INK, RULE, GAIN, LOSS } from './primitives';
 
-/* Same two colours the format block uses, so a reader moving down the
-   page maps blue to long-form and amber to Shorts without relearning. */
-const LF_BLUE = '#2C6BFF';
-const SH_AMBER = '#C77A16';
+/* Same two as the format block: the page's own light for full videos, black for Shorts. */
+const LF = 'color-mix(in srgb, var(--lit) 84%, #111)';
+const SH = '#111';
 
 /** A share, keeping one decimal where rounding would erase the number. */
 function sharePct(x: number): string {
@@ -367,8 +366,8 @@ export default async function ArtistOverview({
               className="flex h-[8px] w-full overflow-hidden rounded-sm mt-2.5"
               style={{ background: RULE }}
             >
-              <div style={{ width: `${split.lifetime.longformShare * 100}%`, background: LF_BLUE, opacity: 0.55 }} />
-              <div style={{ width: `${split.lifetime.shortsShare * 100}%`, background: SH_AMBER, opacity: 0.75 }} />
+              <div style={{ width: `${split.lifetime.longformShare * 100}%`, background: LF }} />
+              <div style={{ width: `${split.lifetime.shortsShare * 100}%`, background: SH }} />
             </div>
             <div className="text-[13px] text-ink/70 mt-2 tabular-nums">
               {sharePct(split.lifetime.longformShare)} long-form ·{' '}

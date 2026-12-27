@@ -1828,7 +1828,8 @@ export default function CampaignBehaviour({ slug, artistName }: Props) {
     if (!node) return;
     // The scroller bleeds into the page's margins, which the chart doesn't use.
     setChartWidth(fit(node.clientWidth - 48));
-    node.scrollLeft = node.scrollWidth;
+    // Start at the latest. The chart is drawn a moment after this.
+    window.setTimeout(() => { node.scrollLeft = node.scrollWidth; }, 60);
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
         setChartWidth(fit(entry.contentRect.width));
@@ -1991,7 +1992,7 @@ export default function CampaignBehaviour({ slug, artistName }: Props) {
             <PeriodSelector windows={data.availableWindows || []} currentDays={periodDays} onSelect={handlePeriodChange} />
             <button type="button" className="btn" onClick={handleExport}>Save as a picture</button>
           </div>
-          <p className="m-0 mb-4 text-[15px] font-medium">The line is daily views. Under it, every upload on the day it went out. Tap one to see what happened next.</p>
+          <p className="m-0 mb-4 text-[15px] font-medium">The line is views a day, averaged over a week. Under it, every upload on the day it went out. Tap one to see what happened next.</p>
           <div className="scroll" ref={attachContainer}>
             <div style={{ position: 'relative', width: chartWidth }} ref={chartRef}>
               <StoryChart

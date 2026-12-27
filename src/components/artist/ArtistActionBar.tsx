@@ -121,14 +121,17 @@ export default function ArtistActionBar({
   }
 
   const quiet = 'inline-flex items-center min-h-[44px] text-[15px] font-semibold text-[#f6efe0] no-underline underline-offset-4 hover:underline';
-  return <div className="band night z-20 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4 pb-3">
-    {!ctx.hideBack && <Link href={ctx.backHref} className={quiet}>{ctx.backLabel}</Link>}
-    <div className="btns even max-sm:w-full">
+  const buttons = <>
       <Link href={ctx.behaviourHref} className="btn solid">Channel behaviour</Link>
       <ChannelAuditButton slug={slug} name={reportProps.artistName} />
       <button type="button" className="btn" onClick={() => copy('report')}>{copied === 'report' ? 'Copied' : 'Copy report'}</button>
       <button type="button" className="btn" onClick={togglePin} disabled={busy} aria-pressed={pinned} title={pinned ? 'Stop following this campaign' : 'Follow this campaign'}>{pinned ? '✓ Following' : 'Follow'}</button>
       {deepDive && <Link href={deepDive.href} title={deepDive.title + (deepDive.updated ? ' · ' + deepDive.updated : '')} className="btn">Deep dive</Link>}
-    </div>
-  </div>;
+  </>;
+  return <div className="contents sm:block"><div className="band night flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-4 pb-3 max-sm:pb-0">
+    {!ctx.hideBack && <Link href={ctx.backHref} className={quiet}>{ctx.backLabel}</Link>}
+    <div className="btns max-sm:hidden">{buttons}</div>
+  </div>
+  {/* On a phone the name comes first, then what you can do. */}
+  <div className="after-crown band night pb-6 sm:hidden"><div className="btns even">{buttons}</div></div></div>;
 }

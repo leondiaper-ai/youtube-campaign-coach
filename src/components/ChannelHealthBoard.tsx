@@ -1501,14 +1501,10 @@ export default function ChannelHealthBoard({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="text-body font-bold text-ink truncate">{row.name}</span>
-                      {/* Same blue the board already uses for a tracked
-                          project, so the two mean the same thing in two
-                          places rather than inventing a second vocabulary
-                          for "we are working this". */}
                       {inCampaign && (
                         <span
-                          className="shrink-0 text-[9px] font-bold uppercase tracking-label px-1.5 py-[3px] rounded"
-                          style={{ background: '#2C25FF', color: '#fff' }}
+                          className="shrink-0 text-[12px] font-semibold px-2 py-[2px] rounded-full"
+                          style={{ background: '#111', color: '#f6efe0' }}
                           title="Pinned as a tracked campaign on this board"
                         >
                           In campaign

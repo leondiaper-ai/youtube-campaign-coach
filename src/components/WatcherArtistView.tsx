@@ -366,7 +366,7 @@ export default async function WatcherArtistView({
       {/* Wider than the old 880px column: the overview runs a five-across
           metric row and two four-across thumbnail grids, which a narrow
           column turns into a stack of tiny tiles. */}
-      <div className="max-w-[1180px] mx-auto px-5 sm:px-8 pb-12">
+      <div className="artist max-w-[1180px] mx-auto px-5 sm:px-8 pb-12">
         {/* ─── ACTIONS ────────────────────────────────────────────────
             Ours, unless the caller supplied its own (team boards do). */}
         {chrome ?? (

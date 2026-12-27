@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ASK_BRIEF, ASK_BUDGET, ASK_HOLD, ASK_MODEL, askCost, askFacts, askOn, QUESTION_MAX, unbacked } from '@/lib/coach/ask';
 import { readCampaign } from '@/lib/coach/readCampaign';
+import { upcomingUploadDays } from '@/lib/coach/uploadSchedule';
 import { store } from '@/lib/deepdive/store';
 import { loadPlan } from '@/lib/planStore';
 
@@ -40,8 +41,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   const saved = await loadPlan(slug);
   if (!saved) return say('We can’t find that campaign.', 404);
 
-  const { model, evidence, channelActivity } = await readCampaign(saved);
-  const facts = JSON.stringify(askFacts(model, evidence.uploads, channelActivity && { lastUploadDaysAgo: channelActivity.lastUploadDaysAgo, uploads30d: channelActivity.uploads30d }));
+  const { model, evidence, channelActivity, uploadSchedule, tracks } = await readCampaign(saved);
+  const facts = JSON.stringify(askFacts(model, evidence.uploads, channelActivity && { lastUploadDaysAgo: channelActivity.lastUploadDaysAgo, uploads30d: channelActivity.uploads30d },
+    model.completed ? [] : upcomingUploadDays(uploadSchedule.days, tracks, model.today)));
   const user = `${facts}\n\nQUESTION\n${question}`;
   // The same question about the same figures is only paid for once.
   const seen = `coach:ask:a:${createHash('sha256').update(ASK_MODEL + ASK_BRIEF + user.toLowerCase()).digest('hex').slice(0, 32)}`;

@@ -33,7 +33,7 @@ export type ChannelAudit = {
   leaders: AuditVideo[]; formats: { name: string; count: number; views: number; median: number }[];
   territories: { name: string; views: number; estimated: boolean }[]; territoryNote: string; limitations: string[];
 };
-export const auditNumber = (v: number | null): string => v == null ? 'Unavailable' : new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(v);
+export const auditNumber = (v: number | null): string => v == null ? 'Unavailable' : new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(v).toUpperCase();
 const day = 86400000;
 const median = (a: number[]) => { const s = [...a].sort((x,y)=>x-y); return s.length % 2 ? s[(s.length-1)/2] : (s[s.length/2-1]+s[s.length/2])/2; };
 export function buildChannelAudit(input: {

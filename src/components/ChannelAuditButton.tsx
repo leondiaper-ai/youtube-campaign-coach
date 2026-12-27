@@ -144,7 +144,7 @@ export default function ChannelAuditButton({ slug, name }: { slug: string; name:
     {open && <dialog ref={dialog} onCancel={()=>setOpen(false)} onClose={()=>setOpen(false)} onClick={e=>{e.stopPropagation();if(e.target===dialog.current)setOpen(false);}} aria-labelledby={`audit-title-${slug}`} className="sheet">
       <button type="button" autoFocus onClick={()=>setOpen(false)} aria-label="Close channel audit" className="shut">×</button>
       <div className="head night"><h2 id={`audit-title-${slug}`} className="bigtype">{name}</h2><p>What’s going out, what people respond to and what to do next.</p>
-        {audit && <dl className="figs mt-7">{[['Subscribers',audit.stats.subs],['Views, all time',audit.stats.lifetimeViews],['Views, 30 days',audit.stats.views30d],['Views, 7 days',audit.stats.views7d]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd>{auditNumber(value as number|null)}</dd></div>)}</dl>}
+        {audit && <dl className="figs mt-7">{[['Subscribers',audit.stats.subs],['Views, all time',audit.stats.lifetimeViews],['Views, 30 days',audit.stats.views30d],['Views, 7 days',audit.stats.views7d]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd>{value==null?'—':auditNumber(value as number)}</dd></div>)}</dl>}
       </div>
       {!audit && !error && <p role="status" className="p-8 text-[15px] text-[#5d574e]">Reading the channel…</p>}
       {error && <div role="alert" className="p-8"><p>{error}</p><button className="underline mt-4" onClick={()=>setOpen(false)}>Close</button></div>}
