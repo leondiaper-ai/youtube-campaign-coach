@@ -308,14 +308,19 @@ const SORTED = [...ARTISTS].map(a => ({ ...a, kind: a.work.includes('live') ? 'l
 let kind = '';
 /* The part before the dash is the record or the figure. The rest is what we found. */
 const noteHtml = note => { const i = note.indexOf(' — '); return i < 0 ? esc(note) : `${esc(note.slice(0, i))}<br><span>${esc(note[i + 3].toUpperCase() + note.slice(i + 4))}</span>`; };
+/* What each deep dive said to do. The same list the artist pages and Ask read. */
+const DECKS = {};
+fetch('/intelligence/advice.json').then(r => r.json()).then(list => { list.forEach(d => { DECKS[d.name] = d; }); renderArtists(); }).catch(() => {});
+const advice = a => (a.kind === 'deep' || a.kind === 'review') && DECKS[a.name]?.do[0].say;
+const rowHtml = a => advice(a) ? `${esc(a.note.split(' — ')[0])}<br><span>Our advice: ${esc(advice(a))}</span>` : noteHtml(a.note);
 const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, '');
 
 function renderArtists() {
   const q = plain(document.getElementById('q').value.trim());
-  const shown = SORTED.filter(a => (!kind || a.kind === kind) && (!q || plain(`${a.name} ${a.note}`).includes(q)));
+  const shown = SORTED.filter(a => (!kind || a.kind === kind) && (!q || plain(`${a.name} ${a.note} ${advice(a) || ''}`).includes(q)));
   document.getElementById('artistList').innerHTML = shown.map(a => `<li><a href="${esc(a.href)}" target="_blank" rel="noopener">
       <h3>${esc(a.name)}${a.kind === 'live' ? '<span class="on">Live</span>' : ''}</h3>
-      <p>${noteHtml(a.note)}</p>
+      <p>${rowHtml(a)}</p>
       <small>${esc(TAG[a.kind])} ↗</small></a></li>`).join('') || '<li class="none">Nobody by that name here yet.</li>';
   document.getElementById('found').textContent = `${shown.length} artists`;
   document.getElementById('chips').innerHTML = [['', 'All', SORTED.length], ...Object.entries(KIND).map(([k, name]) => [k, name, SORTED.filter(a => a.kind === k).length])]

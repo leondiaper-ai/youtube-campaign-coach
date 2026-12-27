@@ -56,7 +56,7 @@ test('nothing but Shorts for months means a full video next, and a live one when
 });
 
 test('a quiet channel is told so once, and one with nothing to go on gets no block', () => {
-  assert.deepEqual(ask([], [], { uploads30: 0, lastUploadDays: 48, views7: 26_000 }), { title: 'Post a Short this week', why: 'There’s been nothing new for 48 days. The channel still had 26K views this week.' });
+  assert.deepEqual(ask([], [], { uploads30: 0, lastUploadDays: 48, views7: 26_000 }), { title: 'Post a Short this week', studio: 'Under Audience, see when your viewers are on YouTube. Put it up just before.', why: 'There’s been nothing new for 48 days. The channel still had 26K views this week.' });
   assert.equal(ask([video], []), null);
   assert.equal(ask([video], [moved(video, 40)]), null);
 });
@@ -73,4 +73,9 @@ test('a week that ended a while ago isn’t called this week', () => {
 test('Channel Health names each artist once and keeps the rest of what it found', () => {
   const groups = groupWeeklyInsights([{ slug: 'a', text: 1 }, { slug: 'b', text: 2 }, { slug: 'a', text: 3 }]);
   assert.equal(groups.length, 2); assert.equal(groups[0].related.length, 1);
+});
+
+test('each move comes with one thing to check in YouTube Studio', () => {
+  assert.match(ask([video, lyric, short], [moved(video, 11_000_000)])!.studio!, /^Under Reach, see what people type to find “Ghazali”/);
+  assert.match(ask([video], [moved(video, 11_000_000)])!.studio!, /^Under Engagement, see which part of “Ghazali” people replay/);
 });

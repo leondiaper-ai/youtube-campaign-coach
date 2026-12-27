@@ -1,5 +1,7 @@
 import { LESSONS } from '@/lib/deepdive/intel';
 import { PAST } from '@/lib/deepdive/library';
+import type { RecentUpload } from '@/lib/artists';
+import { adviceFor } from '@/lib/deepDiveAdvice';
 import { DEEP_DIVE_BY_NAME, normaliseName, SEEDED_DEEP_DIVES } from '@/lib/intelligence/deepDives';
 
 /**
@@ -22,12 +24,13 @@ export function lessons(artist?: string) {
 }
 
 /** Our own deep dive on this artist, if there is one. */
-export function ownDive(artist: string) {
-  const name = normaliseName(artist), dive = SEEDED_DEEP_DIVES[DEEP_DIVE_BY_NAME[name] ?? ''], idea = PAST.find(p => normaliseName(p.artist) === name)?.idea;
-  if (!dive) return idea ? { big_idea: idea } : undefined;
+export function ownDive(artist: string, uploads: RecentUpload[] = []) {
+  const name = normaliseName(artist), dive = SEEDED_DEEP_DIVES[DEEP_DIVE_BY_NAME[name] ?? ''], idea = PAST.find(p => normaliseName(p.artist) === name)?.idea, said = adviceFor(artist, uploads);
+  const still = said ? { made: said.made, still_to_do: said.tips } : undefined;
+  if (!dive) return idea || still ? { ...still, big_idea: idea } : undefined;
   const works = points(dive.channelStrengths, 5);
   return {
-    made: month(dive.deckUpdated), main_point: argument(dive.coreThesis), big_idea: idea, already_works: works, gaps_then: points(dive.channelGaps, 5),
+    made: month(dive.deckUpdated), still_to_do: said?.tips, main_point: argument(dive.coreThesis), big_idea: idea, already_works: works, gaps_then: points(dive.channelGaps, 5),
     ideas: points([...dive.strategicOpportunities, ...dive.recommendedContentDirections, ...dive.recommendedCampaignArchitecture].filter(p => !works.includes(p.point)), 8),
   };
 }

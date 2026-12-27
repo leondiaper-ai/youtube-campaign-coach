@@ -97,6 +97,7 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
     artist: channel.name, today, active_campaign: channel.active ? channel.campaign || true : undefined,
     channel: [b.size, ...b.week, b.posting, b.last], where_it_is: b.read,
     do_next: more.next ? `${more.next.title}. ${more.next.why}` : undefined,
+    check_in_studio: more.next?.studio,
     releases: releases(channel.name, more.moments ?? []),
     coming_up_on_youtube: uploads.filter(u => u.live === 'upcoming').slice(0, 5).map(video),
     gained_most_this_week: more.moving?.map(v => `${v.title.slice(0, 90)} | ${figure(v.gain)} more views`),
@@ -108,7 +109,7 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
     full_videos_by_kind: kinds(more.everything ?? out),
     not_found_on_the_channel: more.gaps?.slice(0, 8),
     comments: newest.flatMap(u => u.topComments ?? []).sort((a, z) => z.likeCount - a.likeCount).slice(0, 6).map(c => c.text.replace(/\s+/g, ' ').slice(0, 160)),
-    our_deep_dive: ownDive(channel.name),
+    our_deep_dive: ownDive(channel.name, more.everything ?? out),
     ...(more.short ? {} : { advice: Object.values(PRACTICE).map(p => p.line), ...lessons(channel.name) }),
   };
 }

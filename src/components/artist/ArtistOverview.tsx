@@ -38,6 +38,7 @@ import { classifyUploadFormat } from '@/lib/formatClassifier';
 import type { RankedGrid } from '@/lib/videoMomentum';
 import { channelMove } from '@/lib/channelMove';
 import NextMove from './NextMove';
+import { adviceFor } from '@/lib/deepDiveAdvice';
 import FormatBlock from './FormatBlock';
 import ArtistMarkets from './ArtistMarkets';
 import AudienceLine from './AudienceLine';
@@ -100,12 +101,16 @@ export interface ArtistOverviewProps {
   laterSlot?: React.ReactNode;
   askSlot?: (hasMove: boolean) => React.ReactNode;
   fixSlot?: React.ReactNode;
+  /** Our own page: show what the deep dive said. */
+  ownPage?: boolean;
+  /** Whether the people reading can open the artist's YouTube Studio. */
+  studio?: boolean;
   topShorts: RankedGrid;
 }
 
 export default async function ArtistOverview({
   slug, artist, snap, nc, derived, status, uploads, subs7, views7, viewsWoW, moves: _moves, pinned: _pinned,
-  topLongform, topShorts, launchSlot, laterSlot, fixSlot, askSlot, workspaceName = 'Virgin Music Group',
+  topLongform, topShorts, launchSlot, laterSlot, fixSlot, askSlot, ownPage = false, studio = true, workspaceName = 'Virgin Music Group',
 }: ArtistOverviewProps) {
   const days = snap?.channelId ? await readFormatDays(snap.channelId) : [];
   const split = resolveRowFormatSplit(uploads, days, snap?.views ?? null);
@@ -156,6 +161,7 @@ export default async function ArtistOverview({
   // The whole history where we hold it, with the newest uploads on top.
   const everything = Array.from(new Map([...perfUploads, ...uploads].map(u => [u.id, u] as const)).values());
   const missing = whatsMissing(everything, perfUploads !== uploads);
+  const dive = ownPage ? adviceFor(artist.name, everything) : null;
   const worksSays = leadingFormat && perf.support[0]
     ? `${leadingFormat}${closeAlternative ? ` and ${closeAlternative} do` : perf.bestSupport?.type === 'BTS' ? ' does' : ' do'} best after the main video, usually around ${fmtNum(perf.support[0].median)} views`
     : perf.variants[0] ? `${perf.variants[0].label} does best` : 'Not enough here yet to say';
@@ -206,7 +212,7 @@ export default async function ArtistOverview({
         <p className="m-0 mt-3 text-[14px] font-semibold"><span style={{ color: statusTheme.dot }}>●</span> {activityLabel.charAt(0) + activityLabel.slice(1).toLowerCase()} <span className="text-[#b9b3a6]">· {uploads30d} {uploads30d === 1 ? 'upload' : 'uploads'} in 30 days</span></p>
         {snap?.thumbnail && <Gate src={snap.thumbnail.replace(/=[^=/]*$/, '=s400')} />}
       </header>
-      <NextMove move={move} />
+      <NextMove move={move} studio={studio} />
       {askSlot?.(!!move)}
       {/* ═══ MOMENTUM ═══════════════════════════════════════════ */}
       <section className="mt-[var(--step)]">
@@ -430,6 +436,12 @@ export default async function ArtistOverview({
             )}
           </div>
         </MoreRow>
+
+        {dive && <MoreRow name="From the deep dive" says={dive.tips[0] ?? 'Everything we suggested that we can check is up'}>
+          {dive.tips.length > 1 && <ul className="m-0 p-0 list-none grid gap-2 max-w-[60ch] text-[16px] leading-snug">{dive.tips.slice(1).map(tip => <li key={tip}>{tip}</li>)}</ul>}
+          <p className="mt-4 mb-4 text-[14px] text-[#5d574e]">From {dive.made}, so some of it may be done by now.</p>
+          <a className="btn" href={dive.href} target="_blank" rel="noopener noreferrer">Read the deep dive ↗</a>
+        </MoreRow>}
 
         {missing && <MoreRow name="What’s missing" says={missing.says}>
           <p className="m-0 mb-3 text-[14px] text-[#5d574e]">Full-length videos {perfUploads !== uploads ? 'on the channel' : 'in the uploads we can see'}, and when the last of each went up.</p>

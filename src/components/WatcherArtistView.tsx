@@ -24,6 +24,7 @@ import { SnapshotPlans } from '@/components/ShareSnapshot';
 import ArtistOverview from '@/components/artist/ArtistOverview';
 import ArtistActionBar, { type ActionBarContext } from '@/components/artist/ArtistActionBar';
 import { deepDiveFor } from '@/lib/deepDiveLink';
+import { adviceFor } from '@/lib/deepDiveAdvice';
 import { rankGrids } from '@/lib/channelMove';
 import { isPinned } from '@/lib/campaignStore';
 import { mostWatched, namedCampaign } from '@/lib/channelSnapshot';
@@ -345,7 +346,8 @@ export default async function WatcherArtistView({
      board supplies its own state, because ours would be the wrong star. */
   const campaignPinned = initiallyPinned
     ?? (ownActions && !actionContext ? await isPinned(slug, market) : false);
-  const deepDive = ownActions ? deepDiveFor(artist.name) : null;
+  // On our own pages the deep dive is a row that says what it found. Everywhere else it's still a button.
+  const ownPage = ownActions && !actionContext && market === 'uk', deepDive = ownActions && !(ownPage && adviceFor(artist.name)) ? deepDiveFor(artist.name) : null;
   const look = live?.thumbnail ? await campaignLook([sized(live.thumbnail, 400)]) : null;
 
   return (
@@ -379,6 +381,8 @@ export default async function WatcherArtistView({
         {/* ─── THE OVERVIEW — identical on every artist page ──────────── */}
         <ArtistOverview
           workspaceName={getLabelWorkspace(market)?.name}
+          ownPage={ownPage}
+          studio={!!askUrl}
           slug={slug}
           artist={artist}
           snap={live}
