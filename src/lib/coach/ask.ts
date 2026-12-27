@@ -16,8 +16,8 @@ export const askOn = () => process.env.COACH_ASK !== 'off';
 export const ASK_BUDGET = 6;
 /** What one answer can cost at most. Set aside before asking, and the rest handed back after. */
 export const ASK_HOLD = 0.06;
-/** Questions one workspace can pay for in a day, so nobody uses up what everyone shares. */
-export const ASK_A_DAY = 30;
+/** Questions one workspace can pay for in a day, so nobody uses up what everyone shares. Leon raised it from 30 on 27 December 2026. */
+export const ASK_A_DAY = 60;
 export const ASK_MODEL = 'claude-sonnet-5-6';
 /** Dollars per token for that model, read and written. */
 export const askCost = (read: number, written: number) => read * 0.000002 + written * 0.00001;
