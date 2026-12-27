@@ -756,31 +756,92 @@
     return s;
   }
 
-  /* 7b. the time machine: back to the oldest video on the channel */
+  /* 7b. the time machine: down a tunnel of tellies, past the years, to the oldest video on the channel */
+  // What flies past on the way. Each is drawn about 100 across, in the same thick line as everything else.
+  const RELICS = [
+    c => { rr(c, -50, -33, 100, 66, 9, '#ff5db1'); rr(c, -38, -23, 76, 30, 5, '#f6efe0'); dot(c, -17, -8, 9, '#111'); dot(c, 17, -8, 9, '#111'); rr(c, -26, 16, 52, 17, 3, '#b9368a'); }, // a tape
+    c => { rr(c, -24, -64, 48, 60, 9, '#59c7ff'); rr(c, -15, -55, 30, 36, 4, '#f6efe0'); rr(c, -24, 2, 48, 60, 9, '#59c7ff'); [-12, 0, 12].forEach(x => [16, 31, 46].forEach(y => dot(c, x, y, 3.4, '#111', 0))); }, // a flip phone
+    c => { dot(c, 0, 0, 48, '#dfe3ff'); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 46, -.9, -.3); c.fillStyle = '#ff9fce'; c.fill(); c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 46, 2.2, 2.8); c.fillStyle = '#c9f53a'; c.fill(); dot(c, 0, 0, 15, '#f6efe0'); dot(c, 0, 0, 5, '#111', 0); }, // a cd
+    c => { rr(c, -43, -43, 86, 86, 7, '#2546ff'); rr(c, -22, -43, 44, 27, 3, '#dfe3ff'); rr(c, -29, 3, 58, 40, 3, '#f6efe0'); }, // a floppy disk
+    c => { dot(c, -27, -39, 14, '#ffb81f'); dot(c, 27, -39, 14, '#ffb81f'); dot(c, 0, 0, 44, '#f6efe0'); c.beginPath(); c.moveTo(0, -27); c.lineTo(0, 0); c.lineTo(19, 11); c.stroke(); }, // an alarm clock
+    c => { rr(c, -56, -29, 112, 58, 27, '#ffb81f'); c.lineWidth = 11; c.beginPath(); c.moveTo(-42, 0); c.lineTo(-16, 0); c.moveTo(-29, -13); c.lineTo(-29, 13); c.stroke(); c.lineWidth = 6; dot(c, 20, 7, 8, '#ff3b2f'); dot(c, 39, -7, 8, '#ff3b2f'); }, // a games pad
+  ];
+  function rr(c, x, y, w, h, r, fill) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); c.stroke(); } }
+  function dot(c, x, y, r, fill, line = 1) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); if (line) c.stroke(); }
   function machine(d) {
-    const v = d.first, year = +v.at.slice(0, 4), today = +d.at.slice(0, 4), days = Math.floor((Date.parse(d.at) - Date.parse(v.at)) / 864e5);
-    const ticks = Array.from({ length: 12 }, (_, i) => `<path d="M0-${i % 3 ? 78 : 72}V-86" transform="rotate(${i * 30})"/>`).join('');
-    return slide('time machine', '#4b2bb0', 'var(--cream)', `
+    const v = d.first, year = +v.at.slice(0, 4), today = +d.at.slice(0, 4), n = today - year, days = Math.floor((Date.parse(d.at) - Date.parse(v.at)) / 864e5);
+    const NEON = ['#c9f53a', '#ff5db1', '#ffb81f', '#59c7ff', '#ff6a4d'];
+    const s = slide('time machine', '#4b2bb0', 'var(--cream)', `
       <h2>fancy a trip back in time?</h2>
-      <div class="stage"><div class="when"><svg viewBox="-190 -112 380 312" role="img" aria-label="a clock, set to ${today}"><circle r="100" fill="var(--cream)" stroke="#111" stroke-width="9"/><g stroke="#111" stroke-width="6" stroke-linecap="round">${ticks}</g><g class="hand slow"><path d="M0 12V-44" stroke="#111" stroke-width="13" stroke-linecap="round"/></g><g class="hand"><path d="M0 16V-70" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/></g><circle r="10" fill="#111"/><text y="193" text-anchor="middle">${today}</text></svg><button class="pull" type="button">take me back</button></div></div>
+      <div class="stage"><canvas class="warp" aria-hidden="true"></canvas><div class="when"><div class="year" role="img" aria-label="${today}"></div><button class="pull" type="button">take me back</button></div></div>
       <p class="say" aria-live="polite">to the oldest video on their channel.</p>`, el => {
-      const face = $('text', el), hands = $$('.hand', el), btn = $('.pull', el), say = $('.say', el), h = $('h2', el); let going = false;
-      const set = k => { face.textContent = Math.round(today + (year - today) * k); hands.forEach((x, i) => { x.style.transform = `rotate(${(-360 * (i ? 5 : 1) - (i ? 60 : 0)) * k}deg)`; }); };
-      btn.onclick = () => {
-        if (going) return; going = true; btn.classList.add('used');
-        const t0 = performance.now(), long = calm ? 0 : 1900; let shown = today;
-        say.textContent = 'hold on to something…'; hiss(.5, 500, .25, 0, 'bandpass');
-        const go = now => {
-          const p = long ? Math.min(1, (now - t0) / long) : 1, k = 1 - (1 - p) ** 3;
-          set(k); const y = +face.textContent; if (y !== shown) { shown = y; tone(900 - 500 * k, .05, 'square', .09); }
-          if (p < 1) return requestAnimationFrame(go);
-          h.textContent = `it’s ${year}!`; sfx.good(); going = false; btn.textContent = 'again!';
-          say.innerHTML = `“${esc(clip(v.song.toLowerCase(), 34))}”. ${full(days)} days ago.${tv.on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
-          if (tv.on) tv.play(v);
-        };
-        requestAnimationFrame(go);
+      const cv = $('.warp', el), c = cv.getContext('2d'), spot = $('.year', el), btn = $('.pull', el), say = $('.say', el), h = $('h2', el);
+      let W = 0, H = 0, X = 0, Y = 0, big = 0, raf = 0, last = 0, roll = 0, turn = 0, at = 0, trip = null, flash = 0, pop = 0, owed = 0, bits = [];
+      const stars = Array.from({ length: 46 }, () => ({ a: Math.random() * 6.283, r: Math.random(), c: pick(['#fff', '#fff', '#ffe27a', '#ffc3ec']) }));
+      const size = () => {
+        const a = el.getBoundingClientRect(), b = $('.stage', el).getBoundingClientRect(), y = spot.getBoundingClientRect(), k = Math.min(1.5, devicePixelRatio || 1);
+        W = a.width; H = a.height; X = y.left - a.left + y.width / 2; Y = y.top - a.top + y.height / 2; big = Math.min(y.width * .36, y.height * .7, 250);
+        cv.style.cssText = `left:${a.left - b.left}px;top:${a.top - b.top}px;width:${W}px;height:${H}px`; cv.width = W * k; cv.height = H * k; c.setTransform(k, 0, 0, k, 0, 0); c.lineJoin = c.lineCap = 'round';
       };
+      const paint = heat => {
+        const far = Math.hypot(Math.max(X, W - X), Math.max(Y, H - Y)), shake = heat * 5;
+        c.save(); c.translate(X + (Math.random() - .5) * shake, Y + (Math.random() - .5) * shake);
+        // Rounded frames, like our telly, one inside the next. Each step out is a third bigger, so it never ends.
+        const step = 1.34, lap = Math.floor(roll), part = roll - lap;
+        for (let i = 17; i >= 0; i--) {
+          const r = 9 * step ** (i + part); if (r > far * 2.4) continue;
+          const id = i - lap; c.save(); c.rotate(turn + (i + part) * (.05 + heat * .1)); rr(c, -r, -r * .84, r * 2, r * 1.68, r * .42);
+          c.fillStyle = id & 1 ? '#4b2bb0' : '#3b2092'; c.fill();
+          if (heat > .02) { c.globalAlpha = Math.min(1, heat * 1.3) * Math.min(1, i / 5); c.strokeStyle = NEON[((id % 5) + 5) % 5]; c.lineWidth = Math.max(1, r * .035); c.stroke(); c.globalAlpha = 1; }
+          c.restore();
+        }
+        stars.forEach(q => { const r = 14 * (far / 10) ** q.r, l = 1 + heat * .55; c.strokeStyle = q.c; c.lineWidth = 1 + q.r * 2.6; c.globalAlpha = Math.min(1, q.r * 4) * .9; c.beginPath(); c.moveTo(Math.cos(q.a) * r, Math.sin(q.a) * r); c.lineTo(Math.cos(q.a) * r * l + .1, Math.sin(q.a) * r * l); c.stroke(); });
+        c.globalAlpha = 1;
+        const things = () => bits.forEach(b => { const r = 22 * (far / 9) ** b.t, z = .1 + b.t ** 2 * 2.1; c.save(); c.translate(Math.cos(b.a) * r, Math.sin(b.a) * r); c.rotate(b.s * b.t * 5 + b.a); c.scale(z, z); c.strokeStyle = '#111'; c.lineWidth = 6; b.draw(c); c.restore(); });
+        things();
+        // Every year is somewhere in the tunnel. The one we are at is full size, the ones to come are specks, the ones we passed fly over our heads.
+        if ('fontStretch' in c) c.fontStretch = 'condensed'; if ('letterSpacing' in c) c.letterSpacing = '-3px'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        for (let i = Math.min(n, Math.ceil(at + 3)); i >= Math.max(0, Math.floor(at - 1)); i--) {
+          const a = at - i, z = 3.1 ** a * (i === n ? 1 + pop * .35 : 1), alpha = a > 0 ? 1 - a / .95 : Math.min(1, (a + 3) / 1.2); if (alpha <= 0 || (!trip && Math.abs(a) > .01)) continue;
+          c.globalAlpha = alpha; c.save(); c.scale(z, z); c.font = `800 ${big}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`; c.lineWidth = big * .13; c.strokeStyle = '#111'; c.strokeText(today - i, 0, 0);
+          c.fillStyle = i === 0 || i === n ? '#c9f53a' : NEON[i % 5]; c.fillText(today - i, 0, 0); c.restore();
+        }
+        c.restore(); c.globalAlpha = 1;
+        if (flash > .01) { c.globalAlpha = flash; c.fillStyle = '#fff6dc'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
+      };
+      const arrive = () => {
+        trip = null; at = n; if (!calm) { flash = .85; pop = 1; }
+        h.textContent = `it’s ${year}!`; spot.setAttribute('aria-label', year); sfx.good(); tone(120, .5, 'sine', .7, 0, 45); btn.textContent = 'again!';
+        say.innerHTML = `“${esc(clip(v.song.toLowerCase(), 34))}”. ${full(days)} days ago.${tv.on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+        if (tv.on) tv.play(v);
+      };
+      const tick = now => {
+        raf = 0; if (slides[cur]?.el !== el || document.hidden) return;
+        const dt = Math.max(0, Math.min(.05, (now - (last || now)) / 1000)); last = now; let heat = 0;
+        if (trip) {
+          const p = Math.max(0, Math.min(1, (now - trip.t0) / trip.ms)), was = Math.floor(at); heat = Math.max(0, Math.sin(Math.PI * p)) ** .7;
+          at = n * p * p * p * (p * (p * 6 - 15) + 10); if (Math.floor(at) !== was) tone(1100 - 700 * p, .06, 'square', .08);
+          if (p === 1) arrive();
+        }
+        roll += dt * (.3 + heat * 5); turn += dt * (.05 + heat * .5); flash *= Math.exp(-dt * 6); pop *= Math.exp(-dt * 9);
+        stars.forEach(q => { q.r += dt * (.05 + heat * .9); if (q.r > 1) { q.r -= 1; q.a = Math.random() * 6.283; } });
+        owed += dt * (.4 + heat * 9); if (owed > 1) { owed = 0; bits.push({ t: 0, a: Math.random() * 6.283, s: Math.random() - .5, draw: pick(RELICS) }); }
+        bits = bits.filter(b => (b.t += dt * (.11 + heat * .9)) < 1.15);
+        paint(heat); raf = requestAnimationFrame(tick);
+      };
+      const run = () => { if (calm) return paint(0); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+      s.fit = () => { if (W) { size(); if (calm) paint(0); } };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && el.isConnected && slides[cur]?.el === el) run(); });
+      btn.onclick = () => {
+        if (trip) return; btn.classList.add('used'); at = 0;
+        if (calm) { arrive(); return paint(0); }
+        h.textContent = 'hold on tight!'; say.textContent = pick(['mind your head…', 'keep your arms inside the telly…', 'don’t touch anything back there…']);
+        hiss(1.6, 500, .22, 0, 'bandpass'); tone(90, 2.2, 'sawtooth', .1, 0, 420);
+        trip = { t0: performance.now(), ms: Math.min(3400, 1900 + n * 100) }; run();
+      };
+      return () => { size(); run(); };
     });
+    return s;
   }
 
   /* 8. comments */
