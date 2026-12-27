@@ -11,7 +11,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Inter:wght@400..800&display=swap" rel="stylesheet">
 <!-- The hub's own styles. The only difference here is the light. -->
 <link rel="stylesheet" href="/intelligence/hub.css">
-<style>:root{--lit:#8b5cff;--lift:#5fc8ff}</style>
+<style>:root{--lit:#8b5cff;--lift:#5fc8ff}
+/* These thumbnails come with black bars top and bottom. */
+.camp .art.bars{top:-17%;height:134%}</style>
 </head>
 <body>
 
@@ -76,7 +78,7 @@ const KIND = { week: ['Posted this week', r => days(r) <= 7], mix: ['Three or mo
 function card(r, i) {
   const c = r.channel, l = c.latest, lit = i === 0;
   return `<a class="camp ${lit ? 'lit' : ''}" href="https://www.youtube.com/watch?v=${esc(l.videoId)}" target="_blank" rel="noopener">
-    ${lit ? (c.avatar ? `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" stroke-width="8">${[60, 76, 92].map(x => `<path d="M${100 - x} 150V96a${x} ${x} 0 0 1 ${2 * x} 0V150"/>`).join('')}</svg><img src="${esc(c.avatar.replace(/=s\d+/, '=s400'))}" alt="" referrerpolicy="no-referrer"></span>` : '') : `<img class="art" src="${esc(l.thumb)}" alt="" loading="lazy">`}
+    ${lit ? (c.avatar ? `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" stroke-width="8">${[60, 76, 92].map(x => `<path d="M${100 - x} 150V96a${x} ${x} 0 0 1 ${2 * x} 0V150"/>`).join('')}</svg><img src="${esc(c.avatar.replace(/=s\d+/, '=s400'))}" alt="" referrerpolicy="no-referrer"></span>` : '') : `<img class="art bars" src="${esc(l.thumb)}" alt="" loading="lazy">`}
     <p class="eye">${lit ? 'Most watched new upload' : `Posted ${ago(c.daysSinceUpload)}`}</p>
     <h2>${esc(r.name)}</h2>
     <p class="title">${esc(from(r))}</p>
