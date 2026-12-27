@@ -414,7 +414,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
   const hasEntries = entries.length > 0;
 
   const header = (
-    <PageTitle title={team.name.replace(/ — Campaign Board$/, '')} lede={team.blurb} aside={<div className="flex flex-col items-end gap-2">
+    <PageTitle title={team.name.replace(/ — Campaign Board$/, '')} lede={team.blurb} aside={<div className="flex flex-col items-start sm:items-end gap-2">
       <span className="act"><AddArtistModal team={team.slug} regionTag={team.regionTag} /></span>
       {syncMeta && <span className="text-[13px] text-[#d6cfc0]">Updated {new Date(syncMeta.lastSyncAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}
     </div>} />

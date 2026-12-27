@@ -841,13 +841,9 @@ export default function ChannelHealthBoard({
 
   return (
     <>
-      {rosterMode === 'regional' && <div className="flex flex-wrap items-baseline gap-2 border-b border-line pb-2.5 mb-6">
-        <h2 className="m-0 text-h4 font-extrabold text-ink">Virgin Managed</h2>
-        <span className="text-meta font-semibold tabular-nums text-secondary">{managedRows.length} {managedRows.length === 1 ? 'channel' : 'channels'}</span>
-      </div>}
-
       {/* The dark stage: one channel to start with, and who's posting. Styles come from Coach. */}
       <div className="cst wst band">
+      {rosterMode === 'regional' && <div className="views"><p><strong>Virgin Managed</strong>, {managedRows.length} {managedRows.length === 1 ? 'channel' : 'channels'}</p></div>}
       {!singleTab && <div className="views">
         {([['managed', 'Virgin Managed', managedRows.length], ['market', 'Market Watch', marketRows.length]] as const).map(([key, label, count]) => (
           <button key={key} type="button" aria-pressed={view === key}
