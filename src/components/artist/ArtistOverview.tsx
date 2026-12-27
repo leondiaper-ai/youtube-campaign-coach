@@ -236,7 +236,7 @@ export default async function ArtistOverview({
           <Metric
             value={String(nc.cadence.uploads30d)}
             label="Uploads"
-            period={lastUpDays != null ? `30 days · last ${lastUpDays}d ago` : 'Last 30 days'}
+            period={lastUpDays != null ? `In 30 days, last one ${lastUpDays < 1 ? 'today' : lastUpDays === 1 ? 'yesterday' : `${lastUpDays} days ago`}` : 'Last 30 days'}
           />
         </div>
         {/* ─── LIFETIME SPLIT ──────────────────────────────────────

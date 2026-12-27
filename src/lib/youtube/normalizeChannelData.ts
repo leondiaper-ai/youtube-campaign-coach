@@ -1282,10 +1282,10 @@ function computeCadence(snap: LiveSnap): CadenceMetrics {
   else cadenceLabel = 'none';
 
   let cadenceLine: string;
-  if (uploads30d >= 10) cadenceLine = `Strong cadence — ${uploads30d} uploads / 30d`;
-  else if (uploads30d >= 3) cadenceLine = `Moderate cadence — ${uploads30d} uploads / 30d`;
-  else if (uploads30d >= 1) cadenceLine = `Light cadence — ${uploads30d} upload${uploads30d === 1 ? '' : 's'} / 30d`;
-  else cadenceLine = 'No recent cadence';
+  if (uploads30d >= 10) cadenceLine = `Posting often: ${uploads30d} uploads in 30 days`;
+  else if (uploads30d >= 3) cadenceLine = `${uploads30d} uploads in 30 days`;
+  else if (uploads30d >= 1) cadenceLine = `Only ${uploads30d} upload${uploads30d === 1 ? '' : 's'} in 30 days`;
+  else cadenceLine = 'No recent uploads';
 
   return {
     uploads30d,

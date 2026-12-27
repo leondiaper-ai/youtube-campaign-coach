@@ -14,7 +14,7 @@ export function releaseKind(title: string, filed = ''): string {
 }
 
 export function inDays(days: number): string {
-  return days < 0 ? 'Out now' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 14 ? `In ${days} days` : days < 60 ? `In ${Math.round(days / 7)} weeks` : `In ${Math.round(days / 30.4)} months`;
+  return days < 0 ? 'Out now' : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days < 21 ? `In ${days} days` : days < 60 ? `In ${Math.round(days / 7)} weeks` : `In ${Math.round(days / 30.4)} months`;
 }
 export const ago = (days: number) => days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`;
 
@@ -36,6 +36,6 @@ export function spotlightWords(c: Spotlit): { headline: string; working: string[
   if (made) working.push(`${made}.`);
   if (c.subsPer1kViews != null && c.subsPer1kViews >= 3) working.push(`About ${Math.round(c.subsPer1kViews)} new subscribers for every 1,000 views this week.`);
   const top = [...c.recentVideos].sort((a, b) => b.velocity - a.velocity)[0];
-  if (top && top.velocity >= 3000) working.push(`“${top.title}” has averaged ${compact(top.velocity)} views a day.`);
+  if (top && top.velocity >= 3000) working.push(`Fastest lately: ${top.title}, at about ${compact(top.velocity)} views a day.`);
   return { headline, working };
 }

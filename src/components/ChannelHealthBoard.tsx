@@ -416,17 +416,18 @@ function computeTopMovers(rows: RowData[]): {
     .slice(0, 3)
     .map((r) => ({ name: r.name, slug: r.slug, value: fmtDelta(effectiveSubs(r)) }));
 
+  // A fall to nothing at all is a missing reading, not a decline.
   const biggestDecline = [...rows]
-    .filter((r) => r.viewsWoW != null && r.viewsWoW < -10 && r.confidence !== 'LOW' && r.dataStatus !== 'STALE' && r.dataStatus !== 'UNAVAILABLE' && r.viewDataFreshness !== 'stale')
+    .filter((r) => r.viewsWoW != null && r.viewsWoW > -99 && r.viewsWoW < -10 && r.confidence !== 'LOW' && r.dataStatus !== 'STALE' && r.dataStatus !== 'UNAVAILABLE' && r.viewDataFreshness !== 'stale')
     .sort((a, b) => (a.viewsWoW ?? 0) - (b.viewsWoW ?? 0))
     .slice(0, 3)
-    .map((r) => ({ name: r.name, slug: r.slug, value: fmtPct(r.viewsWoW ?? 0) + ' WoW' }));
+    .map((r) => ({ name: r.name, slug: r.slug, value: fmtPct(r.viewsWoW ?? 0) + ' on last week' }));
 
   const cadenceRisk = [...rows]
     .filter((r) => r.uploads30d === 0 && (r.subs ?? 0) > 1000)
     .sort((a, b) => (b.subs ?? 0) - (a.subs ?? 0))
     .slice(0, 3)
-    .map((r) => ({ name: r.name, slug: r.slug, value: `${fmtNum(r.subs ?? 0)} subs idle` }));
+    .map((r) => ({ name: r.name, slug: r.slug, value: `${fmtNum(r.subs ?? 0)} subscribers` }));
 
   return { topViews, topSubs, biggestDecline, cadenceRisk };
 }
@@ -1295,7 +1296,7 @@ export default function ChannelHealthBoard({
         if (topShorts.length === 0 && topLongform.length === 0) return null;
         return (
           <div className="mb-8">
-            <SectionHead title="Top performing videos" meta="Most views gained in the last 7 days" />
+            <SectionHead title="Best videos this week" meta="Most views gained in the last 7 days" />
             {/* Stacked, not two columns. Side by side, a long-form row and a
                 Shorts row sat at the same height and read as one ranking of
                 ten — and with thumbnails the formats are different shapes,
@@ -1341,10 +1342,10 @@ export default function ChannelHealthBoard({
               worth hiding. */}
           <SectionHead title="Top movers" meta="Last 7 days" />
           <div className="bg-surface border border-line rounded-card shadow-card p-5 grid grid-cols-2 gap-5 lg:grid-cols-4">
-            <MoverColumn title="Views gainers" items={topMovers.topViews} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
-            <MoverColumn title="Sub gainers" items={topMovers.topSubs} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
-            <MoverColumn title="Biggest decline" items={topMovers.biggestDecline} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
-            <MoverColumn title="Cadence risk" items={topMovers.cadenceRisk} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
+            <MoverColumn title="Most new views" items={topMovers.topViews} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
+            <MoverColumn title="Most new subscribers" items={topMovers.topSubs} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
+            <MoverColumn title="Biggest drop in views" items={topMovers.biggestDecline} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
+            <MoverColumn title="Big channels gone quiet" items={topMovers.cadenceRisk} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
           </div>
         </div>
       )}

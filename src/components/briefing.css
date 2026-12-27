@@ -9,6 +9,9 @@
 .shorts-row a:hover img{transform:scale(1.03)}.shorts-row img{transition:transform .3s}
 @media(max-width:760px){.shorts-row{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -24px;padding:0 24px;scroll-padding:0 24px;scrollbar-width:none}.shorts-row::-webkit-scrollbar{display:none}.shorts-row li{flex:0 0 136px;scroll-snap-align:start}}
 
+/* The title runs straight into the Shorts. */
+.titled>.band{margin-bottom:0}
+
 /* What's out when. The date is the thing you scan for. */
 .dates{margin:0;padding:0;list-style:none}
 .dates>li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 28px;padding:18px 0;border-top:1px solid #1112}.dates>li:first-child{border-top:0;padding-top:4px}

@@ -40,10 +40,10 @@ export const metadata = {
 // ── Board uses the unified 5-state ChannelState from artists.ts ─────────────
 
 function cadenceLine(uploads30d: number): string {
-  if (uploads30d >= 10) return `Strong cadence — ${uploads30d} uploads / 30d`;
-  if (uploads30d >= 3) return `Moderate cadence — ${uploads30d} uploads / 30d`;
-  if (uploads30d >= 1) return `Light cadence — ${uploads30d} upload${uploads30d === 1 ? '' : 's'} / 30d`;
-  return 'No recent cadence';
+  if (uploads30d >= 10) return `Posting often: ${uploads30d} uploads in 30 days`;
+  if (uploads30d >= 3) return `${uploads30d} uploads in 30 days`;
+  if (uploads30d >= 1) return `Only ${uploads30d} upload${uploads30d === 1 ? '' : 's'} in 30 days`;
+  return 'No recent uploads';
 }
 
 // ── Impact data (since takeover) ─────────────────────────────────────────

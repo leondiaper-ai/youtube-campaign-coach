@@ -154,8 +154,8 @@ export default function PartnerBriefing({ showPulseNav = false, market = 'uk' }:
       <AppHeader hideAutoLabels workspace={data?.market?.orgName} nav={showPulseNav ? pulseNav(here, pathname) : []}
         actions={data ? <button type="button" onClick={() => void load(true)} disabled={busy} className="px-4 text-[14px] font-bold">{busy ? 'Updating' : 'Update'}</button> : undefined} />
       <div className="max-w-[1180px] mx-auto px-6">
-        <PageTitle title={title} lede={lede} />
-        {inBand && <div className="band night -mt-8 pb-10 mb-10">{inBand}</div>}
+        <div className={inBand ? 'titled' : undefined}><PageTitle title={title} lede={lede} /></div>
+        {inBand && <div className="band night pb-10 mb-10">{inBand}</div>}
         {children}
       </div>
     </main>

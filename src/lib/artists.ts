@@ -329,7 +329,7 @@ export function deriveFromLive(live: LiveSnap, ctx: DeriveCtx = {}): Derived | n
 
   // ── HEALTHY: cadence + conversion both positive ───────────────────────
   if (u >= 5 && last <= 7 && (!viewsStrong || !subsFlat)) {
-    const reason = `Strong cadence — ${u} uploads / 30d`;
+    const reason = `Posting often: ${u} uploads in 30 days`;
     return {
       status: 'HEALTHY',
       reason,
@@ -350,8 +350,8 @@ export function deriveFromLive(live: LiveSnap, ctx: DeriveCtx = {}): Derived | n
 
   // ── BUILDING: active but inconsistent ─────────────────────────────────
   const reason = last > 7
-    ? `${u} uploads in 30 days — last upload ${last}d ago`
-    : `${u} uploads in 30 days — building cadence`;
+    ? `${u} ${u === 1 ? 'upload' : 'uploads'} in 30 days, the last ${last} days ago`
+    : `${u} ${u === 1 ? 'upload' : 'uploads'} in 30 days`;
   return {
     status: 'BUILDING',
     reason,

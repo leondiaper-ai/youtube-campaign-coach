@@ -32,9 +32,9 @@ function classify(plan: Plan, now: string): Entry | null {
  return { plan, status, next, upcoming: future.length, recent: past.filter(e => day(e.dateISO) >= -30).length, daysUntil };
 }
 const groups = [
- { status: 'live' as const, title: 'Out now' },
- { status: 'soon' as const, title: 'Launching soon' },
- { status: 'planned' as const, title: 'Later' },
+ { status: 'live' as const, title: 'Already under way' },
+ { status: 'soon' as const, title: 'Starting soon' },
+ { status: 'planned' as const, title: 'Not started yet' },
 ];
 export default async function SharedCoach() {
  const [artists, extra, plans] = await Promise.all([getAllArtists(), listPartnerSlugs().catch(() => [] as string[]), listPlans()]);
@@ -58,7 +58,7 @@ export default async function SharedCoach() {
      <div className="outs"><Link href={`/coach/${encodeURIComponent(plan.slug)}?partner=youtube-uk`}><div><b>{plan.artist}</b><span>{next.title}</span></div><em>See the plan</em></Link></div>
     </li>)}</ol>
    </section> : null; })}
-   {entries.length > 0 && <p className="text-[14px] text-[#5d574e] max-w-[64ch]">These come from the dates in each plan. “Out now” means a release date has passed, and “Launching soon” means the next date is within two weeks.</p>}
+   {entries.length > 0 && <p className="text-[14px] text-[#5d574e] max-w-[64ch]">These come from the dates in each plan. “Already under way” means something from the campaign is out, and “Starting soon” means the first date is within two weeks.</p>}
   </div>
  </main>;
 }
