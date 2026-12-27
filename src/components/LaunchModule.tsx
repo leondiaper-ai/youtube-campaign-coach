@@ -119,7 +119,7 @@ function generateSummary(
     return support ? 'Building slowly, which is normal for this kind of video.' : 'A steady start. Nothing to worry about yet.';
   }
   if (cold && slow) return 'Few people are finding it, and few of those react. Look at the thumbnail and title first.';
-  return 'It’s doing less than usual for this channel. Look at the thumbnail, the title and where it’s being shared.';
+  return 'It has fewer views than a typical video here so far. Look at the thumbnail, the title and where it’s being shared.';
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -343,11 +343,13 @@ const TREND_WORD: Record<MomentumState, string> = { ACCELERATING: 'Rising', SUST
 function LaunchWindowChart({ viewHistory, publishTs }: { viewHistory: { x: number; y: number }[]; publishTs: number }) {
   const dayMs = 86400000;
   const windowEnd = publishTs + 10 * dayMs;
-  const windowPoints = viewHistory.filter((p) => p.x >= publishTs && p.x <= windowEnd).sort((a, b) => a.x - b.x);
+  // YouTube's counter moves in jumps, so single days read as a spike then nothing. A running total doesn't.
+  let total = 0;
+  const windowPoints = viewHistory.filter((p) => p.x >= publishTs && p.x <= windowEnd).sort((a, b) => a.x - b.x).map((p) => ({ x: p.x, y: (total += Math.max(0, p.y)) }));
   if (windowPoints.length < 2) return <p className="note">Not enough days to draw yet.</p>;
   const W = 320; const H = 80; const pad = 4;
   const ys = windowPoints.map((p) => p.y);
-  const minY = Math.min(...ys); const maxY = Math.max(...ys);
+  const minY = 0; const maxY = Math.max(...ys);
   const rangeY = maxY - minY || 1;
   const minX = windowPoints[0].x; const maxX = windowPoints[windowPoints.length - 1].x;
   const rangeX = maxX - minX || 1;
@@ -359,22 +361,22 @@ function LaunchWindowChart({ viewHistory, publishTs }: { viewHistory: { x: numbe
   const markers = markerDays.map((d) => {
     const targetTs = publishTs + d * dayMs;
     const closest = windowPoints.reduce((best, p) => Math.abs(p.x - targetTs) < Math.abs(best.x - targetTs) ? p : best);
-    if (Math.abs(closest.x - targetTs) > dayMs) return null;
+    if (Math.abs(closest.x - targetTs) > dayMs * 0.6) return null;
     return { day: d, x: toX(closest.x), y: toY(closest.y), views: closest.y };
   }).filter(Boolean) as { day: number; x: number; y: number; views: number }[];
   return (
     <div>
-      <svg className="w-full h-auto max-w-[620px]" role="img" aria-label="Views added to the whole channel each day since upload" viewBox={`0 0 ${W} ${H + 18}`}>
+      <svg className="w-full h-auto max-w-[620px]" role="img" aria-label="Views added to the whole channel since upload, as a running total" viewBox={`0 0 ${W} ${H + 18}`}>
         <path d={areaPath} fill="var(--lit)" fillOpacity={0.14} stroke="none" />
         <path d={linePath} fill="none" stroke="var(--lit)" strokeWidth={2} strokeLinejoin="round" />
         {markers.map((m) => (
           <g key={m.day}>
             <circle cx={m.x} cy={m.y} r={3.5} fill="#111" />
-            <text x={m.x} y={H + 12} textAnchor="middle" fill="#5d574e" fontSize={11} fontWeight={600}>Day {m.day}</text>
+            <text x={m.x} y={H + 12} textAnchor={m.x > W - 24 ? "end" : m.x < 24 ? "start" : "middle"} fill="#5d574e" fontSize={11} fontWeight={600}>Day {m.day}</text>
           </g>
         ))}
       </svg>
-      <p className="note">{markers.map((m) => `Day ${m.day}: ${fmtNum(m.views)}`).join(", ")}</p>
+      <p className="note">{fmtNum(total)} views added across the channel in the first {Math.max(1, Math.round((windowPoints[windowPoints.length - 1].x - publishTs) / dayMs))} days.</p>
     </div>
   );
 }
@@ -459,7 +461,7 @@ export default function LaunchModule({
           </div>
 
           {viewHistory.length >= 2 && <div className="mt-8">
-            <h3>Views added each day, whole channel</h3>
+            <h3>Views added since it came out, whole channel</h3>
             <LaunchWindowChart viewHistory={viewHistory} publishTs={publishTs} />
           </div>}
 
