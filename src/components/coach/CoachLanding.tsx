@@ -13,6 +13,7 @@ import type { CampaignLook } from '@/lib/coach/campaignLook';
 import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
 import { ASSET_FORMATS, type AssetFormat } from '@/lib/coach/uploadFormats';
 import { assetChecklist, FOLLOW_UP_FORMATS, missingWords, plural, shortfall, tally, type Tally } from '@/lib/coach/expected';
+import { focusTrackName, isPlaceholderName, trackName } from '@/lib/coach/roadmap';
 import { premiereLine, premiereWords } from '@/lib/coach/premiere';
 import { planScenes, type Scene } from '@/lib/coach/planReel';
 import type { WatcherActivity } from '@/lib/publishingActivity';
@@ -419,6 +420,12 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const best = biggest ? model.timeline.find(item => item.id === biggest.id) : null;
   const supports = !!lead && (follow || lead.slotId.endsWith('-video'));
   const topAssets = headlineAssets.length ? headlineAssets : supportingAssets;
+  // These are totals for the whole campaign, not for the next song, so the panel says so.
+  const album = scheduleScope?.albumDate ? model.timeline.find(item => item.kind === 'album' && item.date === scheduleScope.albumDate) : undefined;
+  const named = album ? trackName(album.title) : '';
+  // Some album lines only name the focus track, and that isn't the album's name.
+  const albumName = named && !isPlaceholderName(named) && named !== focusTrackName(album!.title) ? named : '';
+  const covers = scheduleScope?.albumDate ? `The whole ${albumName || 'album'} campaign, before and after release.` : 'The whole campaign, before and after each release.';
   const videosPlanned = topAssets.filter(asset => FOLLOW_UP_FORMATS.includes(asset.format)).reduce((sum, asset) => sum + asset.count, 0);
   const planned = (format: AssetFormat) => topAssets.find(asset => asset.format === format)?.count ?? 0;
   const brief = [videosPlanned && plural(videosPlanned, 'video'), planned('short') && plural(planned('short'), 'Short'), planned('community') && plural(planned('community'), 'post')].filter(Boolean).join(', ');
@@ -496,6 +503,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
 
           {!model.completed && topAssets.length > 0 && <section className={`make ${brief ? 'brief' : ''} ${allFormats ? 'open' : ''}`} aria-labelledby="make">
             <h2 id="make">{outside ? 'What’s planned' : 'What to make'}</h2>
+            <p className="span">{covers}</p>
             {scheduleScope?.start && scheduleScope.end && <p>{shortDate(scheduleScope.start)} to {fullDate(scheduleScope.end)}</p>}
             {brief && <button type="button" aria-expanded={allFormats} onClick={() => setAllFormats(!allFormats)}>{brief}<span aria-hidden="true">{allFormats ? '−' : '+'}</span></button>}
             <dl>{topAssets.map(({ format, count }) => <div key={format}>
