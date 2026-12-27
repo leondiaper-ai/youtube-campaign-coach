@@ -288,7 +288,7 @@ export default async function ArtistOverview({
         {split && <MoreRow name="Videos or Shorts" says={split.basis === 'recent'
           ? split.shortsShare < 0.01 ? 'Nearly all of this week’s views were on full videos'
             : split.longformShare < 0.01 ? 'Nearly all of this week’s views were on Shorts'
-              : `${sharePct(split.longformShare)} of this week’s views were on full videos, ${sharePct(split.shortsShare)} on Shorts`
+              : `${100 - Math.round(split.shortsShare * 100)}% of this week’s views were on full videos, ${Math.round(split.shortsShare * 100)}% on Shorts`
           : `${sharePct(split.longformShare)} of all-time views we can see are on full videos`}>
           <FormatBlock
             split={split}
