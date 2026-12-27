@@ -13,6 +13,7 @@ import { getAllArtists, getArtistsForMarket, getUpcomingMomentsForMarket } from 
 import { detectOpportunities } from '@/lib/opportunities';
 import { readHistories } from '@/lib/snapshots';
 import { getTeam, tokenMatches } from '@/lib/teams';
+import { rankByMomentum } from '@/lib/videoMomentum';
 import { listEntries } from '@/lib/teamWatcherStore';
 
 /**
@@ -59,10 +60,13 @@ export async function POST(req: NextRequest) {
     const snap = channels[0].snap;
     if (!snap || snap.error) return null;
     const artist = (await getAllArtists()).find(a => a.slug === slug), catalogue = await readCatalogue(slug).catch(() => null);
+    // The same weekly gains the page ranks its videos by.
+    const week = await rankByMomentum((snap.recentUploads ?? []).filter(u => u.live !== 'upcoming').map(u => ({ id: u.id, title: u.title, views: u.viewCount, publishedAt: u.publishedAt })), { windowDays: 7, limit: 8 }).catch(() => null);
     return {
       brief: ARTIST_BRIEF, workspace: who.market,
       facts: artistFacts(today, channels[0], {
         moments,
+        moving: week?.items.flatMap(v => v.recentGain && v.spanDays != null && v.spanDays >= 5 && v.spanDays <= 9 ? [{ title: v.title, gain: v.recentGain }] : []),
         formats: catalogue?.videos.length ? formatPerformance(catalogueAsUploads(catalogue), 36_500) : formatPerformance(snap.recentUploads ?? []),
         // Captions are left out: what YouTube tells us about them isn't sure enough to act on.
         gaps: artist ? detectOpportunities(artist, snap, null).filter(o => o.videoId && o.videoTitle && !/caption/i.test(o.subtype)).sort((a, b) => (b.videoViews ?? 0) - (a.videoViews ?? 0)).map(o => `${o.videoTitle}: ${o.subtype}`) : undefined,

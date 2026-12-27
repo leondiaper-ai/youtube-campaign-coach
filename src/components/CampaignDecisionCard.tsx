@@ -652,7 +652,7 @@ export function DecisionCard({
   const plain = read.decision === 'PUSH' ? 'Keep building on what works.' : read.decision === 'HOLD' ? 'Worth a look.' : 'Needs attention.';
 
   return (
-    <article className="cmp" data-open={showDetail} style={card.look ? { '--lit': card.look.lit, '--lift': card.look.lift } as CSSProperties : undefined}>
+    <article className="cmp" data-lead={`${card.name}: ${plain}`} data-open={showDetail} style={card.look ? { '--lit': card.look.lit, '--lift': card.look.lift } as CSSProperties : undefined}>
       {/* ── The campaign ── */}
       <div className="theirs night">
         <h3 className="bigtype name">{card.name}</h3>

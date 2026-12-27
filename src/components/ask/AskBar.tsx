@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { pageLead } from '@/lib/ask/lead';
 import './ask.css';
 
 /** Paragraphs, and runs of lines that start with a dash as lists. */
@@ -28,7 +29,7 @@ export default function AskBar({ title, ideas, url, slim }: { title: string; ide
     setQuestion(asked); setCopied(false); setState({ asked });
     try {
       const res = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: asked }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: asked, lead: pageLead() }),
       });
       const data = await res.json().catch(() => ({}));
       if (turn === latest.current) setState(res.status === 401 ? { asked, error: 'You’ve been signed out. Refresh the page to sign in again.' } : res.ok && data.answer ? { asked, answer: data.answer, check: data.check } : { asked, error: data.error ?? 'That didn’t work. Try again in a minute.' });

@@ -5,7 +5,7 @@ import './next.css';
 export default function NextMove({ move }: { move: Move | null }) {
   if (!move) return null;
   const { video } = move;
-  return <section className="nextup" aria-labelledby="next-move">
+  return <section className="nextup" data-lead="" aria-labelledby="next-move">
     <div>
       <p className="eye">Do this next</p>
       <h2 id="next-move" className="bigtype">{move.title}</h2>

@@ -29,7 +29,7 @@ import { isPinned } from '@/lib/campaignStore';
 import { mostWatched, namedCampaign } from '@/lib/channelSnapshot';
 import AskBar from '@/components/ask/AskBar';
 import { askOn } from '@/lib/coach/ask';
-import { ARTIST_IDEAS } from '@/lib/ask/ideas';
+import { ARTIST_IDEAS, NEXT_IDEAS } from '@/lib/ask/ideas';
 
 const INK = '#0E0E0E';
 const PAPER = '#FAF7F2';
@@ -414,7 +414,7 @@ export default async function WatcherArtistView({
           ) : fixNow[0] ? (
             <FixCard o={fixNow[0]} daysToNextMoment={daysToNextMoment} momentLabel={artist.nextMomentLabel ?? null} />
           ) : null}
-          askSlot={askUrl && isLive && askOn() ? <AskBar slim title={`Ask about ${artist.name}`} ideas={ARTIST_IDEAS} url={`${askUrl}&artist=${encodeURIComponent(slug)}`} /> : null}
+          askSlot={hasMove => askUrl && isLive && askOn() ? <AskBar slim title={`Ask about ${artist.name}`} ideas={hasMove ? NEXT_IDEAS : ARTIST_IDEAS} url={`${askUrl}&artist=${encodeURIComponent(slug)}`} /> : null}
           launchSlot={
             <LaunchModule
               recentUploads={launchUploads}

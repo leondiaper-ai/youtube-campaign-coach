@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ASK_A_DAY, ASK_BUDGET, ASK_HOLD, ASK_MODEL, askCost, askOn, QUESTION_MAX, unbacked } from '@/lib/coach/ask';
+import { tidyLead } from './lead';
 import { store } from '@/lib/deepdive/store';
 
 /** The one place a question is paid for. Every page that has the box comes through here and shares the same credit. */
@@ -31,14 +32,15 @@ export async function answer(req: NextRequest, read: () => Promise<Reading>, mis
   if (!askOn()) return say('Asking is switched off for now.', 503);
   // Only our own pages can spend the money.
   if (req.headers.get('sec-fetch-site') !== 'same-origin') return say('Not from here.', 403);
-  const question = String((await req.json().catch(() => null))?.question ?? '').replace(/\s+/g, ' ').trim().slice(0, QUESTION_MAX);
+  const sent = await req.json().catch(() => null), lead = tidyLead(sent?.lead);
+  const question = String(sent?.question ?? '').replace(/\s+/g, ' ').trim().slice(0, QUESTION_MAX);
   if (question.length < 3) return say('Type a question first.', 400);
   const db = store();
   if (!db) return say('Asking isn’t set up here.', 503);
   const reading = await read();
   if (!reading) return say(missing, 404);
 
-  const user = `${JSON.stringify(reading.facts)}\n\nQUESTION\n${question}`;
+  const user = `${JSON.stringify(lead ? { on_their_screen: lead, ...(reading.facts as object) } : reading.facts)}\n\nQUESTION\n${question}`;
   // The same question about the same figures is only paid for once.
   const seen = `coach:ask:a:${createHash('sha256').update(ASK_MODEL + reading.brief + user.toLowerCase()).digest('hex').slice(0, 32)}`;
   const before = await db.get<{ answer: string; check: string[] }>(seen).catch(() => null);

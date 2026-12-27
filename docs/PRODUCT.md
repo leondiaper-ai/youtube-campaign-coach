@@ -24,6 +24,7 @@ If a page needs explaining, the page is not finished.
 4. **Tell the whole channel story.** Best videos, formats, Shorts, last campaign against this one.
 5. **YouTube best practice is the foundation.** Our job is to make it specific and easy to act on.
 6. **People decide.** Research and AI suggestions stay internal until a person approves them. The one exception is the Ask box, which labels and territory teams have on their own pages (Leon, 27 December 2026). It answers only when asked, from figures that person can already see, and says AI helped. It never appears on a page sent to an artist or to YouTube.
+7. **One story a page.** The block at the top says the one thing to do, and everything else on the page backs it up. The Ask box is sent whatever is marked `data-lead` and starts from it, so it never points somewhere else. A new lead block needs the mark.
 
 ## What we can and cannot claim
 

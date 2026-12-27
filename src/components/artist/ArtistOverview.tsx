@@ -98,7 +98,7 @@ export interface ArtistOverviewProps {
      thing a reader asks about first, and it was sitting four sections
      below them. */
   launchSlot?: React.ReactNode;
-  askSlot?: React.ReactNode;
+  askSlot?: (hasMove: boolean) => React.ReactNode;
   fixSlot?: React.ReactNode;
   topShorts: RankedGrid;
 }
@@ -199,7 +199,7 @@ export default async function ArtistOverview({
         {snap?.thumbnail && <Gate src={snap.thumbnail.replace(/=[^=/]*$/, '=s400')} />}
       </header>
       <NextMove move={move} />
-      {askSlot}
+      {askSlot?.(!!move)}
       {/* ═══ 2. HOW PEOPLE ARE REACTING ════════════════════════ */}
       <AudienceLine slug={slug} />
 

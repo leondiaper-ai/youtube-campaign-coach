@@ -2,6 +2,7 @@ import { ASK_HOLD, askBrief, askCost, figure } from '@/lib/coach/ask';
 import { daysSince, deriveFromLive, type LiveSnap, type RecentUpload } from '@/lib/artists';
 import { PRACTICE } from '@/lib/deepdive/practice';
 import type { FormatPerformance } from '@/lib/formatPerformance';
+import { LEAD_MAX } from './lead';
 import type { MarketMoment } from '@/lib/marketScope';
 import type { ChannelSnapshot } from '@/lib/snapshots';
 import { normalizeChannelData, rawDelta } from '@/lib/youtube/normalizeChannelData';
@@ -61,7 +62,7 @@ export function rosterFacts(today: string, channels: Channel[], moments: MarketM
 }
 
 /** One channel, in the detail its own page has. */
-export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[] } = {}) {
+export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[]; moving?: { title: string; gain: number }[] } = {}) {
   const b = basics(channel), uploads = channel.snap?.recentUploads ?? [], out = uploads.filter(u => u.live !== 'upcoming');
   const newest = [...out].sort((a, z) => Date.parse(z.publishedAt) - Date.parse(a.publishedAt)).slice(0, 16), seen = new Set(newest.map(u => u.id));
   const biggest = Array.from(new Map([...(channel.snap?.topEverVideos ?? []), ...out].map(u => [u.id, u] as const)).values()).sort((a, z) => z.viewCount - a.viewCount).slice(0, 12);
@@ -71,6 +72,7 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
     channel: [b.size, ...b.week, b.posting, b.last], where_it_is: b.read,
     releases: releases(channel.name, more.moments ?? []),
     coming_up_on_youtube: uploads.filter(u => u.live === 'upcoming').slice(0, 5).map(video),
+    gained_most_this_week: more.moving?.map(v => `${v.title.slice(0, 90)} | +${figure(v.gain)} views`),
     newest: newest.map(video),
     biggest: biggest.filter(u => !seen.has(u.id)).map(video),
     formats: formats && [formats.hero, ...formats.support].flatMap(r => r ? [`${r.label}: a typical one gets ${figure(r.median)} views (${r.count} uploads)`] : [])
@@ -82,4 +84,4 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
 }
 
 /** The most a question about a full list could cost, so a test can hold it under what we set aside. */
-export const rosterWorst = (facts: unknown, brief: string) => askCost(Math.ceil((JSON.stringify(facts).length + brief.length) / 3), 3500) <= ASK_HOLD;
+export const rosterWorst = (facts: unknown, brief: string) => askCost(Math.ceil((JSON.stringify(facts).length + brief.length + LEAD_MAX) / 3), 3500) <= ASK_HOLD;

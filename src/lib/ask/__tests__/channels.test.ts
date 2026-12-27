@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import type { LiveSnap, RecentUpload } from '@/lib/artists';
-import { unbacked } from '@/lib/coach/ask';
+import { ASK_BRIEF, unbacked } from '@/lib/coach/ask';
 import type { MarketMoment } from '@/lib/marketScope';
 import { ARTIST_BRIEF, artistFacts, ROSTER_BRIEF, rosterFacts, rosterWorst, type Channel } from '../channels';
+import { LEAD_MAX, tidyLead } from '../lead';
 
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const up = (id: string, title: string, days: number, viewCount: number, durationSec = 200, extra: Partial<RecentUpload> = {}) =>
@@ -32,4 +33,9 @@ assert(long.left_out! > 0 && long.left_out! + long.channels.length === 400);
 assert(rosterWorst(long, ROSTER_BRIEF) && rosterWorst(one, ARTIST_BRIEF), 'the hold covers the biggest question');
 // Labels read these answers too.
 for (const brief of [ROSTER_BRIEF, ARTIST_BRIEF]) assert(!/watcher|bloom|\bcoach\b/i.test(brief) && brief.includes('what our tools are called'));
+// The box and the page are one voice: whatever the page says to do goes with the question, and the answer starts there.
+for (const brief of [ROSTER_BRIEF, ARTIST_BRIEF, ASK_BRIEF]) assert(brief.includes('"on_their_screen"') && brief.includes('one voice'));
+assert.equal(tidyLead('  Do this next.\n Film a live version  '), 'Do this next. Film a live version');
+assert.equal(tidyLead({ not: 'text' }), ''); assert.equal(tidyLead('a'.repeat(9000)).length, LEAD_MAX);
+assert(JSON.stringify(artistFacts('2026-12-27', busy, { moving: [{ title: 'Song One', gain: 11_000_000 }] })).includes('Song One | +11M views'));
 console.log('Ask: channel lists and artists passed.');

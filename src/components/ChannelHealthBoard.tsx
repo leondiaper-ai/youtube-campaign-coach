@@ -832,6 +832,8 @@ export default function ChannelHealthBoard({
   const queue = insights.map((ins, i) => ({ ins, i })).slice(leadIndex + 1, leadIndex + 4);
   /** The finding without the name in front, because the name is already the heading. */
   const finding = (ins: Insight) => { const text = ins.text.slice(ins.text.indexOf(': ') + 2); return text.charAt(0).toUpperCase() + text.slice(1); };
+  /** The top three in order, so the box below gives the same answer whichever one is showing. */
+  const saidFirst = `Start with these, in this order. ${insights.slice(0, 3).map((ins, i) => `${i + 1}. ${ins.text}. ${ins.action}`).join(' ')}`;
   const topMovers = view === 'managed' ? computeTopMovers(managedRows) : null;
 
   // Market benchmark read (market view)
@@ -854,7 +856,7 @@ export default function ChannelHealthBoard({
       </div>}
 
       <div className="duo">
-        {view === 'managed' && (lead ? <section className={`lit ${leadRow?.thumbnail ? 'has-gate' : 'has-sign'}`} aria-labelledby="start-here" aria-live="polite">
+        {view === 'managed' && (lead ? <section data-lead={saidFirst} className={`lit ${leadRow?.thumbnail ? 'has-gate' : 'has-sign'}`} aria-labelledby="start-here" aria-live="polite">
           <p className="eye">Start here this week{insights.length > 1 ? ` · ${leadIndex + 1} of ${insights.length}` : ''}</p>
           <h2 id="start-here">{leadRow?.name ?? finding(lead)}</h2>
           {leadRow && <p className="why">{finding(lead)}.</p>}

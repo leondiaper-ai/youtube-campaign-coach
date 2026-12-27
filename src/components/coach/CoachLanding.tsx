@@ -481,7 +481,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
         </p>
 
         <div className="duo">
-          <section id={lead ? actionAnchor(lead.slotId) : undefined} tabIndex={-1} aria-labelledby="next-move" className={`lit ${block.sign || !picture ? 'has-sign' : 'has-gate'} ${model.completed ? 'done' : ''}`}>
+          <section data-lead="" id={lead ? actionAnchor(lead.slotId) : undefined} tabIndex={-1} aria-labelledby="next-move" className={`lit ${block.sign || !picture ? 'has-sign' : 'has-gate'} ${model.completed ? 'done' : ''}`}>
             <p className="eye">{block.eye}</p>
             <h2 id="next-move">{block.title}</h2>
             <p className="why">{block.why}</p>
