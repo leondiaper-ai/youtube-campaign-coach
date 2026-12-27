@@ -53,6 +53,14 @@ export function premiereWords(p: Premiere, name: string): { head: string; line: 
     line: `‘${name}’ ${when} and ${p.sure ? 'there isn’t one on the channel yet' : 'we can’t see one yet'}.` };
 }
 
+/** The one line inside the release, where the song and date are already on show. */
+export function premiereLine(p: Premiere): string {
+  if (p.state === 'set') return premiereWords(p, '').line;
+  if (p.state === 'prepare') return `Set it by ${shortDate(p.setBy)}.`;
+  const left = p.days === 1 ? 'Out tomorrow.' : `${p.days} days to go.`;
+  return p.sure ? `Not on the channel${p.checked ? ` as of ${shortDate(p.checked)}` : ' yet'}. ${left}` : `We can’t see one yet, so check the label’s channel too. ${left}`;
+}
+
 /** Puts the Premiere on each release, and keeps the next step in line with it. */
 export function withPremieres(model: LandingModel, input: Omit<Parameters<typeof premiereFor>[1], 'today' | 'others'>): LandingModel {
   if (model.completed) return model;
@@ -60,7 +68,9 @@ export function withPremieres(model: LandingModel, input: Omit<Parameters<typeof
   const found = new Map(releases.flatMap(item => { const premiere = premiereFor(item, { ...input, today: model.today, others: releases }); return premiere ? [[item.id + '-video', { item, premiere }] as const] : []; }));
   const step = (action: LandingAction): LandingAction | undefined => {
     const hit = found.get(action.slotId);
-    if (!hit || hit.premiere.state === 'prepare') return action;
+    if (!hit) return action;
+    // Same job, same line, so it isn't a second thing to read.
+    if (hit.premiere.state === 'prepare') return action.videoId ? action : { ...action, reason: `Lock the main video, then set the Premiere by ${shortDate(hit.premiere.setBy)}.` };
     // It's scheduled, so there's nothing left to confirm.
     if (hit.premiere.state === 'set') return undefined;
     return { ...action, label: hit.premiere.sure ? 'Set the Premiere' : 'Check the Premiere is set', reason: premiereWords(hit.premiere, hit.item.title).line };

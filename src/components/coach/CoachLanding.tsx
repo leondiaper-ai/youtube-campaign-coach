@@ -13,17 +13,17 @@ import type { CampaignLook } from '@/lib/coach/campaignLook';
 import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
 import { ASSET_FORMATS, type AssetFormat } from '@/lib/coach/uploadFormats';
 import { assetChecklist, FOLLOW_UP_FORMATS, missingWords, plural, shortfall, tally, type Tally } from '@/lib/coach/expected';
-import { premiereWords } from '@/lib/coach/premiere';
+import { premiereLine, premiereWords } from '@/lib/coach/premiere';
 import { planScenes, type Scene } from '@/lib/coach/planReel';
 import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
 import {
   actionAnchor, compact, exact, fullDate, PHASE_LABEL, releasePhase, shortDate, SLOT_LABEL, slotAnchor,
-  type CoverageMetric, type Premiere, type LandingAction, type LandingModel, type SlotState, type TimelineItem, type UploadRef,
+  type Premiere, type LandingAction, type LandingModel, type SlotState, type TimelineItem, type UploadRef,
 } from '@/lib/coach/landingModel';
 
-const linkStyle = 'font-semibold text-electric underline decoration-electric/30 underline-offset-2 hover:decoration-electric';
+const linkStyle = 'font-semibold text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink';
 const targetStyle = 'scroll-mt-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-electric target:ring-2 target:ring-electric target:ring-offset-2';
 const headlineAssetFormats = new Set<AssetFormat>(['musicVideo', 'lyric', 'visualiser', 'performance', 'short', 'community']);
 const videoHref = (id: string) => `https://www.youtube.com/watch?v=${id}`;
@@ -93,7 +93,7 @@ type PlanEdit = { patch: PlanPatch; saving: boolean; error?: boolean };
 export type PlanControls = { readOnly: boolean; edits: Record<string, PlanEdit>; save: (action: LandingAction, patch: PlanPatch) => Promise<void> };
 
 /** A decision inside a release: when, what, and a way to put it in the plan. */
-function SlotAction({ action, controls, metricId, compact = false }: { action: LandingAction; controls: PlanControls; metricId?: string; compact?: boolean }) {
+function SlotAction({ action, controls, compact = false }: { action: LandingAction; controls: PlanControls; compact?: boolean }) {
   const override = controls.edits[action.id];
   const inPlan = override?.patch.status ? override.patch.status === 'planned' : action.inPlan;
   const state = inPlan ? 'planned' : override?.patch.status === 'suggested' ? action.unplannedState : action.state;
@@ -117,68 +117,9 @@ function SlotAction({ action, controls, metricId, compact = false }: { action: L
           {override?.saving ? 'Saving…' : inPlan ? '✓ In the plan' : 'Add to plan'}
         </button>}
         {inPlan && <span className="text-secondary">Aiming for {fullDate(override?.patch.targetDate ?? action.targetDate)}</span>}
-        {metricId && <a href={`#health-${metricId}`} className={linkStyle}>Release checks</a>}
       </div>
       {override?.error && <p className="text-negative mt-2 mb-0 text-meta" role="alert">Couldn’t save the plan. Try again.</p>}
     </>
-  );
-}
-
-function Coverage({ metric, priorities, override }: { metric: CoverageMetric; priorities: Set<string>;
-  override?: { observed: number; target: number; note: string; unit?: string; links: { label: string; href: string }[] } }) {
-  if (override) {
-    const tone = override.observed >= override.target ? { text: 'On track', ...stateColors.published } : { text: 'Behind', ...stateColors.overdue };
-    return (
-      <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border bg-page p-3 sm:p-4 ${override.observed < override.target ? 'border-[#E3A595]' : 'border-line'} ${targetStyle}`}>
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
-          <Badge fg={tone.fg} bg={tone.bg}>{tone.text}</Badge>
-        </div>
-        <p className="text-[28px] leading-tight font-black tabular-nums m-0 mt-1">
-          {override.observed}<span className="font-semibold text-meta text-secondary ml-2">of {override.target} {override.unit ?? 'published'}</span>
-        </p>
-        <p className="text-micro text-secondary m-0 mt-1 font-semibold">{override.note}</p>
-        {override.links.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2 text-micro">
-          {override.links.map(link => <li key={link.href}><a className={linkStyle} href={link.href}>{link.label} ↘</a></li>)}
-        </ul>}
-      </div>
-    );
-  }
-  const due = metric.due.target > 0;
-  const missed = metric.review.filter(action => action.state === 'overdue').length;
-  const toCheck = metric.unverified;
-  const dueNow = metric.review.filter(action => action.state === 'due').length;
-  const verdict = !due ? null : missed > 0 ? { text: 'Behind', ...stateColors.overdue }
-    : dueNow + toCheck > 0 ? { text: 'Check', ...stateColors.due } : { text: 'On track', ...stateColors.published };
-  return (
-    <div id={`health-${metric.id}`} tabIndex={-1} className={`rounded-control border bg-page p-3 sm:p-4 ${missed > 0 ? 'border-[#E3A595]' : 'border-line'} ${targetStyle}`}>
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-meta font-bold m-0 text-ink">{metric.label}</h3>
-        {verdict && <Badge fg={verdict.fg} bg={verdict.bg}>{verdict.text}</Badge>}
-      </div>
-      {due ? (
-        <>
-          <p className="text-[28px] leading-tight font-black tabular-nums m-0 mt-1">
-            {metric.due.observed}
-            <span className="font-semibold text-meta text-secondary ml-2">
-              of {metric.due.target} {metric.id === 'release-shorts' ? 'singles have Shorts' : 'published'}
-            </span>
-          </p>
-          <p className="text-micro text-secondary m-0 mt-1 font-semibold">
-            {missed > 0 && <span className="mr-2 text-negative">{missed} missed</span>}
-            {dueNow > 0 && <span className="mr-2 text-[#814D14]">{dueNow} due now</span>}
-            {toCheck > 0 && <span className="mr-2 text-[#814D14]">{toCheck} to verify</span>}
-            {metric.pending > 0 && <span className="mr-2">{metric.pending} awaiting publication</span>}
-          </p>
-        </>
-      ) : <p className="text-meta text-secondary m-0 mt-1">Not due yet</p>}
-      {metric.review.length > 0 && <ul className="flex flex-wrap gap-x-2 gap-y-1 list-none p-0 m-0 mt-2 text-micro">
-        {metric.review.map(action => <li key={action.slotId}>
-          <a className={linkStyle} href={`#${priorities.has(action.slotId) ? actionAnchor(action.slotId) : slotAnchor(action.slotId)}`}
-            aria-label={`Review ${action.context} · ${metric.label}`}>{action.context} ↘</a>
-        </li>)}
-      </ul>}
-    </div>
   );
 }
 
@@ -200,23 +141,16 @@ const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
 };
 
 
-/** The Premiere, at the top of what's coming: set, or what to have ready. */
-function PremiereNote({ premiere, name, outside }: { premiere: Premiere; name: string; outside: boolean }) {
-  const { head, line } = premiereWords(premiere, name), set = premiere.state === 'set';
-  return <div className={`prem ${set ? 'set' : premiere.state}`}>
-    <h3>{set && <span aria-hidden="true">✓ </span>}{head}</h3>
-    <p>{line}{set && <> <a href={videoHref(premiere.videoId!)} target="_blank" rel="noopener noreferrer">See it ↗</a></>}</p>
-    {!outside && (set ? <p>Now share it. Fans can tap for a reminder from the Premiere page or from your Shorts.</p> : <>
-      <ul aria-label="Have these ready">{['Final video', 'Thumbnail', 'Title and description', 'A Short to point fans to it'].map(thing => <li key={thing}>{thing}</li>)}</ul>
-      <p>Once it’s set, YouTube adds a reminder button to your Shorts.</p>
-      <small>{premiere.checked && `Channel checked ${shortDate(premiere.checked)}. `}{premiere.sure ? 'A Premiere set since then shows after the next check.' : 'It could be on another channel, such as the label’s.'}</small>
-    </>)}
-  </div>;
+/** The Premiere in one line, under the release it's for. */
+function PremiereNote({ premiere }: { premiere: Premiere }) {
+  const set = premiere.state === 'set';
+  return <p className={`prem ${premiere.state}`}><b>{set && <span aria-hidden="true">✓ </span>}Premiere</b> {premiereLine(premiere)}
+    {set && <> <a href={videoHref(premiere.videoId!)} target="_blank" rel="noopener noreferrer">See it ↗</a></>}</p>;
 }
 
 /** What opens under a release: what's delivered, what's missing and what's planned. */
-function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expected, expectedGroup, biggest, launchFormat, trackingComplete = true, leadSlot, outside = false }: {
-  item: TimelineItem; metricIds: Map<string, string>; controls: PlanControls; today: string;
+function ReleaseDetail({ item, controls, scenes, name, today, expected, expectedGroup, biggest, launchFormat, trackingComplete = true, leadSlot, outside = false }: {
+  item: TimelineItem; controls: PlanControls; today: string;
   /** What's still to make, and what's already up. */ scenes?: Scene[]; name: string;
   /** What a past release should have had. */ expected?: TimelineUploadGroup['totals']; expectedGroup?: TimelineUploadGroup;
   biggest?: UploadRef; launchFormat?: AssetFormat; trackingComplete?: boolean;
@@ -250,7 +184,7 @@ function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expecte
     .filter(phase => phase.uploads.length || phase.channelUploads?.length || phase.note || (phase.action && phase.action.slotId !== leadSlot));
   return (
     <>
-      {item.premiere && <PremiereNote premiere={item.premiere} name={name} outside={outside} />}
+      {item.premiere && <PremiereNote premiere={item.premiere} />}
       {item.note && <p className="m-0 mb-3 text-bodyLg text-secondary">{item.note}</p>}
       {biggest && <p className="m-0 mb-3 text-bodyLg"><strong>The biggest video so far, {compact(biggest.views ?? 0)} views.</strong>{!outside && ' Pin it, point end screens at it and cut more Shorts from it.'}</p>}
       {checklist.length > 0 && <ul className="m-0 mb-4 flex list-none flex-wrap gap-1.5 p-0 text-meta font-semibold">
@@ -302,7 +236,7 @@ function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expecte
                 {phase.action && phase !== missedPhase && phase.action.slotId !== leadSlot && (
                   <div id={slotAnchor(phase.action.slotId)} tabIndex={-1}
                     className={`rounded-control border-2 border-dashed p-3 ${phase.uploads.length ? 'mt-3' : ''} ${['due', 'unverified', 'overdue'].includes(phase.action.state) ? 'bg-[#FFFAF2] border-[#D8AA71]' : 'bg-white border-line-strong'} ${targetStyle}`}>
-                    <SlotAction action={phase.action} controls={controls} metricId={metricIds.get(phase.action.slotId)} />
+                    <SlotAction action={phase.action} controls={controls} />
                   </div>
                 )}
               </section>
@@ -327,11 +261,12 @@ function actionTitle(action: LandingAction) {
 }
 
 /** What the plan expected by today against what's up: a solid block for each one posted, a dashed gap for each one that isn't. */
-function TallyBoard({ so, sure, name, pace, extra }: { so: Tally; sure: boolean; name: (title: string) => string; pace: string; /** Follow-ups that went up in a format the plan didn't ask for. */ extra: string }) {
+function TallyBoard({ so, sure, name, pace }: { so: Tally; sure: boolean; name: (title: string) => string; pace: string }) {
   const rows = [
-    { key: 'main', label: 'Release videos', shape: 'wide', ...so.releases, songs: so.releases.missing.map(song => ({ ...song, wants: '' })), note: '' },
-    { key: 'follow', label: 'Follow-up videos', shape: 'wide', ...so.followUps, songs: so.followUps.missing.map(song => ({ ...song, wants: missingWords({ videos: song.formats, videosDue: 0, shorts: 0, shortsDue: 0 }) })), note: extra },
-    { key: 'shorts', label: 'Shorts', shape: 'tall', ...so.shorts, songs: so.shorts.missing.map(song => ({ ...song, wants: `${plural(song.count, 'Short')} under` })), note: pace },
+    { key: 'main', label: 'Release videos', shape: 'wide', ...so.releases, songs: so.releases.missing, note: '' },
+    { key: 'follow', label: 'Follow-up videos', shape: 'wide', ...so.followUps, songs: so.followUps.missing, note: '' },
+    // Which song each Short belongs to doesn't add up to the campaign's own count, so it's left to the songs.
+    { key: 'shorts', label: 'Shorts', shape: 'tall', ...so.shorts, songs: [], note: pace },
   ].filter(row => row.due > 0);
   if (!rows.length) return null;
   return <div className="tally">
@@ -342,13 +277,12 @@ function TallyBoard({ so, sure, name, pace, extra }: { so: Tally; sure: boolean;
         <p className="score"><span className="big">{got}<small> of {due}</small></span><strong>{label}</strong></p>
         <div>
           <p className="pips" aria-hidden="true">{Array.from({ length: due }, (_, i) => <i key={i} className={`${shape} ${i < got ? 'on' : ''}`} />)}</p>
-          <p className="say">{gap ? <b>{gap} {sure ? 'missing' : 'not found'}.</b> : <b>✓ All there.</b>} {gap ? note : ''}</p>
-          {songs.length > 0 && <ul className="songs">{songs.map(song => <li key={song.id}><a href={`#${song.id}`}>{name(song.title)}</a>{song.wants && <span>{song.wants}</span>}</li>)}</ul>}
-          {key === 'shorts' && songs.reduce((sum, song) => sum + ('count' in song ? Number(song.count) : 0), 0) > gap && <p className="say aside">Other weeks had more than planned, which is why it’s {gap ? `only ${gap}` : 'on track'} overall.</p>}
+          <p className="say">{gap ? <b>{gap} {sure ? 'missing' : 'not found'}{songs.length ? ':' : '.'}</b> : <b>✓ All there.</b>} {gap > 0 && (songs.length ? songs.map((song, i) =>
+            <span key={song.id}>{i > 0 && (i === songs.length - 1 ? ' and ' : ', ')}<a href={`#${song.id}`}>{name(song.title)}</a></span>) : note)}</p>
         </div>
       </li>;
     })}</ul>
-    {so.posts > 0 && <p className="posts">{plural(so.posts, 'community post')} should be up too. YouTube doesn’t share those with us, so check them on the channel.</p>}
+    {so.posts > 0 && <p className="posts">Check the channel for {plural(so.posts, 'community post')}. YouTube doesn’t share those with us.</p>}
   </div>;
 }
 
@@ -412,32 +346,25 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   }).filter(row => row.target > 0);
   const followTarget = followRows.reduce((sum, row) => sum + row.target, 0);
   const followGot = followRows.reduce((sum, row) => sum + row.got, 0);
-  const followLater = followRows.reduce((sum, row) => sum + row.later, 0);
   // Observed coverage is any long-form follow-up for a past single, planned format or not.
   const followSeen = model.timeline.filter(item => item.kind === 'single' && item.state === 'past')
     .flatMap(item => item.phases.filter(phase => phase.phase === 'follow-up').flatMap(phase => phase.uploads))
     .filter(upload => upload.shape === 'long').length;
-  const notFound = model.trackingComplete ? 'not posted yet' : 'not found in tracked uploads';
   const followLinks = followRows.filter(row => row.got < row.target).map(row => ({ label: row.item.title, href: `#${row.item.id}` }));
-  const followOverride = followTarget ? {
-    observed: followGot, target: followTarget, links: followLinks, unit: 'planned formats published',
-    note: [followTarget > followGot ? `${followTarget - followGot} ${notFound}` : '', followLater ? `${followLater} more coming up` : '',
-      `${followSeen} follow-up ${followSeen === 1 ? 'upload' : 'uploads'} observed`].filter(Boolean).join(' · '),
-  } : undefined;
   const planGaps: { tone: 'bad' | 'warn'; /** Already said by the tally. */ counted?: boolean; text: string; links: { label: string; href: string }[] }[] = [];
-  if (followOverride && followGot < followTarget) {
+  if (followGot < followTarget) {
     const n = followTarget - followGot;
     planGaps.push({ tone: model.trackingComplete ? 'bad' : 'warn', counted: true, text: `${n} planned ${n === 1 ? 'follow-up' : 'follow-ups'} ${model.trackingComplete ? 'not posted yet' : 'we can’t find'}${followSeen > followGot ? `, though ${followSeen - followGot} other ${followSeen - followGot === 1 ? 'follow-up' : 'follow-ups'} did go up` : ''}`, links: followLinks });
   }
   for (const metric of model.metrics) {
     if (metric.due.target <= 0) continue;
-    if (metric.id === 'follow-up-videos' && followOverride) continue;
+    if (metric.id === 'follow-up-videos' && followTarget) continue;
     const overdue = metric.review.filter(action => action.state === 'overdue');
     const check = metric.review.filter(action => action.state === 'due' || action.state === 'unverified');
     const linkFor = (action: typeof metric.review[number]) => ({ label: action.context,
       href: `#${priorities.has(action.slotId) ? actionAnchor(action.slotId) : slotAnchor(action.slotId)}` });
-    if (overdue.length) planGaps.push({ tone: 'bad', text: `${overdue.length} ${overdue.length === 1 ? metric.label.toLowerCase().replace(/s$/, '') : metric.label.toLowerCase()} missed`, links: overdue.map(linkFor) });
-    if (check.length) planGaps.push({ tone: 'warn', text: `${check.length} ${check.length === 1 ? metric.label.toLowerCase().replace(/s$/, '') : metric.label.toLowerCase()} to confirm`, links: check.map(linkFor) });
+    if (overdue.length) planGaps.push({ tone: 'bad', counted: metric.id !== 'follow-up-videos', text: `${overdue.length} ${overdue.length === 1 ? metric.label.toLowerCase().replace(/s$/, '') : metric.label.toLowerCase()} missed`, links: overdue.map(linkFor) });
+    if (check.length) planGaps.push({ tone: 'warn', counted: metric.id !== 'follow-up-videos', text: `${check.length} ${check.length === 1 ? metric.label.toLowerCase().replace(/s$/, '') : metric.label.toLowerCase()} to confirm`, links: check.map(linkFor) });
   }
   const shortsFigure = model.figures.find(figure => figure.label.startsWith('Channel Shorts'));
   const shortsPace = Number(shortsFigure?.period.match(/([\d.]+)\/week observed/)?.[1] ?? NaN);
@@ -452,8 +379,8 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const otherGaps = planGaps.filter(gap => !(soFar && gap.counted));
   const planVerdict = !hasDueCoverage ? null : planGaps.some(gap => gap.tone === 'bad') ? { text: 'Behind plan', ...stateColors.overdue }
     : planGaps.length ? { text: 'Gaps to check', ...stateColors.due } : { text: 'On track with the plan', ...stateColors.published };
-  const metricIds = new Map(model.metrics.flatMap(metric => metric.review.map(action => [action.slotId, metric.id] as const)));
   const activeSaves = useRef(new Set<string>());
+  const [allFormats, setAllFormats] = useState(false);
   const [edits, setEdits] = useState<Record<string, PlanEdit>>({});
   useEffect(() => {
     setEdits(previous => Object.fromEntries(Object.entries(previous).filter(([, edit]) => edit.saving || edit.error)));
@@ -495,14 +422,14 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const views = figure('Campaign views'), uploaded = figure('Campaign assets');
   const since = views?.period.match(/since (.+)$/)?.[1];
   const figures = [
-    ...(views ? [{ value: views.value, label: 'Views on campaign videos', note: views.period }] : []),
-    ...(uploaded ? [{ value: uploaded.value, label: 'Campaign uploads', note: `${uploaded.period}${since ? ` · since ${since}` : ''}` }] : []),
+    ...(views ? [{ value: views.value, label: 'Views on campaign videos', note: since ? `Posted since ${since.replace(/ \d{4}$/, '')}` : views.period }] : []),
+    ...(uploaded ? [{ value: uploaded.value, label: 'Campaign uploads', note: uploaded.period.replace('long-form', uploaded.period.includes('· 1 long') ? 'video' : 'videos') }] : []),
     ...(shortsFigure && !soFar?.shorts.due ? [{ value: shortsFigure.value, label: 'Shorts in the last 28 days', note: shortsAim && Number.isFinite(shortsPace) ? `${shortsPace} a week` : shortsFigure.period }] : []),
   ];
 
   // Said once: when setting it is the next step, the lit block has it.
   const nextItem = model.timeline.find(item => item.id === next?.id), premiere = nextItem?.premiere;
-  const premiereLed = !!lead && lead.slotId === `${next?.id}-video` && (premiere?.state === 'due' || premiere?.state === 'late');
+  const premiereLed = !!lead && lead.slotId === `${next?.id}-video` && lead.reason.includes('Premiere');
   const premiereSays = premiere && !premiereLed && nextItem ? premiereWords(premiere, plain(nextItem.title)) : null;
   // Nothing else to do next, but the campaign is behind: that's the next step.
   const catchUp = !lead && !warmUpRelease && !model.completed && !outside && !!owed;
@@ -521,6 +448,9 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const best = biggest ? model.timeline.find(item => item.id === biggest.id) : null;
   const supports = !!lead && (follow || lead.slotId.endsWith('-video'));
   const topAssets = headlineAssets.length ? headlineAssets : supportingAssets;
+  const videosPlanned = topAssets.filter(asset => FOLLOW_UP_FORMATS.includes(asset.format)).reduce((sum, asset) => sum + asset.count, 0);
+  const planned = (format: AssetFormat) => topAssets.find(asset => asset.format === format)?.count ?? 0;
+  const brief = [videosPlanned && plural(videosPlanned, 'video'), planned('short') && plural(planned('short'), 'Short'), planned('community') && plural(planned('community'), 'post')].filter(Boolean).join(', ');
 
   const past = model.timeline.filter(item => item.state === 'past' && item.kind !== 'now').reverse();
   const isRelease = (item: TimelineItem) => item.kind === 'single' || item.kind === 'album';
@@ -533,21 +463,20 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
       posted: item.phases.flatMap(phase => [...phase.uploads, ...(phase.channelUploads ?? [])]) });
     const count = (match: (format: AssetFormat) => boolean) => totals.filter(t => match(t.format)).reduce((sum, t) => sum + t.count, 0);
     const videos = count(format => FOLLOW_UP_FORMATS.includes(format)), shorts = count(format => format === 'short');
-    const short = done && release && !outside && group ? shortfall(item, group, model.today) : null, lacks = short ? missingWords(short) : '';
+    const short = done && release && !outside && group ? shortfall(item, group, model.today) : null, videosLacking = short ? missingWords({ ...short, shorts: 0 }) : '';
+    // Videos first. Shorts are counted once for the whole campaign above, so a row only mentions them when they're all that's short.
+    const lacks = videosLacking ? `${model.trackingComplete ? 'Missing' : 'Can’t find'}: ${videosLacking}` : short?.shorts ? `${short.shortsDue - short.shorts} of ${plural(short.shortsDue, 'Short')}` : '';
     const missing = !!lacks;
     return <Row key={item.id} id={item.id} date={item.date} name={plain(item.title)} small={!release && !scenes} plan={!done} mini={scenes && <MiniReel scenes={scenes} />} open={item.id === next?.id && !!next}
       tip={item.id === next?.id ? 'Next' : item.state === 'today' ? 'Today' : biggest?.id === item.id ? 'Biggest so far' : undefined}
       missing={missing}
-      tell={done ? lacks ? `${model.trackingComplete ? 'Missing' : 'Can’t find'}: ${lacks}` : short && short.videosDue + short.shortsDue ? '✓ Everything planned so far is up' : undefined
+      tell={done ? lacks ? lacks : short && short.videosDue + short.shortsDue ? '✓ Everything planned so far is up' : undefined
         : [videos && `${videos} ${videos === 1 ? 'video' : 'videos'}`, shorts && `${shorts} ${shorts === 1 ? 'Short' : 'Shorts'}`].filter(Boolean).join(' · ') || undefined}>
-      <ReleaseDetail item={item} metricIds={metricIds} controls={controls} today={model.today} scenes={scenes} name={plain(item.title)}
+      <ReleaseDetail item={item} controls={controls} today={model.today} scenes={scenes} name={plain(item.title)}
         expected={done && release ? group?.totals : undefined} expectedGroup={done ? group : undefined} launchFormat={group?.launchFormat}
         biggest={biggest?.id === item.id ? biggest.top : undefined} outside={outside} trackingComplete={model.trackingComplete} leadSlot={lead?.slotId} />
     </Row>;
   };
-  const checks = <div className="grid gap-2.5 sm:grid-cols-3">
-    {model.metrics.map(metric => <Coverage key={metric.id} metric={metric} priorities={priorities} override={metric.id === 'follow-up-videos' ? followOverride : undefined} />)}
-  </div>;
   const quotes = model.fan?.quotes ?? [];
 
   return (
@@ -583,7 +512,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               <img src={`https://i.ytimg.com/vi/${lead.related.id}/mqdefault.jpg`} alt="" />
               <span>{lead.related.title}{lead.related.views != null && <><br />{compact(lead.related.views)} views</>}</span>
             </a>}
-            {(lead || outside) && !follow && best && biggest?.top?.views != null && <p className="far">Biggest so far: {best.title}, {/^[aeiou]/i.test(biggest.top.format) ? 'an' : 'a'} {biggest.top.format.toLowerCase()} with {compact(biggest.top.views)} views.</p>}
+            {outside && best && biggest?.top?.views != null && <p className="far">Biggest so far: {best.title}, {/^[aeiou]/i.test(biggest.top.format) ? 'an' : 'a'} {biggest.top.format.toLowerCase()} with {compact(biggest.top.views)} views.</p>}
             {supports && followUpReference && <details>
               <summary>{follow ? `Why ${followUpReference.format.toLowerCase()}?` : `No music video? Lead with ${/^[aeiou]/i.test(followUpReference.format) ? 'an' : 'a'} ${followUpReference.format.toLowerCase()}`}</summary>
               <p>It’s this channel’s strongest second format: {compact(followUpReference.median)} median lifetime views across {followUpReference.count} uploads. <a href={videoHref(followUpReference.example.id)} target="_blank" rel="noopener noreferrer">See one ↗</a></p>
@@ -594,9 +523,10 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             {block.sign || !picture ? <Sign name={block.sign ?? 'good'} /> : <Gate src={picture} />}
           </section>
 
-          {!model.completed && topAssets.length > 0 && <section className="make" aria-labelledby="make">
+          {!model.completed && topAssets.length > 0 && <section className={`make ${brief ? 'brief' : ''} ${allFormats ? 'open' : ''}`} aria-labelledby="make">
             <h2 id="make">{outside ? 'What’s planned' : 'What to make'}</h2>
             {scheduleScope?.start && scheduleScope.end && <p>{shortDate(scheduleScope.start)} to {fullDate(scheduleScope.end)}</p>}
+            {brief && <button type="button" aria-expanded={allFormats} onClick={() => setAllFormats(!allFormats)}>{brief}<span aria-hidden="true">{allFormats ? '−' : '+'}</span></button>}
             <dl>{topAssets.map(({ format, count }) => <div key={format}>
               <dt>{ASSET_FORMATS[format][count === 1 ? 'single' : 'plural']}{format === 'short' && scheduleScope ? <small>{scheduleScope.shortsPerWeek} a week</small> : null}</dt><dd>{exact(count)}</dd>
             </div>)}</dl>
@@ -619,13 +549,12 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
       <div className="in">
         {((!model.completed && hasPerformance) || hasDueCoverage || planGaps.length > 0) && <section className="part" aria-labelledby="campaign-health">
           <header><h2 id="campaign-health">{model.completed ? 'Worth checking' : 'How it’s going'}</h2>{planVerdict && <Badge fg={planVerdict.fg} bg={planVerdict.bg}>{planVerdict.text}</Badge>}</header>
-          {soFar && <TallyBoard extra={followSeen > followGot ? `${plural(followSeen - followGot, 'other video')} went up instead.` : ''} so={soFar} sure={model.trackingComplete} name={plain} pace={shortsAim && Number.isFinite(shortsPace) && !model.completed ? `${shortsPace} a week lately. The plan is ${shortsAim}.` : ''} />}
+          {soFar && <TallyBoard so={soFar} sure={model.trackingComplete} name={plain} pace={shortsAim && Number.isFinite(shortsPace) && !model.completed ? `${shortsPace} a week lately. The plan is ${shortsAim}.` : ''} />}
           {otherGaps.length > 0 && <ul className="gaps">{otherGaps.map(gap => <li key={gap.text}>
             <span>{gap.text[0].toUpperCase() + gap.text.slice(1)}</span>
             {gap.links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}
           </li>)}</ul>}
           {hasPerformance && !model.completed && <div className="nums">{figures.map(f => <p key={f.label} className="m-0"><span className="big">{f.value}</span><strong>{f.label}</strong><small>{f.note}</small></p>)}</div>}
-          {!!model.metrics.length && hasDueCoverage && <FoldAway id="release-checks" className="mt-6" show="Show release checks" hide="Hide release checks">{checks}</FoldAway>}
         </section>}
 
         {ahead.length > 0 && <section id="plan" className="part" aria-labelledby="plan-heading">

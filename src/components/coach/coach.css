@@ -44,6 +44,7 @@
 
 .cst .make{display:flex;flex-direction:column;border-radius:10px;padding:clamp(16px,2vw,22px);background:linear-gradient(165deg,#ffffff1f,#ffffff0a 60%);box-shadow:inset 0 1px 0 #ffffff26}
 .cst .make h2{font-size:1.7rem;line-height:1}.cst .make>p{margin:5px 0 0;font-size:13px;font-weight:600;color:var(--dim)}
+.cst .make button{display:none}
 .cst .make dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin:18px 0 0;flex:1;align-content:space-between}
 .cst .make dl>div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .cst .make dd{margin:0;font-family:var(--big);font-weight:800;font-stretch:75%;font-size:clamp(2.9rem,4.6vw,4rem);line-height:.86}.cst .make dt{font-size:13px;font-weight:600;line-height:1.25;margin-top:4px;color:var(--cream)}.cst .make dt small{display:block;font-size:12px;color:var(--dim)}
@@ -70,20 +71,19 @@
 .cst .tally .score{margin:0}.cst .tally .big{display:block;font-size:clamp(2.7rem,5vw,3.8rem);line-height:.88;font-variant-numeric:tabular-nums}.cst .tally .big small{font-size:.5em}.cst .tally .score strong{display:block;margin-top:6px;font-size:16px}
 .cst .tally .pips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0}.cst .tally i{display:block;box-sizing:border-box;border-radius:3px;border:2px dashed #c8583c}.cst .tally i.on{border:0;background:var(--night)}.cst .tally .wide{width:40px;height:23px}.cst .tally .tall{width:14px;height:25px}
 .cst .tally .say{margin:9px 0 0;font-size:16px;line-height:1.4}.cst .tally .gap .say b,.cst .tally .gap .big{color:#9b2c14}.cst .tally .full .say b{color:#1f6b3a}
-.cst .tally .songs{list-style:none;margin:6px 0 0;padding:0;font-size:16px}.cst .tally .songs li{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;padding:5px 0}.cst .tally .songs a{color:var(--night);font-weight:700;text-underline-offset:3px}.cst .tally .songs span{color:#5d574e}
+.cst .tally .say a{color:var(--night);font-weight:600;text-underline-offset:3px}
 .cst .tally .posts{margin:12px 0 0;font-size:14px;color:#5d574e;max-width:62ch}
 .cst .tally+.gaps{margin-top:24px}
 .cst .owed{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:fit-content;min-height:48px;margin-top:12px;padding:8px 18px;border-radius:10px;border:2px dashed color-mix(in srgb,var(--cream) 60%,transparent);color:var(--cream);font-size:16px;font-weight:600;text-decoration:none}.cst .owed b{font-family:var(--big);font-weight:800;font-stretch:75%;font-size:1.35rem;line-height:1}.cst .owed:hover{background:#ffffff14}
 .cst .flags{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.cst .flags .owed{margin-top:0}.cst .owed.ok{border-style:solid}.cst .owed.hot{border-color:var(--lit)}
-.cst .prem{margin:4px 0 20px;padding:16px 18px;border:2px dashed #c8583c;border-radius:10px}.cst .prem.prepare{border-color:#a39a8c}.cst .prem.set{border:2px solid #1f6b3a}
-.cst .prem h3{margin:0;font-family:var(--big);font-weight:800;font-stretch:75%;font-size:1.5rem;line-height:1}.cst .prem.due h3,.cst .prem.late h3{color:#9b2c14}.cst .prem.set h3{color:#1f6b3a}
-.cst .prem p{margin:7px 0 0;font-size:16px;line-height:1.4}.cst .prem a{color:var(--night);font-weight:700;text-underline-offset:3px}.cst .prem small{display:block;margin-top:8px;font-size:13px;color:#5d574e}
-.cst .prem ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:12px 0 0;padding:0}.cst .prem li{padding:7px 14px;border-radius:8px;background:#ebe5d8;font-size:15px;font-weight:600}
-.cst .tally .aside{margin-top:2px;font-size:14px;color:#5d574e}
+.cst .prem{margin:0 0 16px;font-size:16px;line-height:1.4}.cst .prem.due b,.cst .prem.late b{color:#9b2c14}.cst .prem.set b{color:#1f6b3a}.cst .prem a{color:var(--night);font-weight:700;text-underline-offset:3px}
 .cst .owing{margin-top:16px}.cst .owing p{margin:0 0 7px;font-size:15px;font-weight:700;color:#9b2c14}
 .cst .owing ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}.cst .owing li{display:grid;place-items:center;min-height:52px;padding:4px 18px;border:2px dashed #c8583c;border-radius:8px;font-size:15px;font-weight:700;color:#9b2c14}
 /* On a phone the stages stack and uploads line up in a grid: Shorts four across, videos two, the main one full width. */
 @media(max-width:640px){.cst .stages{display:grid;gap:26px}.cst .stages>section{min-width:0}.cst .media{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}.cst .media>li{width:auto}.cst .media>.wide{grid-column:span 2}.cst .media>.hero{grid-column:1/-1}.cst .owing li{flex:1 1 auto}}
+/* On a phone the whole campaign's list is one line until it's tapped. */
+@media(max-width:640px){.cst .make.brief button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;margin-top:4px;padding:0;border:0;background:none;color:var(--cream);font-family:inherit;font-size:16px;font-weight:600;line-height:1.3;text-align:left;cursor:pointer}.cst .make.brief button span{font-size:26px;font-weight:500;line-height:1}.cst .make.brief:not(.open) dl{display:none}
+.cst .nums{grid-template-columns:1fr 1fr;gap:16px}.cst .nums .big{font-size:2.3rem}}
 @media(max-width:640px){.cst .tally>ul>li{grid-template-columns:minmax(0,1fr)}.cst .tally .score{display:flex;align-items:baseline;gap:12px}.cst .tally .score strong{margin:0}.cst .owed{width:100%;box-sizing:border-box}}
 .cst .gaps{list-style:none;margin:0;padding:0;border-top:2px solid var(--night)}
 .cst .gaps li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:17px;font-weight:700}

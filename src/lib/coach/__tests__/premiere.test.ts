@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import type { RecentUpload } from '../../artists';
 import { forYouTube } from '../forYouTube';
 import type { LandingModel, TimelineItem } from '../landingModel';
-import { premiereFor, premiereWords, withPremieres } from '../premiere';
+import { premiereFor, premiereLine, premiereWords, withPremieres } from '../premiere';
 
 const single = (title: string, date: string, over = {}) => ({ id: 'release-' + title, title, date, state: 'upcoming', kind: 'single', phases: [], ...over }) as TimelineItem;
 const song = single('Royal Blue', '2027-01-08'), other = single('Red Sea', '2027-01-09');
@@ -47,10 +47,16 @@ const model = (today: string) => ({ completed: false, today, actions: [action], 
 const run = (today: string, uploads: RecentUpload[] = []) => withPremieres(model(today), { uploads, now: Date.parse(today + 'T09:00:00Z'), sure: true, subs: 500_000 });
 test('the next step follows it', () => {
   assert.equal(run('2026-12-27').actions[0].label, 'Confirm the release video');
+  assert.equal(run('2026-12-27').actions[0].reason, 'Lock the main video, then set the Premiere by 1 Jan.');
   assert.equal(run('2027-01-03').actions[0].label, 'Set the Premiere');
   assert.equal(run('2027-01-03', [SET]).actions.length, 0);
 });
 test('YouTube sees one that is set, and never that one is missing', () => {
   assert.equal(forYouTube(run('2027-01-03')).timeline[0].premiere, undefined);
   assert.equal(forYouTube(run('2027-01-03', [SET])).timeline[0].premiere?.state, 'set');
+});
+test('inside the release it is one short line', () => {
+  assert.equal(premiereLine(ask('2026-12-27')!), 'Set it by 1 Jan.');
+  assert.equal(premiereLine(ask('2027-01-03', [], { checked: '2027-01-03' })!), 'Not on the channel as of 3 Jan. 5 days to go.');
+  assert.equal(premiereLine(ask('2027-01-03', [SET])!), 'Fri 8 Jan, 5pm UK time.');
 });

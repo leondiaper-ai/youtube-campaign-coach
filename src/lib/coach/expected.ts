@@ -8,7 +8,7 @@ export type ChecklistEntry = { format: AssetFormat; count: number; got: number; 
 export const FOLLOW_UP_FORMATS: AssetFormat[] = ['musicVideo', 'lyric', 'visualiser', 'performance'];
 
 /** One source of truth for a release's expected vs delivered assets. The
- *  expected-assets row, the Missing placeholders and Release checks all read it. */
+ *  expected-assets row, the Missing placeholders and the tally all read it. */
 export function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup['totals'] | undefined, launchFormat?: AssetFormat, trackingComplete = true) {
   const allUploads = item.phases.flatMap(phase => phase.uploads);
   const releaseUploads = item.phases.filter(phase => phase.phase === 'release').flatMap(phase => phase.uploads);
