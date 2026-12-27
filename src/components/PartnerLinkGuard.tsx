@@ -26,5 +26,5 @@ export default function PartnerLinkGuard({ children, allowedSlugs = [], allowedD
     event.preventDefault();
     event.stopPropagation();
   }
-  return <div onClickCapture={handleLink} className="[&_button[title='Follow_this_campaign']]:hidden">{children}</div>;
+  return <div onClickCapture={handleLink} className="[&_button[title='Follow_this_campaign']]:hidden [&_.btns.even>*]:!col-auto">{children}</div>;
 }
