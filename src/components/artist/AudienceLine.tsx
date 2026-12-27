@@ -95,7 +95,7 @@ export default function AudienceLine({ slug }: { slug: string }) {
   const themeWord = theme ? THEME_WORD[theme] ?? null : null;
 
   return (
-    <div className="mt-5 pl-5" style={{ borderLeft: `2px solid ${RULE}` }}>
+    <div className="mt-8 pl-5" style={{ borderLeft: `2px solid ${RULE}` }}>
       <div className="text-[13px] sm:text-[14px] text-ink/75 leading-snug max-w-[70ch]">
         <a
           href={`https://www.youtube.com/watch?v=${quote.videoId}&lc=`}
@@ -106,7 +106,7 @@ export default function AudienceLine({ slug }: { slug: string }) {
           &ldquo;{quote.text}&rdquo;
         </a>
       </div>
-      <div className="text-[10px] text-ink/40 mt-1.5 tabular-nums">
+      <div className="text-[13px] text-[#5d574e] mt-1.5 tabular-nums">
         {quote.likes.toLocaleString()} likes
         {quote.source ? ` · on the ${quote.source}` : ''}
         {themeWord ? ` · comments centre on ${themeWord}` : ''}

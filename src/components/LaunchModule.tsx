@@ -3,6 +3,7 @@
 import { classifyLaunchType, CONTENT_TYPE_LABEL, type LaunchContentType } from '@/lib/launchContentType';
 
 import { useMemo, type CSSProperties } from 'react';
+import MoreRow from './artist/MoreRow';
 import './board.css';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -418,8 +419,8 @@ export default function LaunchModule({
   const reads: [string, SignalLevel][] = [['Reach', reach], ['Reactions', eng], ['New subscribers', conv]];
 
   return (
-    <section className="launch">
-      <h2 className="bigtype rule">Latest launch</h2>
+    <MoreRow name="Latest launch" says={summary.split(/(?<=\.) /)[0].replace(/\.$/, '')}>
+    <div className="launch">
       <div className="lead">
         <a href={`https://www.youtube.com/watch?v=${launch.videoId}`} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${launch.title}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -467,6 +468,7 @@ export default function LaunchModule({
 
         </div>
       </details>
-    </section>
+    </div>
+    </MoreRow>
   );
 }

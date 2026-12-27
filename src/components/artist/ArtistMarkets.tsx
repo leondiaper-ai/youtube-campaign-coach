@@ -16,6 +16,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import { useEffect, useState } from 'react';
+import MoreRow from './MoreRow';
 import YouTubeTerritories from '@/components/YouTubeTerritories';
 
 type Row = {
@@ -47,30 +48,20 @@ export default function ArtistMarkets({ slug }: { slug: string }) {
     return () => { live = false; };
   }, [slug]);
 
-  if (t && !t.ok) {
-    return (
-      <div className="text-[13px] text-[#5d574e]">
-        No Chartmetric audience data linked for this artist — markets unavailable, not zero.
-      </div>
-    );
-  }
-  if (!t) {
-    return <div className="text-[13px] text-[#5d574e]">Loading audience markets…</div>;
-  }
+  // Nothing to say isn't worth a line. It arrives when it's ready.
+  if (!t || !t.ok) return null;
 
   const top3 = t.countries.slice(0, 3);
   if (top3.length === 0) {
     if (t.cities.length > 0) {
       return (
-        <div>
-          <div className="text-[13px] text-[#5d574e]">
-            Chartmetric provides city data for this artist; a country breakdown is unavailable.
-          </div>
+        <MoreRow name="Where fans are" says={`Most of all in ${t.cities[0].name}`}>
+          <p className="m-0 mb-3 text-[13px] text-[#5d574e]">We have cities for this artist, but not countries.</p>
           <YouTubeTerritories slug={slug} />
-        </div>
+        </MoreRow>
       );
     }
-    return <div className="text-[13px] text-[#5d574e]">Chartmetric returned no markets for this artist.</div>;
+    return null;
   }
 
   const maxViews = Math.max(...top3.map((c) => c.monthlyViews), 1);
@@ -83,7 +74,7 @@ export default function ArtistMarkets({ slug }: { slug: string }) {
     : null;
 
   return (
-    <div>
+    <MoreRow name="Where fans are" says={top3.map(c => c.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}>
       <div className="grid gap-5 sm:grid-cols-3">
         {top3.map((c) => (
           <div key={c.code2 ?? c.name}>
@@ -144,6 +135,6 @@ export default function ArtistMarkets({ slug }: { slug: string }) {
           <YouTubeTerritories slug={slug} />
         </div>
       )}
-    </div>
+    </MoreRow>
   );
 }

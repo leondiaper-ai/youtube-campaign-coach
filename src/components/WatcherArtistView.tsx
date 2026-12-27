@@ -401,6 +401,69 @@ export default async function WatcherArtistView({
             <FixCard o={fixNow[0]} daysToNextMoment={daysToNextMoment} momentLabel={artist.nextMomentLabel ?? null} />
           ) : null}
           askSlot={hasMove => askUrl && isLive && askOn() ? <AskBar slim title={`Ask about ${artist.name}`} ideas={hasMove ? NEXT_IDEAS : ARTIST_IDEAS} url={`${askUrl}&artist=${encodeURIComponent(slug)}`} /> : null}
+          laterSlot={allMissedOpps.length > 0 && (() => {
+            const structuralGapNames = structuralGaps.map((g) => g.name);
+            const toCard = (v: typeof allMissedOpps[0], forceOpp?: Opportunity): MissedReachVideo => {
+              const tier = assignTier(v);
+              const primary = forceOpp ?? v.primaryOpp;
+              const others = v.items.filter((o) => o !== primary);
+              return {
+                id: v.id,
+                title: v.title,
+                views: v.views,
+                primaryLabel: oppTypeLabel(primary),
+                primaryConsequence: oppConsequence(primary),
+                primaryAction: oppAction(primary),
+                isHighImpact: v.views >= 5_000_000,
+                secondaryFormats: others.map((o): FormatGap => ({
+                  name: formatName(o.subtype),
+                  impact: formatImpact(o.subtype),
+                  action: oppAction(o),
+                })),
+                impactLevel: tier,
+                impactBullets: impactBullets(v.views, primary.subtype, tier, structuralGapNames),
+              };
+            };
+
+            // Diversify priority cards: if all would show same format, rotate primaries
+            const allSorted = [...missedHigh, ...missedMedium, ...missedLow];
+            function diversifiedCards(items: typeof allMissedOpps, maxCards: number): MissedReachVideo[] {
+              const cards: MissedReachVideo[] = [];
+              const seenFormats = new Set<string>();
+              for (const v of items) {
+                if (cards.length >= maxCards) break;
+                const primaryFormat = oppTypeLabel(v.primaryOpp);
+                // If this format is already shown, try to pick a different opp from this video
+                if (seenFormats.has(primaryFormat) && v.items.length > 1) {
+                  const alt = v.items.find((o) => !seenFormats.has(oppTypeLabel(o)));
+                  if (alt) {
+                    cards.push(toCard(v, alt));
+                    seenFormats.add(oppTypeLabel(alt));
+                    continue;
+                  }
+                }
+                cards.push(toCard(v));
+                seenFormats.add(primaryFormat);
+              }
+              return cards;
+            }
+
+            // 3-tier split with diversity
+            const priorityCards = diversifiedCards(missedHigh, 3);
+            const usedIds = new Set(priorityCards.map((c) => c.id));
+            const secondaryItems = [...missedHigh, ...missedMedium].filter((v) => !usedIds.has(v.id));
+            const secondaryCardsList = secondaryItems.map((v) => toCard(v));
+            const remainingCardsList = missedLow.map((v) => toCard(v));
+
+            return (
+              <MissedReachSection
+                priorityCards={priorityCards}
+                secondaryCards={secondaryCardsList}
+                remainingCards={remainingCardsList}
+                structuralGaps={structuralGaps}
+              />
+            );
+          })()}
           launchSlot={
             <LaunchModule
               recentUploads={launchUploads}
@@ -442,72 +505,6 @@ export default async function WatcherArtistView({
             down the page. They now lead the overview at the top, which is
             where a reader looking for "what do I do" actually looks — so
             this section is gone rather than duplicated. */}
-
-        {/* ─── 4. MISSED REACH — full catalogue, tiered, expandable ────── */}
-        {allMissedOpps.length > 0 && (() => {
-          const structuralGapNames = structuralGaps.map((g) => g.name);
-          const toCard = (v: typeof allMissedOpps[0], forceOpp?: Opportunity): MissedReachVideo => {
-            const tier = assignTier(v);
-            const primary = forceOpp ?? v.primaryOpp;
-            const others = v.items.filter((o) => o !== primary);
-            return {
-              id: v.id,
-              title: v.title,
-              views: v.views,
-              primaryLabel: oppTypeLabel(primary),
-              primaryConsequence: oppConsequence(primary),
-              primaryAction: oppAction(primary),
-              isHighImpact: v.views >= 5_000_000,
-              secondaryFormats: others.map((o): FormatGap => ({
-                name: formatName(o.subtype),
-                impact: formatImpact(o.subtype),
-                action: oppAction(o),
-              })),
-              impactLevel: tier,
-              impactBullets: impactBullets(v.views, primary.subtype, tier, structuralGapNames),
-            };
-          };
-
-          // Diversify priority cards: if all would show same format, rotate primaries
-          const allSorted = [...missedHigh, ...missedMedium, ...missedLow];
-          function diversifiedCards(items: typeof allMissedOpps, maxCards: number): MissedReachVideo[] {
-            const cards: MissedReachVideo[] = [];
-            const seenFormats = new Set<string>();
-            for (const v of items) {
-              if (cards.length >= maxCards) break;
-              const primaryFormat = oppTypeLabel(v.primaryOpp);
-              // If this format is already shown, try to pick a different opp from this video
-              if (seenFormats.has(primaryFormat) && v.items.length > 1) {
-                const alt = v.items.find((o) => !seenFormats.has(oppTypeLabel(o)));
-                if (alt) {
-                  cards.push(toCard(v, alt));
-                  seenFormats.add(oppTypeLabel(alt));
-                  continue;
-                }
-              }
-              cards.push(toCard(v));
-              seenFormats.add(primaryFormat);
-            }
-            return cards;
-          }
-
-          // 3-tier split with diversity
-          const priorityCards = diversifiedCards(missedHigh, 3);
-          const usedIds = new Set(priorityCards.map((c) => c.id));
-          const secondaryItems = [...missedHigh, ...missedMedium].filter((v) => !usedIds.has(v.id));
-          const secondaryCardsList = secondaryItems.map((v) => toCard(v));
-          const remainingCardsList = missedLow.map((v) => toCard(v));
-
-          return (
-            <MissedReachSection
-              priorityCards={priorityCards}
-              secondaryCards={secondaryCardsList}
-              remainingCards={remainingCardsList}
-              structuralGaps={structuralGaps}
-            />
-          );
-        })()}
-
 
         {/* Nothing flagged */}
         {fixNow.length === 0 && missedOpps.length === 0 && decision.type === 'MAINTAIN' && (

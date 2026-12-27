@@ -39,26 +39,21 @@ export const HOT = '#B4411C';
    maxres variants do not, which would leave holes in the grid. */
 export const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 
-export function Eyebrow({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="bigtype m-0 text-[clamp(1.7rem,3vw,2.2rem)] leading-none text-ink text-balance">{children}</h2>
-  );
-}
-
 /** A metric with its measurement period always attached. */
 export function Metric({
-  value, label, period, tone,
-}: { value: string; label: string; period: string; tone?: string }) {
+  value, label, period, total, tone,
+}: { value: string; label: string; period: string; /** Where that leaves them. */ total?: string; tone?: string }) {
   return (
     <div>
       <div
-        className="bigtype text-[44px] sm:text-[56px] leading-[.9] tabular-nums"
+        className="bigtype text-[clamp(2.1rem,9.6vw,3.5rem)] leading-[.9] tabular-nums"
         style={{ color: tone ?? INK }}
       >
         {value}
       </div>
       <div className="text-[14px] font-bold text-ink mt-2">{label}</div>
       <div className="text-[13px] text-[#5d574e] mt-0.5">{period}</div>
+      {total && <div className="text-[13px] text-[#5d574e]">{total}</div>}
     </div>
   );
 }
