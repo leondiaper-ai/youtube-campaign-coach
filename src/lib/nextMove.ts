@@ -57,7 +57,7 @@ export function nextMove({ artist, uploads, movers, stack, views7, viewsWoW, upl
     if (song && now - Date.parse(top.publishedAt) > 365 * DAY) {
       const latest = out.filter(u => SONG.includes(classifyUploadFormat(u)) && now - Date.parse(u.publishedAt) < 365 * DAY).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0];
       const newer = latest && shortName(latest.title, artist);
-      if (newer && plain(newer) !== plain(song)) return say(`Point “${song}” viewers to “${newer}”`, `“${song}” gained ${num(top.gain)} views this week. Add “${newer}” to its end screen and playlist.`);
+      if (newer && plain(newer) !== plain(song)) return say(`Point viewers to “${newer}”`, `“${song}” gained ${num(top.gain)} views this week. Add “${newer}” to its end screen and pin it in the comments.`);
     }
 
     const made = new Set((song ? about(song) : []).map(classifyUploadFormat));

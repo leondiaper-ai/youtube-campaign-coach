@@ -42,7 +42,7 @@ test('a new release with no Short found comes first', () => {
 
 test('an old song that is moving points at the newest one', () => {
   const old = up('Elyanna - Ala Bali (Official Music Video)', 900);
-  assert.equal(ask([video, old], [moved(old, 90_000)])?.title, 'Point “Ala Bali” viewers to “Ghazali”');
+  assert.equal(ask([video, old], [moved(old, 90_000)])?.title, 'Point viewers to “Ghazali”');
 });
 
 test('a quiet channel is told so once, and one with nothing to go on gets no block', () => {
