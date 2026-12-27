@@ -16,6 +16,10 @@ const short = up('33M views on YouTube for the “Ghazali” music video in one 
 test('a song name comes out without the artist or the label on the end, in either spelling of the artist', () => {
   assert.equal(shortName('Elyanna - Ghazali (Official Music Video)', 'Elyanna اليانا'), 'Ghazali');
   assert.equal(shortName('Artist - Song ft. Guest (Official Video) [4K]', 'Artist'), 'Song');
+  assert.equal(shortName("When We're Dancing - SIDEPIECE, OMNOM, Taylr Renee", 'SIDEPIECE'), "When We're Dancing");
+  assert.equal(shortName('Artist & Friend - Song (Official Video)', 'Artist'), 'Song');
+  assert.equal(shortName('Artist - Song | Official Video', 'Artist'), 'Song');
+  assert.equal(shortName('Ghazali - Elyanna (Official Video)', 'Elyanna اليانا'), 'Ghazali');
   assert.equal(shortName('So much fun showing everyone the making of our new video', 'Artist'), null);
 });
 

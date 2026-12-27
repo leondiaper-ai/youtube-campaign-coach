@@ -35,7 +35,13 @@ const plain = (s: string) => s.toLowerCase().normalize('NFKD').replace(new RegEx
 export function shortName(title: string, artist: string): string | null {
   let s = songKey(title, artist).replace(/\s*[([][^)\]]*[)\]]?/g, ' ').replace(/#\S+/g, ' ').replace(/\s(?:ft|feat|featuring)\b\.?.*$/i, '');
   const parts = s.split(/\s[-–—|]\s/);
-  if (parts.length > 1) s = parts[1];
+  if (parts.length > 1) {
+    // Some channels put the song first: "Song - Artist, Guest". Once the artist is off the front, what's left starts with the song.
+    const names = [plain(artist), plain(artist.replace(/[^\x00-\u024f]+/g, ' '))].filter(name => name.length > 1);
+    const credits = (part: string) => names.some(name => ` ${plain(part)} `.includes(` ${name} `));
+    const stripped = !plain(title).startsWith(plain(parts[0]));
+    s = stripped || (credits(parts[1]) && !credits(parts[0])) ? parts[0] : parts[1];
+  }
   s = s.replace(/["“”‘’]/g, '').replace(/^'|'$/g, '').replace(/\s+/g, ' ').trim();
   return s.length >= 2 && s.length <= 34 ? s : null;
 }
