@@ -59,10 +59,15 @@ function MediaCard({ upload, inline = false }: { upload: UploadRef; inline?: boo
   );
 }
 
-function MediaStrip({ uploads, limit = 4, heroId, showDate = false, ghosts = [], moreShorts = 0, sure = true }: { uploads: UploadRef[]; limit?: number; heroId?: string; showDate?: boolean;
-  /** Due and not there: a dashed space where each should be. */ ghosts?: string[]; moreShorts?: number; /** Whether not seeing it means it isn't up. */ sure?: boolean }) {
+/** Due and not there: a dashed space for each. */
+function StillToPost({ names, sure }: { names: string[]; sure: boolean }) {
+  if (!names.length) return null;
+  return <div className="owing"><p>{sure ? 'Still to post' : 'Not found yet'}</p><ul>{names.map(name => <li key={name}>{name}</li>)}</ul></div>;
+}
+
+function MediaStrip({ uploads, limit = 4, heroId, showDate = false }: { uploads: UploadRef[]; limit?: number; heroId?: string; showDate?: boolean }) {
   const [expanded, setExpanded] = useState(false);
-  if (!uploads.length && !ghosts.length && !moreShorts) return null;
+  if (!uploads.length) return null;
   return (
     <div>
       <ul className="media flex flex-wrap gap-x-2 gap-y-3 list-none m-0 p-0 items-start">
@@ -73,14 +78,6 @@ function MediaStrip({ uploads, limit = 4, heroId, showDate = false, ghosts = [],
             {showDate && <time className="mt-0.5 block text-[13px] text-secondary" dateTime={upload.publishedAt}>{shortDate(upload.publishedAt)}</time>}
           </li>
         ))}
-        {ghosts.map(name => <li key={name} className="wide w-[160px] sm:w-[180px] min-w-0 max-w-full">
-          <span className="grid aspect-video w-full place-items-center rounded border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-2 text-center text-micro font-bold text-[#9B2C14]">+ {name}</span>
-          <span className="block mt-1 text-[13px] font-semibold text-[#9B2C14]">{sure ? 'Not posted yet' : 'Not found yet'}</span>
-        </li>)}
-        {moreShorts > 0 && <li className="w-[76px] min-w-0">
-          <span className="grid aspect-[9/16] w-full place-items-center rounded border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-1 text-center text-micro font-bold text-[#9B2C14]">+ {plural(moreShorts, 'Short')}</span>
-          <span className="block mt-1 text-[13px] font-semibold text-[#9B2C14]">{sure ? 'Not posted yet' : 'Not found yet'}</span>
-        </li>}
       </ul>
       {uploads.length > limit && <button type="button" aria-expanded={expanded}
         className={`mt-3 text-micro ${linkStyle}`} onClick={() => setExpanded(!expanded)}>
@@ -255,7 +252,7 @@ function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expecte
       </ul>}
       {scenes && <PlanReel scenes={scenes} name={name} />}
       {!!phases.length && (
-        <div className={`flex flex-wrap gap-5 ${scenes ? 'mt-5' : ''}`}>
+        <div className={`stages flex flex-wrap gap-5 ${scenes ? 'mt-5' : ''}`}>
             {phases.map((phase, index) => {
               const expectedShorts = anchor ? dueAssets.filter(asset =>
                 asset.assetFormat === 'short' && releasePhase(asset.dateISO, item.date) === phase.phase).length : 0;
@@ -275,12 +272,13 @@ function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expecte
                   <p className="m-0 text-meta text-secondary">{item.state === 'upcoming' ? 'Upcoming' : 'No uploads found'}</p>}
                 {phase.note && <p className="text-meta text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
                 <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 3}
-                  ghosts={ghosts} moreShorts={Math.max(0, expectedShorts - actualShorts)} sure={trackingComplete} showDate={!!anchor}
+                  showDate={!!anchor}
                   heroId={phase.phase === 'release' && isRelease ? lead?.id : undefined} />
-                {!!phase.channelUploads?.length && <div className="mt-2">
-                  {!ahead && <p className="mb-1 mt-0 text-meta font-semibold text-secondary">Channel uploads · by date</p>}
+                {!!phase.channelUploads?.length && <div className="mt-4">
+                  {!ahead && <p className="mb-1 mt-0 text-meta font-semibold text-secondary">Also posted around then</p>}
                   <MediaStrip uploads={phase.channelUploads} limit={3} showDate />
                 </div>}
+                <StillToPost sure={trackingComplete} names={[...ghosts, ...(expectedShorts > actualShorts ? [plural(expectedShorts - actualShorts, 'Short')] : [])]} />
                 {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
                   <p className="m-0 text-meta text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. Each new format is another way for fans to discover the song.` : 'one video so far. Each new format is another way for fans to discover the song.'}</p>
                   <SlotAction action={phase.action} controls={controls} compact />
@@ -313,11 +311,11 @@ function actionTitle(action: LandingAction) {
 }
 
 /** What the plan expected by today against what's up: a solid block for each one posted, a dashed gap for each one that isn't. */
-function TallyBoard({ so, sure, name, pace }: { so: Tally; sure: boolean; name: (title: string) => string; pace: string }) {
+function TallyBoard({ so, sure, name, pace, extra }: { so: Tally; sure: boolean; name: (title: string) => string; pace: string; /** Follow-ups that went up in a format the plan didn't ask for. */ extra: string }) {
   const rows = [
     { key: 'main', label: 'Release videos', shape: 'wide', ...so.releases, songs: so.releases.missing.map(song => ({ ...song, wants: '' })), note: '' },
-    { key: 'follow', label: 'Follow-up videos', shape: 'wide', ...so.followUps, songs: so.followUps.missing.map(song => ({ ...song, wants: missingWords({ videos: song.formats, videosDue: 0, shorts: 0, shortsDue: 0 }) })), note: '' },
-    { key: 'shorts', label: 'Shorts', shape: 'tall', ...so.shorts, songs: [], note: pace },
+    { key: 'follow', label: 'Follow-up videos', shape: 'wide', ...so.followUps, songs: so.followUps.missing.map(song => ({ ...song, wants: missingWords({ videos: song.formats, videosDue: 0, shorts: 0, shortsDue: 0 }) })), note: extra },
+    { key: 'shorts', label: 'Shorts', shape: 'tall', ...so.shorts, songs: so.shorts.missing.map(song => ({ ...song, wants: `${song.count} short` })), note: pace },
   ].filter(row => row.due > 0);
   if (!rows.length) return null;
   return <div className="tally">
@@ -329,6 +327,7 @@ function TallyBoard({ so, sure, name, pace }: { so: Tally; sure: boolean; name: 
         <div>
           <p className="pips" aria-hidden="true">{Array.from({ length: due }, (_, i) => <i key={i} className={`${shape} ${i < got ? 'on' : ''}`} />)}</p>
           <p className="say">{gap ? <b>{gap} {sure ? 'missing' : 'not found'}.</b> : <b>✓ All there.</b>} {gap ? note : ''}</p>
+          {key === 'shorts' && songs.reduce((sum, song) => sum + ('count' in song ? Number(song.count) : 0), 0) > gap && <p className="say aside">Other weeks had more than planned, so it’s {gap ? `${gap} behind` : 'on track'} overall.</p>}
           {songs.length > 0 && <ul className="songs">{songs.map(song => <li key={song.id}><a href={`#${song.id}`}>{name(song.title)}</a>{song.wants && <span>{song.wants}</span>}</li>)}</ul>}
         </div>
       </li>;
@@ -482,7 +481,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const figures = [
     ...(views ? [{ value: views.value, label: 'Views on campaign videos', note: views.period }] : []),
     ...(uploaded ? [{ value: uploaded.value, label: 'Campaign uploads', note: `${uploaded.period}${since ? ` · since ${since}` : ''}` }] : []),
-    ...(shortsFigure ? [{ value: shortsFigure.value, label: 'Shorts in the last 28 days', note: shortsAim && Number.isFinite(shortsPace) ? `${shortsPace} a week` : shortsFigure.period }] : []),
+    ...(shortsFigure && !soFar?.shorts.due ? [{ value: shortsFigure.value, label: 'Shorts in the last 28 days', note: shortsAim && Number.isFinite(shortsPace) ? `${shortsPace} a week` : shortsFigure.period }] : []),
   ];
 
   // The one thing this page is for.
@@ -592,7 +591,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
       <div className="in">
         {((!model.completed && hasPerformance) || hasDueCoverage || planGaps.length > 0) && <section className="part" aria-labelledby="campaign-health">
           <header><h2 id="campaign-health">{model.completed ? 'Worth checking' : 'How it’s going'}</h2>{planVerdict && <Badge fg={planVerdict.fg} bg={planVerdict.bg}>{planVerdict.text}</Badge>}</header>
-          {soFar && <TallyBoard so={soFar} sure={model.trackingComplete} name={plain} pace={shortsAim && Number.isFinite(shortsPace) && !model.completed ? `${shortsPace} a week lately. The plan is ${shortsAim}.` : ''} />}
+          {soFar && <TallyBoard extra={followSeen > followGot ? `${plural(followSeen - followGot, 'other video')} went up instead.` : ''} so={soFar} sure={model.trackingComplete} name={plain} pace={shortsAim && Number.isFinite(shortsPace) && !model.completed ? `${shortsPace} a week lately. The plan is ${shortsAim}.` : ''} />}
           {otherGaps.length > 0 && <ul className="gaps">{otherGaps.map(gap => <li key={gap.text}>
             <span>{gap.text[0].toUpperCase() + gap.text.slice(1)}</span>
             {gap.links.map(link => <a key={link.href} href={link.href}>{link.label}</a>)}

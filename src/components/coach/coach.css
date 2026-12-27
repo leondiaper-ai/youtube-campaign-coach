@@ -73,8 +73,11 @@
 .cst .tally .posts{margin:12px 0 0;font-size:14px;color:#5d574e;max-width:62ch}
 .cst .tally+.gaps{margin-top:24px}
 .cst .owed{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;width:fit-content;min-height:48px;margin-top:12px;padding:8px 18px;border-radius:10px;border:2px dashed color-mix(in srgb,var(--cream) 60%,transparent);color:var(--cream);font-size:16px;font-weight:600;text-decoration:none}.cst .owed b{font-family:var(--big);font-weight:800;font-stretch:75%;font-size:1.35rem;line-height:1}.cst .owed:hover{background:#ffffff14}
-/* On a phone, uploads line up in a grid: Shorts three across, videos two, the main one full width. */
-@media(max-width:640px){.cst .media{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:dense;gap:14px 8px}.cst .media>li{width:auto;grid-column:span 2}.cst .media>.wide{grid-column:span 3}.cst .media>.hero{grid-column:1/-1}}
+.cst .tally .aside{margin-top:2px;font-size:14px;color:#5d574e}
+.cst .owing{margin-top:16px}.cst .owing p{margin:0 0 7px;font-size:15px;font-weight:700;color:#9b2c14}
+.cst .owing ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0}.cst .owing li{display:grid;place-items:center;min-height:52px;padding:4px 18px;border:2px dashed #c8583c;border-radius:8px;font-size:15px;font-weight:700;color:#9b2c14}
+/* On a phone the stages stack and uploads line up in a grid: Shorts four across, videos two, the main one full width. */
+@media(max-width:640px){.cst .stages{display:grid;gap:26px}.cst .stages>section{min-width:0}.cst .media{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}.cst .media>li{width:auto}.cst .media>.wide{grid-column:span 2}.cst .media>.hero{grid-column:1/-1}.cst .owing li{flex:1 1 auto}}
 @media(max-width:640px){.cst .tally>ul>li{grid-template-columns:minmax(0,1fr)}.cst .tally .score{display:flex;align-items:baseline;gap:12px}.cst .tally .score strong{margin:0}.cst .owed{width:100%;box-sizing:border-box}}
 .cst .gaps{list-style:none;margin:0;padding:0;border-top:2px solid var(--night)}
 .cst .gaps li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:17px;font-weight:700}

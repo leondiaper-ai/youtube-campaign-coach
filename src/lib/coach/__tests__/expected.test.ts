@@ -32,5 +32,6 @@ test('the tally adds up the campaign', () => {
   assert.deepEqual([t.releases.got, t.releases.due], [1, 1]);
   assert.deepEqual([t.followUps.got, t.followUps.due], [0, 2]);
   assert.deepEqual([t.shorts.got, t.shorts.due, t.posts], [1, 3, 1]);
+  assert.deepEqual(t.shorts.missing.map(song => song.count), [3]);
 });
 test('no plan to compare with, no tally', () => assert.equal(tally({ timeline: [], assets: [], today: TODAY }, undefined), null));

@@ -1,6 +1,6 @@
 import { ASSET_FORMATS, explicitVideoFormat, type AssetFormat } from './uploadFormats';
 import type { TimelineUploadGroup } from './uploadSchedule';
-import type { LandingModel, TimelineItem, UploadRef } from './landingModel';
+import type { LandingModel, TimelineItem } from './landingModel';
 
 /* What each release should have by now, and what it has. The page, the rows and the tally all read it from here. */
 
@@ -86,7 +86,7 @@ export const missingWords = ({ videos, shorts }: Shortfall) =>
 export type Tally = {
   releases: { got: number; due: number; missing: { id: string; title: string }[] };
   followUps: { got: number; due: number; missing: { id: string; title: string; formats: AssetFormat[] }[] };
-  shorts: { got: number; due: number };
+  shorts: { got: number; due: number; /** Songs whose own weeks came up short. */ missing: { id: string; title: string; count: number }[] };
   /** In the plan by now, and nothing YouTube gives us can say whether they went up. */ posts: number;
 };
 /** The whole campaign so far: what the plan expected by today against what's up. */
@@ -101,7 +101,8 @@ export function tally(model: Pick<LandingModel, 'timeline' | 'assets' | 'today'>
   return {
     releases: { due: main.length, got: main.filter(row => row.slot!.got > 0).length, missing: main.filter(row => !row.slot!.got).map(({ item }) => ({ id: item.id, title: item.title })) },
     followUps: { due, got: due - missing, missing: rows.filter(row => row.short.videos.length).map(({ item, short }) => ({ id: item.id, title: item.title, formats: short.videos })) },
-    shorts: { due: all.filter(asset => asset.assetFormat === 'short').length, got: model.assets.filter(upload => upload.shape === 'short').length },
+    shorts: { due: all.filter(asset => asset.assetFormat === 'short').length, got: model.assets.filter(upload => upload.shape === 'short').length,
+      missing: rows.filter(row => row.short.shorts > 0).map(({ item, short }) => ({ id: item.id, title: item.title, count: short.shorts })) },
     posts: all.filter(asset => asset.assetFormat === 'community').length,
   };
 }
