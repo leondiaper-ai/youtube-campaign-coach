@@ -52,7 +52,7 @@ export default function AskBar({ title, ideas, url, slim }: { title: string; ide
         <div className="act2">
           <button type="button" onClick={() => void navigator.clipboard.writeText(state.answer!).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy'}</button>
           <button type="button" onClick={() => { setState(null); setQuestion(''); }}>Ask something else</button>
-          <span>Written by AI</span>
+          <span>A little help from AI. Double check it before you share.</span>
         </div>
       </div>}
     </div>
