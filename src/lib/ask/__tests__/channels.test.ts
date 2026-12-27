@@ -3,6 +3,7 @@ import type { LiveSnap, RecentUpload } from '@/lib/artists';
 import { ASK_BRIEF, unbacked } from '@/lib/coach/ask';
 import type { MarketMoment } from '@/lib/marketScope';
 import { ARTIST_BRIEF, artistFacts, namedIn, ROSTER_BRIEF, rosterFacts, rosterWorst, type Channel } from '../channels';
+import { lessons, ownDive } from '../know';
 import { LEAD_MAX, tidyLead } from '../lead';
 
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -49,4 +50,10 @@ for (const brief of [ROSTER_BRIEF, ARTIST_BRIEF, ASK_BRIEF]) assert(brief.includ
 assert.equal(tidyLead('  Do this next.\n Film a live version  '), 'Do this next. Film a live version');
 assert.equal(tidyLead({ not: 'text' }), ''); assert.equal(tidyLead('a'.repeat(9000)).length, LEAD_MAX);
 assert(JSON.stringify(artistFacts('2026-12-27', busy, { moving: [{ title: 'Song One', gain: 11_000_000 }] })).includes('Song One | +11M views'));
+
+// It knows what we concluded about an artist, never that week's figures, and never whose idea another one was.
+const dive = ownDive('IDLES')!;
+assert(dive.made === 'October 2026' && dive.ideas!.length > 3 && !/\d{3}/.test(JSON.stringify({ ...dive, made: '' })));
+assert(ownDive('Nobody We Know') === undefined);
+assert(!/IDLES|Elyanna|CHVRCHES|Palaye/.test(JSON.stringify(lessons())) && lessons('IDLES').ideas_from_other_deep_dives.length === lessons().ideas_from_other_deep_dives.length - 1);
 console.log('Ask: channel lists and artists passed.');

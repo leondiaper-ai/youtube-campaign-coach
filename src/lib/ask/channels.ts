@@ -2,6 +2,7 @@ import { ASK_HOLD, askBrief, askCost, figure } from '@/lib/coach/ask';
 import { daysSince, deriveFromLive, type LiveSnap, type RecentUpload } from '@/lib/artists';
 import { PRACTICE } from '@/lib/deepdive/practice';
 import type { FormatPerformance } from '@/lib/formatPerformance';
+import { lessons, ownDive } from './know';
 import { LEAD_MAX } from './lead';
 import type { MarketMoment } from '@/lib/marketScope';
 import type { ChannelSnapshot } from '@/lib/snapshots';
@@ -44,7 +45,7 @@ function basics({ snap, history }: Channel) {
 }
 
 /** What fits in a question without it costing more than we set aside. */
-export const ROSTER_ROOM = 24_000;
+export const ROSTER_ROOM = 20_000;
 
 /** One line a channel: the ones being worked first, then whoever is moving most. */
 export function rosterFacts(today: string, channels: Channel[], moments: MarketMoment[] = [], named: unknown[] = []) {
@@ -61,7 +62,7 @@ export function rosterFacts(today: string, channels: Channel[], moments: MarketM
   let room = ROSTER_ROOM - (named.length ? JSON.stringify(named).length : 0);
   for (const line of lines) { if ((room -= line.length) < 0) break; fits.push(line); }
   const rest = lines.slice(fits.length).map(line => line.slice(0, line.indexOf(': '))).join(', ');
-  return { today, asked_about: named.length ? named : undefined, channels: fits, on_this_list_too: rest.slice(0, 4000) || undefined, advice: Object.values(PRACTICE).map(p => p.line) };
+  return { today, asked_about: named.length ? named : undefined, channels: fits, on_this_list_too: rest.slice(0, 2500) || undefined, advice: Object.values(PRACTICE).map(p => p.line), ...lessons() };
 }
 
 /** One channel, in the detail its own page has. */
@@ -83,7 +84,8 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
       .concat(formats.shorts ? [`Shorts: a typical one gets ${figure(formats.shorts.median)} views (${formats.shorts.count} uploads)`] : []),
     not_found_on_the_channel: more.gaps?.slice(0, 8),
     comments: newest.flatMap(u => u.topComments ?? []).sort((a, z) => z.likeCount - a.likeCount).slice(0, 6).map(c => c.text.replace(/\s+/g, ' ').slice(0, 160)),
-    advice: more.short ? undefined : Object.values(PRACTICE).map(p => p.line),
+    our_deep_dive: ownDive(channel.name),
+    ...(more.short ? {} : { advice: Object.values(PRACTICE).map(p => p.line), ...lessons(channel.name) }),
   };
 }
 
