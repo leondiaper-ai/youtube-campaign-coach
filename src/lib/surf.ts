@@ -162,6 +162,12 @@ export function chooseChannel(typed: string, found: Found[]): { go: Found | null
 }
 
 /** "Artist - Song (Official Video) [4K]" → "Song". Falls back to the full title. */
+/** "Paramore: Decode" → "Decode". Only when what comes before the colon is the artist. */
+export function dropName(s: string, artist: string): string {
+  const m = s.match(/^([^:]{2,60}):\s*(\S.*)$/);
+  return m && nameKey(m[1]) === nameKey(artist) ? m[2] : s;
+}
+
 export function songName(title: string, artist: string): string {
   const tag = /official|video|audio|lyric|visuali[sz]er|4k|\bhd\b|remaster|\bmv\b/i;
   let s = title
@@ -173,6 +179,7 @@ export function songName(title: string, artist: string): string {
     .replace(/#(?!\d+(?!\S))/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  s = dropName(s, artist);
   // "Artist 'Song' Special Video" is how much of K-pop titles its videos.
   const japanese = s.match(/[「『]([^」』]{2,60})[」』]/);
   if (japanese) return japanese[1].trim();
@@ -209,6 +216,9 @@ const NOT_HERE = new RegExp(
     'like if', 'feck\\w*', 'damn\\w*', 'badass', '(get|got|was|were|so|being) high', 'weed', 'drunk', 'dislikes?', 'hot girl', 'female', 'unpopular opinion',
     '(better|harder|bigger) than', 'kids? these days', 'real music', 'embarrass\\w*', 'ashamed', 'sad', 'alcohol', 'acid', 'wtf', 'stfu', 'hell', 'hot body', 'sexy',
     'anyone (here|else|in|listening)',
+    // Grief is real, and this is not the place for it.
+    'rest(ing)? (in|easy)', 'rest well', 'heaven (gained|has|got)', '(up )?in heaven', 'fly high', 'gone (but|too)', 'loving memory', 'no longer with us', 'passed', 'passing',
+    'lost (him|her|them|my|our|a (big |great |true )?(star|legend|icon))', 'my late \\w+', 'with the angels', 'mourn\\w*', 'heartbroken',
     // Nobody's weight, body or face is up for discussion, even as a joke or with "love" in front of it.
     'weigh\\w*', 'overweight', 'underweight', 'heavier than (she|he|her|him|them|they)', 'skinny', 'skinnier', 'thin', 'thinner', 'chubby', 'obes\\w*', 'fatt\\w*',
     'skeleton', 'skin and bones?', 'anorexi\\w*', 'bulimi\\w*', 'starv\\w*', 'malnourish\\w*', 'diet\\w*', 'eat (something|a (burger|sandwich|meal))', 'feed (her|him|them)',

@@ -16,6 +16,8 @@
   const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
   // Lands on the channel with YouTube asking "subscribe?" where it can. On some phones it only opens the channel.
   const join = id => `https://www.youtube.com/channel/${encodeURIComponent(id)}?sub_confirmation=1`;
+  // Drawn, because an iPhone turns the arrow character into a blue emoji.
+  const OUT = ' <svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19L19 5M8 5h11v11"/></svg>';
   const watch = id => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
   const PLAY = '<svg class="go" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="30"/><path d="M23 17l22 13-22 13z"/></svg>';
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
@@ -121,7 +123,7 @@
       untell(); if (!gags.length) gags = mix(GAGS);
       const [line, view, art] = gags.pop(), name = v.song.toLowerCase().replace(/\s*[([].*$/, '').replace(/[.!]+$/, '') || v.song.toLowerCase();
       told = document.createElement('div'); told.className = 'gag'; told.setAttribute('role', 'status');
-      told.innerHTML = `<svg viewBox="${view}" aria-hidden="true">${art(clip(name, 18))}</svg><p>${esc(line(`“${clip(name, 24)}”`))} you can still <a href="${watch(v.id)}" target="_blank" rel="noopener">watch on youtube ↗</a></p>`;
+      told.innerHTML = `<svg viewBox="${view}" aria-hidden="true">${art(clip(name, 18))}</svg><p>${esc(line(`“${clip(name, 24)}”`))} you can still <a href="${watch(v.id)}" target="_blank" rel="noopener">watch on youtube${OUT}</a></p>`;
       on.append(told);
     }, 60);
     // Some labels, Vevo above all, only let their videos play on YouTube itself. There is no way to ask first, so each one is
@@ -602,7 +604,7 @@
         stopVideo();
         box.innerHTML = press(v);
         box.onclick = () => { if (!box.classList.contains('playing')) playVideo(box, v); };
-        $('.bill p', el).innerHTML = `${esc(clip(v.song.toLowerCase(), 48))}<small>${full(v.views)} views. ${v.at.slice(0, 4)}. <a href="${watch(v.id)}" target="_blank" rel="noopener">youtube ↗</a></small>`;
+        $('.bill p', el).innerHTML = `${esc(clip(v.song.toLowerCase(), 48))}<small>${full(v.views)} views. ${v.at.slice(0, 4)}. <a href="${watch(v.id)}" target="_blank" rel="noopener">youtube${OUT}</a></small>`;
         $$('.row button', el).forEach(x => x.classList.toggle('sel', +x.dataset.i === i));
       };
       $$('.row button', el).forEach(b => { b.onclick = () => { const v = top[b.dataset.i]; set(+b.dataset.i); if (tv.on && v.embed !== false) tv.play(v); tone(scale[8 - b.dataset.i * 2], .3, 'triangle', .4); }; });
@@ -658,10 +660,10 @@
             <p class="to"><b>${esc(clip(v.song.toLowerCase(), 46))}</b><small>${esc(t.line)}</small></p>`;
         }, 620, () => {
           sfx.good(); sfx.applause(1.8); confetti($('.conf', el), 90);
-          say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'finish' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+          say.innerHTML = `<button class="pill" type="button">${won.size === all.length ? 'finish' : 'next award'}</button>${on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it${OUT}</a>`}`;
           $('button', say).onclick = back;
           // Walk-on music. If the winner will not play here, say so on the plinth: silence with another song on looks like a mistake.
-          if (on) tv.play(v, () => { if (pod.hidden) return; $('.to small', pod).insertAdjacentHTML('afterend', '<em>accepting its award on youtube</em>'); say.insertAdjacentHTML('beforeend', ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`); });
+          if (on) tv.play(v, () => { if (pod.hidden) return; $('.to small', pod).insertAdjacentHTML('afterend', '<em>accepting its award on youtube</em>'); say.insertAdjacentHTML('beforeend', ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it${OUT}</a>`); });
         });
       };
       $$('.env>button', el).forEach((b, i) => { b.onclick = () => present(i); });
@@ -732,7 +734,7 @@
       $$('.wash button', el).forEach((b, i) => {
         b.onclick = () => {
           const v = top[i]; sfx.pop(); $$('.wash button', el).forEach(x => x.classList.toggle('sel', x === b));
-          $('.say', el).innerHTML = `“${esc(clip(v.song.toLowerCase(), 44))}”. ${full(v.views)} views. ${tv.on && v.embed !== false ? '' : `<a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+          $('.say', el).innerHTML = `“${esc(clip(v.song.toLowerCase(), 44))}”. ${full(v.views)} views. ${tv.on && v.embed !== false ? '' : `<a href="${watch(v.id)}" target="_blank" rel="noopener">watch it${OUT}</a>`}`;
           if (tv.on && v.embed !== false) tv.play(v);
         };
       });
@@ -834,7 +836,7 @@
       const arrive = () => {
         trip = null; at = n; if (!calm) { flash = .85; pop = 1; }
         h.textContent = `it’s ${year}!`; spot.setAttribute('aria-label', year); sfx.good(); tone(120, .5, 'sine', .7, 0, 45); btn.textContent = 'again!';
-        say.innerHTML = `“${esc(clip(v.song.toLowerCase(), 34))}”. ${full(days)} days ago.${tv.on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it ↗</a>`}`;
+        say.innerHTML = `“${esc(clip(v.song.toLowerCase(), 34))}”. ${full(days)} days ago.${tv.on ? '' : ` <a href="${watch(v.id)}" target="_blank" rel="noopener">watch it${OUT}</a>`}`;
         if (tv.on) tv.play(v);
       };
       const tick = now => {
@@ -965,7 +967,7 @@
       <div class="stage"><div class="letter"><p class="dear">${d.channel.past ? 'we’d love…' : `dear ${esc(clip(d.channel.name.toLowerCase(), 18))}, can we have…`}</p><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false" aria-label="vote for: ${esc(t)}"><i aria-hidden="true"><svg viewBox="-1.3 -1.9 2.6 2.5"><path d="${HEART}"/></svg></i><span>${esc(t)}</span><b></b></button>`).join('')}</div>
         <canvas class="ink" aria-hidden="true"></canvas><canvas class="fx" aria-hidden="true"></canvas>
         <div class="pen" aria-hidden="true"><svg viewBox="0 0 90 90"><g stroke="#111" stroke-width="4" stroke-linejoin="round"><path d="M3 87L11 66 24 79Z" fill="#ffd23e"/><path d="M11 66L62 15 75 28 24 79Z" fill="#ff5db1"/><path d="M52 25L62 15 75 28 65 38Z" fill="#b06bff"/></g><path d="M20 66L54 32" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><g transform="translate(75 20) rotate(45) scale(11)"><path d="${HEART}" fill="#ff3b2f" stroke="#111" stroke-width=".36"/></g></svg></div></div></div>
-      <div class="tell"><p class="say" aria-live="polite">circle as many as you like, <br>or just tap them.</p><button class="pill" type="button" hidden>tell them on youtube ↗</button></div>`, el => {
+      <div class="tell"><p class="say" aria-live="polite">circle as many as you like, <br>or just tap them.</p><button class="pill" type="button" hidden>tell them on youtube${OUT}</button></div>`, el => {
       const btns = $$('.asks button', el), say = $('.say', el), paper = $('.letter', el), cv = $('.ink', el);
       const box = $('.asks', el), tellBtn = $('.pill', el), g = glitter(cv, $('.fx', el), $('.pen', el), 90);
       let W = 0, H = 0, stop = () => {}, queue = Promise.resolve();
@@ -1131,7 +1133,7 @@
     const s = slide('share it', 'var(--lilac)', 'var(--ink)', `
       <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name}: ${d.type.name}. ${d.type.line}`)}"></canvas>
       <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">pick another artist</button></div>
-      <a class="pill join" href="${join(c.id)}" target="_blank" rel="noopener"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-84 52C-62 30-62 6-58-20C-52-60-30-80 0-80S52-60 58-20C62 6 62 30 84 52Z"/><circle cy="70" r="22"/></svg>subscribe to ${esc(clip(c.name.toLowerCase(), 18))} ↗</a>
+      <a class="pill join" href="${join(c.id)}" target="_blank" rel="noopener"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-84 52C-62 30-62 6-58-20C-52-60-30-80 0-80S52-60 58-20C62 6 62 30 84 52Z"/><circle cy="70" r="22"/></svg>subscribe to ${esc(clip(c.name.toLowerCase(), 18))}${OUT}</a>
       <small>public numbers from youtube, ${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper</small></div></div>`, el => {
       const cv = $('canvas', el), x = cv.getContext('2d');
       const font = n => `800 ${n}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`;
