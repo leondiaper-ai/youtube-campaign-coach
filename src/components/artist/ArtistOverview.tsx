@@ -263,18 +263,10 @@ export default async function ArtistOverview({
       {/* ═══ LOOK CLOSER ═════════════════════════════════════════
           Everything else we know, one line each. On a phone these were
           eight sections in a row and nobody could find the end. The line
-          has to be the answer, not a label, or it's only a menu. */}
+          has to be the answer, not a label, or it's only a menu.
+          In order: what's happening, what works here, what isn't there yet. */}
       <section className="closers" aria-labelledby="look-closer">
         <h2 id="look-closer" className="bigtype">Look closer</h2>
-
-        {missing && <MoreRow name="What’s missing" says={missing.says}>
-          <p className="m-0 mb-3 text-[14px] text-[#5d574e]">Full-length videos {perfUploads !== uploads ? 'on the channel' : 'in the uploads we can see'}, and when the last of each went up.</p>
-          <dl className="kinds">{kindsOut(everything).kinds.map(k => <div key={k.kind}>
-            <dt>{k.name.charAt(0).toUpperCase() + k.name.slice(1)}</dt>
-            <dd>{k.newest ? <a href={`https://www.youtube.com/watch?v=${k.newest.id}`} target="_blank" rel="noopener noreferrer">{new Date(k.newest.publishedAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })} ↗</a> : 'None found'}</dd>
-            <dd>{k.count || '–'}</dd>
-          </div>)}</dl>
-        </MoreRow>}
 
         <MoreRow name={moving.length ? 'Moving now' : 'Biggest videos'} says={movingSays}>
           {([['Full videos', topLongform, 'long'], ['Shorts', topShorts, 'short']] as const).map(([name, grid, format], i) => <div key={name} className={i ? 'mt-9' : undefined}>
@@ -286,6 +278,17 @@ export default async function ArtistOverview({
         </MoreRow>
 
         {launchSlot}
+
+        {split && <MoreRow name="Videos or Shorts" says={split.basis === 'recent'
+          ? `${sharePct(split.longformShare)} of this week’s views were on full videos, ${sharePct(split.shortsShare)} on Shorts`
+          : `${sharePct(split.longformShare)} of all-time views we can see are on full videos`}>
+          <FormatBlock
+            split={split}
+            lifetimeCounts={{ longform: longform.length, shorts: shorts.length }}
+          />
+        </MoreRow>}
+
+        <ArtistMarkets slug={slug} />
 
         <MoreRow name="What works here" says={worksSays}>
           <div className="max-w-[640px]">
@@ -428,16 +431,14 @@ export default async function ArtistOverview({
           </div>
         </MoreRow>
 
-        {split && <MoreRow name="Videos or Shorts" says={split.basis === 'recent'
-          ? `${sharePct(split.longformShare)} of this week’s views were on full videos, ${sharePct(split.shortsShare)} on Shorts`
-          : `${sharePct(split.longformShare)} of all-time views we can see are on full videos`}>
-          <FormatBlock
-            split={split}
-            lifetimeCounts={{ longform: longform.length, shorts: shorts.length }}
-          />
+        {missing && <MoreRow name="What’s missing" says={missing.says}>
+          <p className="m-0 mb-3 text-[14px] text-[#5d574e]">Full-length videos {perfUploads !== uploads ? 'on the channel' : 'in the uploads we can see'}, and when the last of each went up.</p>
+          <dl className="kinds">{kindsOut(everything).kinds.map(k => <div key={k.kind}>
+            <dt>{k.name.charAt(0).toUpperCase() + k.name.slice(1)}</dt>
+            <dd>{k.newest ? <a href={`https://www.youtube.com/watch?v=${k.newest.id}`} target="_blank" rel="noopener noreferrer">{new Date(k.newest.publishedAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })} ↗</a> : 'None found'}</dd>
+            <dd>{k.count || '–'}</dd>
+          </div>)}</dl>
         </MoreRow>}
-
-        <ArtistMarkets slug={slug} />
 
         {laterSlot}
       </section>

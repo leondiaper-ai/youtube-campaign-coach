@@ -56,9 +56,9 @@ export function SectionHead({
   className?: string;
 }) {
   return (
-    <div className={`flex items-end justify-between gap-4 pb-3 mb-4 rule ${className}`}>
+    <div className={`flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pb-3 mb-4 rule ${className}`}>
       <h2 className="bigtype m-0 text-[clamp(1.9rem,4vw,2.7rem)] leading-[.95] text-ink">{title}</h2>
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex max-w-full items-center gap-3">
         {meta && <span className="text-micro text-muted tabular-nums">{meta}</span>}
         {action}
       </div>

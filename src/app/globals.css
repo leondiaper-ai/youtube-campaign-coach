@@ -28,6 +28,8 @@ body {
 }
 
 html { scroll-behavior: smooth; }
+/* A page only ever scrolls up and down. Phones make room for anything wider than the screen, even inside something closed. */
+html, body { overflow-x: clip; }
 *:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
 
 /* Shared editorial utilities (mirrors landing page) */

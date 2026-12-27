@@ -25,7 +25,7 @@
 .closer>summary h3{margin:0;font-size:1.5rem;line-height:1}
 .closer>summary p{grid-column:1;grid-row:2;margin:0;font-size:16px;line-height:1.35;color:#5d574e;text-wrap:pretty}
 .closer>summary::after{content:'+';grid-column:2;grid-row:1/3;justify-self:end;font-size:26px;font-weight:600;line-height:1}.closer[open]>summary::after{content:'−'}
-.closer>summary:hover h3{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}.closer>summary:focus-visible{outline:3px solid var(--lit);outline-offset:3px;border-radius:var(--round-s)}
+@media(hover:hover){.closer>summary:hover h3{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}}.closer>summary:focus-visible{outline:3px solid var(--lit);outline-offset:3px;border-radius:var(--round-s)}
 .closer>.behind{padding:8px 0 34px}
 @media(min-width:800px){.closer>summary{grid-template-columns:minmax(0,300px) minmax(0,1fr) 24px;padding:20px 0}.closer>summary h3{grid-column:1;font-size:1.75rem}.closer>summary p{grid-column:2;grid-row:1;font-size:17px;color:#111}.closer>summary::after{grid-column:3;grid-row:1}}
 
