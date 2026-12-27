@@ -29,6 +29,9 @@ import { normalizeChannelData, toGrowthInput, rawDelta } from '@/lib/youtube/nor
 import CampaignStatusBoard from '@/components/CampaignStatusBoard';
 import { rankByMomentum } from '@/lib/videoMomentum';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
+import AskBar from '@/components/ask/AskBar';
+import { askOn } from '@/lib/coach/ask';
+import { CAMPAIGN_IDEAS } from '@/lib/ask/ideas';
 
 export const revalidate = 600;
 
@@ -614,6 +617,8 @@ export default async function CampaignsPage({
             lede="Every campaign we’re working, how it’s doing and what it needs."
           />
         )}
+
+        {!behaviourOpen && !partner && cards.length > 0 && askOn() && <AskBar slim title="Ask about your campaigns" about="your channels’ public figures" ideas={CAMPAIGN_IDEAS} url={`/growth/ask?market=${market.id}`} />}
 
         <Suspense fallback={null}>
           {partner ? <PartnerLinkGuard allowedSlugs={allArtists.map(a => a.slug)}><CampaignStatusBoard market={market.id} initialCards={cards} availableArtists={available.map(a => ({ slug: a.slug, name: a.name }))} /></PartnerLinkGuard> : <CampaignStatusBoard market={market.id} initialCards={cards} availableArtists={available.map((a) => ({ slug: a.slug, name: a.name }))} />}

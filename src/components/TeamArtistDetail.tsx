@@ -254,6 +254,7 @@ export default async function TeamArtistDetail({ slug, team = 'nordics', backHre
     <WatcherArtistView
       slug={slug}
       coachBadge={false}
+      askUrl={backHref.includes('?k=') ? `/growth/ask?team=${team}&k=${backHref.split('?k=')[1]}` : undefined}
       signature="Channel activity · public YouTube data · updated daily"
       /* Same strip as the main Watcher, from the same component and
          the same slot. UK, Australia and the Nordics get the format

@@ -27,6 +27,9 @@ import ChannelHealthBoard, { type RowData } from '@/components/ChannelHealthBoar
 import TeamCampaignCards from '@/components/TeamCampaignCards';
 import TeamBoardShell from '@/components/TeamBoardShell';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
+import AskBar from '@/components/ask/AskBar';
+import { askOn } from '@/lib/coach/ask';
+import { CHANNEL_IDEAS } from '@/lib/ask/ideas';
 import type { CardData } from '@/components/CampaignDecisionCard';
 import type { TeamCardData } from '@/components/TeamCampaignCards';
 import { computeWeeklyWindows } from '@/lib/campaignWeeks';
@@ -455,7 +458,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
     <TeamBoardShell
       teamName={team.name}
       marketId={boardMarket?.id ?? "uk"}
-      header={header}
+      header={<>{header}{linkSuffix.startsWith('?k=') && askOn() && <AskBar slim title="Ask about your channels" about="your channels’ public figures" ideas={CHANNEL_IDEAS} url={`/growth/ask?team=${team.slug}&k=${linkSuffix.slice(3)}`} />}</>}
       /* ─── TOOLS ──────────────────────────────────────────────────────
          These two were unlabelled buttons in the header, sitting beside
          "+ Add Artist" as if they were the same kind of thing. They are

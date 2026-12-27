@@ -25,6 +25,9 @@ import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDaysBatch } from '@/lib/formatHistory';
 import AddArtistButton from '@/components/AddArtistButton';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
+import AskBar from '@/components/ask/AskBar';
+import { askOn } from '@/lib/coach/ask';
+import { CHANNEL_IDEAS } from '@/lib/ask/ideas';
 
 export const revalidate = 600;
 
@@ -300,6 +303,8 @@ export default async function ControlPage({
           lede="Who’s growing, who’s gone quiet, and who to start with this week."
         />
 
+
+        {rows.length > 0 && askOn() && <AskBar slim title="Ask about your channels" about="your channels’ public figures" ideas={CHANNEL_IDEAS} url={`/growth/ask?market=${market.id}`} />}
 
         {/* Client-side board with toggle */}
         <ChannelHealthBoard key={market.id} rosterMode={rosterMode} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} marketFormatStats={marketFormatStats} pinnedSlugs={pinnedSlugs} />

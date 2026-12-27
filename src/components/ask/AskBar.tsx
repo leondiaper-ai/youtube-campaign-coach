@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import './ask.css';
 
 /** Paragraphs, and runs of lines that start with a dash as lists. */
 function blocks(text: string): (string | string[])[] {
@@ -12,8 +13,8 @@ function blocks(text: string): (string | string[])[] {
   return out;
 }
 
-/** Ask Claude about this campaign. Only the team sees it, never the page people are sent. */
-export default function AskBar({ slug, artist, ideas, market }: { slug: string; artist: string; ideas: string[]; market?: string }) {
+/** Ask Claude about what's on this page. Only the team or label whose page it is sees it, never the page people are sent. */
+export default function AskBar({ title, about, ideas, url, slim }: { title: string; /** Whose figures it reads, for the small print. */ about: string; ideas: string[]; url: string; /** On a page that has a job of its own: smaller, and the ideas stay on one line on a phone. */ slim?: boolean }) {
   const [question, setQuestion] = useState('');
   const [state, setState] = useState<{ asked: string; answer?: string; check?: string[]; error?: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -26,23 +27,23 @@ export default function AskBar({ slug, artist, ideas, market }: { slug: string; 
     const turn = ++latest.current;
     setQuestion(asked); setCopied(false); setState({ asked });
     try {
-      const res = await fetch(`/coach/${encodeURIComponent(slug)}/ask${market?.startsWith('label-') ? `?market=${market}` : ''}`, {
+      const res = await fetch(url, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: asked }),
       });
       const data = await res.json().catch(() => ({}));
-      if (turn === latest.current) setState(res.ok && data.answer ? { asked, answer: data.answer, check: data.check } : { asked, error: data.error ?? 'That didn’t work. Try again in a minute.' });
+      if (turn === latest.current) setState(res.status === 401 ? { asked, error: 'You’ve been signed out. Refresh the page to sign in again.' } : res.ok && data.answer ? { asked, answer: data.answer, check: data.check } : { asked, error: data.error ?? 'That didn’t work. Try again in a minute.' });
     } catch { if (turn === latest.current) setState({ asked, error: 'That didn’t work. Check your connection and try again.' }); }
   }
 
-  return <section className="ask" aria-labelledby="ask">
-    <h2 id="ask">Ask about this campaign</h2>
+  return <section className={slim ? 'ask slim' : 'ask'} aria-labelledby="ask">
+    <h2 id="ask">{title}</h2>
     <form onSubmit={event => { event.preventDefault(); void ask(question); }}>
-      <input value={question} onChange={event => setQuestion(event.target.value)} maxLength={400} aria-label={`Ask about ${artist}`} placeholder="What should we post this week?" enterKeyHint="send" />
+      <input value={question} onChange={event => setQuestion(event.target.value)} maxLength={400} aria-label={title} placeholder={ideas[0]} enterKeyHint="send" />
       <button type="submit" disabled={busy || !question.trim()}>{busy ? 'Thinking…' : 'Ask'}</button>
     </form>
     {!state && <ul>{ideas.map(idea => <li key={idea}><button type="button" onClick={() => void ask(idea)}>{idea}</button></li>)}</ul>}
     <div aria-live="polite">
-      {busy && <p className="wait">Reading the campaign…</p>}
+      {busy && <p className="wait">Reading the figures…</p>}
       {state?.error && <p className="wait">{state.error}</p>}
       {state?.answer && <div className="answer">
         <p className="q">{state.asked}</p>
@@ -51,7 +52,7 @@ export default function AskBar({ slug, artist, ideas, market }: { slug: string; 
         <div className="act2">
           <button type="button" onClick={() => void navigator.clipboard.writeText(state.answer!).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy'}</button>
           <button type="button" onClick={() => { setState(null); setQuestion(''); }}>Ask something else</button>
-          <span>Written by Claude from this campaign’s figures. Read it before you send it on.</span>
+          <span>Written by Claude from {about}. Read it before you send it on.</span>
         </div>
       </div>}
     </div>

@@ -26,6 +26,9 @@ import { deepDiveFor } from '@/lib/deepDiveLink';
 import { rankByMomentum } from '@/lib/videoMomentum';
 import { classifyUploadFormat } from '@/lib/formatClassifier';
 import { isPinned } from '@/lib/campaignStore';
+import AskBar from '@/components/ask/AskBar';
+import { askOn } from '@/lib/coach/ask';
+import { ARTIST_IDEAS } from '@/lib/ask/ideas';
 
 const INK = '#0E0E0E';
 const PAPER = '#FAF7F2';
@@ -75,8 +78,10 @@ const DECISION_TO_STATE: Record<string, ChannelState> = {
 
 export default async function WatcherArtistView({
   slug, chrome = null, coachBadge = true, metrics = null, footer = null, signature,
-  actionContext, initiallyPinned, market = 'uk',
+  actionContext, initiallyPinned, market = 'uk', askUrl,
 }: {
+  /** Where questions about this channel go. Left out on pages people outside the team are sent. */
+  askUrl?: string;
   slug: string;
   /**
    * Breadcrumb and top-right controls. Whose page this is.
@@ -438,6 +443,7 @@ export default async function WatcherArtistView({
           ) : fixNow[0] ? (
             <FixCard o={fixNow[0]} daysToNextMoment={daysToNextMoment} momentLabel={artist.nextMomentLabel ?? null} />
           ) : null}
+          askSlot={askUrl && isLive && askOn() ? <AskBar slim title={`Ask about ${artist.name}`} about="this channel’s public figures" ideas={ARTIST_IDEAS} url={`${askUrl}&artist=${encodeURIComponent(slug)}`} /> : null}
           launchSlot={
             <LaunchModule
               recentUploads={launchUploads}

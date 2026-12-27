@@ -1,0 +1,81 @@
+import { ASK_HOLD, askBrief, askCost, figure } from '@/lib/coach/ask';
+import { daysSince, deriveFromLive, type LiveSnap, type RecentUpload } from '@/lib/artists';
+import { PRACTICE } from '@/lib/deepdive/practice';
+import type { FormatPerformance } from '@/lib/formatPerformance';
+import type { MarketMoment } from '@/lib/marketScope';
+import type { ChannelSnapshot } from '@/lib/snapshots';
+import { normalizeChannelData, rawDelta } from '@/lib/youtube/normalizeChannelData';
+
+/** Ask about a team's channels, or about one of them. The figures are the ones on the page they asked from, and no other team's. */
+const NOTES = `- "not measured yet" means we haven't tracked the channel for long enough. Say that rather than guessing.
+- "active campaign" marks the artists the team is working hardest on. Weigh those first.
+- "releases" are the dates in the team's own plans. An artist with none may still have something coming that nobody has added.
+- Lifetime views favour older videos. Don't call a new video weak because an old one has more.`;
+export const ROSTER_BRIEF = askBrief(`You help a music team look after their artists' YouTube channels. You're given one line on each channel as JSON, then a question.`,
+  `${NOTES}\n- "left_out" is how many channels didn't fit. If it's there and the question is about everyone, say you looked at the busiest ones.`);
+export const ARTIST_BRIEF = askBrief(`You help a music team run one artist's YouTube channel. You're given what we know about the channel as JSON, then a question.`, NOTES);
+
+export type Channel = { name: string; snap: LiveSnap | null; history: ChannelSnapshot[]; active?: boolean; campaign?: string };
+
+const day = (iso?: string | null) => iso?.slice(0, 10) ?? '';
+const isShort = (u: RecentUpload) => u.durationSec <= 62;
+const video = (u: RecentUpload) => `${u.title.slice(0, 90)} | ${u.live === 'upcoming' ? `Premiere or stream set for ${day(u.scheduledStart) || 'a date to come'}` : `${isShort(u) ? 'Short' : 'video'} | ${day(u.publishedAt)} | ${figure(u.viewCount) ?? 'no'} views`}`;
+const change = (n: number | null, what: string) => n == null ? `${what} this week not measured yet` : `${n < 0 ? '-' : '+'}${figure(Math.abs(n))} ${what} this week`;
+const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const releases = (name: string, moments: MarketMoment[]) => Array.from(new Set(moments.filter(m => same(m.artist, name) && m.daysFromNow >= 0).map(m => `${m.dateISO}: ${m.title}`)));
+
+function basics({ snap, history }: Channel) {
+  const nc = normalizeChannelData(snap, history), subs = rawDelta(nc.subs7d), views = rawDelta(nc.views7d);
+  const last = snap?.lastUploadAt ? daysSince(snap.lastUploadAt) : null;
+  return {
+    views, read: snap ? deriveFromLive(snap, { subs7Delta: subs, views7Delta: views })?.reason : undefined,
+    size: nc.subs == null ? 'subscribers not known' : `${figure(nc.subs)} subscribers`,
+    week: [change(views, 'views'), change(subs, 'subscribers')],
+    posting: `${nc.cadence.uploads30d} uploads in 30 days, ${nc.cadence.shorts30d} of them Shorts`,
+    last: last == null ? 'last post not known' : `last posted ${last} days ago`,
+  };
+}
+
+/** What fits in a question without it costing more than we set aside. */
+export const ROSTER_ROOM = 24_000;
+
+/** One line a channel: the ones being worked first, then whoever is moving most. */
+export function rosterFacts(today: string, channels: Channel[], moments: MarketMoment[] = []) {
+  const lines = channels.map(c => ({ c, b: basics(c) }))
+    .sort((x, y) => Number(!!y.c.active) - Number(!!x.c.active) || (y.b.views ?? -1) - (x.b.views ?? -1))
+    .map(({ c, b }) => {
+      const month = Date.now() - 30 * 86_400_000;
+      const best = (c.snap?.recentUploads ?? []).filter(u => u.live !== 'upcoming' && Date.parse(u.publishedAt) > month).sort((a, z) => z.viewCount - a.viewCount)[0];
+      const next = releases(c.name, moments).slice(0, 2);
+      if (!c.snap || c.snap.error) return `${c.name}: no figures yet`;
+      return `${c.name}: ${[c.active && `active campaign${c.campaign ? ` (${c.campaign.slice(0, 60)})` : ''}`, b.size, ...b.week, b.posting, b.last, b.read, best && `biggest in 30 days: ${video(best)}`, next.length && `releases: ${next.join('; ')}`].filter(Boolean).join('. ')}`;
+    });
+  const fits: string[] = [];
+  let room = ROSTER_ROOM;
+  for (const line of lines) { if ((room -= line.length) < 0) break; fits.push(line); }
+  return { today, channels: fits, left_out: lines.length - fits.length || undefined, advice: Object.values(PRACTICE).map(p => p.line) };
+}
+
+/** One channel, in the detail its own page has. */
+export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[] } = {}) {
+  const b = basics(channel), uploads = channel.snap?.recentUploads ?? [], out = uploads.filter(u => u.live !== 'upcoming');
+  const newest = [...out].sort((a, z) => Date.parse(z.publishedAt) - Date.parse(a.publishedAt)).slice(0, 16), seen = new Set(newest.map(u => u.id));
+  const biggest = Array.from(new Map([...(channel.snap?.topEverVideos ?? []), ...out].map(u => [u.id, u] as const)).values()).sort((a, z) => z.viewCount - a.viewCount).slice(0, 12);
+  const formats = more.formats;
+  return {
+    artist: channel.name, today, active_campaign: channel.active ? channel.campaign || true : undefined,
+    channel: [b.size, ...b.week, b.posting, b.last], where_it_is: b.read,
+    releases: releases(channel.name, more.moments ?? []),
+    coming_up_on_youtube: uploads.filter(u => u.live === 'upcoming').slice(0, 5).map(video),
+    newest: newest.map(video),
+    biggest: biggest.filter(u => !seen.has(u.id)).map(video),
+    formats: formats && [formats.hero, ...formats.support].flatMap(r => r ? [`${r.label}: median ${figure(r.median)} views across ${r.count}`] : [])
+      .concat(formats.shorts ? [`Shorts: median ${figure(formats.shorts.median)} views across ${formats.shorts.count}`] : []),
+    not_found_on_the_channel: more.gaps?.slice(0, 8),
+    comments: newest.flatMap(u => u.topComments ?? []).sort((a, z) => z.likeCount - a.likeCount).slice(0, 6).map(c => c.text.replace(/\s+/g, ' ').slice(0, 160)),
+    advice: Object.values(PRACTICE).map(p => p.line),
+  };
+}
+
+/** The most a question about a full list could cost, so a test can hold it under what we set aside. */
+export const rosterWorst = (facts: unknown, brief: string) => askCost(Math.ceil((JSON.stringify(facts).length + brief.length) / 3), 3500) <= ASK_HOLD;

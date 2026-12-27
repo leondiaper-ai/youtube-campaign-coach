@@ -129,6 +129,10 @@ async function checkAccess() {
   assert.equal((await request('/labels/partisan')).status, 401);
   assert.equal((await request('/growth?market=label-partisan')).status, 401);
   assert.equal((await request('/growth?market=partisan')).status, 401);
+  // Questions about a label's channels need the label's sign-in too.
+  assert.equal((await request('/growth/ask?market=label-partisan')).status, 401);
+  assert.equal((await request('/growth/ask?market=Partisan&artist=idles')).status, 401);
+  assert.equal((await request('/coach/song--label-partisan/ask')).status, 403);
   assert.equal((await request('/coach/song--label-partisan?market=au')).status, 403);
   const auth = 'Basic ' + Buffer.from('partisan:label-test-only').toString('base64');
   const recognised = await request('/labels/partisan', { authorization: auth });

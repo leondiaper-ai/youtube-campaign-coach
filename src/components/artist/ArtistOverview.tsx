@@ -97,13 +97,14 @@ export interface ArtistOverviewProps {
      thing a reader asks about first, and it was sitting four sections
      below them. */
   launchSlot?: React.ReactNode;
+  askSlot?: React.ReactNode;
   fixSlot?: React.ReactNode;
   topShorts: RankedGrid;
 }
 
 export default async function ArtistOverview({
   slug, artist, snap, nc, derived, status, uploads, subs7, views7, viewsWoW, moves: _moves, pinned: _pinned,
-  topLongform, topShorts, launchSlot, fixSlot, workspaceName = 'Virgin Music Group',
+  topLongform, topShorts, launchSlot, fixSlot, askSlot, workspaceName = 'Virgin Music Group',
 }: ArtistOverviewProps) {
   const days = snap?.channelId ? await readFormatDays(snap.channelId) : [];
   const split = resolveRowFormatSplit(uploads, days, snap?.views ?? null);
@@ -188,6 +189,7 @@ export default async function ArtistOverview({
         <p className="m-0 mt-3 text-[14px] font-semibold"><span style={{ color: statusTheme.dot }}>●</span> {activityLabel.charAt(0) + activityLabel.slice(1).toLowerCase()} <span className="text-[#b9b3a6]">· {uploads30d} {uploads30d === 1 ? 'upload' : 'uploads'} in 30 days</span></p>
         {snap?.thumbnail && <Gate src={snap.thumbnail.replace(/=[^=/]*$/, '=s400')} />}
       </header>
+      {askSlot}
       {/* ═══ 2. HOW PEOPLE ARE REACTING ════════════════════════ */}
       <AudienceLine slug={slug} />
 
