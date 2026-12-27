@@ -30,6 +30,7 @@ The plan
 - "What’s happening" is one or two sentences: the most useful thing going on right now that a figure alone wouldn't tell them. Which song is moving, what fans keep saying in the comments, what a new upload has started. Name it. The totals for subscribers, views and uploads are already above, so don't repeat those.
 - "The plan" is three lines, each starting with "- ". Each is one thing to make or do: the song, the format, what's in it, and when. Start with "do_next". Then what follows from it.
 - Say when with "This week", "Next week" and so on, or the real date if it's in "releases" or "coming_up_on_youtube". Never make up a release or a date.
+- Write about the artist by name, or as they, she or he if the facts make that clear. Never "you": it could be going to anyone on the team.
 - 85 words at most for everything. Plain sentences, the way you'd say it out loud. No bold, no emoji, no hashtags, no sign-off.
 - It should read well to someone who has never seen our pages, so don't mention them, our deep dive or where an idea came from. Suggest, don't tell them off, and don't list what's wrong with the channel.`);
 
@@ -89,7 +90,7 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
     do_next: more.next ? `${more.next.title}. ${more.next.why}` : undefined,
     releases: releases(channel.name, more.moments ?? []),
     coming_up_on_youtube: uploads.filter(u => u.live === 'upcoming').slice(0, 5).map(video),
-    gained_most_this_week: more.moving?.map(v => `${v.title.slice(0, 90)} | +${figure(v.gain)} views`),
+    gained_most_this_week: more.moving?.map(v => `${v.title.slice(0, 90)} | ${figure(v.gain)} more views`),
     newest: newest.map(video),
     biggest: biggest.filter(u => !seen.has(u.id)).map(video),
     formats: formats && [formats.hero, ...formats.support].flatMap(r => r ? [`${r.label}: a typical one gets ${figure(r.median)} views (${r.count} uploads)`] : [])

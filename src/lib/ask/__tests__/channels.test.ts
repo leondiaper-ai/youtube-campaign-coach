@@ -49,7 +49,7 @@ for (const brief of [ROSTER_BRIEF, ARTIST_BRIEF]) assert(!/watcher|bloom|\bcoach
 for (const brief of [ROSTER_BRIEF, ARTIST_BRIEF, ASK_BRIEF]) assert(brief.includes('"on_their_screen"') && brief.includes('one voice'));
 assert.equal(tidyLead('  Do this next.\n Film a live version  '), 'Do this next. Film a live version');
 assert.equal(tidyLead({ not: 'text' }), ''); assert.equal(tidyLead('a'.repeat(9000)).length, LEAD_MAX);
-assert(JSON.stringify(artistFacts('2026-12-27', busy, { moving: [{ title: 'Song One', gain: 11_000_000 }] })).includes('Song One | +11M views'));
+assert(JSON.stringify(artistFacts('2026-12-27', busy, { moving: [{ title: 'Song One', gain: 11_000_000 }] })).includes('Song One | 11M more views'));
 
 // It knows what we concluded about an artist, never that week's figures, and never whose idea another one was.
 const dive = ownDive('IDLES')!;
