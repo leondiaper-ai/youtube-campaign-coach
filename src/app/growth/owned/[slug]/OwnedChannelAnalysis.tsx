@@ -110,7 +110,7 @@ export default function OwnedChannelAnalysis({ analysis, canCollect, readFailed,
       <div className="flex gap-4 min-w-0">
         {row.current?.thumbnail ? <img src={row.current.thumbnail} alt="" width={56} height={56} className="rounded-card w-14 h-14 shrink-0" /> :
           <div aria-hidden className="w-14 h-14 rounded-card bg-surface border border-line flex items-center justify-center text-h3 font-black text-electric shrink-0">{row.name[0]}</div>}
-        <div><div className="flex flex-wrap items-center gap-2 mb-2"><span className="text-micro font-bold text-electric uppercase tracking-label">Owned channel analysis</span><span className="text-micro font-semibold px-2 py-0.5 bg-raised rounded text-muted">Early stage</span></div>
+        <div><div className="flex flex-wrap items-center gap-2 mb-2"><span className="text-micro font-bold text-electric">Owned channel analysis</span><span className="text-micro font-semibold px-2 py-0.5 bg-raised rounded text-muted">Early stage</span></div>
           <h1 className="text-h1 font-black break-words">{row.current?.title ?? row.name}</h1>
           <p className="text-body text-secondary mt-2">{row.purpose}</p>
           <p className="text-meta text-muted mt-2">{row.handle ?? 'Identity unresolved'}{row.firstUpload ? ` · Publishing since ${date(row.firstUpload)}` : ''}</p>
@@ -205,7 +205,7 @@ export default function OwnedChannelAnalysis({ analysis, canCollect, readFailed,
 
       <div className="bg-surface border border-line rounded-card overflow-hidden shadow-card">
         <div className="overflow-x-auto"><table className={`w-full ${detail ? 'min-w-[900px]' : 'min-w-[600px]'} text-body text-left`}>
-          <thead className="text-micro uppercase tracking-label text-muted bg-raised/60 border-b border-line"><tr>
+          <thead className="text-micro text-muted bg-raised/60 border-b border-line"><tr>
             {['Upload', 'Published', 'Views'].map(label => <th key={label} scope="col" className="px-4 py-3 font-bold whitespace-nowrap">{label}</th>)}
             {hasGains && <th scope="col" className="px-4 py-3 font-bold whitespace-nowrap">Gained</th>}
             {detail && ['Avg / day', 'Likes', 'Comments'].map(label => <th key={label} scope="col" className="px-4 py-3 font-bold whitespace-nowrap">{label}</th>)}

@@ -275,12 +275,12 @@ export default function TeamDetailClient({
       {/* Start Campaign Form */}
       {showStartCampaign && (
         <div className="mt-8 rounded-lg p-5 border" style={{ borderColor: '#2C6BFF40', background: '#F8FAFF' }}>
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] mb-3" style={{ color: '#3B5998' }}>
+          <div className="text-[13px] font-bold mb-3" style={{ color: '#3B5998' }}>
             Start Campaign Tracking
           </div>
           <div className="flex gap-3 mb-3">
             <div className="flex-1">
-              <label className="block text-[9px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'rgba(14,14,14,0.4)' }}>
+              <label className="block text-[13px] font-bold mb-1" style={{ color: 'rgba(14,14,14,0.4)' }}>
                 Campaign Name
               </label>
               <input
@@ -293,7 +293,7 @@ export default function TeamDetailClient({
               />
             </div>
             <div style={{ width: 160 }}>
-              <label className="block text-[9px] font-bold uppercase tracking-[0.1em] mb-1" style={{ color: 'rgba(14,14,14,0.4)' }}>
+              <label className="block text-[13px] font-bold mb-1" style={{ color: 'rgba(14,14,14,0.4)' }}>
                 Start Date
               </label>
               <input
@@ -336,18 +336,18 @@ export default function TeamDetailClient({
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full" style={{ background: '#2C6BFF' }} />
-              <h2 className="text-[11px] font-black uppercase tracking-[0.18em]" style={{ color: '#3B5998' }}>
+              <h2 className="text-[13px] font-black " style={{ color: '#3B5998' }}>
                 Day {ct.campaignDay} · {ct.campaignName}
               </h2>
               {ct.campaignSignalLabel && ct.campaignSignalLabel !== 'No campaign' && (
-                <span className="text-[9px] font-bold uppercase tracking-[0.06em] px-2 py-0.5 rounded" style={{ background: '#FFF5D6', color: '#7A5A00' }}>
+                <span className="text-[13px] font-bold px-2 py-0.5 rounded" style={{ background: '#FFF5D6', color: '#7A5A00' }}>
                   {ct.campaignSignalLabel}
                 </span>
               )}
             </div>
             <button
               onClick={handleEndCampaign}
-              className="text-[10px] text-ink/30 hover:text-ink/50 cursor-pointer"
+              className="text-[13px] text-[#5d574e] hover:text-ink/50 cursor-pointer"
             >
               End campaign
             </button>
@@ -365,8 +365,8 @@ export default function TeamDetailClient({
 
           {/* Momentum */}
           {momentumLine && (
-            <div className="text-[11px] text-ink/45 mb-3 px-1">
-              <span className="font-bold uppercase tracking-[0.06em] text-ink/30 mr-1.5">Momentum:</span>
+            <div className="text-[13px] text-[#5d574e] mb-3 px-1">
+              <span className="font-bold text-[#5d574e] mr-1.5">Momentum:</span>
               {momentumLine}
             </div>
           )}
@@ -374,12 +374,12 @@ export default function TeamDetailClient({
           {/* Structure warning (shorts-heavy, etc.) */}
           {ct.structureWarning && (
             <div
-              className="flex items-start gap-2 mb-3 px-3 py-2 rounded text-[11px] leading-snug"
+              className="flex items-start gap-2 mb-3 px-3 py-2 rounded text-[13px] leading-snug"
               style={{ background: '#FFFBEB', border: '1px solid #FDE68A' }}
             >
               <span className="shrink-0 mt-px" style={{ color: '#92400E', fontSize: 11 }}>⚠</span>
               <div>
-                <span className="font-bold uppercase tracking-[0.04em]" style={{ color: '#92400E' }}>
+                <span className="font-bold " style={{ color: '#92400E' }}>
                   {ct.structureWarning.headline}
                 </span>
                 <span style={{ color: '#78716C' }}> — {ct.structureWarning.detail}</span>
@@ -390,15 +390,15 @@ export default function TeamDetailClient({
           {/* Weekly progress */}
           {ct.weeklyProgress.length > 0 && (
             <div className="rounded-lg p-3 mt-2" style={{ background: SOFT }}>
-              <div className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink/35 mb-2">
+              <div className="text-[13px] font-bold text-[#5d574e] mb-2">
                 Weekly Progress
               </div>
               <div className="space-y-1.5">
                 {ct.weeklyProgress.map((w) => (
-                  <div key={w.week} className="flex items-center gap-3 text-[11px]">
-                    <span className="text-ink/30 font-bold w-[42px] shrink-0">Wk {w.week}</span>
+                  <div key={w.week} className="flex items-center gap-3 text-[13px]">
+                    <span className="text-[#5d574e] font-bold w-[42px] shrink-0">Wk {w.week}</span>
                     {w.status === 'missing' ? (
-                      <span className="text-ink/20 italic">Monitoring gap</span>
+                      <span className="text-[#5d574e] italic">Monitoring gap</span>
                     ) : (
                       <>
                         <span className="tabular-nums" style={{ color: w.views7d != null && w.views7d > 0 ? '#0C6A3F' : 'rgba(14,14,14,0.4)' }}>
@@ -409,7 +409,7 @@ export default function TeamDetailClient({
                           {w.subs7d != null ? `${w.subs7d >= 0 ? '+' : ''}${fmtNum(w.subs7d)} subs` : '— subs'}
                         </span>
                         {w.status === 'partial' && (
-                          <span className="text-[9px] text-ink/20 italic">(partial)</span>
+                          <span className="text-[13px] text-[#5d574e] italic">(partial)</span>
                         )}
                       </>
                     )}
@@ -426,7 +426,7 @@ export default function TeamDetailClient({
         <div className="mt-8 flex items-center justify-center">
           <button
             onClick={() => setSnapshot(generateTeamSnapshot(snapshotData, notes))}
-            className="px-5 py-2.5 rounded-lg text-[12px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="px-5 py-2.5 rounded-lg text-[12px] font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
             style={{ background: 'transparent', color: INK, border: `1px solid ${MUTED}` }}
           >
             <ClipboardIcon /> Copy Snapshot
@@ -447,8 +447,8 @@ export default function TeamDetailClient({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-[13px] font-bold uppercase tracking-[0.12em] text-ink/50">Snapshot</h3>
-              <button onClick={() => { setSnapshot(null); setCopied(false); }} className="text-ink/30 hover:text-ink/60 text-[18px]">&times;</button>
+              <h3 className="text-[13px] font-bold text-[#5d574e]">Snapshot</h3>
+              <button onClick={() => { setSnapshot(null); setCopied(false); }} className="text-[#5d574e] hover:text-ink/60 text-[18px]">&times;</button>
             </div>
             <pre
               className="flex-1 overflow-y-auto text-[12px] leading-[1.6] whitespace-pre-wrap mb-4"
@@ -458,7 +458,7 @@ export default function TeamDetailClient({
             </pre>
             <button
               onClick={handleCopy}
-              className="self-end text-[11px] font-bold uppercase tracking-[0.14em] px-4 py-2 rounded-lg transition-all"
+              className="self-end text-[13px] font-bold px-4 py-2 rounded-lg transition-all"
               style={{ background: copied ? '#E6F8EE' : INK, color: copied ? '#0C6A3F' : PAPER }}
             >
               {copied ? 'Copied' : 'Copy to clipboard'}
@@ -476,7 +476,7 @@ export default function TeamDetailClient({
           were actually being written. */}
       {showNotes && (
       <div className="mt-8">
-        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/40 mb-3">
+        <div className="text-[13px] font-bold text-[#5d574e] mb-3">
           Team Notes
         </div>
 
@@ -513,7 +513,7 @@ export default function TeamDetailClient({
                 className="flex items-start gap-3 text-[13px] py-2.5"
                 style={{ borderTop: '1px solid rgba(14,14,14,0.06)' }}
               >
-                <span className="text-ink/25 text-[10px] shrink-0 mt-0.5 tabular-nums">
+                <span className="text-[#5d574e] text-[13px] shrink-0 mt-0.5 tabular-nums">
                   {new Date(note.createdAt).toLocaleDateString('en-GB', {
                     day: 'numeric',
                     month: 'short',
@@ -524,7 +524,7 @@ export default function TeamDetailClient({
             ))}
           </div>
         ) : (
-          <div className="text-[12px] text-ink/30 py-4">
+          <div className="text-[12px] text-[#5d574e] py-4">
             No notes yet.
           </div>
         )}
@@ -537,9 +537,9 @@ export default function TeamDetailClient({
 function MiniTile({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) {
   return (
     <div className="rounded-lg px-3 py-2" style={{ background: SOFT }}>
-      <div className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink/35 mb-0.5">{label}</div>
+      <div className="text-[13px] font-bold text-[#5d574e] mb-0.5">{label}</div>
       <div className="text-[16px] font-black leading-none tabular-nums" style={{ color: color ?? INK }}>{value}</div>
-      {sub && <div className="text-[9px] text-ink/30 mt-0.5">{sub}</div>}
+      {sub && <div className="text-[13px] text-[#5d574e] mt-0.5">{sub}</div>}
     </div>
   );
 }

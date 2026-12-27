@@ -64,3 +64,21 @@
 .sheet h3{font-family:var(--font-big),"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-stretch:75%;line-height:.98}
 .sheet summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;font-size:17px;font-weight:700}
 .sheet summary::-webkit-details-marker{display:none}.sheet summary:not(.btn)::after{content:'+';font-size:24px;font-weight:500}.sheet details[open]>summary:not(.btn)::after{content:'–'}
+
+/* The latest launch on an artist's page, and the numbers behind it. */
+.launch h2{margin:0 0 20px;padding-bottom:10px;font-size:clamp(1.9rem,4vw,2.7rem);line-height:.95}
+.launch .lead{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px 36px;align-items:center}
+.launch .lead>a{position:relative;display:block;border-radius:12px;overflow:hidden;background:#111;color:#111}.launch .lead img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.launch .lead>a span{position:absolute;left:12px;bottom:12px;padding:5px 12px;border-radius:16px;background:#f6efe0;font-size:14px;font-weight:700}
+.launch .says{margin:0;font-size:clamp(1.25rem,2.4vw,1.6rem);font-weight:700;line-height:1.25;text-wrap:pretty}
+.launch .which{margin:12px 0 0;font-size:15px;line-height:1.4;color:#5d574e}.launch .which b{display:block;color:#111}
+.launch .reads{display:flex;flex-wrap:wrap;gap:12px 28px;margin:20px 0 0}.launch .reads div{display:flex;flex-direction:column}.launch .reads dt{font-size:14px;font-weight:600;color:#5d574e}.launch .reads dd{margin:2px 0 0;font-size:1.7rem;line-height:1}
+.launch summary{width:max-content;margin-top:22px;list-style:none;cursor:pointer}.launch summary::-webkit-details-marker{display:none}
+.launch details .less,.launch details[open] .more{display:none}.launch details[open] .less{display:inline}
+.launch .inside{margin-top:18px;padding:clamp(20px,2.6vw,30px);border-radius:12px;background:#fffdf8}
+.launch h3{margin:0 0 12px;font-size:16px;font-weight:700}
+.launch .pair{display:grid;grid-template-columns:1fr 1.3fr;gap:32px 48px;margin-top:34px}
+.launch ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:16px}.launch li{display:grid;grid-template-columns:22px 1fr;align-items:baseline}
+.launch li::before{content:'–';font-weight:800;color:#8a1f0c}.launch li[data-good=true]::before{content:'✓';color:#0c6a3f}
+.launch .note{margin:12px 0 0;font-size:14px;line-height:1.4;color:#5d574e;max-width:60ch}
+@media(max-width:700px){.launch .lead,.launch .pair{grid-template-columns:minmax(0,1fr)}.launch .pair .figs{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.launch .pair .figs dd{font-size:1.6rem}.launch .pair .figs dt{font-size:13px}.launch .reads{justify-content:space-between;gap:12px}.launch .reads dd{font-size:1.5rem}}

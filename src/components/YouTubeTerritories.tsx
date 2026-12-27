@@ -134,11 +134,11 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
     <section className="mt-10">
       <div className="flex items-center gap-2 mb-1">
         <span className="w-2 h-2 rounded-full shrink-0" style={{ background: BAR }} />
-        <h2 className="text-[11px] font-black uppercase tracking-[0.18em] text-ink/50">
+        <h2 className="text-[13px] font-black text-[#5d574e]">
           YouTube territories
         </h2>
       </div>
-      <div className="text-[10px] uppercase tracking-[0.14em] text-ink/30 mb-3 ml-4">
+      <div className="text-[13px] text-[#5d574e] mb-3 ml-4">
         Chartmetric · monthly video views{reporting ? ` · reading ${reporting}` : ''}
       </div>
 
@@ -146,14 +146,14 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
       {data.countries.length > 0 && (
       <div className="rounded-lg px-4 py-4" style={{ background: PAPER, border: `1px solid ${MUTED}` }}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 font-bold">
+          <div className="text-[13px] text-[#5d574e] font-bold">
             Scale markets
           </div>
-          <div className="text-[10px] tabular-nums text-ink/35">
+          <div className="text-[13px] tabular-nums text-[#5d574e]">
             {fmt(data.listedTotal)} across {data.countries.length} territories
           </div>
         </div>
-        <div className="text-[11px] text-ink/45 mb-3 leading-snug">
+        <div className="text-[13px] text-[#5d574e] mb-3 leading-snug">
           Where the audience already is — the markets a release lands in on day one.
         </div>
 
@@ -165,7 +165,7 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
                 <span className="text-[12px] text-ink/70 truncate">{c.name}</span>
                 {c.isEstimate && (
                   <span
-                    className="text-[9px] text-ink/30 shrink-0"
+                    className="text-[13px] text-[#5d574e] shrink-0"
                     title="Chartmetric models this territory rather than measuring it"
                   >
                     est
@@ -187,14 +187,14 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
               <div className="w-[52px] shrink-0 text-right text-[12px] font-black tabular-nums text-ink/80">
                 {fmt(c.monthlyViews)}
               </div>
-              <div className="hidden sm:block w-[42px] shrink-0 text-right text-[11px] tabular-nums text-ink/35">
+              <div className="hidden sm:block w-[42px] shrink-0 text-right text-[13px] tabular-nums text-[#5d574e]">
                 {(c.shareOfListed * 100).toFixed(1)}%
               </div>
             </div>
           ))}
         </div>
 
-        <div className="mt-3 text-[10px] text-ink/30 leading-snug">
+        <div className="mt-3 text-[13px] text-[#5d574e] leading-snug">
           Share is of the {data.countries.length} territories Chartmetric returns for this artist —
           the only total the response supplies.
           {data.countryMarketsChecked && ` Checked ${data.countryMarketsChecked} configured markets, not a worldwide ranking. Country-stat estimate flags are shown only where supplied.`}
@@ -211,12 +211,12 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
           style={{ background: PAPER, border: `1px solid ${MUTED}` }}
         >
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-1">
-            <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 font-bold">
+            <div className="text-[13px] text-[#5d574e] font-bold">
               Momentum markets
             </div>
-            <div className="text-[10px] tabular-nums text-ink/35">{windowLabel}</div>
+            <div className="text-[13px] tabular-nums text-[#5d574e]">{windowLabel}</div>
           </div>
-          <div className="text-[11px] text-ink/45 mb-3 leading-snug">
+          <div className="text-[13px] text-[#5d574e] mb-3 leading-snug">
             Where the audience is arriving. Every territory grew this window — the median did{' '}
             <span className="tabular-nums font-bold text-ink/60">+{median.toFixed(0)}%</span>. These
             beat it.
@@ -227,13 +227,13 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
               <div key={c.code2 ?? c.name} className="px-3 py-2.5" style={{ border: `1px solid ${MUTED}` }}>
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="text-[12px] leading-none shrink-0">{flag(c.code2)}</span>
-                  <span className="text-[11px] text-ink/60 truncate">{c.name}</span>
-                  {c.isEstimate && <span className="text-[9px] text-ink/30 shrink-0">est</span>}
+                  <span className="text-[13px] text-ink/60 truncate">{c.name}</span>
+                  {c.isEstimate && <span className="text-[13px] text-[#5d574e] shrink-0">est</span>}
                 </div>
                 <div className="text-[19px] font-black tabular-nums leading-tight mt-1" style={{ color: UP }}>
                   +{(c.changePct ?? 0).toFixed(0)}%
                 </div>
-                <div className="text-[10px] tabular-nums text-ink/40 mt-0.5">
+                <div className="text-[13px] tabular-nums text-[#5d574e] mt-0.5">
                   +{fmt(c.changeViews ?? 0)} to {fmt(c.monthlyViews)}
                 </div>
               </div>
@@ -242,11 +242,11 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
 
           {fallers.length > 0 && (
             <div className="mt-3 pt-3 flex flex-wrap items-center gap-x-4 gap-y-1" style={{ borderTop: `1px solid ${MUTED}` }}>
-              <span className="text-[10px] uppercase tracking-[0.14em] text-ink/35 font-bold">
+              <span className="text-[13px] text-[#5d574e] font-bold">
                 Softening
               </span>
               {fallers.map((c) => (
-                <span key={c.code2 ?? c.name} className="text-[11px] tabular-nums text-ink/50">
+                <span key={c.code2 ?? c.name} className="text-[13px] tabular-nums text-[#5d574e]">
                   {flag(c.code2)} {c.name}{' '}
                   <span style={{ color: DOWN }}>
                     −{fmt(Math.abs(c.changeViews ?? 0))} ({(c.changePct ?? 0).toFixed(0)}%)
@@ -256,7 +256,7 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
             </div>
           )}
 
-          <div className="mt-3 text-[10px] text-ink/30 leading-snug">
+          <div className="mt-3 text-[13px] text-[#5d574e] leading-snug">
             Change is Chartmetric&apos;s current reading against its previous one
             {data.windowDays ? `, ${data.windowDays} days apart` : ''}. Territories with no earlier
             reading are excluded rather than shown as growth from zero, and a territory must have
@@ -272,7 +272,7 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
           className="rounded-lg px-4 py-4 mt-3"
           style={{ background: PAPER, border: `1px solid ${MUTED}` }}
         >
-          <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 font-bold mb-3">
+          <div className="text-[13px] text-[#5d574e] font-bold mb-3">
             Top cities
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
@@ -284,15 +284,15 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
               >
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="text-[12px] leading-none shrink-0">{flag(c.code2)}</span>
-                  <span className="text-[11px] text-ink/60 truncate">{c.name}</span>
+                  <span className="text-[13px] text-ink/60 truncate">{c.name}</span>
                 </div>
                 <div className="text-[15px] font-black tabular-nums mt-0.5 text-ink/80">
                   {fmt(c.monthlyViews)}
-                  {c.isEstimate && <span className="text-[10px] font-normal text-ink/40"> est.</span>}
+                  {c.isEstimate && <span className="text-[13px] font-normal text-[#5d574e]"> est.</span>}
                 </div>
                 {c.marketLeader && (
                   <div
-                    className="text-[10px] text-ink/30 truncate"
+                    className="text-[13px] text-[#5d574e] truncate"
                     title={`Most-viewed artist in ${c.name}, per Chartmetric`}
                   >
                     biggest here: {c.marketLeader}
@@ -309,7 +309,7 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
           line whose whole job is to stop someone reading these monthly
           figures as the lifetime channel totals higher up. A caveat
           nobody can see is not a caveat. */}
-      <div className="mt-3 pt-2 text-[10px] text-ink/45 leading-snug" style={{ borderTop: `1px solid ${MUTED}` }}>
+      <div className="mt-3 pt-2 text-[13px] text-[#5d574e] leading-snug" style={{ borderTop: `1px solid ${MUTED}` }}>
         {data.countryMarketsChecked
           ? 'Chartmetric artist-level monthly YouTube views, including channel and featured videos. Country stats cover the checked markets; estimate status is not supplied for unmarked rows.'
           : data.countries.length === 0

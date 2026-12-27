@@ -44,7 +44,7 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
       {/* ── Line 1: Label + Impact + Views ── */}
       <div className="flex items-center gap-2 flex-wrap">
         <span
-          className="text-[10px] font-black uppercase tracking-[0.14em] px-1.5 py-0.5 rounded"
+          className="text-[13px] font-black px-1.5 py-0.5 rounded"
           style={{ background: pill.bg, color: pill.fg }}
         >
           {video.primaryLabel} · {video.impactLevel}
@@ -65,7 +65,7 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
         >
           {video.title}
         </a>
-        <span className="text-[11px] text-ink/40">
+        <span className="text-[13px] text-[#5d574e]">
           {' '}— {video.primaryConsequence}
         </span>
       </div>
@@ -76,7 +76,7 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
           → {video.primaryAction}
         </span>
         {video.secondaryFormats.length > 0 && (
-          <span className="text-[10px] text-ink/30">
+          <span className="text-[13px] text-[#5d574e]">
             Also missing: {video.secondaryFormats.slice(0, 2).map((f) => f.name).join(', ')}
           </span>
         )}
@@ -89,7 +89,7 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
         <div className="mt-2">
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/30 hover:text-ink/50 transition-colors cursor-pointer flex items-center gap-1"
+            className="text-[13px] font-bold text-[#5d574e] hover:text-ink/50 transition-colors cursor-pointer flex items-center gap-1"
           >
             <span
               className="inline-block transition-transform duration-150"
@@ -106,8 +106,8 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
               {video.impactBullets.length > 0 && (
                 <ul className="space-y-0.5 pl-2">
                   {video.impactBullets.map((b, i) => (
-                    <li key={i} className="text-[11px] text-ink/45 leading-snug flex items-start gap-1.5">
-                      <span className="text-ink/20 mt-px shrink-0">·</span>
+                    <li key={i} className="text-[13px] text-[#5d574e] leading-snug flex items-start gap-1.5">
+                      <span className="text-[#5d574e] mt-px shrink-0">·</span>
                       <span>{b}</span>
                     </li>
                   ))}
@@ -121,14 +121,14 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
                     const fp = IMPACT_PILL[f.impact];
                     return (
                       <div key={f.name} className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-bold text-ink/60">{f.name}</span>
+                        <span className="text-[13px] font-bold text-ink/60">{f.name}</span>
                         <span
-                          className="text-[8px] font-black uppercase tracking-[0.1em] px-1 py-0.5 rounded"
+                          className="text-[13px] font-black px-1 py-0.5 rounded"
                           style={{ background: fp.bg, color: fp.fg }}
                         >
                           {f.impact}
                         </span>
-                        <span className="text-[10px] text-ink/35">→ {f.action}</span>
+                        <span className="text-[13px] text-[#5d574e]">→ {f.action}</span>
                       </div>
                     );
                   })}

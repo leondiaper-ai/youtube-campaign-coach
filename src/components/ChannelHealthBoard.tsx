@@ -912,7 +912,7 @@ export default function ChannelHealthBoard({
           How to read this page
         </button>
         {explainerOpen && (
-          <div className="mt-2 p-4 rounded-lg text-[11px] leading-relaxed space-y-2" style={{ background: SOFT, color: 'rgba(14,14,14,0.6)' }}>
+          <div className="mt-2 p-4 rounded-lg text-[13px] leading-relaxed space-y-2" style={{ background: SOFT, color: 'rgba(14,14,14,0.6)' }}>
             {singleTab && (
               <p style={{ color: 'rgba(14,14,14,0.5)' }}>
                 This board helps teams quickly monitor YouTube channel health, upload activity, and campaign momentum. Use it to spot channels needing attention, monitor active campaigns, identify strong upload cadence, and track momentum week-to-week. For deeper audience analytics and traffic source analysis, use YouTube Studio.
@@ -1096,7 +1096,7 @@ export default function ChannelHealthBoard({
                         without anybody opening the other board. */}
                     {r.teamTag && (
                       <span
-                        className="text-[8px] font-bold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded"
+                        className="text-[13px] font-bold px-1.5 py-0.5 rounded"
                         style={{ background: '#EEF2FF', color: '#3730A3' }}
                         title={`Tracked by the ${r.teamTag} team`}
                       >
@@ -1105,7 +1105,7 @@ export default function ChannelHealthBoard({
                     )}
                     {r.dataStatus && r.dataStatus !== 'FRESH' && (
                       <span
-                        className="text-[8px] font-bold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded"
+                        className="text-[13px] font-bold px-1.5 py-0.5 rounded"
                         style={DATA_STATUS_BADGE[r.dataStatus] ?? DATA_STATUS_BADGE.LIMITED}
                         title={r.dataStatusNote ?? r.healthNote ?? ''}
                       >
@@ -1113,11 +1113,11 @@ export default function ChannelHealthBoard({
                       </span>
                     )}
                     {!r.dataStatus && r.confidence === 'LOW' && (
-                      <span className="text-[8px] font-bold uppercase tracking-[0.08em] px-1.5 py-0.5 rounded" style={{ background: '#F3F0EA', color: 'rgba(14,14,14,0.35)' }} title={r.healthNote ?? 'Sparse activity — comparison metrics less reliable'}>
+                      <span className="text-[13px] font-bold px-1.5 py-0.5 rounded" style={{ background: '#F3F0EA', color: 'rgba(14,14,14,0.35)' }} title={r.healthNote ?? 'Sparse activity — comparison metrics less reliable'}>
                         Sparse
                       </span>
                     )}
-                    <span className="text-[9px] text-ink/25 shrink-0">{isExpanded ? '▲' : '▼'}</span>
+                    <span className="text-[13px] text-[#5d574e] shrink-0">{isExpanded ? '▲' : '▼'}</span>
                   </div>
                   <div className="text-[13px] text-secondary mt-1 leading-snug truncate">{r.reason}</div>
                   {/* The pin used to live here as a hover-only 📍 on the row.
@@ -1130,7 +1130,7 @@ export default function ChannelHealthBoard({
                     <button
                       onClick={(e) => { e.stopPropagation(); handleRemove(r.channelId!, r.name); }}
                       disabled={removingId === r.channelId}
-                      className="absolute -right-1 top-0 w-5 h-5 flex items-center justify-center rounded-full text-[11px] font-bold transition-all opacity-0 group-hover/row:opacity-100 hover:!opacity-100 focus:!opacity-100"
+                      className="absolute -right-1 top-0 w-5 h-5 flex items-center justify-center rounded-full text-[13px] font-bold transition-all opacity-0 group-hover/row:opacity-100 hover:!opacity-100 focus:!opacity-100"
                       style={{
                         color: removingId === r.channelId ? 'rgba(14,14,14,0.15)' : 'rgba(14,14,14,0.25)',
                         background: 'transparent',
@@ -1166,7 +1166,7 @@ export default function ChannelHealthBoard({
                 <div data-l="Views, 7 days" className="text-right text-[14px] tabular-nums font-bold" style={viewsColor ? { color: viewsColor } : { color: 'rgba(14,14,14,0.35)' }}>
                   {fmtViews7}
                 </div>
-                <div className="text-right text-[11px] tabular-nums font-bold" style={{ color: wowColor(r.viewsWoW) }}>
+                <div className="text-right text-[13px] tabular-nums font-bold" style={{ color: wowColor(r.viewsWoW) }}>
                   {r.viewsWoW != null ? `${r.viewsWoWApprox ? '~' : ''}${fmtPct(r.viewsWoW)}` : '—'}
                 </div>
                 {partnerRemovable && (
@@ -1174,7 +1174,7 @@ export default function ChannelHealthBoard({
                       title={`Remove ${r.name} from James's Watcher`}
                       onClick={(e) => { e.stopPropagation(); handlePartnerRemove(r.slug, r.name); }}
                       disabled={removingId === r.slug}
-                      className="inline-flex h-5 w-5 items-center justify-center rounded text-[10px] text-muted/45 hover:text-red-700 hover:bg-red-50 opacity-40 group-hover/row:opacity-100 focus:opacity-100"
+                      className="inline-flex h-5 w-5 items-center justify-center rounded text-[13px] text-muted/45 hover:text-red-700 hover:bg-red-50 opacity-40 group-hover/row:opacity-100 focus:opacity-100"
                     >{removingId === r.slug ? '…' : '✕'}</button>
                   )}
               </div>
@@ -1304,7 +1304,7 @@ export default function ChannelHealthBoard({
             <div className="bg-surface border border-line rounded-card shadow-card p-5 space-y-5">
               {topLongform.length > 0 && (
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-eyebrow text-muted mb-2.5">Long-form</div>
+                  <div className="text-[13px] font-bold text-muted mb-2.5">Long-form</div>
                   <div className="space-y-2">
                     {topLongform.slice((videoPageLong - 1) * 5, videoPageLong * 5).map((v, i) => (
                       <VideoRow key={v.videoId} v={v} rank={(videoPageLong - 1) * 5 + i + 1} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
@@ -1315,7 +1315,7 @@ export default function ChannelHealthBoard({
               )}
               {topShorts.length > 0 && (
                 <div className={topLongform.length > 0 ? 'pt-5 border-t border-line' : undefined}>
-                  <div className="text-[11px] font-bold uppercase tracking-eyebrow text-muted mb-2.5">Shorts</div>
+                  <div className="text-[13px] font-bold text-muted mb-2.5">Shorts</div>
                   <div className="space-y-2">
                     {topShorts.slice((videoPageShort - 1) * 5, videoPageShort * 5).map((v, i) => (
                       <VideoRow key={v.videoId} v={v} rank={(videoPageShort - 1) * 5 + i + 1} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
@@ -1511,7 +1511,7 @@ export default function ChannelHealthBoard({
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {formats.map(f => (
-                      <span key={f.key} className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-label px-1.5 py-0.5 rounded bg-raised text-secondary">
+                      <span key={f.key} className="flex items-center gap-1 text-[13px] font-bold px-1.5 py-0.5 rounded bg-raised text-secondary">
                         <span className="h-2 w-2 rounded-full" style={{ backgroundColor: f.color }} />
                         {f.label}
                       </span>
@@ -1551,7 +1551,7 @@ export default function ChannelHealthBoard({
                     {c.name}
                   </Link>
                   <span
-                    className="px-1.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-label shrink-0"
+                    className="px-1.5 py-0.5 rounded text-[13px] font-bold shrink-0"
                     style={{ background: st.bg, color: st.fg }}
                   >
                     {publishingActivity(c.uploads30d).toLowerCase()}
@@ -1585,10 +1585,10 @@ function ProfileTag({ label, value }: { label: string; value: string }) {
   const style = PROFILE_TAG_STYLE[value] ?? PROFILE_TAG_STYLE.Unknown;
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[9px] font-bold"
+      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[13px] font-bold"
       style={{ background: style.bg, color: style.fg }}
     >
-      <span className="text-[8px] uppercase tracking-[0.08em] opacity-60">{label}</span>
+      <span className="text-[13px] opacity-60">{label}</span>
       {value}
     </span>
   );
@@ -1672,7 +1672,7 @@ function ViewSplitLine({ split }: { split: NonNullable<RowData['formatSplit']> }
           to show: the totals describe years of catalogue, not a period,
           and putting one here would be read as this week's. */}
       {recent && (
-        <span className="text-[8px] font-bold tabular-nums whitespace-nowrap" style={{ color: '#0C6A3F' }}>
+        <span className="text-[13px] font-bold tabular-nums whitespace-nowrap" style={{ color: '#0C6A3F' }}>
           +{fmtNum(split.longformViews + split.shortsViews)}
         </span>
       )}
@@ -1682,7 +1682,7 @@ function ViewSplitLine({ split }: { split: NonNullable<RowData['formatSplit']> }
           mislead, so losing the badge must not lose the caveat with it —
           it moves onto the number it is a caveat about. */}
       <span
-        className="text-[8px] tabular-nums whitespace-nowrap"
+        className="text-[13px] tabular-nums whitespace-nowrap"
         style={{ color: recent ? 'rgba(14,14,14,0.5)' : sample ? '#9A5B00' : 'rgba(14,14,14,0.38)' }}
       >
         {pcTight(split.longformShare)}/{pcTight(split.shortsShare)}
@@ -1705,7 +1705,7 @@ function ViewSplitLine({ split }: { split: NonNullable<RowData['formatSplit']> }
           recent viewing" for anyone who needs it spelled out. */}
       {recent && (
         <span
-          className="text-[7px] font-bold uppercase tracking-[0.06em] whitespace-nowrap"
+          className="text-[13px] font-bold whitespace-nowrap"
           style={{ color: '#0C6A3F' }}
         >
           7d
@@ -1727,7 +1727,7 @@ function MultiformatCell({
   if (!multiformat) {
     return (
       <div>
-        <div className="text-[9px] text-ink/20">—</div>
+        <div className="text-[13px] text-[#5d574e]">—</div>
         {formatSplit && <ViewSplitLine split={formatSplit} />}
       </div>
     );
@@ -1745,7 +1745,7 @@ function MultiformatCell({
     .filter((f) => (multiformat as Record<string, unknown>)[f.key])
     .map((f) => labels[f.key] ?? f.label);
 
-  if (!active.length && (uploads30d ?? 0) > 0) return <div className="text-[10px] text-ink/55" title="Uploads exist but none match the tracked format categories">Formats unclassified</div>;
+  if (!active.length && (uploads30d ?? 0) > 0) return <div className="text-[13px] text-[#5d574e]" title="Uploads exist but none match the tracked format categories">Formats unclassified</div>;
   const activeDots = FORMAT_DOTS.filter((f) => (multiformat as Record<string, unknown>)[f.key]);
   const summary = active.length > 2
     ? `${active.slice(0, 2).join(' · ')} +${active.length - 2}`
@@ -1757,7 +1757,7 @@ function MultiformatCell({
       title={active.length ? `Last 90 days: ${active.join(', ')}` : 'No matching video types found in the last 90 days'}
     >
       <div className="flex items-center gap-2">
-        <span className="rounded-md bg-ink/[0.06] px-2 py-0.5 text-[10px] font-bold text-ink/75 whitespace-nowrap">
+        <span className="rounded-md bg-ink/[0.06] px-2 py-0.5 text-[13px] font-bold text-ink/75 whitespace-nowrap">
           {active.length} {active.length === 1 ? 'type' : 'types'}
         </span>
         <div className="flex items-center gap-1" aria-hidden="true">
@@ -1766,7 +1766,7 @@ function MultiformatCell({
           ))}
         </div>
       </div>
-      <span className="text-[10px] leading-tight text-ink/55">
+      <span className="text-[13px] leading-tight text-[#5d574e]">
         {active.length ? summary : 'None identified'}
       </span>
     </div>
@@ -1782,21 +1782,21 @@ function MoverColumn({ title, items, linkPrefix = '/watcher', linkSuffix = '' }:
   if (items.length === 0) {
     return (
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-eyebrow text-muted mb-2">{title}</div>
+        <div className="text-[13px] font-bold text-muted mb-2">{title}</div>
         <div className="text-micro text-faint">Nothing to report</div>
       </div>
     );
   }
   return (
     <div>
-      <div className="text-[11px] font-bold uppercase tracking-eyebrow text-muted mb-2">{title}</div>
+      <div className="text-[13px] font-bold text-muted mb-2">{title}</div>
       <div className="space-y-1">
         {items.map((item, i) => (
-          <div key={item.slug} className="flex items-center justify-between gap-2 text-[11px]">
+          <div key={item.slug} className="flex items-center justify-between gap-2 text-[13px]">
             <Link href={`${linkPrefix}/${item.slug}${linkSuffix}`} className="truncate text-ink/60 hover:underline">
               {i + 1}. {item.name}
             </Link>
-            <span className="tabular-nums font-bold text-ink/50 shrink-0">{item.value}</span>
+            <span className="tabular-nums font-bold text-[#5d574e] shrink-0">{item.value}</span>
           </div>
         ))}
       </div>
@@ -1848,8 +1848,8 @@ function VideoRow({ v, rank, linkPrefix, linkSuffix = '' }:
   { v: TopVideo; rank: number; linkPrefix: string; linkSuffix?: string }) {
   return (
     <div className="flex items-center gap-3 text-[12px]">
-      <span className="text-ink/25 text-[11px] font-bold tabular-nums w-4 shrink-0">{rank}.</span>
-      <span className="w-9 shrink-0 text-center text-[10px] font-bold tabular-nums" title={v.previousRank != null ? `Previous week: #${v.previousRank}` : v.newEntry ? 'Published this week' : 'No comparable previous ranking'} style={{ color: v.previousRank != null ? v.previousRank > rank ? '#0C6A3F' : v.previousRank < rank ? '#B42318' : '#999' : '#3466A8' }}>
+      <span className="text-[#5d574e] text-[13px] font-bold tabular-nums w-4 shrink-0">{rank}.</span>
+      <span className="w-9 shrink-0 text-center text-[13px] font-bold tabular-nums" title={v.previousRank != null ? `Previous week: #${v.previousRank}` : v.newEntry ? 'Published this week' : 'No comparable previous ranking'} style={{ color: v.previousRank != null ? v.previousRank > rank ? '#0C6A3F' : v.previousRank < rank ? '#B42318' : '#999' : '#3466A8' }}>
         {v.previousRank != null ? v.previousRank > rank ? `↑${v.previousRank - rank}` : v.previousRank < rank ? `↓${rank - v.previousRank}` : '–' : v.newEntry ? 'NEW' : ''}
       </span>
       <a
@@ -1872,7 +1872,7 @@ function VideoRow({ v, rank, linkPrefix, linkSuffix = '' }:
         >
           {v.title}
         </a>
-        <div className="text-[10px] text-ink/35 mt-0.5">
+        <div className="text-[13px] text-[#5d574e] mt-0.5">
           <Link href={`${linkPrefix}/${v.artistSlug}${linkSuffix}`} className="hover:underline" style={{ color: 'inherit', textDecoration: 'none' }}>
             {v.artistName}
           </Link>
@@ -1881,9 +1881,9 @@ function VideoRow({ v, rank, linkPrefix, linkSuffix = '' }:
       </div>
       <div className="text-right shrink-0">
         <div className="text-[14px] font-black tabular-nums" style={{ color: '#0C6A3F' }}>
-          {fmtNum(v.velocity)}<span className="text-[9px] font-bold text-ink/30"> in 7d</span>
+          {fmtNum(v.velocity)}<span className="text-[13px] font-bold text-[#5d574e]"> in 7d</span>
         </div>
-        <div className="text-[9px] text-ink/30 tabular-nums">
+        <div className="text-[13px] text-[#5d574e] tabular-nums">
           {fmtNum(v.views)} total
         </div>
       </div>
@@ -2120,7 +2120,7 @@ function ChannelAvatar({ src, name, size = 30 }: { src?: string; name: string; s
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
       ) : (
-        <span className="text-[11px] font-black text-muted">{name.slice(0, 1).toUpperCase()}</span>
+        <span className="text-[13px] font-black text-muted">{name.slice(0, 1).toUpperCase()}</span>
       )}
     </span>
   );

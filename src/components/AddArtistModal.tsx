@@ -113,24 +113,24 @@ export default function AddArtistModal({ team, regionTag }: AddArtistProps = {})
             style={{ background: PAPER }}
           >
             <div className="px-6 pt-6 pb-5">
-              <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/35 mb-1">
+              <div className="text-[13px] font-bold text-[#5d574e] mb-1">
                 Add Artist · YouTube
               </div>
               <h2 className="font-black text-[20px] leading-tight mb-1">
                 Add channel to Team Board
               </h2>
-              <p className="text-[12px] text-ink/45 mb-5">
+              <p className="text-[12px] text-[#5d574e] mb-5">
                 Paste a YouTube URL, handle, or channel name. We'll resolve it and start tracking.
               </p>
 
               {step === 'resolving' ? (
-                <div className="text-[13px] text-ink/50 py-8 text-center">
+                <div className="text-[13px] text-[#5d574e] py-8 text-center">
                   Adding channel...
                 </div>
               ) : (
                 <>
                   <div className="mb-4">
-                    <label className="block text-[9px] font-bold uppercase tracking-[0.12em] mb-1.5" style={{ color: SMOKE }}>
+                    <label className="block text-[13px] font-bold mb-1.5" style={{ color: SMOKE }}>
                       Channel Handle / URL / Name
                     </label>
                     <input
@@ -283,24 +283,24 @@ export function AddArtistModalInline({ team, regionTag }: AddArtistProps = {}) {
             style={{ background: '#FAF7F2' }}
           >
             <div className="px-6 pt-6 pb-5">
-              <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/35 mb-1">
+              <div className="text-[13px] font-bold text-[#5d574e] mb-1">
                 Add Artist · YouTube
               </div>
               <h2 className="font-black text-[20px] leading-tight mb-1">
                 Add channel to Team Board
               </h2>
-              <p className="text-[12px] text-ink/45 mb-5">
+              <p className="text-[12px] text-[#5d574e] mb-5">
                 Paste a YouTube URL, handle, or channel name. We'll resolve it and start tracking.
               </p>
 
               {step === 'resolving' ? (
-                <div className="text-[13px] text-ink/50 py-8 text-center">
+                <div className="text-[13px] text-[#5d574e] py-8 text-center">
                   Adding channel...
                 </div>
               ) : (
                 <>
                   <div className="mb-4">
-                    <label className="block text-[9px] font-bold uppercase tracking-[0.12em] mb-1.5" style={{ color: '#8A847A' }}>
+                    <label className="block text-[13px] font-bold mb-1.5" style={{ color: '#8A847A' }}>
                       Channel Handle / URL / Name
                     </label>
                     <input

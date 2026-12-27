@@ -47,7 +47,7 @@ import { BehaviourFrame } from '@/components/BehaviourFrame';
 const CampaignBehaviour = dynamic(() => import('./CampaignBehaviour'), {
   ssr: false,
   loading: () => (
-    <div className="px-6 py-16 text-[12px] text-ink/35 text-center">
+    <div className="px-6 py-16 text-[12px] text-[#5d574e] text-center">
       Loading channel behaviour…
     </div>
   ),
@@ -179,13 +179,13 @@ export default function TeamBoardShell({
     return (
       <main className="min-h-screen" style={{ background: PAPER, color: INK }}>
         <div className="max-w-[1080px] mx-auto px-6 py-10 text-center">
-          <p className="text-[13px] text-ink/45 max-w-[420px] mx-auto mb-4 mt-16">
+          <p className="text-[13px] text-[#5d574e] max-w-[420px] mx-auto mb-4 mt-16">
             Add an artist to this workspace and their upload timeline,
             formats and follow-up window appear here.
           </p>
           <button
             onClick={() => leaveBehaviour('all')}
-            className="text-[11px] uppercase tracking-[0.18em] text-ink/55 hover:text-ink"
+            className="text-[13px] text-[#5d574e] hover:text-ink"
             style={{ background: 'none', border: 'none', cursor: 'pointer' }}
           >
             &larr; Board

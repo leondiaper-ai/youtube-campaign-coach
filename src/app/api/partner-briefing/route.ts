@@ -10,6 +10,7 @@
  * snapshot history, zero YouTube API calls at read time).
  */
 
+import { campaignLook, type CampaignLook } from '@/lib/coach/campaignLook';
 import { NextResponse } from 'next/server';
 import {
   ARTISTS,
@@ -140,6 +141,8 @@ type BriefingChannel = {
 
 type FocusCampaign = {
   channel: BriefingChannel;
+  /** The artist's own colour, for the cards big enough to show it. */
+  look?: CampaignLook | null;
   heroImage: string;
   campaignPhase: string;
   // ── Editorial card structure ──
@@ -999,6 +1002,9 @@ export async function GET(request: Request) {
       else if (i < 8 && fc.editorialPriority >= 8) fc.tier = 2;
       else fc.tier = 3;
     });
+    await Promise.all(focusCampaigns.filter(fc => fc.tier < 3).map(async fc => {
+      fc.look = await campaignLook([fc.channel.thumbnail, fc.nowThumbnail].filter((url): url is string => !!url));
+    }));
 
     // ── Platform Observations (scoped to pinned campaigns) ─────────────────
 

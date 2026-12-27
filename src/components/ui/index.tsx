@@ -37,7 +37,7 @@ export function Eyebrow({
 }) {
   const c = tone === 'signal' ? 'text-signal' : tone === 'ink' ? 'text-ink' : 'text-muted';
   return (
-    <div className={`text-[11px] font-bold uppercase tracking-eyebrow ${c} ${className}`}>
+    <div className={`text-[13px] font-bold ${c} ${className}`}>
       {children}
     </div>
   );
@@ -88,10 +88,10 @@ export function Kpi({
       >
         {value}
       </div>
-      <div className="text-[11px] font-bold uppercase tracking-label text-secondary mt-2">
+      <div className="text-[13px] font-bold text-secondary mt-2">
         {label}
       </div>
-      <div className={`text-[11px] mt-0.5 ${periodClassName}`}>{period}</div>
+      <div className={`text-[13px] mt-0.5 ${periodClassName}`}>{period}</div>
     </div>
   );
 }
@@ -137,7 +137,7 @@ export function Badge({
 }) {
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2 py-[3px] rounded text-[11px] font-bold uppercase tracking-label whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 px-2 py-[3px] rounded text-[13px] font-bold whitespace-nowrap"
       style={{ color: fg, background: bg }}
     >
       {dot && (

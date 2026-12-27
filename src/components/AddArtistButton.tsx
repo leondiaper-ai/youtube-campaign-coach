@@ -50,7 +50,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
     <>
       <button
         onClick={() => setOpen(true)}
-        className="px-4 py-2 rounded-lg text-[12px] font-bold uppercase tracking-[0.14em]"
+        className="px-4 py-2 rounded-lg text-[12px] font-bold "
         style={{ background: INK, color: PAPER }}
       >
         + Add artist
@@ -68,7 +68,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
             className="w-full max-w-[460px] rounded-xl border p-6"
             style={{ borderColor: MUTED, background: PAPER, color: INK }}
           >
-            <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-ink/50">
+            <div className="text-[13px] font-bold text-[#5d574e]">
               Add artist · YouTube
             </div>
             <h3 className="font-black text-xl mt-1">Pull a channel into Watcher</h3>
@@ -77,7 +77,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
               channel ID, or just the artist name. We&rsquo;ll resolve it live — press Enter to add.
             </p>
 
-            <label className="block mt-4 text-[10px] uppercase tracking-[0.18em] text-ink/45">
+            <label className="block mt-4 text-[13px] text-[#5d574e]">
               Channel handle / URL / name
             </label>
             <input
@@ -90,7 +90,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
               disabled={busy}
             />
 
-            {!labelWorkspace && <><label className="block mt-4 text-[10px] uppercase tracking-[0.18em] text-ink/45">
+            {!labelWorkspace && <><label className="block mt-4 text-[13px] text-[#5d574e]">
               Category
             </label>
             <div className="flex gap-1.5 mt-1.5">
@@ -99,7 +99,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
                   key={val}
                   type="button"
                   onClick={() => setOwnership(val)}
-                  className="px-3 py-1.5 rounded text-[10px] font-bold uppercase tracking-[0.14em] border"
+                  className="px-3 py-1.5 rounded text-[13px] font-bold border"
                   style={{
                     borderColor: ownership === val ? INK : MUTED,
                     background: ownership === val ? INK : 'transparent',
@@ -126,7 +126,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="px-4 py-2 rounded-lg text-[12px] font-bold uppercase tracking-[0.14em] border"
+                className="px-4 py-2 rounded-lg text-[12px] font-bold border"
                 style={{ borderColor: MUTED, color: INK }}
                 disabled={busy}
               >
@@ -135,7 +135,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
               <button
                 type="submit"
                 disabled={busy || !input.trim()}
-                className="px-4 py-2 rounded-lg text-[12px] font-bold uppercase tracking-[0.14em] disabled:opacity-40"
+                className="px-4 py-2 rounded-lg text-[12px] font-bold disabled:opacity-40"
                 style={{ background: INK, color: PAPER }}
               >
                 {busy ? 'Adding…' : 'Add artist'}

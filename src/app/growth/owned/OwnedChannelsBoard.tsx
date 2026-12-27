@@ -114,7 +114,7 @@ export default function OwnedChannelsBoard({ rows, canCollect, readFailed, linkS
     <div className="border border-line rounded-card shadow-card overflow-hidden bg-surface">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1020px] text-left text-body">
-          <thead className="bg-raised/60 border-b border-line text-micro text-muted uppercase tracking-label">
+          <thead className="bg-raised/60 border-b border-line text-micro text-muted">
             <tr>{['Channel / purpose', 'Scale', 'Subscribers', 'Views gained · 7d', 'Uploads · 30d', 'First upload', 'Reading'].map(t =>
               <th scope="col" key={t} className="px-4 py-3 font-bold whitespace-nowrap">{t}</th>)}</tr>
           </thead>

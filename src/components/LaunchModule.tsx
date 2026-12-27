@@ -2,13 +2,8 @@
 
 import { classifyLaunchType, CONTENT_TYPE_LABEL, type LaunchContentType } from '@/lib/launchContentType';
 
-import { useState, useMemo } from 'react';
-
-// ─── Design system ─────────────────────────────────────────────────────────
-const INK = '#0E0E0E';
-const PAPER = '#FAF7F2';
-const SOFT = '#F6F1E7';
-const MUTED = '#E9E2D3';
+import { useMemo, type CSSProperties } from 'react';
+import './board.css';
 
 // ─── Types ─────────────────────────────────────────────────────────────────
 export type LaunchVideo = {
@@ -65,35 +60,27 @@ function toDisplayStatus(state: LaunchState, tooEarly: boolean): DisplayStatus {
   }
 }
 
-const DISPLAY_STYLE: Record<DisplayStatus, { bg: string; fg: string; dot: string }> = {
-  'Strong launch': { bg: '#E6F8EE', fg: '#0C6A3F', dot: '#1FBE7A' },
-  'Building':      { bg: '#EEECE6', fg: '#3A3A3A', dot: '#8A8A8A' },
-  'Mixed signals': { bg: '#FFF5D6', fg: '#7A5A00', dot: '#FFD24C' },
-  'Too early':     { bg: '#EEECE6', fg: '#3A3A3A', dot: '#8A8A8A' },
-  'Weak':          { bg: '#FFE2D8', fg: '#8A1F0C', dot: '#FF4A1C' },
-};
-
 // ─── Signal tags (simple human labels) ─────────────────────────────────────
-type SignalLevel = 'High' | 'Medium' | 'Low' | 'Strong' | 'Average' | 'Weak' | 'Early' | 'Insufficient data';
+type SignalLevel = 'High' | 'Medium' | 'Low' | 'Strong' | 'Average' | 'Weak' | 'Too early';
 
 function reachSignal(metrics: LaunchMetrics, tooEarly: boolean): SignalLevel {
-  if (tooEarly) return 'Early';
-  if (!metrics.velocityAvailable) return 'Early';
+  if (tooEarly) return 'Too early';
+  if (!metrics.velocityAvailable) return 'Too early';
   if (metrics.velocityMultiple != null && metrics.velocityMultiple >= 2) return 'High';
   if (metrics.velocityMultiple != null && metrics.velocityMultiple >= 1) return 'Medium';
   return 'Low';
 }
 
 function engagementSignal(metrics: LaunchMetrics): SignalLevel {
-  if (metrics.engagement == null) return 'Early';
+  if (metrics.engagement == null) return 'Too early';
   if (metrics.engagement >= 5) return 'Strong';
   if (metrics.engagement >= 2) return 'Average';
   return 'Weak';
 }
 
 function conversionSignal(metrics: LaunchMetrics): SignalLevel {
-  if (metrics.conversionInsufficient) return 'Insufficient data';
-  if (metrics.conversion == null) return 'Insufficient data';
+  if (metrics.conversionInsufficient) return 'Too early';
+  if (metrics.conversion == null) return 'Too early';
   if (metrics.conversion >= 1) return 'Strong';
   return 'Weak';
 }
@@ -101,7 +88,7 @@ function conversionSignal(metrics: LaunchMetrics): SignalLevel {
 const SIGNAL_COLOR: Record<SignalLevel, string> = {
   High:   '#0C6A3F', Medium: '#7A5A00', Low: '#8A1F0C',
   Strong: '#0C6A3F', Average: '#7A5A00', Weak: '#8A1F0C',
-  Early:  '#8A8A8A', 'Insufficient data': '#8A8A8A',
+  'Too early': '#5d574e',
 };
 
 // ─── Summary sentence generation ───────────────────────────────────────────
@@ -113,36 +100,26 @@ function generateSummary(
   launchHours: number,
 ): string {
   const support = isSupportContent(contentType);
-  const strongEng = metrics.engagement != null && metrics.engagement > 5;
-  const weakEng = metrics.engagement != null && metrics.engagement < 2;
-  const strongVel = metrics.velocityAvailable && metrics.velocityMultiple != null && metrics.velocityMultiple > 2;
-  const weakVel = metrics.velocityAvailable && metrics.velocityMultiple != null && metrics.velocityMultiple < 1;
+  const liked = metrics.engagement != null && metrics.engagement > 5;
+  const cold = metrics.engagement != null && metrics.engagement < 2;
+  const slow = metrics.velocityAvailable && metrics.velocityMultiple != null && metrics.velocityMultiple < 1;
 
   if (status === 'Too early') {
-    if (strongEng) return 'Good early engagement — check back after 72h for a full read.';
-    return 'Too early to judge — check back after 72h.';
+    const wait = launchHours < 72 ? 'Check back three days after upload for a fair read.' : 'It needs more views for a fair read.';
+    return `${liked ? 'A good early reaction.' : 'Too early to judge.'} ${wait}`;
   }
-
-  if (status === 'Strong launch') {
-    return 'Strong start — scaling faster than usual.';
-  }
-
+  if (status === 'Strong launch') return 'A strong start. It already has far more views than a typical video here.';
   if (status === 'Mixed signals') {
-    if (support && strongEng) return 'Good engagement on support content — reach is still building.';
-    if (weakVel && strongEng) return 'High engagement but low reach — packaging or distribution may need attention.';
-    if (metrics.conversionInsufficient) return 'People are watching and reacting, but conversion needs more time.';
-    return 'Some signals are healthy, others need attention.';
+    if (slow && liked) return support ? 'People who watch it like it, but it hasn’t reached as many as usual yet.' : 'People who watch it like it, but fewer than usual have found it. Try a new thumbnail or title.';
+    if (metrics.conversionInsufficient) return 'People are watching and reacting. It’s too early to say if they’re subscribing.';
+    return 'Some signs are good. Others need attention.';
   }
-
   if (status === 'Building') {
-    if (support) return 'Support content gaining traction — too early for a definitive read.';
-    if (!metrics.velocityAvailable) return 'No benchmark available for this content type yet — tracking engagement only.';
-    return 'Launch is in progress — signals are modest but not concerning.';
+    if (!metrics.velocityAvailable) return 'There’s nothing similar on the channel to compare it with yet.';
+    return support ? 'Building slowly, which is normal for this kind of video.' : 'A steady start. Nothing to worry about yet.';
   }
-
-  // Weak
-  if (weakEng && weakVel) return 'Low reach and weak engagement — review thumbnail, title, and distribution.';
-  return 'Underperforming against benchmarks — review packaging and promotion.';
+  if (cold && slow) return 'Few people are finding it, and few of those react. Look at the thumbnail and title first.';
+  return 'It’s doing less than usual for this channel. Look at the thumbnail, the title and where it’s being shared.';
 }
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -172,7 +149,7 @@ function findLaunchVideo(uploads: LaunchVideo[]): LaunchVideo | null {
 
 function fmtHoursAgo(hours: number): string {
   if (hours < 24) return `${hours}h since upload`;
-  return `${Math.floor(hours / 24)}d since upload`;
+  return `${Math.floor(hours / 24)} days since upload`;
 }
 
 // ─── Baseline (all logic preserved) ────────────────────────────────────────
@@ -247,10 +224,10 @@ function computePreLaunch(
   const s3 = daysSinceLastUpload != null && daysSinceLastUpload < 7;
   const signals = [s1, s2, s3];
   const labels = [
-    `${uploads30d} uploads / 30d${s1 ? ' ✓' : ''}`,
-    `${shorts14d} shorts / 14d${s2 ? ' ✓' : ''}`,
+    `${uploads30d} ${uploads30d === 1 ? 'upload' : 'uploads'} in 30 days`,
+    `${shorts14d} ${shorts14d === 1 ? 'Short' : 'Shorts'} in two weeks`,
     daysSinceLastUpload != null
-      ? `${daysSinceLastUpload}d since last upload${s3 ? ' ✓' : ''}` : 'No upload date',
+      ? daysSinceLastUpload < 1 ? 'Posted today' : `Last posted ${daysSinceLastUpload} ${daysSinceLastUpload === 1 ? 'day' : 'days'} ago` : 'No uploads found',
   ];
   const count = signals.filter(Boolean).length;
   const state: PreLaunchState = count >= 3 ? 'HOT' : count >= 2 ? 'WARM' : 'COLD';
@@ -356,25 +333,10 @@ function computeMomentum(
   return { state, week1Avg, week2Avg, week3Avg };
 }
 
-// ─── Preserved style maps (used in System 2) ──────────────────────────────
+// ─── Words for the states above ────────────────────────────────────────────
 
-const LAUNCH_STYLE: Record<LaunchState, { bg: string; fg: string; dot: string }> = {
-  STRONG:   { bg: '#E6F8EE', fg: '#0C6A3F', dot: '#1FBE7A' },
-  BUILDING: { bg: '#EEECE6', fg: '#3A3A3A', dot: '#8A8A8A' },
-  MIXED:    { bg: '#FFF5D6', fg: '#7A5A00', dot: '#FFD24C' },
-  WEAK:     { bg: '#FFE2D8', fg: '#8A1F0C', dot: '#FF4A1C' },
-};
-const PRELAUNCH_STYLE: Record<PreLaunchState, { bg: string; fg: string; dot: string }> = {
-  HOT:  { bg: '#E6F8EE', fg: '#0C6A3F', dot: '#1FBE7A' },
-  WARM: { bg: '#FFF5D6', fg: '#7A5A00', dot: '#FFD24C' },
-  COLD: { bg: '#FFE2D8', fg: '#8A1F0C', dot: '#FF4A1C' },
-};
-const MOMENTUM_STYLE: Record<MomentumState, { bg: string; fg: string; dot: string }> = {
-  ACCELERATING: { bg: '#E6F8EE', fg: '#0C6A3F', dot: '#1FBE7A' },
-  SUSTAINING:   { bg: '#FFF5D6', fg: '#7A5A00', dot: '#FFD24C' },
-  DECAYING:     { bg: '#FFE2D8', fg: '#8A1F0C', dot: '#FF4A1C' },
-  BUILDING:     { bg: '#EEECE6', fg: '#3A3A3A', dot: '#8A8A8A' },
-};
+const PRE_WORD: Record<PreLaunchState, string> = { HOT: 'Busy', WARM: 'Steady', COLD: 'Quiet' };
+const TREND_WORD: Record<MomentumState, string> = { ACCELERATING: 'Rising', SUSTAINING: 'Holding up', DECAYING: 'Falling', BUILDING: 'Too early to say' };
 
 // ─── Launch window chart (System 2 only) ───────────────────────────────────
 
@@ -382,7 +344,7 @@ function LaunchWindowChart({ viewHistory, publishTs }: { viewHistory: { x: numbe
   const dayMs = 86400000;
   const windowEnd = publishTs + 10 * dayMs;
   const windowPoints = viewHistory.filter((p) => p.x >= publishTs && p.x <= windowEnd).sort((a, b) => a.x - b.x);
-  if (windowPoints.length < 2) return <div className="text-[10px] uppercase tracking-[0.14em] text-ink/35 py-4">Not enough daily data yet</div>;
+  if (windowPoints.length < 2) return <p className="note">Not enough days to draw yet.</p>;
   const W = 320; const H = 80; const pad = 4;
   const ys = windowPoints.map((p) => p.y);
   const minY = Math.min(...ys); const maxY = Math.max(...ys);
@@ -402,67 +364,20 @@ function LaunchWindowChart({ viewHistory, publishTs }: { viewHistory: { x: numbe
   }).filter(Boolean) as { day: number; x: number; y: number; views: number }[];
   return (
     <div>
-      <svg width={W} height={H + 18} viewBox={`0 0 ${W} ${H + 18}`}>
-        <path d={areaPath} fill="rgba(44, 107, 255, 0.08)" stroke="none" />
-        <path d={linePath} fill="none" stroke="#2C6BFF" strokeWidth={1.5} strokeLinejoin="round" />
+      <svg className="w-full h-auto max-w-[620px]" role="img" aria-label="Views added to the whole channel each day since upload" viewBox={`0 0 ${W} ${H + 18}`}>
+        <path d={areaPath} fill="var(--lit)" fillOpacity={0.14} stroke="none" />
+        <path d={linePath} fill="none" stroke="var(--lit)" strokeWidth={2} strokeLinejoin="round" />
         {markers.map((m) => (
           <g key={m.day}>
-            <circle cx={m.x} cy={m.y} r={3} fill="#2C6BFF" />
-            <text x={m.x} y={H + 12} textAnchor="middle" fill="rgba(14,14,14,0.4)" fontSize={9} fontWeight={700}>D{m.day}</text>
+            <circle cx={m.x} cy={m.y} r={3.5} fill="#111" />
+            <text x={m.x} y={H + 12} textAnchor="middle" fill="#5d574e" fontSize={11} fontWeight={600}>Day {m.day}</text>
           </g>
         ))}
       </svg>
-      <div className="flex gap-3 mt-1">
-        {markers.map((m) => <span key={m.day} className="text-[10px] tabular-nums text-ink/40">Day {m.day}: {fmtNum(m.views)}</span>)}
-      </div>
+      <p className="note">{markers.map((m) => `Day ${m.day}: ${fmtNum(m.views)}`).join(", ")}</p>
     </div>
   );
 }
-
-// ─── Reusable sub-components ───────────────────────────────────────────────
-
-function StateBadge({ label, style }: { label: string; style: { bg: string; fg: string; dot: string } }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-[0.14em]" style={{ background: style.bg, color: style.fg }}>
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: style.dot }} />
-      {label}
-    </span>
-  );
-}
-
-function SignalTag({ label, value, color }: { label: string; value: string; color: string }) {
-  return (
-    <div className="flex items-center gap-1.5">
-      <span className="text-[11px] text-ink/40">{label}:</span>
-      <span className="text-[11px] font-bold" style={{ color }}>{value}</span>
-    </div>
-  );
-}
-
-function DetailMetricCell({ label, value, sub, color, muted }: {
-  label: string; value: string; sub?: string | null; color?: string; muted?: boolean;
-}) {
-  return (
-    <div className="rounded-lg px-4 py-3" style={{ background: PAPER, border: `1px solid ${MUTED}` }}>
-      <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 font-bold">{label}</div>
-      <div className="font-black text-lg tabular-nums mt-0.5" style={muted ? { color: 'rgba(14,14,14,0.25)' } : color ? { color } : undefined}>{value}</div>
-      {sub && <div className="text-[11px] tabular-nums mt-0.5" style={muted ? { color: 'rgba(14,14,14,0.25)' } : color ? { color } : { color: 'rgba(14,14,14,0.4)' }}>{sub}</div>}
-    </div>
-  );
-}
-
-function MomentumWeek({ label, value, compareBase }: { label: string; value: number | null; compareBase?: number | null }) {
-  const pct = value != null && compareBase != null && compareBase > 0 ? ((value / compareBase) * 100).toFixed(0) + '%' : null;
-  const pctColor = value != null && compareBase != null && compareBase > 0 ? (value / compareBase >= 0.7 ? '#0C6A3F' : '#8A1F0C') : undefined;
-  return (
-    <div className="rounded-lg px-3 py-2.5" style={{ background: SOFT, border: `1px solid ${MUTED}` }}>
-      <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 font-bold">{label}</div>
-      <div className="font-black text-[15px] tabular-nums mt-0.5">{value != null ? fmtNum(Math.round(value)) : '—'}</div>
-      {pct && <div className="text-[10px] tabular-nums mt-0.5" style={{ color: pctColor }}>{pct} of wk1</div>}
-    </div>
-  );
-}
-
 
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
@@ -472,8 +387,6 @@ export default function LaunchModule({
   recentUploads, uploads30d, shorts14d, daysSinceLastUpload,
   subs7Delta, views7Delta, viewHistory,
 }: LaunchModuleProps) {
-  const [expanded, setExpanded] = useState(false);
-
   const launch = useMemo(() => findLaunchVideo(recentUploads), [recentUploads]);
   if (!launch) return null;
 
@@ -491,219 +404,67 @@ export default function LaunchModule({
   // ── Display layer ────────────────────────────────────────────────────────
   const tooEarly = launchHours < 72 || launch.views < 10000;
   const displayStatus = toDisplayStatus(launchState, tooEarly);
-  const dStyle = DISPLAY_STYLE[displayStatus];
   const summary = generateSummary(displayStatus, metrics, contentType, launchHours);
 
   const reach = reachSignal(metrics, tooEarly);
   const eng = engagementSignal(metrics);
   const conv = conversionSignal(metrics);
 
-  // ── System 2 metric values (only shown when expanded) ────────────────────
-  const velocityLabel = metrics.velocityAvailable && metrics.velocityMultiple != null
-    ? `${metrics.velocityMultiple.toFixed(1)}x` : '—';
-  const velocitySubLabel = metrics.velocityAvailable ? `vs ${metrics.baseline.label}` : metrics.baseline.label;
-  const velocityColor = metrics.velocityAvailable && metrics.velocityMultiple != null
-    ? (metrics.velocityMultiple >= 2 ? '#0C6A3F' : metrics.velocityMultiple >= 1 ? '#7A5A00' : '#8A1F0C') : undefined;
-  const engagementLabel = metrics.engagement != null ? fmtPct(metrics.engagement) : '—';
-  const engagementColor = metrics.engagement != null
-    ? (metrics.engagement >= 5 ? '#0C6A3F' : metrics.engagement >= 2 ? '#7A5A00' : '#8A1F0C') : undefined;
-  const conversionLabel = metrics.conversionInsufficient ? '—' : metrics.conversion != null ? fmtPct(metrics.conversion) : '—';
-  const conversionSub = metrics.conversionInsufficient ? 'Insufficient data' : metrics.conversion != null ? 'subs / views (7d)' : 'Insufficient data';
-  const conversionColor = !metrics.conversionInsufficient && metrics.conversion != null
-    ? (metrics.conversion >= 1 ? '#0C6A3F' : metrics.conversion >= 0.5 ? '#7A5A00' : '#8A1F0C') : undefined;
+  const times = metrics.velocityAvailable && metrics.velocityMultiple != null ? `${metrics.velocityMultiple.toFixed(1)}×` : null;
+  const reactions = launch.likes + launch.comments;
+  const weeks = [momentum.week1Avg, momentum.week2Avg, momentum.week3Avg].flatMap((avg, i) => avg != null ? [{ n: i + 1, avg }] : []);
+  const reads: [string, SignalLevel][] = [['Reach', reach], ['Reactions', eng], ['New subscribers', conv]];
 
   return (
-    <section>
-      {/* ─── Section header ──────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 mb-3">
-        <span className="w-2 h-2 rounded-full" style={{ background: dStyle.dot }} />
-        <h2 className="text-[11px] font-bold uppercase tracking-eyebrow text-muted">
-          Latest asset launch
-        </h2>
-      </div>
-
-      <div className="rounded-card border bg-surface overflow-hidden" style={{ borderColor: MUTED }}>
-
-        {/* ─── The asset, then the read ─────────────────────────────────────
-            This module was describing a launch without ever showing what
-            had launched — the title sat in grey two lines below the verdict
-            and the thumbnail was nowhere. Somebody reading "strong start"
-            should be able to see the thing that started. */}
-        <div className="flex flex-col sm:flex-row gap-4 p-5">
-          <a
-            href={`https://www.youtube.com/watch?v=${launch.videoId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group/asset shrink-0 no-underline"
-            style={{ width: 168 }}
-          >
-            <div className="relative rounded-lg overflow-hidden bg-sunken" style={{ aspectRatio: '16 / 9' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`https://i.ytimg.com/vi/${launch.videoId}/hqdefault.jpg`}
-                alt=""
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover/asset:scale-[1.03]"
-              />
-              {/* The format is the first thing that changes how the numbers
-                  should be read, so it sits on the asset itself. */}
-              <span
-                className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-label"
-                style={{ background: launch.kind === 'short' ? '#C77A16' : '#2C6BFF', color: '#FFFFFF' }}
-              >
-                {typeLabel}
-              </span>
-            </div>
-          </a>
-
-          <div className="min-w-0 flex-1">
-            {/* ─── 1-LINE SUMMARY (most important element) ───────────────── */}
-            <div className="text-[15px] font-black leading-snug">
-              {summary}
-            </div>
-
-            <div className="text-body text-secondary leading-snug mt-1.5 line-clamp-2" title={launch.title}>
-              {launch.title}
-            </div>
-
-            {/* ─── Status tag + age ───────────────────────────────────────── */}
-            <div className="flex items-center gap-2.5 flex-wrap mt-2.5">
-              <StateBadge label={displayStatus} style={dStyle} />
-              <span className="text-micro text-muted tabular-nums">
-                {fmtNum(launch.views)} views · {fmtHoursAgo(launchHours)}
-              </span>
-            </div>
-
-            {/* ─── Signal tags (no raw numbers) ───────────────────────────── */}
-            <div className="flex items-center gap-4 flex-wrap mt-3">
-              <SignalTag label="Reach" value={reach} color={SIGNAL_COLOR[reach]} />
-              <SignalTag label="Engagement" value={eng} color={SIGNAL_COLOR[eng]} />
-              <SignalTag label="Conversion" value={conv} color={SIGNAL_COLOR[conv]} />
-            </div>
-          </div>
+    <section className="launch">
+      <h2 className="bigtype rule">Latest launch</h2>
+      <div className="lead">
+        <a href={`https://www.youtube.com/watch?v=${launch.videoId}`} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${launch.title}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`https://i.ytimg.com/vi/${launch.videoId}/hq720.jpg`} alt="" loading="lazy" />
+          <span>{typeLabel}</span>
+        </a>
+        <div className="min-w-0">
+          <p className="says">{summary}</p>
+          <p className="which"><b>{launch.title}</b>{fmtNum(launch.views)} views, {fmtHoursAgo(launchHours)}</p>
+          <dl className="reads">
+            {reads.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="bigtype" style={{ color: SIGNAL_COLOR[value] }}>{value}</dd></div>)}
+          </dl>
         </div>
-
-        {/* ─── Expand toggle ─────────────────────────────────────────────── */}
-        <div className="px-5 pb-5">
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-          className="text-micro font-semibold text-muted hover:text-ink transition-colors"
-        >
-          {expanded ? 'Hide details' : 'Show details'}
-        </button>
-
-        {/* ─── SYSTEM 2: Full detail (hidden by default) ───────────────────── */}
-        {expanded && (
-          <div className="mt-4 pt-4 space-y-6" style={{ borderTop: `1px solid ${MUTED}` }}>
-
-            {/* Detailed metrics */}
-            <div>
-              <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/40 mb-2">
-                Detailed Metrics
-              </div>
-              <div className="grid grid-cols-4 gap-3">
-                <DetailMetricCell label="Velocity" value={velocityLabel} sub={velocitySubLabel} color={velocityColor} muted={!metrics.velocityAvailable} />
-                <DetailMetricCell label="Views" value={fmtNum(launch.views)} sub={`${fmtNum(launch.likes)} likes`} />
-                <DetailMetricCell label="Engagement" value={engagementLabel} sub={metrics.engagement != null ? `${launch.likes + launch.comments} interactions` : null} color={engagementColor} />
-                <DetailMetricCell label="Conversion" value={conversionLabel} sub={conversionSub} color={conversionColor} muted={metrics.conversionInsufficient} />
-              </div>
-              {metrics.conversionInsufficient && (
-                <div className="mt-2 text-[10px] text-ink/30">Conversion becomes more reliable after 10K views or 72h.</div>
-              )}
-            </div>
-
-            {/* Internal state signals */}
-            <div>
-              <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/40 mb-2">
-                Signal Breakdown
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] text-ink/40">State:</span>
-                <StateBadge label={launchState} style={LAUNCH_STYLE[launchState]} />
-                <span className="text-[10px] text-ink/20">·</span>
-                <span className="text-[10px] text-ink/40">Pre-launch:</span>
-                <StateBadge label={preLaunch.state} style={PRELAUNCH_STYLE[preLaunch.state]} />
-                <span className="text-[10px] text-ink/20">·</span>
-                {/* Same figure, same problem twice over: unqualified
-                    "Momentum" sits between two signals that ARE about the
-                    launch video, and "Channel momentum" would collide with
-                    the page's own section of that name. */}
-                <span className="text-[10px] text-ink/40">Post-launch channel trend:</span>
-                <StateBadge label={momentum.state} style={MOMENTUM_STYLE[momentum.state]} />
-              </div>
-            </div>
-
-            {/* Pre-Launch Breakdown */}
-            <div>
-              <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/40 mb-2">
-                Pre-Launch Breakdown
-              </div>
-              <div className="space-y-1.5">
-                {preLaunch.labels.map((label, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: preLaunch.signals[i] ? '#1FBE7A' : '#FF4A1C' }} />
-                    <span className="text-[12px] text-ink/60 tabular-nums">{label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Launch Window chart */}
-            {viewHistory.length >= 2 && (
-              <div>
-                <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/40 mb-2">
-                  Launch Window · Daily Channel Views
-                </div>
-                <LaunchWindowChart viewHistory={viewHistory} publishTs={publishTs} />
-              </div>
-            )}
-
-            {/* Momentum Comparison */}
-            {(momentum.week1Avg != null || momentum.week2Avg != null) && (
-              <div>
-                {/* Leads with the SUBJECT, because computeMomentum averages
-                    the same sparklineViews30d deltas the chart above plots
-                    — whole-channel daily gains. The launch video is the
-                    reason for the window, not what is measured.
-
-                    NOT "Channel momentum": ArtistOverview already has a
-                    section by that name on this very page, carrying
-                    lifetime views, 7-day views and subscribers. Two
-                    different figures under one heading is worse than the
-                    ambiguity this was fixing, so the heading says WHICH
-                    channel views — the ones after a launch. */}
-                <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/40 mb-2">
-                  Post-launch channel views · Weekly avg per day
-                </div>
-                <div className="grid grid-cols-3 gap-3">
-                  <MomentumWeek label="Week 1" value={momentum.week1Avg} />
-                  <MomentumWeek label="Week 2" value={momentum.week2Avg} compareBase={momentum.week1Avg} />
-                  <MomentumWeek label="Week 3" value={momentum.week3Avg} compareBase={momentum.week1Avg} />
-                </div>
-              </div>
-            )}
-
-            {/* Baseline context */}
-            {metrics.baseline.available && metrics.baseline.median > 0 && (
-              /* A DIFFERENT UNIT from everything above it, and it sits
-                 directly under three weekly figures, which invites exactly
-                 the comparison it cannot support: these are per-video
-                 LIFETIME totals, those are whole-channel DAILY gains.
-                 Reading "Week 1: 1.6M" against "Baseline: 229.5K" as 7x
-                 is meaningless. Spelling the unit out is the least the
-                 line can do while it stays on this card. */
-              <div className="text-[10px] text-ink/30">
-                Baseline: {fmtNum(metrics.baseline.median)} median lifetime views per video ({metrics.baseline.label} · {metrics.baseline.count} video{metrics.baseline.count !== 1 ? 's' : ''})
-              </div>
-            )}
-            {!metrics.baseline.available && (
-              <div className="text-[10px] text-ink/30">{metrics.baseline.label}</div>
-            )}
-          </div>
-        )}
-        </div>{/* close padded foot */}
       </div>
+
+      <details>
+        <summary className="btn"><span className="more">See the numbers</span><span className="less">Hide the numbers</span></summary>
+        <div className="inside">
+          <dl className="figs" style={{ '--n': 4 } as CSSProperties}>
+            <div><dt>Views<small>{fmtNum(launch.likes)} likes</small></dt><dd>{fmtNum(launch.views)}</dd></div>
+            {times && <div><dt>A typical video here<small>All-time views, against {metrics.baseline.count} {metrics.baseline.count === 1 ? 'other' : 'others'} with around {fmtNum(metrics.baseline.median)}</small></dt><dd>{times}</dd></div>}
+            {metrics.engagement != null && <div><dt>Liked or commented<small>{fmtNum(reactions)} likes and comments</small></dt><dd>{fmtPct(metrics.engagement)}</dd></div>}
+            {!metrics.conversionInsufficient && metrics.conversion != null && <div><dt>Subscribed<small>New subscribers against channel views this week</small></dt><dd>{fmtPct(metrics.conversion)}</dd></div>}
+          </dl>
+          {metrics.conversionInsufficient && <p className="note">New subscribers show here after 10K views, or three days.</p>}
+
+          <div className="pair">
+            <div>
+              <h3>How busy the channel is: {PRE_WORD[preLaunch.state].toLowerCase()}</h3>
+              <ul>{preLaunch.labels.map((label, i) => <li key={label} data-good={preLaunch.signals[i]}>{label}</li>)}</ul>
+            </div>
+            {/* Whole-channel daily gains: the launch is the reason for the window, not the thing measured. */}
+            <div>
+              <h3>The whole channel since: {TREND_WORD[momentum.state].toLowerCase()}</h3>
+              {weeks.length > 0 && <dl className="figs sm" style={{ '--n': 3 } as CSSProperties}>
+                {weeks.map(w => <div key={w.n}><dt>Views a day<small>Week {w.n}</small></dt><dd>{fmtNum(Math.round(w.avg))}</dd></div>)}
+              </dl>}
+            </div>
+          </div>
+
+          {viewHistory.length >= 2 && <div className="mt-8">
+            <h3>Views added each day, whole channel</h3>
+            <LaunchWindowChart viewHistory={viewHistory} publishTs={publishTs} />
+          </div>}
+
+        </div>
+      </details>
     </section>
   );
 }

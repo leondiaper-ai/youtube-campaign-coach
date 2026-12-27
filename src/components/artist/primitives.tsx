@@ -85,7 +85,7 @@ export function VideoGrid({
   items, emptyNote, showGain = false, format = 'long',
 }: { items: GridVideo[]; emptyNote: string; showGain?: boolean; format?: 'long' | 'short' }) {
   if (items.length === 0) {
-    return <div className="text-[12px] text-ink/40">{emptyNote}</div>;
+    return <div className="text-[12px] text-[#5d574e]">{emptyNote}</div>;
   }
   return (
     <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
@@ -122,7 +122,7 @@ export function VideoGrid({
                 has to be checkable by whoever is asked to defend it. */}
             {v.aheadOf && (
               <span
-                className="absolute top-1.5 left-1.5 px-1.5 py-[3px] rounded text-[9px] font-bold uppercase tracking-wide"
+                className="absolute top-1.5 left-1.5 px-1.5 py-[3px] rounded text-[13px] font-bold "
                 style={{ background: HOT, color: '#FFFFFF' }}
                 /* The tooltip is a PROMPT, not a proof. It was four lines
                    explaining monotonic view counts, which is the reason the
@@ -164,18 +164,18 @@ export function VideoGrid({
           </div>
           <div className="text-[12px] font-bold leading-snug mt-2 text-ink line-clamp-2">{v.title}</div>
           {showGain && v.recentGain != null ? (
-            <div className="text-[11px] mt-0.5 tabular-nums">
+            <div className="text-[13px] mt-0.5 tabular-nums">
               <span className="font-bold" style={{ color: GAIN }}>
                 +{fmtNum(v.recentGain)}
               </span>
-              <span className="text-ink/45">
+              <span className="text-[#5d574e]">
                 {' '}· {fmtNum(v.views)} total · {daysSince(v.publishedAt)}d ago
               </span>
             </div>
           ) : (
-            <div className="text-[11px] text-ink/45 mt-0.5 tabular-nums">
+            <div className="text-[13px] text-[#5d574e] mt-0.5 tabular-nums">
               {fmtNum(v.views)} views · {daysSince(v.publishedAt)}d ago
-              {showGain && <span className="text-ink/30"> · no daily history</span>}
+              {showGain && <span className="text-[#5d574e]"> · no daily history</span>}
             </div>
           )}
         </a>

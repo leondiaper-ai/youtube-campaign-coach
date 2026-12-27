@@ -487,7 +487,7 @@ export function ReportActions({ props, showBehaviour, onBehaviour }: {
       {showBehaviour && onBehaviour && (
         <button
           onClick={onBehaviour}
-          className="px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-[0.08em] transition-colors"
+          className="px-2.5 py-1 rounded text-[13px] font-bold transition-colors"
           style={{ background: ELECTRIC, color: '#fff' }}
         >
           Behaviour
@@ -495,7 +495,7 @@ export function ReportActions({ props, showBehaviour, onBehaviour }: {
       )}
       <button
         onClick={() => copy('slack')}
-        className="px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-[0.08em] transition-colors"
+        className="px-2.5 py-1 rounded text-[13px] font-bold transition-colors"
         style={{
           background: copied === 'slack' ? '#E6F8EE' : SOFT,
           color: copied === 'slack' ? '#0C6A3F' : 'rgba(14,14,14,0.55)',
@@ -505,7 +505,7 @@ export function ReportActions({ props, showBehaviour, onBehaviour }: {
       </button>
       <button
         onClick={() => copy('email')}
-        className="px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-[0.08em] transition-colors"
+        className="px-2.5 py-1 rounded text-[13px] font-bold transition-colors"
         style={{
           background: copied === 'email' ? '#E6F8EE' : SOFT,
           color: copied === 'email' ? '#0C6A3F' : 'rgba(14,14,14,0.55)',
@@ -536,7 +536,7 @@ export function ReportButtonBar({ props }: { props: ReportProps }) {
   return (
     <button
       onClick={() => copy('report')}
-      className="px-4 py-2 rounded-lg text-[11px] font-bold uppercase tracking-[0.12em] inline-flex items-center gap-2 transition-colors cursor-pointer"
+      className="px-4 py-2 rounded-lg text-[13px] font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
       style={{
         background: done ? '#E6F8EE' : SOFT,
         color: done ? '#0C6A3F' : INK,

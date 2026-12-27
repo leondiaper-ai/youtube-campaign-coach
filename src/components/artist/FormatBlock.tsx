@@ -66,7 +66,7 @@ export default function FormatBlock({
 
   if (!split) {
     return (
-      <div className="text-[13px] text-ink/40">
+      <div className="text-[13px] text-[#5d574e]">
         No video inventory cached — the split is unavailable, not zero.
       </div>
     );
@@ -83,7 +83,7 @@ export default function FormatBlock({
               <div className="text-[42px] sm:text-[54px] font-black leading-none tracking-[-0.03em]" style={{ color: LF }}>
                 {pct(split.longformShare)}
               </div>
-              <div className="text-[11px] uppercase tracking-[0.14em] text-ink/45 mt-2">
+              <div className="text-[13px] text-[#5d574e] mt-2">
                 Long-form · {fmt(split.longformViews)} views
               </div>
             </div>
@@ -91,7 +91,7 @@ export default function FormatBlock({
               <div className="text-[42px] sm:text-[54px] font-black leading-none tracking-[-0.03em]" style={{ color: SH }}>
                 {pct(split.shortsShare)}
               </div>
-              <div className="text-[11px] uppercase tracking-[0.14em] text-ink/45 mt-2">
+              <div className="text-[13px] text-[#5d574e] mt-2">
                 Shorts · {fmt(split.shortsViews)} views
               </div>
             </div>
@@ -100,7 +100,7 @@ export default function FormatBlock({
             <div style={{ width: `${split.longformShare * 100}%`, background: LF }} />
             <div style={{ width: `${split.shortsShare * 100}%`, background: SH }} />
           </div>
-          <div className="text-[11px] text-ink/40 mt-2">
+          <div className="text-[13px] text-[#5d574e] mt-2">
             View gains over the last {split.windowDays} days, from daily readings, counted only on videos
             present in consecutive readings.
           </div>
@@ -112,7 +112,7 @@ export default function FormatBlock({
               ? 'Daily tracking has not recorded a reading yet.'
               : `Collecting — ${split.collecting?.comparable ?? 0} of ${split.collecting?.required ?? 6} comparable days.`}
           </div>
-          <div className="text-[12px] text-ink/45 mt-3 max-w-[54ch]">
+          <div className="text-[12px] text-[#5d574e] mt-3 max-w-[54ch]">
             A recent split needs two readings of the same video on different days. Until then this
             reads as unavailable rather than showing the lifetime figure here — lifetime describes
             years of catalogue, not this week.
@@ -122,7 +122,7 @@ export default function FormatBlock({
 
       <button
         onClick={() => setOpen((v) => !v)}
-        className="mt-5 text-[11px] uppercase tracking-[0.14em] text-ink/40 hover:text-ink/70 underline underline-offset-4"
+        className="mt-5 text-[13px] text-[#5d574e] hover:text-ink/70 underline underline-offset-4"
       >
         {open ? 'Hide lifetime detail' : 'Lifetime detail'}
       </button>
@@ -143,7 +143,7 @@ export default function FormatBlock({
             ({fmt(split.lifetime?.shortsViews ?? split.shortsViews)})
           </div>
           <div
-            className="text-[11px] mt-1"
+            className="text-[13px] mt-1"
             style={{ color: split.confidence === 'complete' ? 'rgba(14,14,14,0.4)' : '#9A5B00' }}
           >
             {split.confidence === 'complete'
@@ -151,7 +151,7 @@ export default function FormatBlock({
               : `Across ${cov(split.viewsCovered)} of channel lifetime views that we hold — not the channel. Totals each video has accumulated since upload, not viewing in any recent period.`}
           </div>
           {lifetimeCounts && (
-            <div className="text-[11px] text-ink/40 mt-1">
+            <div className="text-[13px] text-[#5d574e] mt-1">
               {lifetimeCounts.longform} long-form and {lifetimeCounts.shorts} Shorts in our inventory.
             </div>
           )}

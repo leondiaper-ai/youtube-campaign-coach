@@ -435,7 +435,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
           {header}
           <div className="text-center py-20">
             <h2 className="text-[24px] font-black mb-2">No artists yet</h2>
-            <p className="text-[13px] text-ink/45 mb-6 max-w-[380px] mx-auto">
+            <p className="text-[13px] text-[#5d574e] mb-6 max-w-[380px] mx-auto">
               Add your first artist to start monitoring channel health and
               campaign progress across the team.
             </p>
@@ -486,8 +486,8 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
               className="block no-underline rounded-card border border-line bg-white p-5 hover:shadow-card transition-shadow"
             >
               <div className="font-black text-[17px] leading-tight text-ink">{t.title}</div>
-              <p className="text-[12px] text-ink/50 leading-relaxed mt-2">{t.line}</p>
-              <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/35 mt-4">
+              <p className="text-[12px] text-[#5d574e] leading-relaxed mt-2">{t.line}</p>
+              <div className="text-[13px] font-bold text-[#5d574e] mt-4">
                 Open &rarr;
               </div>
             </a>
@@ -518,7 +518,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
       }
       emptyPriority={
         <div className="text-center py-16">
-          <p className="text-[13px] text-ink/45">Nothing pinned yet.</p>
+          <p className="text-[13px] text-[#5d574e]">Nothing pinned yet.</p>
         </div>
       }
     />

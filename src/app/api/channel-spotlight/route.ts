@@ -9,6 +9,8 @@
  * Used by the Channel Spotlight page (/weekly-pulse/channel-spotlight).
  */
 
+import { spotlightWords } from '@/lib/briefingWords';
+import { campaignLook, type CampaignLook } from '@/lib/coach/campaignLook';
 import { NextResponse } from 'next/server';
 import {
   ARTISTS, mergeArtistLists, deriveFromLive,
@@ -342,49 +344,7 @@ export async function GET(req: Request) {
         ecosystemSignal = 'Building';
       }
 
-      // Auto-generate "what's working" notes
-      const whatsWorking: string[] = [];
-      if (row.classification === 'GROWING') {
-        whatsWorking.push('Channel classified as GROWING — positive momentum across cadence and conversion.');
-      }
-      if (ecosystemSignal === 'Full Ecosystem') {
-        whatsWorking.push(`Multi-format strategy active: ${row.shorts30d} Shorts + ${longform30d} longform in 30 days. Shorts driving discovery, longform building depth.`);
-      } else if (row.shorts30d > 0 && longform30d > 0) {
-        whatsWorking.push(`Multi-format mix: ${row.shorts30d} Shorts + ${longform30d} longform in 30 days.`);
-      }
-      if (subsPer1kViews != null && subsPer1kViews >= 3) {
-        whatsWorking.push(`Strong conversion at ${subsPer1kViews.toFixed(1)} subs per 1K views — audience is subscribing.`);
-      }
-      if (recentVideos.length > 0 && recentVideos[0].velocity >= 3000) {
-        const topV = recentVideos[0];
-        whatsWorking.push(`Top content: "${topV.title}" averaging ${Math.round(topV.velocity).toLocaleString()} views/day.`);
-      }
-      if (recentVideos.length >= 2) {
-        const hasOfficial = recentVideos.some((v: any) =>
-          /official|music video/i.test(v.format) || /official/i.test(v.title)
-        );
-        const hasSupport = recentVideos.some((v: any) =>
-          v.isShort || /live|session|bts|behind/i.test(v.format) || /visuali|lyric/i.test(v.format)
-        );
-        if (hasOfficial && hasSupport) {
-          whatsWorking.push('Follow-through content active — official video supported by additional uploads keeping recommendations alive.');
-        }
-      }
-      if (row.uploads30d >= 8) {
-        whatsWorking.push(`Strong upload cadence of ${row.uploads30d} uploads in 30 days — well above roster average.`);
-      }
-
-      const statusLabel = row.classification === 'GROWING' ? 'GROWING' : row.status;
-      let headline = `${statusLabel} status with ${ecosystemSignal.toLowerCase()} signal. `;
-      if (row.uploads30d >= 8 && (row.subs7Delta ?? 0) > 0) {
-        headline += 'Strong execution across cadence, format diversity, and audience conversion.';
-      } else if (row.uploads30d >= 4 && ecosystemSignal === 'Full Ecosystem') {
-        headline += 'Multi-format content strategy building sustainable momentum.';
-      } else if ((row.subs7Delta ?? 0) > 0) {
-        headline += 'Converting viewers into subscribers — positive trajectory.';
-      } else {
-        headline += 'Active channel with room to accelerate cadence and conversion.';
-      }
+      const { headline, working: whatsWorking } = spotlightWords({ uploads30d: row.uploads30d, shorts30d: row.shorts30d, longform30d, subs7d: row.subs7Delta, subsPer1kViews, recentVideos });
 
       // Content format tags — which YouTube formats are active (last 90d)
       const contentFormats: string[] = [];
@@ -436,6 +396,10 @@ export async function GET(req: Request) {
     const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
     const fmt = (dt: Date) => dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     const weekRange = `${fmt(mon)} – ${fmt(sun)} ${sun.getFullYear()}`;
+
+    await Promise.all(channels.map(async (c: typeof channels[number] & { look?: CampaignLook | null }) => {
+      c.look = await campaignLook([c.thumbnail, c.recentVideos[0]?.thumbnail].filter((url): url is string => !!url));
+    }));
 
     return NextResponse.json({
       channels,

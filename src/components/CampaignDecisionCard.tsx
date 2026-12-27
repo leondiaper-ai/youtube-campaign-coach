@@ -493,13 +493,13 @@ export function WeeklySummary({ cards }: { cards: CardData[] }) {
 
   return (
     <div className="rounded-2xl p-6 mb-8" style={{ background: '#FFFFFF', border: `1px solid ${MUTED}` }}>
-      <div className="text-[10px] font-black uppercase tracking-[0.18em] text-ink/40 mb-3">
+      <div className="text-[13px] font-black text-[#5d574e] mb-3">
         Weekly YouTube Read
       </div>
       <div className="space-y-1.5">
         {insights.map((insight, i) => (
           <div key={i} className="text-[13px] text-ink/65 leading-snug">
-            <span className="text-ink/25 mr-2">·</span>{insight}
+            <span className="text-[#5d574e] mr-2">·</span>{insight}
           </div>
         ))}
       </div>
@@ -519,7 +519,7 @@ export function DormantBlock({ cards }: { cards: CardData[] }) {
 
   return (
     <div>
-      <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-ink/30 mb-4">
+      <div className="text-[13px] font-bold text-[#5d574e] mb-4">
         Dormant / Cold
       </div>
       <div
@@ -531,14 +531,14 @@ export function DormantBlock({ cards }: { cards: CardData[] }) {
             <div className="text-[15px] font-bold">
               {cards.length} channel{cards.length !== 1 ? 's' : ''} inactive (60+ days)
             </div>
-            <div className="text-[12px] text-ink/40 mt-1 leading-snug">
+            <div className="text-[12px] text-[#5d574e] mt-1 leading-snug">
               {totalSubs > 0 && <>{fmtNum(totalSubs)} combined subscribers · </>}
               ~{fmtNum(estLow)}–{fmtNum(estHigh)} estimated missed monthly reach
             </div>
           </div>
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-[11px] text-ink/30 hover:text-ink/50 shrink-0 mt-1"
+            className="text-[13px] text-[#5d574e] hover:text-ink/50 shrink-0 mt-1"
           >
             {expanded ? 'Collapse' : 'Show channels'}
           </button>
@@ -546,14 +546,14 @@ export function DormantBlock({ cards }: { cards: CardData[] }) {
 
         {/* Action block */}
         <div className="rounded-lg p-4 mt-4" style={{ background: SOFT }}>
-          <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/35 mb-2">Recommended</div>
+          <div className="text-[13px] font-bold text-[#5d574e] mb-2">Recommended</div>
           <div className="space-y-1">
             <div className="text-[12px] font-medium flex gap-2">
-              <span className="text-ink/30 shrink-0">→</span>
+              <span className="text-[#5d574e] shrink-0">→</span>
               <span>Reactivate top 3 by audience size{top3.length > 0 ? ` (${top3.map((c) => c.name).join(', ')})` : ''}</span>
             </div>
             <div className="text-[12px] font-medium flex gap-2">
-              <span className="text-ink/30 shrink-0">→</span>
+              <span className="text-[#5d574e] shrink-0">→</span>
               <span>Test 2–3 catalogue Shorts per channel to restart the feed</span>
             </div>
           </div>
@@ -568,10 +568,10 @@ export function DormantBlock({ cards }: { cards: CardData[] }) {
                 style={{ background: SOFT }}
               >
                 <span className="font-bold flex-1 min-w-0 truncate">{card.name}</span>
-                <span className="text-ink/40 tabular-nums shrink-0">
+                <span className="text-[#5d574e] tabular-nums shrink-0">
                   {card.subs ? fmtNum(card.subs) + ' subs' : '—'}
                 </span>
-                <span className="text-ink/30 shrink-0">
+                <span className="text-[#5d574e] shrink-0">
                   {card.lastUploadDaysAgo ? `${card.lastUploadDaysAgo}d since upload` : '—'}
                 </span>
               </div>
@@ -639,7 +639,7 @@ function SnapshotHistory({ slug, load }: {
     <div className="mt-3 pt-2" style={{ borderTop: '1px solid rgba(14,14,14,0.06)' }}>
       <button
         onClick={loadHistory}
-        className="text-[9px] font-bold uppercase tracking-[0.1em] text-ink/25 hover:text-ink/45 transition-colors"
+        className="text-[13px] font-bold text-[#5d574e] hover:text-ink/45 transition-colors"
       >
         {loading ? 'Loading…' : showHistory ? 'Hide weekly history' : 'Weekly history'}
       </button>
@@ -648,10 +648,10 @@ function SnapshotHistory({ slug, load }: {
           {history.map((s: any) => (
             <div
               key={s.weekId}
-              className="flex items-center gap-2 text-[10px] rounded-md px-2.5 py-1.5"
+              className="flex items-center gap-2 text-[13px] rounded-md px-2.5 py-1.5"
               style={{ background: 'rgba(14,14,14,0.03)' }}
             >
-              <span className="font-bold text-ink/40 w-[52px] shrink-0">{s.weekId}</span>
+              <span className="font-bold text-[#5d574e] w-[52px] shrink-0">{s.weekId}</span>
               <span className="font-bold tabular-nums" style={{ color: s.views7d != null && s.views7d > 0 ? '#0C6A3F' : s.views7d != null && s.views7d < 0 ? '#8A1F0C' : 'rgba(14,14,14,0.3)' }}>
                 {s.views7d != null ? `${s.views7d >= 0 ? '+' : ''}${fmtNum(s.views7d)} views` : '— views'}
               </span>
@@ -661,7 +661,7 @@ function SnapshotHistory({ slug, load }: {
               </span>
               <span className="text-ink/15">·</span>
               <span
-                className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded"
+                className="text-[13px] font-bold px-1.5 py-0.5 rounded"
                 style={{
                   background: s.currentClassification === 'GROWING' ? '#E6F8EE'
                     : s.currentClassification === 'WEAK_CONVERSION' ? '#FFEAD6'
@@ -678,7 +678,7 @@ function SnapshotHistory({ slug, load }: {
               {s.missedOpportunityType !== 'none' && (
                 <>
                   <span className="text-ink/15">·</span>
-                  <span className="text-[9px] text-ink/30">{s.missedOpportunityType.replace(/_/g, ' ')}</span>
+                  <span className="text-[13px] text-[#5d574e]">{s.missedOpportunityType.replace(/_/g, ' ')}</span>
                 </>
               )}
             </div>
@@ -686,7 +686,7 @@ function SnapshotHistory({ slug, load }: {
         </div>
       )}
       {showHistory && history && history.length === 0 && (
-        <div className="mt-2 text-[10px] text-ink/25">No weekly snapshots yet. Click "Save Weekly Snapshot" to start tracking.</div>
+        <div className="mt-2 text-[13px] text-[#5d574e]">No weekly snapshots yet. Click "Save Weekly Snapshot" to start tracking.</div>
       )}
     </div>
   );

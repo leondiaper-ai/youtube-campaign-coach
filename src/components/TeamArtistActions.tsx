@@ -63,7 +63,7 @@ export default function TeamArtistActions({
     <div className="flex items-center justify-between mb-8">
       <Link
         href={backHref}
-        className="text-[11px] uppercase tracking-[0.18em] text-ink/55 hover:text-ink"
+        className="text-[13px] text-[#5d574e] hover:text-ink"
       >
         &larr; {backLabel}
       </Link>
@@ -72,7 +72,7 @@ export default function TeamArtistActions({
         {pinned && (
           <Link
             href={behaviourHref}
-            className="px-3 py-1.5 rounded text-[10px] font-bold uppercase tracking-[0.08em] no-underline transition-colors"
+            className="px-3 py-1.5 rounded text-[13px] font-bold no-underline transition-colors"
             style={{ background: '#2C25FF', color: '#fff' }}
             title={`Channel behaviour for ${artistName}`}
           >
@@ -83,7 +83,7 @@ export default function TeamArtistActions({
         <button
           onClick={togglePin}
           disabled={busy}
-          className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md transition-all disabled:opacity-40"
+          className="text-[13px] font-bold r px-2.5 py-1 rounded-md transition-all disabled:opacity-40"
           style={{
             background: pinned ? '#F0E6FF' : '#F6F1E7',
             color: pinned ? '#5B21B6' : '#0E0E0E80',

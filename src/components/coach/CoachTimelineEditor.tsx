@@ -54,7 +54,7 @@ export default function CoachTimelineEditor(props: Props) {
         onDeleted={() => { router.push(`/coach${props.market && props.market !== 'uk' ? `?market=${props.market}` : ''}`); router.refresh(); }} /></div>
       <button type="button" aria-expanded={open} aria-controls="coach-timeline-editor"
         onClick={() => { setError(null); setDraft(props.timeline); setOpen(!open); }}
-        className="text-micro font-bold uppercase tracking-widest text-muted hover:text-ink">
+        className="text-micro font-bold st text-muted hover:text-ink">
         Adjust timeline {open ? '▾' : '▸'}
       </button>
       {open && (

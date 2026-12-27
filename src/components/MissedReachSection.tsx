@@ -65,7 +65,7 @@ export default function MissedReachSection({
           className="rounded-lg px-4 py-2.5 mt-3 text-[12px] leading-snug"
           style={{ background: SOFT, border: `1px solid ${MUTED}` }}
         >
-          <span className="text-ink/55">
+          <span className="text-[#5d574e]">
             {totalScanned} videos scanned
             {structuralGaps.length > 0 && (
               <> — {structuralGaps.map((g) =>
@@ -83,7 +83,7 @@ export default function MissedReachSection({
 
       {/* ── Scan summary (when no structural gaps) ── */}
       {structuralGaps.length === 0 && !isDominant && (
-        <div className="text-[10px] text-ink/35 mt-2 flex items-center gap-3 flex-wrap">
+        <div className="text-[13px] text-[#5d574e] mt-2 flex items-center gap-3 flex-wrap">
           <span>{totalScanned} scanned</span>
           {tierCounts.high > 0 && <span>{tierCounts.high} high</span>}
           {tierCounts.medium > 0 && <span>{tierCounts.medium} medium</span>}
@@ -111,7 +111,7 @@ export default function MissedReachSection({
             {!showSecondary ? (
               <button
                 onClick={() => setShowSecondary(true)}
-                className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/35 hover:text-ink/55 transition-colors cursor-pointer flex items-center gap-1"
+                className="text-[13px] font-bold text-[#5d574e] hover:text-ink/55 transition-colors cursor-pointer flex items-center gap-1"
               >
                 <span>▸</span>
                 {hiddenCount} more opportunit{hiddenCount === 1 ? 'y' : 'ies'}
@@ -120,7 +120,7 @@ export default function MissedReachSection({
               <>
                 <button
                   onClick={() => setShowSecondary(false)}
-                  className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/35 hover:text-ink/55 transition-colors cursor-pointer flex items-center gap-1 mb-2.5"
+                  className="text-[13px] font-bold text-[#5d574e] hover:text-ink/55 transition-colors cursor-pointer flex items-center gap-1 mb-2.5"
                 >
                   <span>▾</span>
                   Hide
@@ -145,7 +145,7 @@ export default function MissedReachSection({
           {!showAll ? (
             <button
               onClick={() => { setShowSecondary(true); setShowAll(true); }}
-              className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/25 hover:text-ink/45 transition-colors cursor-pointer flex items-center gap-1"
+              className="text-[13px] font-bold text-[#5d574e] hover:text-ink/45 transition-colors cursor-pointer flex items-center gap-1"
             >
               <span>▸</span>
               {remainingCards.length} lower priority
@@ -154,7 +154,7 @@ export default function MissedReachSection({
             <>
               <button
                 onClick={() => setShowAll(false)}
-                className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/25 hover:text-ink/45 transition-colors cursor-pointer flex items-center gap-1 mb-2.5"
+                className="text-[13px] font-bold text-[#5d574e] hover:text-ink/45 transition-colors cursor-pointer flex items-center gap-1 mb-2.5"
               >
                 <span>▾</span>
                 Hide lower priority

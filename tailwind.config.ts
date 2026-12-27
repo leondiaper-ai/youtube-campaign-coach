@@ -64,7 +64,7 @@ const config: Config = {
          the same visual weight. These are the steps; `micro` is the floor
          for anything a user has to read. */
       fontSize: {
-        micro: ["11px", { lineHeight: "1.45" }],
+        micro: ["13px", { lineHeight: "1.45" }],
         meta: ["12px", { lineHeight: "1.5" }],
         body: ["13px", { lineHeight: "1.55" }],
         bodyLg: ["15px", { lineHeight: "1.6" }],

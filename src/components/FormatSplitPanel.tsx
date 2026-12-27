@@ -92,7 +92,7 @@ const pc = (x: number | null | undefined): string => {
 };
 
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-  <div className="text-[9px] uppercase tracking-[0.14em] text-ink/40">{children}</div>
+  <div className="text-[13px] text-[#5d574e]">{children}</div>
 );
 
 export default function FormatSplitPanel({ slug }: { slug: string }) {
@@ -145,12 +145,12 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
 
   return (
     <div className="mt-2">
-      <div className="text-[10px] uppercase tracking-[0.16em] text-ink/35 mb-3 flex items-center gap-2">
+      <div className="text-[13px] text-[#5d574e] mb-3 flex items-center gap-2">
         <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: '#0E0E0E' }} />
         Format &amp; audience
         <button
           onClick={() => setOpen((v) => !v)}
-          className="ml-auto text-[9px] uppercase tracking-[0.14em] text-ink/35 hover:text-ink/70"
+          className="ml-auto text-[13px] text-[#5d574e] hover:text-ink/70"
         >
           {open ? 'Hide detail' : 'Detail'}
         </button>
@@ -168,20 +168,20 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
               </div>
               <div className="text-[14px] mt-1.5 tabular-nums leading-snug">
                 <span style={{ color: BLUE }} className="font-black">{pc(recentLongShare)}</span>
-                <span className="text-ink/50"> long-form </span>
+                <span className="text-[#5d574e]"> long-form </span>
                 <span className="font-black">{fmt(d7!.longformViews)}</span>
-                <span className="text-ink/25"> · </span>
+                <span className="text-[#5d574e]"> · </span>
                 <span style={{ color: AMBER }} className="font-black">{pc(recentShortShare)}</span>
-                <span className="text-ink/50"> Shorts </span>
+                <span className="text-[#5d574e]"> Shorts </span>
                 <span className="font-black">{fmt(d7!.shortsViews)}</span>
               </div>
-              <div className="text-[10px] text-ink/40 mt-0.5">
+              <div className="text-[13px] text-[#5d574e] mt-0.5">
                 From daily readings of videos we hold, counted only where the same video
                 appears in both readings.
               </div>
             </>
           ) : recentReady ? (
-            <div className="text-[12px] text-ink/45 mt-1">
+            <div className="text-[12px] text-[#5d574e] mt-1">
               No measurable viewing across our inventory in the last 7 days.
             </div>
           ) : (
@@ -204,18 +204,18 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
               <div style={{ width: `${s.longformShare * 100}%`, background: BLUE, opacity: 0.55 }} />
               <div style={{ width: `${s.shortsShare * 100}%`, background: AMBER, opacity: 0.55 }} />
             </div>
-            <div className="text-[11px] mt-1 tabular-nums text-ink/60">
+            <div className="text-[13px] mt-1 tabular-nums text-ink/60">
               {pc(s.longformShare)} long-form · {pc(s.shortsShare)} Shorts
             </div>
             {/* The caveat sits against the figure it qualifies. */}
-            <div className="text-[10px] mt-0.5" style={{ color: complete ? 'rgba(14,14,14,0.35)' : WARN }}>
+            <div className="text-[13px] mt-0.5" style={{ color: complete ? 'rgba(14,14,14,0.35)' : WARN }}>
               {complete
                 ? 'Whole channel'
                 : `Of ${pc(s.coverage.viewsCovered)} of views we hold — not the channel`}
             </div>
           </div>
         ) : a && !a.available ? (
-          <div className="text-[11px] text-ink/40 max-w-[240px]">
+          <div className="text-[13px] text-[#5d574e] max-w-[240px]">
             No video inventory cached yet — the split is unavailable, not zero.
           </div>
         ) : null}
@@ -235,9 +235,9 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
             <div className="text-[12px] tabular-nums mt-1">
               {top3.map((c, i) => (
                 <span key={c.code2 ?? c.name}>
-                  {i > 0 && <span className="text-ink/25"> · </span>}
+                  {i > 0 && <span className="text-[#5d574e]"> · </span>}
                   <span className="font-black">{c.code2 ?? c.name}</span>
-                  <span className="text-ink/45"> {fmt(c.monthlyViews)}</span>
+                  <span className="text-[#5d574e]"> {fmt(c.monthlyViews)}</span>
                 </span>
               ))}
             </div>
@@ -247,7 +247,7 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
 
       {/* ══ DETAIL ══════════════════════════════════════════════ */}
       {open && (
-        <div className="mt-4 pt-3 text-[11px] leading-relaxed" style={{ borderTop: `1px solid ${MUTED}`, color: 'rgba(14,14,14,0.5)' }}>
+        <div className="mt-4 pt-3 text-[13px] leading-relaxed" style={{ borderTop: `1px solid ${MUTED}`, color: 'rgba(14,14,14,0.5)' }}>
           {a?.trends && (
             <p className="mb-1.5">
               <b className="text-ink/70">Recent windows.</b>{' '}

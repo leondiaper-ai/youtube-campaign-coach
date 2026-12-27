@@ -13,7 +13,7 @@ export type LabelWorkspace = {
 export const LABELS: Record<string, LabelWorkspace> = {
   partisan: {
     slug: 'partisan', workspaceId: 'label-partisan', name: 'Partisan Records', directoryMarkets: ['uk'],
-    logo: '/labels/partisan/logo.svg', website: 'https://partisanrecords.com/',
+    logo: '/label-logos/partisan.svg', website: 'https://partisanrecords.com/',
     rosterSource: 'https://partisanrecords.com/artists/', rosterCheckedAt: '2026-10-27',
     roster: ['Beth Orton', 'Blondshell', 'Cameron Winter', 'Cigarettes After Sex',
       'Cymande', 'DJ Rashad', 'Ezra Collective', 'Fela Kuti', 'Femi Kuti', 'Geese',
@@ -23,7 +23,7 @@ export const LABELS: Record<string, LabelWorkspace> = {
   },
   futureclassic: {
     slug: 'futureclassic', workspaceId: 'label-futureclassic', name: 'Future Classic', directoryMarkets: ['au'],
-    logo: '/labels/futureclassic/logo.svg', website: 'https://www.futureclassic.com/',
+    logo: '/label-logos/futureclassic.svg', website: 'https://www.futureclassic.com/',
     rosterSource: 'https://www.futureclassic.com/', rosterCheckedAt: '2026-11-11',
     /* Opened blank on purpose, so the roster is confirmed with the label rather
        than inferred from their public site. An empty roster does NOT mean the
@@ -43,7 +43,7 @@ export const LABELS: Record<string, LabelWorkspace> = {
   },
   community: {
     slug: 'community', workspaceId: 'label-community', name: 'Community Records', directoryMarkets: ['us'],
-    logo: '/labels/community/logo.jpg', website: 'https://www.communityrecords.org/',
+    logo: '/label-logos/community.jpg', website: 'https://www.communityrecords.org/',
     rosterSource: 'https://www.communityrecords.org/artists', rosterCheckedAt: '2026-11-12',
     // Start with an empty workspace; the label confirms which catalogue artists to track.
     roster: [],

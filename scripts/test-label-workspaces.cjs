@@ -15,6 +15,7 @@ function load(file) {
   const req = name => {
     if (name === 'next/navigation') return { usePathname: () => pathname };
     if (name === 'next/link') return { __esModule: true, default: ({ children, ...props }) => React.createElement('a', props, children) };
+    if (name.endsWith('.css')) return {};
     if (name.startsWith('@/') || name.startsWith('.')) {
       const target = name.startsWith('@/') ? path.resolve('src', name.slice(2)) : path.resolve(path.dirname(file), name);
       return load(target + (fs.existsSync(target+'.ts') ? '.ts' : '.tsx'));
@@ -45,9 +46,9 @@ const nav = [{ href: '/growth?market=label-partisan', label:'Channel Health' },{
 const html = renderToStaticMarkup(React.createElement(AppHeader,{ workspace: label.name, nav }));
 for (const name of ['Channel Health','Active Campaigns','Coach','Partisan Records']) assert(html.includes(name));
 for (const name of ['Workspaces','Owned Channels','Resources','VMG']) assert(!html.includes(name));
-assert(html.includes('/labels/partisan/logo.svg'));
+assert(html.includes('/label-logos/partisan.svg'));
 assert(html.includes('aria-current="page"'));
-assert(fs.readFileSync('public/labels/partisan/logo.svg','utf8').includes('<svg'));
+assert(fs.readFileSync('public/label-logos/partisan.svg','utf8').includes('<svg'));
 
 const incoming = { name:'Incoming', phase:'PRE', ownership:'observed' };
 const existing = { name:'IDLES', phase:'SUSTAIN', ownership:'virgin', campaignStartDate:'2026-01-01' };
@@ -112,7 +113,7 @@ async function checkDirectory() {
     for (const slug of allLabels) {
       assert.equal(directory.includes('href="/labels/' + slug + '"'), expected[market] === slug);
     }
-    assert.equal(directory.includes('No label workspaces are configured'), !expected[market]);
+    assert.equal(directory.includes('No labels are set up'), !expected[market]);
   }
   const shared = renderToStaticMarkup(await LabelsPage({ searchParams: {} }));
   for (const slug of allLabels) assert.ok(shared.includes('href="/labels/' + slug + '"'));

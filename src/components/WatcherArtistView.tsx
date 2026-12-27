@@ -457,7 +457,7 @@ export default async function WatcherArtistView({
         {/* ─── ACTIVITY SIGNAL FALLBACK (when no better signal exists) ──────── */}
         {nc.bestAvailable.source === 'none' && nc.cadence.uploads30d > 0 && (
           <div className="mt-3 rounded-lg px-4 py-3 border" style={{ borderColor: MUTED, background: PAPER }}>
-            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/40 mb-1">
+            <div className="text-[13px] font-bold text-[#5d574e] mb-1">
               Content activity
             </div>
             <div className="text-[13px] text-ink/60 leading-snug">
@@ -469,7 +469,7 @@ export default async function WatcherArtistView({
                   ? ` — last upload ${nc.cadence.lastUploadDaysAgo}d ago`
                   : ''}
             </div>
-            <div className="text-[10px] text-ink/25 mt-1 italic">
+            <div className="text-[13px] text-[#5d574e] mt-1 italic">
               Totals updating — uploads confirm channel is active
             </div>
           </div>
@@ -555,7 +555,7 @@ export default async function WatcherArtistView({
         {/* Nothing flagged */}
         {fixNow.length === 0 && missedOpps.length === 0 && decision.type === 'MAINTAIN' && (
           <div
-            className="mt-10 rounded-xl border p-5 text-[13px] text-ink/50"
+            className="mt-10 rounded-xl border p-5 text-[13px] text-[#5d574e]"
             style={{ borderColor: MUTED, background: PAPER }}
           >
             Nothing flagged. Channel is in good shape.
@@ -565,7 +565,7 @@ export default async function WatcherArtistView({
 
         {footer}
 
-        <div className="mt-10 text-[10px] uppercase tracking-[0.18em] text-ink/25">
+        <div className="mt-10 text-[13px] text-[#5d574e]">
           {signature}
         </div>
       </div>
@@ -598,12 +598,12 @@ function MetricTile({
 }) {
   return (
     <div className="rounded-lg px-4 py-3" style={{ background: PAPER, border: `1px solid ${MUTED}` }}>
-      <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 font-bold">{label}</div>
+      <div className="text-[13px] text-[#5d574e] font-bold">{label}</div>
       <div className="font-black text-lg tabular-nums mt-0.5" style={color ? { color } : undefined}>
         {value}
       </div>
       {sub && (
-        <div className="text-[11px] tabular-nums mt-0.5" style={color ? { color } : { color: 'rgba(14,14,14,0.4)' }}>
+        <div className="text-[13px] tabular-nums mt-0.5" style={color ? { color } : { color: 'rgba(14,14,14,0.4)' }}>
           {sub}
         </div>
       )}
@@ -918,13 +918,13 @@ function FixCard({
       <div className="flex items-center gap-2 flex-wrap">
         <span className="text-[14px] font-black leading-snug">{humanizeSubtype(o)}</span>
         {timing && (
-          <span className="text-[10px] font-bold uppercase tracking-[0.12em] px-1.5 py-0.5 rounded"
+          <span className="text-[13px] font-bold px-1.5 py-0.5 rounded"
             style={{ background: '#FFE2D8', color: '#8A1F0C' }}>
             {timing}
           </span>
         )}
       </div>
-      <div className="text-[12px] text-ink/50 mt-1 leading-snug max-w-[60ch]">{o.signal}</div>
+      <div className="text-[12px] text-[#5d574e] mt-1 leading-snug max-w-[60ch]">{o.signal}</div>
       <div className="mt-3 text-[13px] font-black text-ink/90 leading-snug">
         → {o.action}
       </div>
@@ -942,7 +942,7 @@ function ColdFixCard({ lastUpDays }: { lastUpDays: number | null }) {
       style={{ borderColor: MUTED, borderLeftColor: '#FF4A1C', background: PAPER }}
     >
       <div className="text-[14px] font-black leading-snug">Restart channel activity</div>
-      <div className="text-[12px] text-ink/50 mt-1 leading-snug max-w-[60ch]">{reason}</div>
+      <div className="text-[12px] text-[#5d574e] mt-1 leading-snug max-w-[60ch]">{reason}</div>
       <div className="mt-3 text-[13px] font-black text-ink/90 leading-snug">
         → Post a catalogue Short this week to re-engage the audience.
       </div>
@@ -1227,7 +1227,7 @@ function ChannelContext({ uploads, artistName }: { uploads: RecentUpload[]; arti
 
   return (
     <div className="mt-4 rounded-xl px-5 py-3.5 border" style={{ borderColor: MUTED, background: PAPER }}>
-      <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/40 mb-2.5">
+      <div className="text-[13px] font-bold text-[#5d574e] mb-2.5">
         Right now
       </div>
 
@@ -1235,20 +1235,20 @@ function ChannelContext({ uploads, artistName }: { uploads: RecentUpload[]; arti
       {mode && (
         <div className="text-[13px] leading-snug mb-3">
           <span className="font-black">{mode.mode}.</span>
-          <span className="text-ink/55 ml-1.5">{mode.detail}</span>
+          <span className="text-[#5d574e] ml-1.5">{mode.detail}</span>
         </div>
       )}
 
       {/* Last 3 uploads — mini feed */}
       {recentFeed.length > 0 && (
         <div className="space-y-1.5">
-          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/35 mb-1">
+          <div className="text-[13px] font-bold text-[#5d574e] mb-1">
             Recent uploads
           </div>
           {recentFeed.map((u) => (
             <div key={u.id} className="flex items-baseline gap-2 text-[12px] leading-snug">
               <span
-                className="text-[9px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 rounded shrink-0"
+                className="text-[13px] font-bold px-1.5 py-0.5 rounded shrink-0"
                 style={{
                   background: u.kind === 'Short' ? '#DCE8FF' : SOFT,
                   color: u.kind === 'Short' ? '#1C3B8A' : '#6B5E4A',
@@ -1264,7 +1264,7 @@ function ChannelContext({ uploads, artistName }: { uploads: RecentUpload[]; arti
               >
                 {cleanTitle(u.title, artistName)}
               </a>
-              <span className="text-ink/35 tabular-nums shrink-0">
+              <span className="text-[#5d574e] tabular-nums shrink-0">
                 {fmtNum(u.views)}
                 {u.daysAgo === 0 ? ' · today' : u.daysAgo === 1 ? ' · 1d' : ` · ${u.daysAgo}d`}
               </span>

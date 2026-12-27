@@ -179,7 +179,7 @@ export default async function ArtistOverview({
           if (!url) return null;
           return <div className="flex flex-wrap items-center gap-3 mt-4 text-[13px]">
             {handle && <span className="font-semibold text-[#b9b3a6]">{handle}</span>}
-            {!handle && id && <span className="font-mono text-[11px] text-[#b9b3a6]">{id}</span>}
+            {!handle && id && <span className="font-mono text-[13px] text-[#b9b3a6]">{id}</span>}
             <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-bold underline underline-offset-4 text-[#f6efe0]">
               View YouTube channel <span aria-hidden="true">↗</span>
             </a>
@@ -305,7 +305,7 @@ export default async function ArtistOverview({
             <div className="px-5 py-5 sm:px-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-extrabold uppercase tracking-[0.13em]" style={{ color: GAIN }}>
+                  <div className="text-[13px] font-extrabold " style={{ color: GAIN }}>
                     Audience opportunity
                   </div>
                   <h3 className="mt-1.5 text-[19px] sm:text-[21px] font-extrabold tracking-tight text-ink">
@@ -320,22 +320,22 @@ export default async function ArtistOverview({
                 </div>
                 <div className="shrink-0 rounded-lg bg-white/75 border px-3 py-2 text-right tabular-nums" style={{ borderColor: 'rgba(12,106,63,0.14)' }}>
                   <div className="text-[22px] leading-none font-black" style={{ color: GAIN }}>{demand.vsRoster.toFixed(1)}×</div>
-                  <div className="mt-1 text-[10px] font-semibold text-ink/50">comment rate vs average</div>
+                  <div className="mt-1 text-[13px] font-semibold text-[#5d574e]">comment rate vs average</div>
                 </div>
               </div>
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink/50 tabular-nums">
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#5d574e] tabular-nums">
                 <span><strong className="text-ink/75">{fmtNum(demand.comments)}</strong> comments</span>
                 <span><strong className="text-ink/75">{demand.perThousand.toFixed(2)}</strong> per 1,000 views</span>
                 <span>Channel average: {ROSTER_COMMENTS_PER_1K} per 1,000 views</span>
               </div>
               <div className="mt-4 rounded-md bg-white/60 px-3.5 py-3 border-l-[3px]" style={{ borderLeftColor: GAIN }}>
-                <span className="text-[10px] font-extrabold uppercase tracking-wide" style={{ color: GAIN }}>Next step</span>
+                <span className="text-[13px] font-extrabold " style={{ color: GAIN }}>Next step</span>
                 <p className="mt-0.5 text-[13px] font-semibold text-ink/85">Post something new and respond to existing comments.</p>
               </div>
             </div>
             {discussionVideos.length > 0 && (
               <div className="border-t px-5 py-4 sm:px-6" style={{ borderColor: 'rgba(12,106,63,0.14)', background: 'rgba(255,255,255,0.4)' }}>
-                <div className="text-[11px] font-bold text-ink/60 mb-2.5">Most commented videos</div>
+                <div className="text-[13px] font-bold text-ink/60 mb-2.5">Most commented videos</div>
                 <div className="grid gap-2 sm:grid-cols-3">
                   {discussionVideos.map(u => (
                     <a key={u.id} href={`https://www.youtube.com/watch?v=${encodeURIComponent(u.id)}`}
@@ -343,7 +343,7 @@ export default async function ArtistOverview({
                       className="group min-w-0 rounded-lg border border-black/10 bg-white/70 px-3 py-2.5 no-underline hover:border-black/25 hover:bg-white transition-colors"
                       title={u.title}>
                       <span className="block text-[12px] font-semibold text-ink/85 leading-snug line-clamp-2 group-hover:underline">{u.title}</span>
-                      <span className="mt-1.5 block text-[11px] font-semibold tabular-nums" style={{ color: GAIN }}>{fmtNum(u.commentCount ?? 0)} comments ↗</span>
+                      <span className="mt-1.5 block text-[13px] font-semibold tabular-nums" style={{ color: GAIN }}>{fmtNum(u.commentCount ?? 0)} comments ↗</span>
                     </a>
                   ))}
                 </div>
@@ -403,14 +403,14 @@ export default async function ArtistOverview({
               <>
                 <div className="text-[13px] text-ink mt-2.5 leading-snug">
                   <strong>{perf.variants[0].label}</strong>
-                  <span className="text-ink/55">
+                  <span className="text-[#5d574e]">
                     {' '}— {(perf.variants[0].median / (perf.variants[1].median || 1)).toFixed(1)}× the{' '}
                     {perf.variants[1].label}
                   </span>
                 </div>
                 <div className="mt-3 space-y-1.5">
                   {perf.variants.map((v, i) => (
-                    <div key={v.label} className="flex items-center gap-2 text-[11px] whitespace-nowrap">
+                    <div key={v.label} className="flex items-center gap-2 text-[13px] whitespace-nowrap">
                       <span className="w-[108px] shrink-0 text-ink/70 truncate" title={v.label}>{v.label}</span>
                       <span className="flex-1 h-[6px] rounded-sm overflow-hidden" style={{ background: RULE }}>
                         <span
@@ -421,13 +421,13 @@ export default async function ArtistOverview({
                       <span className="w-[46px] shrink-0 text-right tabular-nums font-bold text-ink">
                         {fmtNum(v.median)}
                       </span>
-                      <span className="w-[34px] shrink-0 text-right tabular-nums text-ink/35">
+                      <span className="w-[34px] shrink-0 text-right tabular-nums text-[#5d574e]">
                         n{v.count}
                       </span>
                     </div>
                   ))}
                 </div>
-                <div className="text-[10px] text-ink/35 mt-2.5 leading-relaxed">
+                <div className="text-[13px] text-[#5d574e] mt-2.5 leading-relaxed">
                   This channel&rsquo;s own formats. No lyric videos, visualisers or
                   BTS to compare.
                 </div>
@@ -444,19 +444,19 @@ export default async function ArtistOverview({
                   {(['VISUALIZER', 'LIVE', 'LYRIC_VIDEO', 'BTS'] as const).map((t) => {
                     const b = ROSTER_SUPPORT_BENCHMARK[t];
                     return (
-                      <div key={t} className="flex items-center gap-2 text-[11px] whitespace-nowrap">
+                      <div key={t} className="flex items-center gap-2 text-[13px] whitespace-nowrap">
                         <span className="w-[76px] shrink-0 text-ink/70">{FORMAT_LABEL[t]}</span>
                         <span className="flex-1 h-[6px] rounded-sm overflow-hidden" style={{ background: RULE }}>
                           <span className="block h-full" style={{ width: `${(b.ratio / 0.4) * 100}%`, background: '#B8B0A2' }} />
                         </span>
-                        <span className="w-[92px] shrink-0 text-right tabular-nums text-ink/45">
+                        <span className="w-[92px] shrink-0 text-right tabular-nums text-[#5d574e]">
                           {Math.round(b.ratio * 100)}% of video
                         </span>
                       </div>
                     );
                   })}
                 </div>
-                <div className="text-[10px] text-ink/35 mt-2.5 leading-relaxed">
+                <div className="text-[13px] text-[#5d574e] mt-2.5 leading-relaxed">
                   What each format typically reaches across the roster, as a share of
                   the official video on the same channel. Aim here until this channel
                   has its own history.
@@ -470,13 +470,13 @@ export default async function ArtistOverview({
                 <div className="text-[15px] font-bold text-ink leading-snug">
                   {leadingFormat}{closeAlternative ? ` and ${closeAlternative} lead` : perf.bestSupport.type === 'BTS' ? ' leads' : ' lead'}
                 </div>
-                <p className="mt-1.5 text-[12px] text-ink/55 leading-relaxed">
+                <p className="mt-1.5 text-[12px] text-[#5d574e] leading-relaxed">
                   Supporting assets ranked by median views per upload.
                 </p>
               </div>
             )}
 
-            <div className="flex justify-end gap-2 text-[9px] text-ink/40 mt-3 mb-1 uppercase tracking-wide">
+            <div className="flex justify-end gap-2 text-[13px] text-[#5d574e] mt-3 mb-1 ">
               <span className="w-[46px] text-right">Median views</span>
             </div>
             <div className="mt-3 space-y-1.5">
@@ -485,14 +485,14 @@ export default async function ArtistOverview({
                 return (
                   <div
                     key={r.type}
-                    className="flex items-center gap-2 text-[11px] whitespace-nowrap"
+                    className="flex items-center gap-2 text-[13px] whitespace-nowrap"
                     title={`${r.count} upload${r.count === 1 ? '' : 's'}, median age ${r.medianAgeDays} days. Median views per upload, so one hit does not carry a format. Views accumulate, so an older format has had longer to gather them.`}
                   >
                     <span className="w-[76px] shrink-0 text-ink/70">
                       {r.label}
                       {r.count <= PROVISIONAL_AT && (
                         <span
-                          className="text-ink/30"
+                          className="text-[#5d574e]"
                           title={`Only ${r.count} uploads — indicative, not settled.`}
                         > ·</span>
                       )}
@@ -511,10 +511,10 @@ export default async function ArtistOverview({
               })}
             </div>
 
-            <details className="mt-2.5 text-[10px] text-ink/40 leading-relaxed">
+            <details className="mt-2.5 text-[13px] text-[#5d574e] leading-relaxed">
               <summary className="cursor-pointer hover:text-ink/65">About these figures</summary>
             {catalogue?.videos.length ? (
-              <div className="text-[10px] text-ink/35 mt-2.5 leading-relaxed">
+              <div className="text-[13px] text-[#5d574e] mt-2.5 leading-relaxed">
                 Across all {catalogue.retrieved} uploads
                 {catalogue.oldest ? `, back to ${catalogue.oldest.slice(0, 7)}` : ''}.
                 Median views per upload, so one hit does not carry a format.
@@ -524,7 +524,7 @@ export default async function ArtistOverview({
                   : '.'}
               </div>
             ) : (
-              <div className="text-[10px] text-ink/35 mt-2.5 leading-relaxed">
+              <div className="text-[13px] text-[#5d574e] mt-2.5 leading-relaxed">
                 From the recent upload window only, not the full catalogue.
               </div>
             )}
@@ -582,7 +582,7 @@ export default async function ArtistOverview({
           <Eyebrow>
             {topLongform.basis === 'recent' ? 'Long-form · moving now' : 'Top long-form'}
           </Eyebrow>
-          <span className="text-[10px] text-ink/35">{topLongform.note}</span>
+          <span className="text-[13px] text-[#5d574e]">{topLongform.note}</span>
         </div>
         <div className="mt-5">
           <VideoGrid
@@ -594,7 +594,7 @@ export default async function ArtistOverview({
 
         <div className="flex flex-wrap items-baseline justify-between gap-2 mt-12">
           <Eyebrow>{topShorts.basis === 'recent' ? 'Shorts · moving now' : 'Top Shorts'}</Eyebrow>
-          <span className="text-[10px] text-ink/35">{topShorts.note}</span>
+          <span className="text-[13px] text-[#5d574e]">{topShorts.note}</span>
         </div>
         <div className="mt-5">
           <VideoGrid

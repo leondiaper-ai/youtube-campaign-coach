@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { glow } from '@/components/ui/glows';
+import '@/components/board.css';
+import '@/components/briefing.css';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
 import { getLabelWorkspace } from '@/lib/labels';
 import { getArtistsForMarket } from '@/lib/marketScope';
@@ -33,35 +36,23 @@ export default async function LabelDeepDivesPage({
         { href: `/coach${mq}`, label: 'Coach' },
       ]} />
       <div className="max-w-[1180px] mx-auto px-6 pb-16">
-        <PageTitle title="Deep Dives" lede="Completed YouTube channel and campaign analysis for artists on this label's roster." />
-        <div className="text-sm text-muted mb-5">{reports.length} completed {reports.length === 1 ? 'report' : 'reports'} · {artists.length} tracked artists</div>
-        {reports.length === 0 ? (
-          <div className="border border-line rounded-lg p-8 text-muted">No completed deep dives are linked to this roster yet. Reports appear here when added to the shared Deep Dive registry.</div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {reports.map(({ artist, report }) => (
-              <Link key={artist.slug} href={report.href} className="block rounded-lg border border-line bg-surface p-6 no-underline text-ink hover:border-ink/40 transition-colors">
-                <div className="text-xs uppercase tracking-wider text-muted mb-3">YouTube Deep Dive</div>
-                <div className="flex items-center gap-3 mb-2">
-                  {artist.channelHandle && snaps.get(artist.channelHandle)?.thumbnail ? (
-                    <img src={snaps.get(artist.channelHandle)!.thumbnail} alt="" width={48} height={48}
-                      className="h-12 w-12 rounded-full object-cover border border-line shrink-0" />
-                  ) : (
-                    <span aria-hidden className="h-12 w-12 rounded-full bg-raised border border-line flex items-center justify-center text-sm font-bold shrink-0">
-                      {artist.name.split(/\s+/).map(part => part[0]).join('').slice(0, 2)}
-                    </span>
-                  )}
-                  <h2 className="text-xl font-bold">{artist.name}</h2>
+        <PageTitle title="Deep dives" lede={reports.length ? 'A close look at one artist’s channel: what’s working, what’s missing and what to do next.' : 'There are no deep dives for these artists yet. They’ll show here when they’re ready.'} />
+        <div className="ways">
+          {reports.map(({ artist, report }, i) => {
+            const face = artist.channelHandle && snaps.get(artist.channelHandle)?.thumbnail;
+            return (
+              <Link key={artist.slug} href={report.href} className="way night" style={glow(i)}>
+                <div className="head">
+                  <h3 className="bigtype">{artist.name}</h3>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {face && <img src={face} alt="" width={84} height={84} className="face" referrerPolicy="no-referrer" />}
                 </div>
-                <p className="text-sm text-secondary mb-4">{report.title}</p>
-                <div className="flex justify-between text-sm font-semibold">
-                  <span>{report.updated ? `Updated ${report.updated}` : 'Completed report'}</span>
-                  <span className="text-signal">View deep dive →</span>
-                </div>
+                <p>{report.title}</p>
+                <div className="foot"><span className="text-[14px] font-semibold text-[#d6cfc0]">{report.updated ? `Updated ${report.updated}` : ''}</span><span className="go">Open</span></div>
               </Link>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
     </main>
   );

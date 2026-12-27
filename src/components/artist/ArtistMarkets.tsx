@@ -49,13 +49,13 @@ export default function ArtistMarkets({ slug }: { slug: string }) {
 
   if (t && !t.ok) {
     return (
-      <div className="text-[13px] text-ink/40">
+      <div className="text-[13px] text-[#5d574e]">
         No Chartmetric audience data linked for this artist — markets unavailable, not zero.
       </div>
     );
   }
   if (!t) {
-    return <div className="text-[13px] text-ink/30">Loading audience markets…</div>;
+    return <div className="text-[13px] text-[#5d574e]">Loading audience markets…</div>;
   }
 
   const top3 = t.countries.slice(0, 3);
@@ -63,14 +63,14 @@ export default function ArtistMarkets({ slug }: { slug: string }) {
     if (t.cities.length > 0) {
       return (
         <div>
-          <div className="text-[13px] text-ink/40">
+          <div className="text-[13px] text-[#5d574e]">
             Chartmetric provides city data for this artist; a country breakdown is unavailable.
           </div>
           <YouTubeTerritories slug={slug} />
         </div>
       );
     }
-    return <div className="text-[13px] text-ink/40">Chartmetric returned no markets for this artist.</div>;
+    return <div className="text-[13px] text-[#5d574e]">Chartmetric returned no markets for this artist.</div>;
   }
 
   const maxViews = Math.max(...top3.map((c) => c.monthlyViews), 1);
@@ -91,13 +91,13 @@ export default function ArtistMarkets({ slug }: { slug: string }) {
               <span className="text-[34px] sm:text-[42px] font-black leading-none tracking-[-0.03em]">
                 {c.code2 ?? c.name.slice(0, 2).toUpperCase()}
               </span>
-              <span className="text-[12px] text-ink/45 leading-none pb-1">{pct(c.shareOfListed)}</span>
+              <span className="text-[12px] text-[#5d574e] leading-none pb-1">{pct(c.shareOfListed)}</span>
             </div>
             <div className="text-[13px] font-bold mt-1.5 tabular-nums">
               {fmt(c.monthlyViews)}
-              {c.isEstimate && <span className="text-[10px] font-normal text-ink/40"> est.</span>}
+              {c.isEstimate && <span className="text-[13px] font-normal text-[#5d574e]"> est.</span>}
             </div>
-            <div className="text-[11px] text-ink/40">{c.name}</div>
+            <div className="text-[13px] text-[#5d574e]">{c.name}</div>
             {/* A bar makes concentration readable at a glance — the point
                 of this block is "where is the audience", and three raw
                 numbers do not answer that as fast as three lengths do. */}
@@ -111,7 +111,7 @@ export default function ArtistMarkets({ slug }: { slug: string }) {
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink/40">
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-[#5d574e]">
         {/* Just the source. The reading date was being read as our
             staleness when it is Chartmetric's own, and "a different
             measure from lifetime channel views" was explaining something

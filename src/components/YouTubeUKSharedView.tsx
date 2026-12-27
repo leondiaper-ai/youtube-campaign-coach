@@ -24,7 +24,7 @@ import { bestFormatStack } from '@/lib/formatStack';
 import { commentDemand } from '@/lib/commentDemand';
 import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDaysBatch } from '@/lib/formatHistory';
-import PulseNav from '@/components/PulseNav';
+import { pulseNav } from '@/components/PulseNav';
 import PartnerLinkGuard from '@/components/PartnerLinkGuard';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
 
@@ -271,10 +271,10 @@ export default async function YouTubeUKSharedView({
 
   return (
     <main className="min-h-screen bg-paper text-ink">
-      {!partnerBriefing && <AppHeader
+      <AppHeader
         hideAutoLabels
-        nav={nav}
-        workspace="YouTube UK · Shared Watcher"
+        nav={partnerBriefing ? pulseNav('uk', '/weekly-pulse/channel-health') : nav}
+        workspace="Virgin Music UK"
         actions={<PartnerAddChannelButton />}
         meta={
           syncMeta ? (
@@ -292,22 +292,12 @@ export default async function YouTubeUKSharedView({
             <div>No sync data yet</div>
           )
         }
-      />}
+      />
 
       <div className="max-w-[1180px] mx-auto px-6">
-        {partnerBriefing && <header style={{ paddingTop: 48, marginBottom: 24 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-            <img src="/virgin-music-logo.png" alt="Virgin Music" style={{ height: 28, width: 'auto' }} />
-            <span style={{ fontSize: 11, color: '#A8A199' }}>×</span>
-            <img src="/youtube-icon.png" alt="" style={{ height: 16, width: 'auto' }} />
-            <span style={{ fontWeight: 700, fontSize: 14 }}>YouTube</span>
-          </div>
-          <PulseNav market="uk" />
-        </header>}
         <PageTitle
-          title="YouTube UK · Channel Health"
-          aside={partnerBriefing ? <PartnerAddChannelButton /> : undefined}
-          lede="Agreed UK priority artists · Same Watcher metrics and format intelligence · Roster reviewed every six months."
+          title="Channel health"
+          lede="The UK priority artists we’ve agreed with YouTube, and how their channels are doing. The list is reviewed every six months."
         />
 
         {/* Client-side board with toggle */}

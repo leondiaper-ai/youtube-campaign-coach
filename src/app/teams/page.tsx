@@ -5,7 +5,9 @@ import { listEntries } from '@/lib/teamWatcherStore';
 import { listPinned } from '@/lib/campaignStore';
 import { getArtistsForMarket } from '@/lib/marketScope';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
-import { SectionHead, Eyebrow } from '@/components/ui';
+import { glow } from '@/components/ui/glows';
+import '@/components/board.css';
+import '@/components/briefing.css';
 
 /* ═══════════════════════════════════════════════════════════════════════
    WORKSPACES
@@ -33,6 +35,10 @@ export const metadata = {
   description: 'Every regional board, and what is on it.',
   robots: { index: false, follow: false },
 };
+
+const Counts = ({ channels, priority }: { channels: number; priority: number }) => (
+  <dl className="figs sm"><div><dt>Channels</dt><dd>{channels}</dd></div><div><dt>Priorities</dt><dd>{priority}</dd></div></dl>
+);
 
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ market?: string }> }) {
   const query = await searchParams;
@@ -83,136 +89,28 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
       />
 
       <div className="max-w-[1180px] mx-auto px-6">
-        <PageTitle
-          title="Workspaces"
-          lede="Each region works its own roster on its own board. Everything any team adds joins the shared pool, so it is monitored that night and appears tagged on this view."
-        />
-
-        {/* ── The central view ──────────────────────────────────────── */}
-        <div className="mb-10">
-          <SectionHead title="Central view" meta="Every channel in the system" />
-          <Link
-            href="/growth"
-            className="group block no-underline bg-surface border border-line rounded-card p-5 transition-colors hover:border-line-strong"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-6">
-              <div className="min-w-0">
-                <Eyebrow>Virgin Music UK</Eyebrow>
-                <h3 className="text-h3 font-extrabold mt-1.5 text-ink">United Kingdom</h3>
-                <p className="text-body text-secondary mt-1.5 max-w-[56ch]">
-                  The default workspace. An artist with no market set belongs
-                  here, which is why this view sees the whole roster rather
-                  than a region of it.
-                </p>
-              </div>
-              <div className="flex gap-8 shrink-0">
-                <div>
-                  <div className="text-kpi font-black tabular-nums">{ukRoster.length}</div>
-                  <div className="text-[11px] font-bold uppercase tracking-label text-secondary mt-1.5">
-                    Channels
-                  </div>
-                </div>
-                <div>
-                  <div className="text-kpi font-black tabular-nums">{ukPinned.length}</div>
-                  <div className="text-[11px] font-bold uppercase tracking-label text-secondary mt-1.5">
-                    Priority
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 mt-5 pt-4 border-t border-line text-[11px] font-bold uppercase tracking-label text-signal">
-              Open Channel Health
-              <span className="transition-transform group-hover:translate-x-0.5" aria-hidden>→</span>
-            </div>
+        <PageTitle title="Workspaces" lede="Every territory has its own board. An artist added on any of them is checked every night." />
+        <div className="ways">
+          {/* The UK isn't a team board: it's where an artist with no territory lands, and it sees everyone. */}
+          <Link href="/growth" className="way night" style={glow(0)}>
+            <h3 className="bigtype">United Kingdom</h3>
+            <p>Sees every artist, from every territory.</p>
+            <div className="foot"><Counts channels={ukRoster.length} priority={ukPinned.length} /><span className="go">Open</span></div>
           </Link>
+          {teams.map(({ team, market, count, pinned, lastTouched }, i) => (
+            // The link carries the team's key, so opening it here is the same as being sent it.
+            <a key={team.slug} href={teamUrl(team)} className="way night" style={glow(i + 1)}>
+              <h3 className="bigtype">{market?.name ?? team.name.replace(/ — Campaign Board$/, '')}</h3>
+              <p>{count === 0 ? 'Nobody added yet.' : lastTouched ? `Last changed ${new Date(lastTouched).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}.` : ''}
+                {!market && ' No territory is set, so its plans and briefings open the UK ones.'}</p>
+              <div className="foot"><Counts channels={count} priority={pinned} /><span className="go">Open</span></div>
+            </a>
+          ))}
         </div>
 
-        {/* ── Regional boards ───────────────────────────────────────── */}
-        <div className="mb-10">
-          <SectionHead
-            title="Regional boards"
-            meta={`${teams.length} ${teams.length === 1 ? 'team' : 'teams'}`}
-          />
-          <div className="grid gap-4 lg:grid-cols-2">
-            {teams.map(({ team, market, count, pinned, lastTouched }) => (
-              /* The whole tile is the link. Three buttons in a row made the
-                 card look like a menu of equal choices, when the board is
-                 the destination and the other two are reachable from it. */
-              <a
-                key={team.slug}
-                href={teamUrl(team)}
-                className="group no-underline bg-surface border border-line rounded-card p-5 flex flex-col transition-colors hover:border-line-strong"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <Eyebrow>{market ? market.orgName : team.regionTag}</Eyebrow>
-                    <h3 className="text-h3 font-extrabold mt-1.5 truncate text-ink">
-                      {team.name.replace(/ — Campaign Board$/, '')}
-                    </h3>
-                  </div>
-                  <span className="text-[11px] font-bold uppercase tracking-label px-2 py-1 rounded bg-raised text-secondary shrink-0">
-                    {team.regionTag}
-                  </span>
-                </div>
-
-                <div className="flex gap-8 mt-4">
-                  <div>
-                    <div className="text-kpi font-black tabular-nums">
-                      {count || <span className="text-faint">0</span>}
-                    </div>
-                    <div className="text-[11px] font-bold uppercase tracking-label text-secondary mt-1.5">
-                      Channels
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-kpi font-black tabular-nums">
-                      {pinned || <span className="text-faint">0</span>}
-                    </div>
-                    <div className="text-[11px] font-bold uppercase tracking-label text-secondary mt-1.5">
-                      Priority
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-micro text-muted mt-3">
-                  {count === 0
-                    ? 'Board is empty — the team builds it themselves.'
-                    : lastTouched
-                      ? `Last updated ${new Date(lastTouched).toLocaleDateString('en-GB', {
-                          day: 'numeric', month: 'short', year: 'numeric',
-                        })}`
-                      : 'No update recorded yet.'}
-                </div>
-
-                {!market && (
-                  /* A board with no market falls back to the UK pages, which
-                     is the bug that sent Nordics to another region's
-                     campaigns. Surfaced rather than left to be noticed. */
-                  <div className="text-micro text-warn mt-3">
-                    No market configured — the planner and briefing links fall
-                    back to the UK.
-                  </div>
-                )}
-
-                {/* The link carries the team's key, so opening it from here
-                    is the same as being sent the URL. */}
-                <div className="flex items-center gap-1.5 mt-auto pt-4 mt-4 border-t border-line text-[11px] font-bold uppercase tracking-label text-signal">
-                  Open board
-                  <span className="transition-transform group-hover:translate-x-0.5" aria-hidden>→</span>
-                </div>
-              </a>
-            ))}
-          </div>
-        </div>
-
-        <div className="pb-14 text-micro text-muted max-w-[72ch] leading-relaxed">
-          <strong className="text-secondary">On the board links.</strong> Each one
-          carries an unguessable key rather than a login. Anyone holding the URL
-          can open that board, and so can anyone they forward it to — which is
-          the right trade for public YouTube figures, but worth knowing before
-          this page is shared. Rotating a key in <code>lib/teams.ts</code> revokes
-          every link ever sent for that board.
-        </div>
+        <p className="mt-8 mb-0 pb-14 text-[14px] text-[#5d574e] max-w-[64ch]">
+          <b className="text-ink">Before you share this page:</b> each board opens with a private link and no password. Anyone who has the link can open that board and pass it on. We can change a link at any time, which switches off the old one.
+        </p>
       </div>
     </main>
   );

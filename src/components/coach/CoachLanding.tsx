@@ -46,11 +46,11 @@ function MediaCard({ upload, inline = false }: { upload: UploadRef; inline?: boo
         <Image fill sizes={short ? '96px' : inline ? '112px' : '240px'} src={`https://i.ytimg.com/vi/${upload.id}/mqdefault.jpg`}
           alt="" loading="lazy" className="object-cover transition-opacity group-hover:opacity-90" />
       </span>
-      {short && !inline ? <span className="block mt-1 text-[11px] tabular-nums font-semibold text-ink" title={`${upload.title} · ${fullDate(upload.publishedAt)}`}>
+      {short && !inline ? <span className="block mt-1 text-[13px] tabular-nums font-semibold text-ink" title={`${upload.title} · ${fullDate(upload.publishedAt)}`}>
         <span className="sr-only">{upload.title}, </span>{upload.views == null ? '—' : `${compact(upload.views)} views`}
       </span> : <span className={`block min-w-0 ${inline ? '' : 'mt-1.5'}`}>
         <span className="block line-clamp-2 break-words text-micro font-bold leading-snug" title={upload.title}>{upload.title}</span>
-        <span className="block text-[11px] leading-snug text-secondary mt-0.5" title={upload.views == null ? undefined : `${exact(upload.views)} lifetime views · ${fullDate(upload.publishedAt)}`}>
+        <span className="block text-[13px] leading-snug text-secondary mt-0.5" title={upload.views == null ? undefined : `${exact(upload.views)} lifetime views · ${fullDate(upload.publishedAt)}`}>
           {upload.format} · <span className="tabular-nums font-semibold text-ink">{upload.views == null ? 'views n/a' : `${compact(upload.views)} views`}</span>
         </span>
       </span>}
@@ -66,14 +66,14 @@ function MediaStrip({ uploads, limit = 4, heroId, showDate = false, ghosts = [] 
       <ul className="flex flex-wrap gap-x-2 gap-y-3 list-none m-0 p-0 items-start">
         {(expanded ? uploads : uploads.slice(0, limit)).map(upload => (
           <li key={upload.id} className={upload.shape === 'short' ? 'w-[76px] min-w-0' : upload.id === heroId ? 'w-[200px] sm:w-[230px] min-w-0 max-w-full' : 'w-[160px] sm:w-[180px] min-w-0 max-w-full'}>
-            {upload.id === heroId && <span className="mb-1 inline-block rounded bg-ink px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">Main video</span>}
+            {upload.id === heroId && <span className="mb-1 inline-block rounded bg-ink px-1.5 py-0.5 text-[13px] font-bold text-white">Main video</span>}
             <MediaCard upload={upload} />
-            {showDate && <time className="mt-0.5 block text-[11px] text-secondary" dateTime={upload.publishedAt}>{shortDate(upload.publishedAt)}</time>}
+            {showDate && <time className="mt-0.5 block text-[13px] text-secondary" dateTime={upload.publishedAt}>{shortDate(upload.publishedAt)}</time>}
           </li>
         ))}
         {ghosts.map(name => <li key={name} className="w-[160px] sm:w-[180px] min-w-0 max-w-full">
           <span className="grid aspect-video w-full place-items-center rounded border-2 border-dashed border-[#E3A595] bg-[#FFF6F3] px-2 text-center text-micro font-bold text-[#9B2C14]">+ {name}</span>
-          <span className="block mt-1 text-[11px] font-semibold text-[#9B2C14]">Not found in tracked uploads</span>
+          <span className="block mt-1 text-[13px] font-semibold text-[#9B2C14]">Not found in tracked uploads</span>
         </li>)}
       </ul>
       {uploads.length > limit && <button type="button" aria-expanded={expanded}
