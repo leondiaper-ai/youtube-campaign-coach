@@ -113,7 +113,7 @@ function generateSummary(
   if (status === 'Mixed signals') {
     if (slow && liked) return support ? 'People who watch it like it, but it hasn’t reached as many as usual yet.' : 'People who watch it like it, but fewer than usual have found it. Try a new thumbnail or title.';
     if (metrics.conversionInsufficient) return 'People are watching and reacting. It’s too early to say if they’re subscribing.';
-    return 'Some signs are good. Others need attention.';
+    return 'Mixed so far. Some signs are good and others need attention.';
   }
   if (status === 'Building') {
     if (!metrics.velocityAvailable) return 'There’s nothing similar on the channel to compare it with yet.';
