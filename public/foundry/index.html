@@ -3,591 +3,131 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Foundry Watch — VMG YouTube Hub</title>
-<meta name="description" content="Following artists selected for YouTube Music Foundry to see how their channels develop.">
+<title>Foundry artists, VMG YouTube Hub</title>
+<meta name="description" content="The developing artists YouTube picked for Foundry in 2026, and how they run their channels.">
+<meta name="theme-color" content="#111111">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=DM+Mono:wght@300;400;500&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<style>
-/* ══════════════════════════════════════════════════════════════════════
-   FOUNDRY WATCH
-
-   Inherits the Intelligence Hub system — same type stack, same ink, same
-   gutter — with the violet the Hub already assigns to Foundry.
-
-   Deliberately a short page. It answers "who is in the cohort and what are
-   their channels doing right now", and stops. Watcher holds the data and
-   builds the history; this is the reading surface.
-   ══════════════════════════════════════════════════════════════════════ */
-
-:root{
-  --ink:#08080A; --ink-2:#0E0E13;
-  --paper:#F4F2ED; --bone:#C6C2B9; --dim:#7A766E;
-  --line:rgba(244,242,237,.11);
-  --signal:#FFE24A;
-  --fdy:#A98BFF;
-
-  /* ── MUTED FIELD PALETTE ──────────────────────────────────────────
-     Six desaturated tones, used as flat colour fields behind chunky
-     type. Deliberately ours rather than lifted from the reference —
-     that palette belongs to another publisher's identity. These are
-     dulled well below the Hub's signal yellow and Foundry violet, so a
-     colour field reads as texture and the accents still mean something.
-     Each is dark enough to carry --paper text at comfortable contrast. */
-  --m-olive:#6E7042;
-  --m-clay:#8F5140;
-  --m-slate:#43586B;
-  --m-moss:#4A6550;
-  --m-plum:#5E4668;
-  --m-sand:#8A7550;
-
-  --pad:clamp(1.4rem,5vw,5rem);
-}
-
-/* ── CONDENSED DISPLAY ────────────────────────────────────────────────
-   Archivo's variable width axis runs 62–125. The Hub sets it wide (108)
-   for its editorial voice; this page borrows the opposite end — narrow
-   and very heavy — for statement type only. Tall, tight, packed. Used
-   sparingly: the hero, the count, and one band. Everywhere else keeps
-   the Hub's normal display so the two pages still read as a family. */
-.chunk{
-  font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 74,'wght' 900;
-  text-transform:uppercase;line-height:.84;letter-spacing:-.005em;
-  color:var(--paper);margin:0;
-}
-
-/* Stacked lines divided by hairlines — the device that makes a block of
-   display type read as a set of statements rather than a paragraph. */
-.ruled{border-top:1px solid currentColor}
-.ruled > span{display:block;border-bottom:1px solid currentColor;padding-block:.06em .1em}
-*{box-sizing:border-box}
-body{margin:0;background:var(--ink);color:var(--bone);
-  font-family:'Instrument Sans',system-ui,sans-serif;font-size:clamp(15px,1.02vw,17px);
-  line-height:1.55;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-
-.display{font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 108,'wght' 800;
-  text-transform:uppercase;line-height:.9;letter-spacing:-.012em;color:var(--paper);margin:0}
-h1.display{font-size:clamp(2.4rem,6.6vw,5.6rem)}
-h3.display{font-size:clamp(1.05rem,1.7vw,1.4rem);font-variation-settings:'wdth' 104,'wght' 750}
-.label{font-family:'DM Mono',monospace;font-size:.63rem;letter-spacing:.17em;
-  text-transform:uppercase;color:var(--dim)}
-.body{color:var(--bone);max-width:58ch}
-.wrap{padding-inline:var(--pad);max-width:1680px;margin:0 auto}
-section{padding-block:clamp(2.6rem,5vw,4.6rem)}
-.eyebrow{display:flex;align-items:baseline;gap:.9rem;margin-bottom:clamp(1.2rem,2.6vw,2rem)}
-.eyebrow .bar{flex:1;height:1px;background:var(--line)}
-
-.mast{position:sticky;top:0;z-index:60;background:rgba(8,8,10,.86);
-  backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.mast-in{display:flex;align-items:center;gap:1.4rem;padding:.8rem var(--pad);max-width:1680px;margin:0 auto}
-.brand{font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 100,'wght' 800;
-  text-transform:uppercase;font-size:.84rem;color:var(--paper)}
-.brand b{color:var(--signal);font-weight:inherit}
-.mast .here{font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--fdy);margin-left:auto}
-
-/* Navigation identical to the Hub's — same type, size, tracking and hover.
-   The only difference is the current page, which is violet and underlined
-   rather than clickable: you should be able to see where you are without
-   reading the URL. */
-.mast nav{display:flex;gap:1.5rem;margin-left:auto;flex-wrap:wrap}
-.mast nav a{font-family:'DM Mono',monospace;font-size:.66rem;letter-spacing:.16em;
-  text-transform:uppercase;color:var(--dim);padding-block:.3rem;border-bottom:1px solid transparent}
-.mast nav a:hover{color:var(--paper);border-bottom-color:var(--signal)}
-.mast nav a.current{color:var(--fdy);border-bottom-color:var(--fdy);cursor:default}
-.mast nav a.current:hover{color:var(--fdy);border-bottom-color:var(--fdy)}
-@media(max-width:700px){.mast nav{gap:1rem}.mast nav a{font-size:.6rem}}
-
-/* ── hero ── */
-.hero{padding-top:clamp(2.4rem,5vw,4rem);padding-bottom:clamp(1.4rem,2.6vw,2rem)}
-.hero .label{color:var(--fdy)}
-.hero .lede{margin-top:1.2rem;max-width:56ch;font-size:clamp(1rem,1.3vw,1.14rem)}
-.count{display:flex;align-items:baseline;gap:1rem;margin-top:clamp(1.8rem,3.4vw,2.6rem);
-  padding-top:clamp(1.2rem,2.4vw,1.8rem);border-top:1px solid var(--line)}
-.count .n{font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 74,'wght' 900;
-  font-size:clamp(3.2rem,7vw,5.6rem);line-height:.8;color:var(--fdy)}
-.gap-note{margin-top:1.2rem;padding-left:1rem;border-left:2px solid var(--fdy);max-width:56ch}
-
-/* ── featured channels ─────────────────────────────────────────────────
-   Three cards above the list, for the channels publishing right now.
-
-   ON THE CRITERION. Watcher holds one day of history for this cohort, so
-   there is no trend to rank on and nothing here claims to identify the
-   "best" channel. The one thing the data supports is recency: who has
-   published most recently. That is stated on the page rather than implied,
-   and the section disappears entirely if nobody has uploaded this week.
-
-   Every channel stays in the full list below. A card is emphasis, not a
-   filter — nobody should have to wonder where an artist went. */
-.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));
-  gap:clamp(.9rem,1.8vw,1.4rem)}
-.fcard{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;
-  overflow:hidden;background:var(--ink-2);transition:border-color .3s,transform .3s}
-.fcard:hover{border-color:rgba(244,242,237,.28);transform:translateY(-2px)}
-/* The field carries the newest upload's thumbnail where we have one. The
-   muted colour sits underneath as the background, so a channel with no
-   video still gets a field rather than a hole, and a thumbnail that fails
-   to load degrades to colour rather than to grey. A gradient keeps the
-   date legible over whatever the artwork happens to be. */
-/* The date sits at the TOP of the field. It used to sit at the bottom,
-   where the avatar overlapping the field edge ran straight through it. */
-.fcard .field{position:relative;height:150px;display:flex;align-items:flex-start;
-  padding:.8rem 1rem;background-size:cover;background-position:center;overflow:hidden}
-.fcard .field img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-  transition:transform 1s cubic-bezier(.2,.7,.2,1)}
-.fcard:hover .field img{transform:scale(1.05)}
-/* Dark at both ends: the top carries the date, the bottom meets the card
-   body and the avatar. */
-.fcard .field::after{content:'';position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(8,8,10,.74) 0%,rgba(8,8,10,.28) 38%,
-    rgba(8,8,10,.5) 72%,rgba(8,8,10,.9) 100%)}
-.fcard .field .when{position:relative;z-index:2;font-family:'DM Mono',monospace;font-size:.6rem;
-  letter-spacing:.14em;text-transform:uppercase;color:var(--paper)}
-/* Avatar overlaps the field edge — the one piece of the card that is the
-   artist rather than their artwork. */
-.fcard .av{position:absolute;left:1rem;top:-26px;width:52px;height:52px;border-radius:50%;
-  border:2px solid var(--ink-2);background:var(--ink);background-size:cover;background-position:center;z-index:3}
-.fcard .body-in{position:relative}
-.fcard .body-in{padding:1.9rem 1.1rem 1.2rem;display:flex;flex-direction:column;flex:1}
-.fcard h3{margin:0;font-size:clamp(1.1rem,1.7vw,1.4rem)}
-.fcard .hand{margin-top:.3rem}
-.fcard .nums{display:flex;gap:1.6rem;margin-top:auto;padding-top:1.1rem;border-top:1px solid var(--line)}
-.fcard .nums .n{font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 100,'wght' 800;
-  font-size:1.15rem;line-height:1;color:var(--paper)}
-.fcard .nums .k{margin-top:.28rem}
-.fcard .react{margin-top:.7rem;font-family:'DM Mono',monospace;font-size:.6rem;
-  letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
-.feat-note{margin-top:1rem;font-size:.84rem;color:var(--dim);max-width:62ch}
-
-/* ── cohort ──
-   One row per artist. The name leads; the figures sit under it as small
-   labelled numbers. A channel with nothing to show yet renders fewer
-   figures rather than a line of em-dashes. */
-.cohort{border-top:1px solid var(--line)}
-.row{display:grid;grid-template-columns:minmax(0,2.2fr) repeat(4,minmax(0,1fr)) auto;
-  gap:clamp(.8rem,2vw,1.8rem);align-items:center;
-  padding:clamp(.95rem,1.9vw,1.3rem) 0;border-bottom:1px solid var(--line);
-  border-left:2px solid transparent;transition:border-left-color .3s,padding-left .35s}
-.row:hover{border-left-color:var(--fdy);padding-left:.7rem}
-.row .who h3{margin:0}
-.row .who .meta{margin-top:.28rem;display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}
-.row .m .n{font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 106,'wght' 780;
-  font-size:clamp(.95rem,1.4vw,1.2rem);line-height:1;color:var(--paper)}
-.row .m .k{margin-top:.28rem}
-.row .go{font-family:'DM Mono',monospace;font-size:.6rem;letter-spacing:.14em;
-  text-transform:uppercase;color:var(--dim);white-space:nowrap}
-.row:hover .go{color:var(--fdy)}
-.label.vmg{color:var(--signal)}
-/* Country sits in the existing meta line beside the handle — a marker, not
-   a column. The flag carries at the label's own size; letter-spacing is
-   dropped so the two regional indicators stay joined as one glyph pair. */
-.label.country{color:var(--bone);letter-spacing:.06em}
-/* The intake an artist came from — Summer or Fall — is carried in the data
-   and returned by the API, but deliberately not shown. On the page this is
-   one cohort of developing artists; which month YouTube picked them is
-   provenance, not something a reader needs while scanning the list. */
-/* The newest upload, under the name. This is the line that makes someone
-   click: a title and a view count says what is happening on the channel in
-   a way that "406K subscribers" never does. */
-.row .latest{margin-top:.34rem;font-size:.84rem;color:var(--bone);
-  display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
-.row .latest b{font-weight:400;color:var(--paper)}
-
-/* Format range as six dots — filled for the formats published in the last
-   90 days, hollow for the rest. The Watcher shows the same shape, so the
-   two surfaces read the same way. */
-.dots{display:flex;gap:.24rem;margin-top:.34rem}
-.dot{width:7px;height:7px;border-radius:50%;border:1px solid var(--dim)}
-.dot.on{background:var(--fdy);border-color:var(--fdy)}
-@media(max-width:1200px){
-  .row{grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr)) auto}
-  .row .m.hide-lg{display:none}
-}
-@media(max-width:1000px){
-  .row{grid-template-columns:minmax(0,1.6fr) repeat(2,minmax(0,1fr)) auto}
-  .row .m.hide-md{display:none}
-}
-@media(max-width:680px){
-  .row{grid-template-columns:1fr 1fr;gap:.7rem}
-  .row .who,.row .go{grid-column:1/-1}
-}
-
-/* ── statement band ──────────────────────────────────────────────────
-   One full-bleed muted field with condensed type on it. Editorial
-   punctuation between the cohort and the notes — it gives the page a
-   change of pace and carries the research question in the artists' own
-   scale rather than in a paragraph nobody reads. */
-.band{background:var(--m-olive);color:var(--paper)}
-.band .chunk{color:var(--paper);font-size:clamp(2rem,6.2vw,5rem)}
-.band .ruled{border-color:rgba(244,242,237,.32)}
-.band .ruled > span{border-color:rgba(244,242,237,.32)}
-.band .sub{margin-top:clamp(1.2rem,2.4vw,1.8rem);max-width:52ch;color:rgba(244,242,237,.86)}
-
-/* A muted chip per artist. Deterministic from the channel ID, so an
-   artist keeps the same colour on every visit and the eye can learn the
-   list. Decoration that does a small job rather than none. */
-.chip-c{width:10px;height:38px;flex:0 0 auto;border-radius:1px}
-.row .who{display:flex;align-items:center;gap:.85rem}
-.row .who .txt{min-width:0}
-
-/* ── editorial ── */
-.editorial{background:var(--ink-2);border-block:1px solid var(--line)}
-.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));
-  gap:clamp(1.2rem,2.6vw,2.2rem);margin-top:clamp(1.2rem,2.4vw,1.8rem)}
-.note{padding-left:1rem;border-left:2px solid var(--fdy)}
-.note .k{color:var(--fdy)}
-.note h4{font-family:'Archivo',sans-serif;font-variation-settings:'wdth' 104,'wght' 750;
-  text-transform:uppercase;font-size:1rem;color:var(--paper);margin:.45rem 0 .4rem}
-.note p{margin:0;font-size:.92rem;max-width:34ch}
-.empty{padding-left:1rem;border-left:2px solid var(--fdy);max-width:60ch}
-
-footer{padding-block:clamp(2rem,4vw,3rem);border-top:1px solid var(--line)}
-.reveal{opacity:0;transform:translateY(12px);transition:opacity .65s cubic-bezier(.2,.7,.2,1),transform .65s cubic-bezier(.2,.7,.2,1)}
-.reveal.in{opacity:1;transform:none}
-@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Inter:wght@400..800&display=swap" rel="stylesheet">
+<!-- The hub's own styles. The only difference here is the light. -->
+<link rel="stylesheet" href="/intelligence/hub.css">
+<style>:root{--lit:#8b5cff;--lift:#5fc8ff}</style>
 </head>
 <body>
 
-<header class="mast">
-  <div class="mast-in">
-    <a class="brand" href="/intelligence">VMG <b>YouTube Hub</b></a>
-    <!-- The same four destinations as the Hub, in the same order, so this
-         page reads as part of the product rather than somewhere you landed.
-         Campaigns and Artists are sections of the Hub, so they carry the
-         anchor with them and arrive in the right place. Foundry is marked
-         current rather than linked to itself. -->
-    <nav>
-      <a href="/intelligence#campaigns">Campaigns</a>
-      <a href="/intelligence#artists">Artists</a>
-      <a class="current" aria-current="page">Foundry</a>
-      <a href="https://youtube-insights-pi.vercel.app/preview.html" target="_blank" rel="noopener">Analysis</a>
-    </nav>
-  </div>
-</header>
+<div class="dark stage"><div class="in">
+  <nav class="nav" aria-label="Hub">
+    <a class="mark" href="/intelligence" aria-label="YouTube Hub"><img src="/virgin-music-group.svg" width="71" height="47" alt="Virgin Music Group"><i></i><img src="/youtube-icon-sm.png" width="34" height="24" alt="YouTube"><b class="big">Hub</b></a>
+    <a href="/intelligence#artists">Artists</a>
+    <a href="/intelligence#spotlight">This week</a>
+    <a href="/foundry" aria-current="page">Foundry</a>
+  </nav>
+  <h1>Foundry artists</h1>
+  <p class="sub"><span id="count">The</span> developing artists YouTube picked for Foundry in 2026: what they’re posting, and what we could borrow.</p>
+  <section id="top" aria-label="Most watched new uploads">
+    <div class="live" id="topGrid" aria-busy="true"><div class="camp wait">Loading artists…</div><div class="camp wait"></div><div class="camp wait"></div></div>
+  </section>
+</div></div>
 
-<section class="hero wrap">
-  <div class="label reveal">YouTube Foundry 2026</div>
-  <h1 class="chunk ruled reveal" style="margin-top:.9rem;font-size:clamp(3rem,11vw,9rem);color:var(--paper)">
-    <span>Foundry</span><span>Watch</span>
-  </h1>
-  <p class="lede reveal">
-    Following artists selected for YouTube Music Foundry to see how their channels develop,
-    what formats they're using and what we can learn for our own campaigns.
-  </p>
-  <div class="count reveal">
-    <span class="n" id="figCount">—</span>
-    <span class="label" id="figLabel">artists currently tracked</span>
+<main>
+<section class="part"><div class="in">
+  <h2 class="t">Find an artist</h2>
+  <div class="find">
+    <input id="q" type="search" placeholder="Search artists or countries" aria-label="Search artists or countries" autocomplete="off">
+    <div class="chips" id="chips" role="group" aria-label="Filter artists"></div>
   </div>
-  <div id="gapNote"></div>
-</section>
+  <p class="sr" id="found" aria-live="polite"></p>
+  <ul class="list" id="list"></ul>
+</div></section>
 
-<!-- Featured: channels publishing right now. Rendered only when at least
-     one channel in the cohort has uploaded within seven days. -->
-<section class="wrap" id="featured" style="display:none;padding-bottom:0">
-  <div class="eyebrow reveal">
-    <span class="label" style="color:var(--fdy)">Publishing now</span><span class="bar"></span>
-    <span class="label" id="featCount"></span>
-  </div>
-  <div class="feat" id="featGrid"></div>
-  <p class="feat-note reveal" id="featNote"></p>
-</section>
+<section class="dark week" id="habits" hidden><div class="in">
+  <h2 class="t" style="font-size:clamp(2.6rem,6vw,4.4rem);line-height:.9">What they do</h2>
+  <p class="sub" id="lesson"></p>
+  <dl class="facts" id="facts"></dl>
+  <ul class="kinds" id="kinds"></ul>
+</div></section>
 
-<section class="wrap">
-  <div class="eyebrow reveal">
-    <span class="label" style="color:var(--fdy)">The cohort</span><span class="bar"></span>
-    <span class="label">Most recently active first</span>
-    <span class="label" id="cohortLabel"></span>
-  </div>
-  <div class="cohort" id="cohort"><div class="label" style="padding:2rem 0">Loading cohort…</div></div>
-</section>
+<!-- Written by hand in foundryCohort.ts. Nothing written, nothing shown. -->
+<section class="part" id="notes" hidden><div class="in">
+  <h2 class="t">Worth a look</h2>
+  <ul class="list" id="noteList" style="margin-top:20px"></ul>
+</div></section>
+</main>
 
-<!-- Statement band: the research question, at scale, on a muted field. -->
-<section class="band">
-  <div class="wrap">
-    <h2 class="chunk ruled reveal">
-      <span>What are</span><span>they doing</span><span>that we</span><span>aren't?</span>
-    </h2>
-    <p class="sub reveal">
-      <span id="bandCount">Developing channels</span>, watched for cadence, format and the
-      shape of a release — the same things we look at across our own campaigns.
-    </p>
-  </div>
-</section>
-
-<!-- The editorial layer: hand-written, or absent. -->
-<section class="editorial">
-  <div class="wrap">
-    <div class="eyebrow reveal"><span class="label" style="color:var(--fdy)">Worth watching</span><span class="bar"></span></div>
-    <div id="notes"></div>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap" style="display:flex;flex-wrap:wrap;gap:1.2rem;justify-content:space-between">
-    <div>
-      <a class="brand" href="/intelligence">VMG <b>YouTube Hub</b></a>
-      <p class="label" style="margin-top:.5rem">Campaigns · Artists · Foundry · Analysis</p>
-    </div>
-    <p class="label" style="max-width:42ch;text-align:right">
-      Public YouTube data via Watcher. We observe channel behaviour; we have no visibility
-      of YouTube's programme or its selection.
-    </p>
-  </div>
-</footer>
+<footer style="padding-top:30px"><div class="in" id="foot">Public YouTube data. We can’t see how YouTube chooses these artists or what it gives them.</div></footer>
 
 <script>
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c =>
-  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+/* 2K, never 2.0K, the same as everywhere else. */
+const compact = n => { if (typeof n !== 'number' || !isFinite(n)) return '—'; const t = (v, p) => String(Number(v.toFixed(p)));
+  return n >= 999500 ? t(n / 1e6, n >= 1e7 ? 0 : 1) + 'M' : n >= 999.5 ? t(n / 1e3, n >= 1e4 ? 0 : 1) + 'K' : String(n); };
+const ago = d => d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 60 ? `${d} days ago` : `${Math.round(d / 30.4)} months ago`;
+const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+const from = r => (r.countries || []).map(c => c.name).join(' and ');
+const days = r => typeof r.channel?.daysSinceUpload === 'number' ? r.channel.daysSinceUpload : Infinity;
+const channelUrl = r => `https://www.youtube.com/channel/${encodeURIComponent(r.channelId)}`;
+/* A row of hashtags isn't a title. */
+const called = t => { const s = (t || '').replace(/#\S+/g, ' ').replace(/\s+/g, ' ').trim(); return s || 'A new Short'; };
 
-const compact = n => {
-  if (typeof n !== 'number' || !Number.isFinite(n)) return null;
-  if (n >= 1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'') + 'B';
-  if (n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'') + 'M';
-  if (n >= 1e3) return (n/1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/,'') + 'K';
-  return String(n);
-};
+let rows = [], kind = '';
+const KIND = { week: ['Posted this week', r => days(r) <= 7], mix: ['Three or more formats', r => (r.channel?.formats?.count ?? 0) >= 3], quiet: ['Quiet', r => days(r) > 30], ours: ['With us too', r => r.vmgManaged] };
 
-const ago = d => {
-  if (typeof d !== 'number' || !Number.isFinite(d)) return null;
-  if (d <= 0) return 'today';
-  if (d === 1) return 'yesterday';
-  if (d < 30) return d + ' days ago';
-  if (d < 365) return Math.round(d/30) + ' months ago';
-  return Math.round(d/365) + ' years ago';
-};
-
-/* A figure renders only when it exists — never a dash standing in for a
-   number we don't have. */
-const cell = (value, label, cls='') =>
-  value == null ? `<div class="m ${cls}"></div>`
-                : `<div class="m ${cls}"><div class="n">${esc(value)}</div><div class="k label">${esc(label)}</div></div>`;
-
-/* Stable per-artist colour: hash the channel ID into the muted palette.
-   Same artist, same colour, every load — which is what makes it useful
-   rather than confetti. */
-const MUTED = ['--m-olive','--m-clay','--m-slate','--m-moss','--m-plum','--m-sand'];
-function chipColour(channelId) {
-  let h = 0;
-  for (let i = 0; i < channelId.length; i++) h = (h * 31 + channelId.charCodeAt(i)) >>> 0;
-  return `var(${MUTED[h % MUTED.length]})`;
+function card(r, i) {
+  const c = r.channel, l = c.latest, lit = i === 0;
+  return `<a class="camp ${lit ? 'lit' : ''}" href="https://www.youtube.com/watch?v=${esc(l.videoId)}" target="_blank" rel="noopener">
+    ${lit ? (c.avatar ? `<span class="gate" aria-hidden="true"><svg viewBox="0 0 200 150" stroke-width="8">${[60, 76, 92].map(x => `<path d="M${100 - x} 150V96a${x} ${x} 0 0 1 ${2 * x} 0V150"/>`).join('')}</svg><img src="${esc(c.avatar.replace(/=s\d+/, '=s400'))}" alt="" referrerpolicy="no-referrer"></span>` : '') : `<img class="art" src="${esc(l.thumb)}" alt="" loading="lazy">`}
+    <p class="eye">${lit ? 'Most watched this week' : `Posted ${ago(c.daysSinceUpload)}`}</p>
+    <h2>${esc(r.name)}</h2>
+    <p class="title">${esc(from(r))}</p>
+    <div class="foot"><span class="big">${compact(l.views)}</span><small>views on their newest upload${lit ? `, posted ${ago(c.daysSinceUpload)}` : ''}</small>
+      <p class="nx cut">${esc(called(l.title))}</p>
+      <span class="go">Watch it</span></div></a>`;
 }
 
-/* "15 long · 4 short", or whichever half exists, or nothing. */
-function splitLine(c) {
-  const parts = [];
-  if (c.videos30d) parts.push(`${c.videos30d} long`);
-  if (c.shorts30d) parts.push(`${c.shorts30d} short`);
-  return parts.join(' · ');
+function row(r) {
+  const c = r.channel, l = c?.latest;
+  return `<li><a href="${channelUrl(r)}" target="_blank" rel="noopener">
+    <div class="face">${c?.avatar ? `<img src="${esc(c.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<i></i>'}<h3>${esc(r.name)}${r.vmgManaged ? '<span class="on">With us</span>' : ''}</h3></div>
+    <p>${esc(from(r))}${c ? `, ${compact(c.subscribers)} subscribers` : ''}${l ? `<br><span class="cut">${esc(called(l.title))}${l.views != null ? `, ${compact(l.views)} views` : ''}</span>` : ''}</p>
+    <small>${isFinite(days(r)) ? `Posted ${ago(days(r))}` : 'No uploads seen'}</small></a></li>`;
 }
 
-/* Engagement on the newest upload, as counts. Deliberately not comment
-   text: the qualification layer that decides whether a comment is safe and
-   representative reads English only, and most of this cohort does not
-   publish in English. "1.2K comments" is true in every language; a comment
-   we cannot read is not something to put on a page. */
-function engagement(c) {
-  const l = c.latest;
-  if (!l) return '';
-  const parts = [];
-  if (typeof l.likes === 'number' && l.likes > 0) parts.push(`${compact(l.likes)} likes`);
-  if (typeof l.comments === 'number' && l.comments > 0) parts.push(`${compact(l.comments)} comments`);
-  return parts.join(' · ');
+function render() {
+  const q = plain($('q').value), shown = rows.filter(r => (!kind || KIND[kind][1](r)) && (!q || plain(`${r.name} ${r.handle} ${from(r)}`).includes(q)));
+  $('list').innerHTML = shown.map(row).join('') || '<li class="none">Nobody by that name here.</li>';
+  $('found').textContent = `${shown.length} artists`;
+  $('chips').innerHTML = [['', 'All', rows.length], ...Object.entries(KIND).map(([k, [name, is]]) => [k, name, rows.filter(is).length])].filter(c => c[2])
+    .map(([k, name, n]) => `<button type="button" data-k="${k}" aria-pressed="${kind === k}">${name} ${n}</button>`).join('');
+}
+$('q').addEventListener('input', render);
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  const left = e.currentTarget.scrollLeft; kind = b.dataset.k; render(); e.currentTarget.scrollLeft = left; e.currentTarget.querySelector('[aria-pressed=true]').focus({ preventScroll: true }); });
+
+const FORMAT = { 'Shorts': 'Shorts', 'Live session': 'Live videos', 'Official Video': 'Music videos', 'Lyric Video': 'Lyric videos', 'Visualiser': 'Visualisers', 'BTS': 'Behind the scenes' };
+function habits() {
+  const known = rows.filter(r => r.channel && typeof r.channel.uploads30d === 'number'); if (known.length < 5) return;
+  const on = known.filter(r => r.channel.uploads30d > 0), all = on.map(r => r.channel.uploads30d).sort((a, b) => a - b);
+  const sum = k => known.reduce((n, r) => n + (r.channel[k] || 0), 0), kinds = Object.keys(FORMAT).map(k => [FORMAT[k], known.filter(r => r.channel.formats?.names?.includes(k)).length]).sort((a, b) => b[1] - a[1]);
+  if (!on.length || !sum('uploads30d')) return;
+  const next = kinds.find(k => k[0] !== 'Shorts');
+  $('lesson').textContent = `${kinds[0][0] === 'Shorts' ? 'Nearly everyone makes Shorts. After that, the thing' : 'The thing'} most of them put up is ${next[0].toLowerCase()}. Worth asking whether our own developing artists have one.`;
+  $('facts').innerHTML = [[`${on.length} of ${known.length}`, 'posted in the last 30 days'], [all[Math.floor(all.length / 2)], 'uploads in 30 days is typical for those'], [`${Math.round(100 * sum('shorts30d') / sum('uploads30d'))}%`, 'of those uploads were Shorts']].map(([v, k]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  $('kinds').innerHTML = kinds.filter(k => k[1]).map(([name, n]) => `<li><span>${name}</span><span><i style="display:block;--w:${100 * n / known.length}%"></i></span><b>${n}</b></li>`).join('') + '<li style="display:block;font-size:13px;color:var(--dim)">How many artists put out each kind in the last 90 days, going by the titles.</li>';
+  $('habits').hidden = false;
 }
 
-const dots = (on, of) => Array.from({ length: of },
-  (_, i) => `<span class="dot${i < on ? ' on' : ''}"></span>`).join('');
-
-/* Most recently active first, dormant channels last. A channel with no
-   upload date sorts to the end rather than to the top. */
-const byActivity = (a, b) => {
-  const d = x => (x.channel && typeof x.channel.daysSinceUpload === 'number')
-    ? x.channel.daysSinceUpload : Number.POSITIVE_INFINITY;
-  return d(a) - d(b) || (b.channel?.subscribers ?? 0) - (a.channel?.subscribers ?? 0);
-};
-
-/* A flag emoji is the country's two letters as regional indicator symbols —
-   so nothing here stores images or a country table, and an unknown country
-   simply produces nothing. */
-const flagOf = code => (typeof code === 'string' && /^[A-Za-z]{2}$/.test(code))
-  ? String.fromCodePoint(...[...code.toUpperCase()].map(c => 0x1F1E6 + c.charCodeAt(0) - 65))
-  : '';
-
-/* "🇵🇷🇺🇸 Puerto Rico / USA" — every flag, then the names, so a dual
-   identity reads as one thing rather than two competing labels. Empty
-   string when we have no country, which renders nothing at all. */
-function countryLine(r) {
-  const cs = (r && r.countries) || [];
-  if (!cs.length) return '';
-  const flags = cs.map(c => flagOf(c.code)).join('');
-  const names = cs.map(c => c.name).join(' / ');
-  return `${flags} ${names}`.trim();
-}
-
-const NOTE_LABEL = { 'watching':'Worth watching', 'case-study':'Potential case study', 'reference':'Useful reference' };
-
-function rowHtml(r) {
-  const c = r.channel;
-  return `<a class="row reveal" href="https://www.youtube.com/channel/${esc(r.channelId)}" target="_blank" rel="noopener">
-    <div class="who">
-      <span class="chip-c" style="background:${chipColour(r.channelId)}"></span>
-      <div class="txt">
-        <h3 class="display">${esc(r.name)}</h3>
-        <div class="meta">
-          <span class="label">${esc(r.handle)}</span>
-          ${countryLine(r) ? `<span class="label country">${esc(countryLine(r))}</span>` : ''}
-          ${r.vmgManaged ? `<span class="label vmg">Also VMG</span>` : ''}
-        </div>
-        ${c && c.latest && c.latest.title
-          ? `<div class="latest"><b>${esc(c.latest.title)}</b>${
-               c.latest.views != null ? ` · ${esc(compact(c.latest.views))} views` : ''}${
-               engagement(c) ? ` · ${esc(engagement(c))}` : ''}</div>`
-          : ''}
-      </div>
-    </div>
-    ${c && typeof c.uploads30d === 'number' ? `<div class="m">
-        <div class="n">${c.uploads30d}</div>
-        <div class="k label">Uploads (30d)</div>
-        ${splitLine(c) ? `<div class="k label">${esc(splitLine(c))}</div>` : ''}
-      </div>` : '<div class="m"></div>'}
-    ${c && c.formats ? `<div class="m hide-lg">
-        <div class="n">${c.formats.count}/${c.formats.of}</div>
-        <div class="k label">Formats</div>
-        <div class="dots">${dots(c.formats.count, c.formats.of)}</div>
-      </div>` : '<div class="m hide-lg"></div>'}
-    ${cell(c && compact(c.subscribers), 'Subscribers')}
-    ${cell(c && ago(c.daysSinceUpload), 'Latest upload')}
-    <span class="go">View channel →</span>
-  </a>`;
-}
-
-/* Recency only — see the note on .feat in the stylesheet. */
-const FEATURE_WINDOW_DAYS = 7;
-const FEATURE_MAX = 3;
-
-function featuredOf(rows) {
-  return rows
-    .filter(r => r.channel && typeof r.channel.daysSinceUpload === 'number'
-                 && r.channel.daysSinceUpload <= FEATURE_WINDOW_DAYS)
-    .sort((a, b) => a.channel.daysSinceUpload - b.channel.daysSinceUpload
-                 || (b.channel.subscribers ?? 0) - (a.channel.subscribers ?? 0))
-    .slice(0, FEATURE_MAX);
-}
-
-function featHtml(r) {
-  const c = r.channel;
-  return `<a class="fcard reveal" href="https://www.youtube.com/channel/${esc(r.channelId)}"
-             target="_blank" rel="noopener">
-    <div class="field" style="background:${chipColour(r.channelId)}">
-      ${c.latest && c.latest.thumb
-        ? `<img src="${esc(c.latest.thumb)}" alt="" loading="lazy"
-                onerror="this.remove()">` : ''}
-      <span class="when">Uploaded ${esc(ago(c.daysSinceUpload))}</span>
-    </div>
-    <div class="body-in">
-      ${c.avatar ? `<span class="av" style="background-image:url('${esc(c.avatar)}')"></span>` : ''}
-      <h3 class="display">${esc(r.name)}</h3>
-      <div class="hand label">${esc(r.handle)}${
-        countryLine(r) ? ' · ' + esc(countryLine(r)) : ''}${r.vmgManaged ? ' · Also VMG' : ''}</div>
-      <div class="nums">
-        ${cell(compact(c.subscribers), 'Subscribers')}
-        ${cell(compact(c.totalViews), 'Total views')}
-      </div>
-      ${engagement(c) ? `<div class="react">${esc(engagement(c))}</div>` : ''}
-    </div>
-  </a>`;
-}
-
-function notesHtml(rows) {
-  const withNotes = rows.filter(r => r.note && r.note.note);
-  if (!withNotes.length) {
-    return `<div class="empty reveal">
-      <p class="body" style="font-size:clamp(1rem,1.4vw,1.15rem);color:var(--paper);margin:0">
-        Nothing flagged yet.
-      </p>
-      <p class="body" style="margin-top:.7rem;font-size:.92rem">
-        This section is written by hand. When a channel in the cohort does something worth
-        pointing at — a format, a release sequence, a useful reference for a VMG artist in a
-        similar lane — it appears here.
-      </p>
-    </div>`;
-  }
-  return `<div class="notes">${withNotes.map(r => `
-    <div class="note reveal">
-      <span class="k label">${esc(NOTE_LABEL[r.note.kind] || 'Worth watching')}</span>
-      <h4>${esc(r.name)}</h4>
-      <p>${esc(r.note.note)}</p>
-      ${r.note.forVmgArtist ? `<p class="label" style="margin-top:.55rem">For ${esc(r.note.forVmgArtist)}</p>` : ''}
-    </div>`).join('')}</div>`;
-}
-
-const io = new IntersectionObserver(es => {
-  es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-}, { rootMargin:'0px 0px -6% 0px', threshold:.06 });
-function observe(nodes){ nodes.forEach((n,i)=>{ n.style.transitionDelay = `${Math.min(i*40,280)}ms`; io.observe(n); }); }
-
-async function load() {
-  try {
-    /* Every intake in one list. Each row still carries its own cohort, so
-       Summer and Fall stay distinguishable on the page and in the data. */
-    const r = await fetch('/api/foundry?cohort=all');
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    const d = await r.json();
-
-    document.getElementById('figCount').textContent = d.counts.tracked;
-    /* The band used to say "Thirteen developing channels" in prose, which
-       was true for about four days. */
-    const band = document.getElementById('bandCount');
-    if (band) {
-      band.textContent = `${d.counts.tracked} developing channel${d.counts.tracked === 1 ? '' : 's'}`;
-    }
-    document.getElementById('figLabel').textContent =
-      d.counts.tracked === 1 ? 'artist currently tracked' : 'artists currently tracked';
-    document.getElementById('cohortLabel').textContent = d.cohort.label;
-
-    /* The gap between named and tracked, in the two ways it happens: an
-       artist whose channel we have not resolved, and one whose name does
-       not identify a channel without someone telling us which. */
-    const gaps = [...(d.unresolved ?? []), ...(d.needsHandle ?? [])];
-    if (gaps.length) {
-      document.getElementById('gapNote').innerHTML = `<div class="gap-note reveal">
-        <p class="body" style="margin:0;font-size:.93rem">
-          ${d.counts.tracked + gaps.length} artists named across the 2026 cohorts.
-          Not tracked yet, because a search does not settle which channel is theirs:
-          ${gaps.map(esc).join(', ')}.
-        </p></div>`;
-    }
-
-    /* Featured first, then the complete list — the list keeps every
-       channel, including the three above it. */
-    const feat = featuredOf(d.rows);
-    if (feat.length) {
-      document.getElementById('featured').style.display = '';
-      document.getElementById('featGrid').innerHTML = feat.map(featHtml).join('');
-      document.getElementById('featCount').textContent =
-        `${feat.length} of ${d.counts.tracked} uploaded in the last ${FEATURE_WINDOW_DAYS} days`;
-      document.getElementById('featNote').textContent =
-        'Ordered by how recently each channel uploaded. Watcher has been following this ' +
-        'cohort for one day, so there is no trend to read yet — this is who is publishing, ' +
-        'not who is performing best.';
-    }
-
-    document.getElementById('cohort').innerHTML =
-      [...d.rows].sort(byActivity).map(rowHtml).join('') ||
-      `<div class="label" style="padding:2rem 0">No artists in this cohort.</div>`;
-    document.getElementById('notes').innerHTML = notesHtml(d.rows);
-    observe(document.querySelectorAll('.reveal'));
-  } catch {
-    document.getElementById('cohort').innerHTML =
-      `<div class="label" style="padding:2rem 0">Cohort data unavailable right now.</div>`;
-    document.getElementById('notes').innerHTML = notesHtml([]);
-    observe(document.querySelectorAll('.reveal'));
-  }
-}
-
-observe(document.querySelectorAll('.reveal'));
-load();
+fetch('/api/foundry?cohort=all').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+  rows = d.rows.slice().sort((a, b) => days(a) - days(b) || (b.channel?.subscribers ?? 0) - (a.channel?.subscribers ?? 0));
+  $('count').textContent = `The ${rows.length}`;
+  const top = rows.filter(r => days(r) <= 7 && r.channel.latest?.views).sort((a, b) => b.channel.latest.views - a.channel.latest.views).slice(0, 3);
+  if (top.length) { $('topGrid').innerHTML = top.map(card).join(''); $('topGrid').removeAttribute('aria-busy'); } else $('top').remove();
+  render(); habits();
+  const noted = rows.filter(r => r.note && r.note.note);
+  if (noted.length) { $('noteList').innerHTML = noted.map(r => `<li><a href="${channelUrl(r)}" target="_blank" rel="noopener"><h3>${esc(r.name)}</h3><p>${esc(r.note.note)}</p><small>${r.note.forVmgArtist ? `For ${esc(r.note.forVmgArtist)}` : ''}</small></a></li>`).join(''); $('notes').hidden = false; }
+  const gaps = [...(d.unresolved ?? []), ...(d.needsHandle ?? [])];
+  if (gaps.length) $('foot').textContent += ` We can’t tell which channel belongs to ${gaps.join(', ')}, so they aren’t here yet.`;
+}).catch(() => { $('top').remove(); $('list').innerHTML = '<li class="none">We can’t load the artists right now. Try again in a minute.</li>'; });
 </script>
 </body>
 </html>
