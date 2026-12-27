@@ -7,7 +7,7 @@ import { catalogueAsUploads, readCatalogue } from '@/lib/catalogueStore';
 import { formatPerformance } from '@/lib/formatPerformance';
 import { readAllLiveSnaps, readLiveSnap } from '@/lib/kvCache';
 import { labelRefused } from '@/lib/labelAccess';
-import { getLabelWorkspace } from '@/lib/labels';
+import { getLabelWorkspace, withoutLabels } from '@/lib/labels';
 import { isVirginOwned } from '@/lib/artists';
 import { MARKETS, marketToday, resolveMarket } from '@/lib/market';
 import { getAllArtists, getArtistsForMarket, getUpcomingMomentsForMarket, type MarketMoment } from '@/lib/marketScope';
@@ -27,7 +27,7 @@ export const maxDuration = 60;
 type Person = { slug: string; name: string; handle?: string; channelId?: string; active?: boolean; campaign?: string };
 
 /** Everyone this person can already see on the page they're asking from. */
-async function people(q: URLSearchParams, slug: string | null): Promise<{ market: string; list: Person[]; /** On the page too, under Market Watch. */ watched: Person[] } | null> {
+async function people(q: URLSearchParams, slug: string | null): Promise<{ market: string; list: Person[]; /** Not on the list, but fine to name. */ watched: Person[] } | null> {
   const team = getTeam(q.get('team'));
   if (q.has('team')) {
     if (!team || !tokenMatches(team, q.get('k'))) return null;
@@ -40,7 +40,10 @@ async function people(q: URLSearchParams, slug: string | null): Promise<{ market
   // The UK list also holds artists we only keep an eye on. A question about "our channels" isn't about those.
   const ours = (a: typeof roster[number]) => !!slug || market !== 'uk' || isVirginOwned(a);
   const person = (a: typeof roster[number]) => ({ slug: a.slug, name: a.name, handle: a.channelHandle, active: pins.has(a.slug), campaign: a.campaign });
-  return { market, list: roster.filter(ours).map(person), watched: roster.filter(a => !ours(a)).map(person) };
+  const list = roster.filter(ours), mine = new Set(list.map(a => a.slug));
+  // From the UK list you can ask about anyone we follow, in any territory. Never an artist only a label works with.
+  const others = slug || market !== 'uk' ? roster : withoutLabels(await getAllArtists());
+  return { market, list: list.map(person), watched: others.filter(a => !mine.has(a.slug)).map(person) };
 }
 
 export async function POST(req: NextRequest) {

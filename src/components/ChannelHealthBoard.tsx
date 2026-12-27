@@ -109,6 +109,9 @@ type ViewMode = 'managed' | 'market';
 /** YouTube serves the same picture at any size. The list keeps the small one. */
 const sizedAvatar = (url: string) => /(googleusercontent|ggpht)\.com\//.test(url) ? `${url.replace(/=[^=/]*$/, '')}=s400` : url;
 
+/** ROSALÍA, however it's typed. */
+const plainName = (s: string) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const PAPER = '#FAF7F2';
@@ -639,9 +642,10 @@ export default function ChannelHealthBoard({
     .filter((r) => (classFilter ? publishingActivity(r.uploads30d) === classFilter : true))
     .filter((r) => !quietDemandOnly || (r.uploads30d <= 2 && r.views7Delta != null && r.views7Delta >= 100000))
     .filter((r) => (mfFilter ? mfBand(r) === mfFilter : true));
-  const filtered = search.trim()
-    ? sorted.filter((r) => r.name.toLowerCase().includes(search.toLowerCase()))
-    : sorted;
+  const matches = (r: RowData) => plainName(r.name).includes(plainName(search));
+  const filtered = search.trim() ? sorted.filter(matches) : sorted;
+  /** Found on the other list, so nobody has to guess which one an artist is on. */
+  const elsewhere = search.trim() ? (view === 'managed' ? marketRows : managedRows).filter(matches).length : 0;
 
   /* Any change to what is being listed has to send the reader back to the
      first page. Searching while on page 4 of the old list would otherwise
@@ -1081,10 +1085,13 @@ export default function ChannelHealthBoard({
             </div>
           );
         })}
+        {elsewhere > 0 && <button type="button" className="btn my-5" onClick={() => { setView(view === 'managed' ? 'market' : 'managed'); setExpandedRow(null); setClassFilter(null); setMfFilter(null); setQuietDemandOnly(false); setPage(1); }}>
+          See {elsewhere} in {view === 'managed' ? 'Market Watch' : 'Virgin Managed'}
+        </button>}
         {filtered.length === 0 && (
           <div className="py-10 text-center text-meta text-muted">
             {search
-              ? <>No artists matching &ldquo;{search}&rdquo;</>
+              ? elsewhere ? <>Not on this list</> : <>No artists matching &ldquo;{search}&rdquo;</>
               : 'No channels in this group.'}
           </div>
         )}
