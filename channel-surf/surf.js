@@ -14,6 +14,21 @@
   };
   const plural = (n, w) => `${full(n)} ${w}${n === 1 ? '' : 's'}`;
   const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+  // How many people visit, finish and share. Each is counted once a visit, with nothing about who. See api/seen.js.
+  const cameFrom = (() => {
+    const ref = document.referrer, ua = navigator.userAgent;
+    if (/LinkedInApp/i.test(ua) || /linkedin\.|lnkd\.in/i.test(ref)) return 'linkedin';
+    if (/Twitter/i.test(ua) || /\/\/(t\.co|([\w-]+\.)?(x|twitter)\.com|com\.twitter\.android)(\/|$)/i.test(ref)) return 'x';
+    if (/whatsapp/i.test(ref)) return 'whatsapp';
+    if (/\/\/([\w-]+\.)*(google|bing|duckduckgo|ecosia)\./i.test(ref)) return 'search';
+    return ref && !ref.startsWith(location.origin) ? 'other' : 'none';
+  })();
+  const counted = new Set();
+  const tally = what => {
+    if (counted.has(what) || navigator.webdriver) return;
+    counted.add(what);
+    fetch('/api/seen', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ what, from: cameFrom }) }).catch(() => {});
+  };
   // Lands on the channel with YouTube asking "subscribe?" where it can. On some phones it only opens the channel.
   const join = id => `https://www.youtube.com/channel/${encodeURIComponent(id)}?sub_confirmation=1`;
   // Drawn, because an iPhone turns the arrow character into a blue emoji.
@@ -347,6 +362,7 @@
     }
     status.textContent = '';
     demo = isDemo;
+    if (!isDemo && !arriving) tally('own');
     history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
     if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('38px "Gochi Hand"')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
     // The first video needs a tap on it. After that the same player can carry on by itself.
@@ -390,7 +406,7 @@
     slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.first && machine, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
-    $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0;
+    $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0; tally('start');
     $$('.s').forEach((el, i) => { slides[i].el = el; slides[i].play = slides[i].setup?.(el) || (() => {}); });
     seen.disconnect(); $$('.s').forEach(el => seen.observe(el));
     feed.focus({ preventScroll: true });
@@ -426,6 +442,7 @@
     document.querySelector('meta[name=theme-color]').content = getComputedStyle(s.el).backgroundColor;
     $('#chan').textContent = ''; label();
     const end = i === slides.length - 1;
+    if (end) tally('finish');
     $('#next span').textContent = end ? 'start again' : touch ? 'swipe up' : 'next';
     $('#next').setAttribute('aria-label', end ? 'back to the start' : 'next');
     $('#next path').setAttribute('d', end ? 'M5 9a8 8 0 1 1-1 6M4 3v7h7' : touch ? 'M5 12l7-7 7 7M5 20l7-7 7 7' : 'M12 4v15M5 12l7 7 7-7');
@@ -1161,9 +1178,10 @@
       const blob = () => new Promise(r => cv.toBlob(r, 'image/png'));
       const flash = (b, t) => { const o = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = o; }, 1600); };
       const save = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = `${(c.handle || c.name).replace(/[^\w.-]/g, '')}-channel-surf.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-      $('.save', el).onclick = save;
+      $('.save', el).onclick = () => { tally('save'); save(); };
       $('.join', el).onclick = () => bank('go', 'subscribe');
       $('.share', el).onclick = async e => {
+        tally('share');
         const b = e.currentTarget, file = new File([await blob()], 'channel-surf.png', { type: 'image/png' });
         const data = { text: invite };
         try {
@@ -1178,6 +1196,7 @@
     return s;
   }
 
+  tally('open');
   const start = new URLSearchParams(location.search).get('c');
   $('#intro h1').textContent = 'channel surf';
   if (start) { at.value = start; tune(start, false, true); } else lucky(true);
