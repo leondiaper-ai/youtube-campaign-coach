@@ -35,6 +35,7 @@ The plan
 - Say when with "This week", "Next week" and so on, or the real date if it's in "releases" or "coming_up_on_youtube". Never make up a release or a date.
 - Write about the artist by name, or as they, she or he if the facts make that clear. Never "you": it could be going to anyone on the team.
 - 85 words at most for everything. Plain sentences, the way you'd say it out loud. No bold, no emoji, no hashtags, no sign-off.
+- Warm and easygoing, like good news from a friend who works on it. No hype and no promises.
 - It should read well to someone who has never seen our pages, so don't mention them, our deep dive or where an idea came from. Suggest, don't tell them off, and don't list what's wrong with the channel.`);
 
 export type Channel = { name: string; snap: LiveSnap | null; history: ChannelSnapshot[]; active?: boolean; campaign?: string };
