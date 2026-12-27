@@ -4,7 +4,7 @@ import { splitWatcherRoster, type WatcherRosterMode } from '@/lib/watcherRoster'
 import { groupWeeklyInsights } from '@/lib/weeklyInsightLinks';
 import type { FormatStack } from '@/lib/formatStack';
 import { ROSTER_COMMENTS_PER_1K, type CommentDemand } from '@/lib/commentDemand';
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { fmtNum, subsReadFlat, subsStep, trustedViewDelta, type ChannelState, type ArtistClassification } from '@/lib/artists';
@@ -637,8 +637,11 @@ export default function ChannelHealthBoard({
   /** Channel ids currently pinned, so the toggle can show its state. */
   pinnedChannelIds,
   pinnedSlugs = [],
+  ask,
 }: {
   rows: RowData[];
+  /** The question box, between who to start with and the full list. */
+  ask?: ReactNode;
   linkPrefix?: string;
   linkSuffix?: string;
   behaviourBase?: string;
@@ -900,6 +903,7 @@ export default function ChannelHealthBoard({
       </div>
 
       <div className="wbd">
+      {view === 'managed' && ask}
       <SectionHead title={view === 'managed' ? 'Every channel' : 'The market'} meta={`${filtered.length} of ${activeRows.length}`} />
 
       {/* ─── EXPLAINER ─────────────────────────────────────────────────── */}

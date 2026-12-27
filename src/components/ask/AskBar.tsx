@@ -38,7 +38,7 @@ export default function AskBar({ title, about, ideas, url, slim }: { title: stri
   return <section className={slim ? 'ask slim' : 'ask'} aria-labelledby="ask">
     <h2 id="ask">{title}</h2>
     <form onSubmit={event => { event.preventDefault(); void ask(question); }}>
-      <input value={question} onChange={event => setQuestion(event.target.value)} maxLength={400} aria-label={title} placeholder={ideas[0]} enterKeyHint="send" />
+      <input value={question} onChange={event => setQuestion(event.target.value)} maxLength={400} aria-label={title} placeholder="Type a question" enterKeyHint="send" />
       <button type="submit" disabled={busy || !question.trim()}>{busy ? 'Thinking…' : 'Ask'}</button>
     </form>
     {!state && <ul>{ideas.map(idea => <li key={idea}><button type="button" onClick={() => void ask(idea)}>{idea}</button></li>)}</ul>}

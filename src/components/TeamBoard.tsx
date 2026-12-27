@@ -458,7 +458,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
     <TeamBoardShell
       teamName={team.name}
       marketId={boardMarket?.id ?? "uk"}
-      header={<>{header}{linkSuffix.startsWith('?k=') && askOn() && <AskBar slim title="Ask about your channels" about="your channels’ public figures" ideas={CHANNEL_IDEAS} url={`/growth/ask?team=${team.slug}&k=${linkSuffix.slice(3)}`} />}</>}
+      header={header}
       /* ─── TOOLS ──────────────────────────────────────────────────────
          These two were unlabelled buttons in the header, sitting beside
          "+ Add Artist" as if they were the same kind of thing. They are
@@ -506,7 +506,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
         status: c.status,
       }))}
       allTab={
-        <ChannelHealthBoard behaviourBase={`${linkPrefix}${linkSuffix}`}
+        <ChannelHealthBoard ask={linkSuffix.startsWith('?k=') && askOn() && <AskBar slim title="Ask about your channels" about="your channels’ public figures" ideas={CHANNEL_IDEAS} url={`/growth/ask?team=${team.slug}&k=${linkSuffix.slice(3)}`} />} behaviourBase={`${linkPrefix}${linkSuffix}`}
           rows={rows}
           linkPrefix={linkPrefix}
           linkSuffix={linkSuffix}
