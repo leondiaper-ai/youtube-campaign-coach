@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import type { LiveSnap, RecentUpload } from '@/lib/artists';
 import { ASK_BRIEF, unbacked } from '@/lib/coach/ask';
 import type { MarketMoment } from '@/lib/marketScope';
-import { ARTIST_BRIEF, artistFacts, ROSTER_BRIEF, rosterFacts, rosterWorst, type Channel } from '../channels';
+import { ARTIST_BRIEF, artistFacts, namedIn, ROSTER_BRIEF, rosterFacts, rosterWorst, type Channel } from '../channels';
 import { LEAD_MAX, tidyLead } from '../lead';
 
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -29,7 +29,18 @@ assert.deepEqual(unbacked('Song One is on 1.2M views and Song Two is out on 15 J
 
 // A long list is cut to what we set aside for one question, and says so.
 const many = Array.from({ length: 400 }, (_, i) => ({ ...busy, name: `Artist number ${i}` })), long = rosterFacts('2026-12-27', many);
-assert(long.left_out! > 0 && long.left_out! + long.channels.length === 400);
+assert(long.channels.length < 400 && long.on_this_list_too!.startsWith(`Artist number ${long.channels.length}`), 'the ones that didn’t fit are at least named');
+const full: Channel = { ...busy, snap: snap(Array.from({ length: 60 }, (_, i) => up(`f${i}`, `${'A long title that keeps going '.repeat(4)}${i}`, i, 1_000_000 - i))) };
+const about = [1, 2].map(() => artistFacts('2026-12-27', full, { short: true, gaps: Array(8).fill('A long title that keeps going for a while: No lyric video found'), next: { title: 'Make a Short', why: 'It gained 9K views this week.' } }));
+const asked = rosterFacts('2026-12-27', many, [], about);
+assert(asked.asked_about!.length === 2 && asked.channels.length > 20 && rosterWorst(asked, ROSTER_BRIEF), 'naming two artists still fits what we set aside');
+
+// Naming an artist gets their full detail, however people write the name.
+const acts = ['IDLES', 'Elyanna اليانا', 'KayMuni Official', 'The Vaccines', 'ROSALÍA', 'bed', 'Defected Records', 'Idlewild'].map(name => ({ name }));
+const who = (q: string) => namedIn(q, acts).map(a => a.name).join();
+assert.equal(who('What’s missing from IDLES channel'), 'IDLES'); assert.equal(who('how are idles doing?'), 'IDLES');
+assert.equal(who('Elyanna’s next video'), 'Elyanna اليانا'); assert.equal(who('kaymuni shorts'), 'KayMuni Official');
+assert.equal(who('vaccines or rosalia first?'), 'The Vaccines,ROSALÍA'); assert.equal(who('Who needs us first this week?'), '');
 assert(rosterWorst(long, ROSTER_BRIEF) && rosterWorst(one, ARTIST_BRIEF), 'the hold covers the biggest question');
 // Labels read these answers too.
 for (const brief of [ROSTER_BRIEF, ARTIST_BRIEF]) assert(!/watcher|bloom|\bcoach\b/i.test(brief) && brief.includes('what our tools are called'));

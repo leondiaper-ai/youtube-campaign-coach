@@ -28,7 +28,7 @@ async function claude(headers: Headers, system: string, user: string) {
 /** What to read before answering: null when there's nothing there for this person. */
 type Reading = { brief: string; facts: unknown; workspace: string } | null;
 
-export async function answer(req: NextRequest, read: () => Promise<Reading>, missing: string) {
+export async function answer(req: NextRequest, read: (question: string) => Promise<Reading>, missing: string) {
   if (!askOn()) return say('Asking is switched off for now.', 503);
   // Only our own pages can spend the money.
   if (req.headers.get('sec-fetch-site') !== 'same-origin') return say('Not from here.', 403);
@@ -37,7 +37,7 @@ export async function answer(req: NextRequest, read: () => Promise<Reading>, mis
   if (question.length < 3) return say('Type a question first.', 400);
   const db = store();
   if (!db) return say('Asking isn’t set up here.', 503);
-  const reading = await read();
+  const reading = await read(question);
   if (!reading) return say(missing, 404);
 
   const user = `${JSON.stringify(lead ? { on_their_screen: lead, ...(reading.facts as object) } : reading.facts)}\n\nQUESTION\n${question}`;

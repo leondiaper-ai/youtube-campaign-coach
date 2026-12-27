@@ -15,7 +15,9 @@ const NOTES = `- A month or place in a title is when or where it was filmed. It'
 - "releases" are the dates in the team's own plans. An artist with none may still have something coming that nobody has added.
 - Lifetime views favour older videos. Don't call a new video weak because an old one has more.`;
 export const ROSTER_BRIEF = askBrief(`You help a music team look after their artists' YouTube channels. You're given one line on each channel as JSON, then a question.`,
-  `${NOTES}\n- "left_out" is how many channels didn't fit. If it's there and the question is about everyone, say you looked at the busiest ones.`);
+  `${NOTES}
+- "asked_about" is the full detail on the artists they named. If it's there, the question is about them: answer from it, not from "on_their_screen", which is about other channels. Its "do_next" is what that artist's own page says to do, so don't go against it.
+- "on_this_list_too" are the channels with no figures here. If the question is about everyone, say you looked at the busiest ones. If it's about one of these, or a name you can't place, say to open that artist's page and ask there.`);
 export const ARTIST_BRIEF = askBrief(`You help a music team run one artist's YouTube channel. You're given what we know about the channel as JSON, then a question.`, NOTES);
 
 export type Channel = { name: string; snap: LiveSnap | null; history: ChannelSnapshot[]; active?: boolean; campaign?: string };
@@ -45,7 +47,7 @@ function basics({ snap, history }: Channel) {
 export const ROSTER_ROOM = 24_000;
 
 /** One line a channel: the ones being worked first, then whoever is moving most. */
-export function rosterFacts(today: string, channels: Channel[], moments: MarketMoment[] = []) {
+export function rosterFacts(today: string, channels: Channel[], moments: MarketMoment[] = [], named: unknown[] = []) {
   const lines = channels.map(c => ({ c, b: basics(c) }))
     .sort((x, y) => Number(!!y.c.active) - Number(!!x.c.active) || (y.b.views ?? -1) - (x.b.views ?? -1))
     .map(({ c, b }) => {
@@ -56,20 +58,22 @@ export function rosterFacts(today: string, channels: Channel[], moments: MarketM
       return `${c.name}: ${[c.active && `active campaign${c.campaign ? ` (${c.campaign.slice(0, 60)})` : ''}`, b.size, ...b.week, b.posting, b.last, b.read, best && `biggest in 30 days: ${video(best)}`, next.length && `releases: ${next.join('; ')}`].filter(Boolean).join('. ')}`;
     });
   const fits: string[] = [];
-  let room = ROSTER_ROOM;
+  let room = ROSTER_ROOM - (named.length ? JSON.stringify(named).length : 0);
   for (const line of lines) { if ((room -= line.length) < 0) break; fits.push(line); }
-  return { today, channels: fits, left_out: lines.length - fits.length || undefined, advice: Object.values(PRACTICE).map(p => p.line) };
+  const rest = lines.slice(fits.length).map(line => line.slice(0, line.indexOf(': '))).join(', ');
+  return { today, asked_about: named.length ? named : undefined, channels: fits, on_this_list_too: rest.slice(0, 4000) || undefined, advice: Object.values(PRACTICE).map(p => p.line) };
 }
 
 /** One channel, in the detail its own page has. */
-export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[]; moving?: { title: string; gain: number }[] } = {}) {
+export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[]; moving?: { title: string; gain: number }[]; next?: { title: string; why: string } | null; short?: boolean } = {}) {
   const b = basics(channel), uploads = channel.snap?.recentUploads ?? [], out = uploads.filter(u => u.live !== 'upcoming');
-  const newest = [...out].sort((a, z) => Date.parse(z.publishedAt) - Date.parse(a.publishedAt)).slice(0, 16), seen = new Set(newest.map(u => u.id));
-  const biggest = Array.from(new Map([...(channel.snap?.topEverVideos ?? []), ...out].map(u => [u.id, u] as const)).values()).sort((a, z) => z.viewCount - a.viewCount).slice(0, 12);
+  const newest = [...out].sort((a, z) => Date.parse(z.publishedAt) - Date.parse(a.publishedAt)).slice(0, more.short ? 10 : 16), seen = new Set(newest.map(u => u.id));
+  const biggest = Array.from(new Map([...(channel.snap?.topEverVideos ?? []), ...out].map(u => [u.id, u] as const)).values()).sort((a, z) => z.viewCount - a.viewCount).slice(0, more.short ? 6 : 12);
   const formats = more.formats;
   return {
     artist: channel.name, today, active_campaign: channel.active ? channel.campaign || true : undefined,
     channel: [b.size, ...b.week, b.posting, b.last], where_it_is: b.read,
+    do_next: more.next ? `${more.next.title}. ${more.next.why}` : undefined,
     releases: releases(channel.name, more.moments ?? []),
     coming_up_on_youtube: uploads.filter(u => u.live === 'upcoming').slice(0, 5).map(video),
     gained_most_this_week: more.moving?.map(v => `${v.title.slice(0, 90)} | +${figure(v.gain)} views`),
@@ -79,9 +83,21 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
       .concat(formats.shorts ? [`Shorts: a typical one gets ${figure(formats.shorts.median)} views (${formats.shorts.count} uploads)`] : []),
     not_found_on_the_channel: more.gaps?.slice(0, 8),
     comments: newest.flatMap(u => u.topComments ?? []).sort((a, z) => z.likeCount - a.likeCount).slice(0, 6).map(c => c.text.replace(/\s+/g, ' ').slice(0, 160)),
-    advice: Object.values(PRACTICE).map(p => p.line),
+    advice: more.short ? undefined : Object.values(PRACTICE).map(p => p.line),
   };
 }
 
 /** The most a question about a full list could cost, so a test can hold it under what we set aside. */
 export const rosterWorst = (facts: unknown, brief: string) => askCost(Math.ceil((JSON.stringify(facts).length + brief.length + LEAD_MAX) / 3), 3500) <= ASK_HOLD;
+
+const words = (s: string) => ` ${s.toLowerCase().normalize('NFKD').replace(new RegExp('\\p{M}', 'gu'), '').replace(/['’]s\b/g, '').replace(new RegExp('[^\\p{L}\\p{N}]+', 'gu'), ' ').trim()} `;
+/** How people say a channel's name: "KayMuni Official" is KayMuni, "The Vaccines" is the vaccines or vaccines, "Elyanna اليانا" is Elyanna. */
+const spoken = (name: string) => {
+  const full = words(name).trim(), short = full.replace(/^the /, '').replace(/ (?:official|music|topic|tv|live|band|records)$/, '');
+  return Array.from(new Set([full, short, short.replace(/[^a-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim()])).filter(n => n.length > 1);
+};
+/** The artists a question names, longest name first. A few are ordinary words ("bed", "Lucky"), and reading one too many does no harm. */
+export function namedIn<T extends { name: string }>(question: string, list: T[], most = 2): T[] {
+  const asked = words(question);
+  return list.map(p => ({ p, n: Math.max(0, ...spoken(p.name).filter(n => asked.includes(` ${n} `)).map(n => n.length)) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n).slice(0, most).map(x => x.p);
+}

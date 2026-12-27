@@ -897,7 +897,9 @@ export default function ChannelHealthBoard({
           const viewsUnavailable = rawViews7 != null && effectiveViews7 == null;
           const effectiveSubs7 = r.subs7Delta ?? (hasLKGSubs ? r.lastKnownGoodSubs7d! : null);
 
-          const fmtViews7 = effectiveViews7 != null
+          // A channel this size doesn't get no views in a week. YouTube just hasn't updated the total.
+          const notInYet = effectiveViews7 === 0 && (r.totalViews ?? 0) >= 100_000;
+          const fmtViews7 = notInYet ? 'Not in yet' : effectiveViews7 != null
             ? fmtDelta(effectiveViews7)
             : viewsUnavailable ? 'Updating' : '—';
           // A zero on a rounded count means "smaller than we can see", so say that.
