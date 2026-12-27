@@ -21,7 +21,8 @@ const day = (iso?: string | null) => iso?.slice(0, 10) ?? '';
 const isShort = (u: RecentUpload) => u.durationSec <= 62;
 const video = (u: RecentUpload) => `${u.title.slice(0, 90)} | ${u.live === 'upcoming' ? `Premiere or stream set for ${day(u.scheduledStart) || 'a date to come'}` : `${isShort(u) ? 'Short' : 'video'} | ${day(u.publishedAt)} | ${figure(u.viewCount) ?? 'no'} views`}`;
 const change = (n: number | null, what: string) => n == null ? `${what} this week not measured yet` : `${n < 0 ? '-' : '+'}${figure(Math.abs(n))} ${what} this week`;
-const same = (a: string, b: string) => a.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === b.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const plain = (name: string) => name.toLowerCase().replace(new RegExp('[^\\p{L}\\p{N}]', 'gu'), '');
+const same = (a: string, b: string) => plain(a) === plain(b);
 const releases = (name: string, moments: MarketMoment[]) => Array.from(new Set(moments.filter(m => same(m.artist, name) && m.daysFromNow >= 0).map(m => `${m.dateISO}: ${m.title}`)));
 
 function basics({ snap, history }: Channel) {
