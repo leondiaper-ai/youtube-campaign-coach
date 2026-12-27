@@ -112,7 +112,7 @@ export default function FormatBlock({
               ? 'Daily tracking has not recorded a reading yet.'
               : `Collecting — ${split.collecting?.comparable ?? 0} of ${split.collecting?.required ?? 6} comparable days.`}
           </div>
-          <div className="text-[12px] text-[#5d574e] mt-3 max-w-[54ch]">
+          <div className="text-[13px] text-[#5d574e] mt-3 max-w-[54ch]">
             A recent split needs two readings of the same video on different days. Until then this
             reads as unavailable rather than showing the lifetime figure here — lifetime describes
             years of catalogue, not this week.

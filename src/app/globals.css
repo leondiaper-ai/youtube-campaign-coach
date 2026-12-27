@@ -43,6 +43,10 @@ html { scroll-behavior: smooth; }
   font-weight: 600;
 }
 
+/* One set of measurements, so every page starts on the same line and every box is built the same way.
+   --edge: page to screen. --pad: box to its text. --gap: box to box. --step: section to section. --round: boxes. --round-s: pictures in them. */
+:root { --edge: 24px; --pad: clamp(20px, 2.6vw, 30px); --gap: clamp(20px, 3vw, 32px); --step: clamp(40px, 5vw, 56px); --round: 12px; --round-s: 6px; }
+
 /* Every part of the site has its own light. A page about one artist takes the artist's instead (Glow.tsx). */
 :root { --lit: #ff3b2f; --lift: #ff9a4d; transition: --lit .9s ease, --lift .9s ease; }
 :root:has([data-room=campaigns]) { --lit: #ff2f7e; --lift: #ffa24a; }
@@ -64,7 +68,7 @@ html { scroll-behavior: smooth; }
     radial-gradient(44% 62% at 58% 0, color-mix(in srgb, var(--lift) 26%, transparent), transparent); }
 
 /* One set of buttons for the whole site. Plain is an outline, solid is the one to press first. */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 24px; background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.1; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.1; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .15s, color .15s; }
 .btn:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .btn.solid, .btn[aria-pressed=true] { background: #111; color: #f6efe0; box-shadow: none; }
 .btn.solid:hover { background: #000; }
@@ -72,9 +76,9 @@ html { scroll-behavior: smooth; }
 .night .btn.solid, .night .btn[aria-pressed=true] { background: #f6efe0; color: #111; }
 .night .btn.solid:hover { background: #fff; }
 .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (max-width: 640px) { .btns.even { display: grid; grid-template-columns: 1fr 1fr; } .btns.even > .btn { padding: 0 10px; } }
+@media (max-width: 640px) { .btns.even { display: grid; grid-template-columns: 1fr 1fr; } .btns.even > .btn { padding: 0 10px; } .btns.even > :last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* A menu that looks like the buttons on every phone and browser. */
-.pick { appearance: none; -webkit-appearance: none; min-height: 48px; max-width: 100%; padding: 0 44px 0 18px; border: 0; border-radius: 26px; color: #111; font-size: 16px; font-weight: 600; box-shadow: inset 0 0 0 2px #111;
+.pick { appearance: none; -webkit-appearance: none; min-height: 48px; max-width: 100%; padding: 0 44px 0 18px; border: 0; border-radius: 999px; color: #111; font-size: 16px; font-weight: 600; box-shadow: inset 0 0 0 2px #111;
   background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23111' stroke-width='2.4'%3E%3Cpath d='m1 1 6 6 6-6'/%3E%3C/svg%3E") right 18px center no-repeat; }
 .night .pick { background-color: #f6efe0; box-shadow: none; }
 
@@ -95,12 +99,12 @@ html { scroll-behavior: smooth; }
   .menu > a, .menu .more { font-size: clamp(12.5px, 3.45vw, 15px); }
   .menu .more { display: inline-flex; gap: 5px; }
   .menu .rest { display: none; }
-  .menu .rest[data-open=true] { display: grid; position: absolute; z-index: 40; right: 20px; top: calc(100% - 2px); min-width: 210px; padding: 6px 18px; border-radius: 10px; background: #f6efe0; box-shadow: 0 14px 40px #0007; }
+  .menu .rest[data-open=true] { display: grid; position: absolute; z-index: 40; right: 20px; top: calc(100% - 2px); min-width: 210px; padding: 6px 18px; border-radius: var(--round); background: #f6efe0; box-shadow: 0 14px 40px #0007; }
   .menu .rest a { color: #111; font-size: 16px; min-height: 48px; }
   .menu .rest a:hover { color: #111; }
   .menu .rest a + a { border-top: 1px solid #1111; }
 }
-.act > button { background: #f6efe0 !important; color: #111 !important; min-height: 40px; border-radius: 22px !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 13px !important; white-space: nowrap; }
+.act > button { background: #f6efe0 !important; color: #111 !important; min-height: 44px; border-radius: 999px !important; letter-spacing: 0 !important; text-transform: none !important; font-size: 13px !important; white-space: nowrap; }
 /* The artist's picture in the doorway, beside their name. */
 .crown { padding: 14px 0 34px; min-height: 230px; }
 .crown > :not(h1, .gate) { max-width: 54%; }

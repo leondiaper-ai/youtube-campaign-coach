@@ -309,7 +309,7 @@ export default function TeamDetailClient({
             <button
               onClick={handleStartCampaign}
               disabled={!newCampaignName.trim() || startingSaving}
-              className="px-4 py-2 rounded-lg text-[12px] font-bold"
+              className="px-4 py-2 rounded-lg text-[13px] font-bold"
               style={{
                 background: newCampaignName.trim() ? '#2C6BFF' : 'rgba(44,107,255,0.4)',
                 color: '#FFF',
@@ -321,7 +321,7 @@ export default function TeamDetailClient({
             </button>
             <button
               onClick={() => setShowStartCampaign(false)}
-              className="px-4 py-2 rounded-lg text-[12px] font-semibold"
+              className="px-4 py-2 rounded-lg text-[13px] font-semibold"
               style={{ background: SOFT, color: INK, border: `1px solid ${BONE}`, cursor: 'pointer' }}
             >
               Cancel
@@ -426,7 +426,7 @@ export default function TeamDetailClient({
         <div className="mt-8 flex items-center justify-center">
           <button
             onClick={() => setSnapshot(generateTeamSnapshot(snapshotData, notes))}
-            className="px-5 py-2.5 rounded-lg text-[12px] font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="px-5 py-2.5 rounded-lg text-[13px] font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
             style={{ background: 'transparent', color: INK, border: `1px solid ${MUTED}` }}
           >
             <ClipboardIcon /> Copy Snapshot
@@ -451,7 +451,7 @@ export default function TeamDetailClient({
               <button onClick={() => { setSnapshot(null); setCopied(false); }} className="text-[#5d574e] hover:text-ink/60 text-[18px]">&times;</button>
             </div>
             <pre
-              className="flex-1 overflow-y-auto text-[12px] leading-[1.6] whitespace-pre-wrap mb-4"
+              className="flex-1 overflow-y-auto text-[13px] leading-[1.6] whitespace-pre-wrap mb-4"
               style={{ color: INK, fontFamily: 'system-ui, -apple-system, sans-serif' }}
             >
               {snapshot}
@@ -496,7 +496,7 @@ export default function TeamDetailClient({
             <button
               onClick={handleAddNote}
               disabled={saving}
-              className="text-[12px] font-bold px-4 py-2 rounded-md"
+              className="text-[13px] font-bold px-4 py-2 rounded-md"
               style={{ background: INK, color: PAPER }}
             >
               Save
@@ -524,7 +524,7 @@ export default function TeamDetailClient({
             ))}
           </div>
         ) : (
-          <div className="text-[12px] text-[#5d574e] py-4">
+          <div className="text-[13px] text-[#5d574e] py-4">
             No notes yet.
           </div>
         )}

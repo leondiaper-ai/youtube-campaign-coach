@@ -31,7 +31,7 @@ export default function Sparkline({
   if (data.length < 2) {
     return (
       <div
-        className="text-[10px] uppercase tracking-[0.14em] text-ink/35"
+        className="text-[13px] font-semibold text-ink/35"
         style={{ width, height, display: 'flex', alignItems: 'center' }}
       >
         no history yet

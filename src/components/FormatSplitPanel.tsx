@@ -181,11 +181,11 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
               </div>
             </>
           ) : recentReady ? (
-            <div className="text-[12px] text-[#5d574e] mt-1">
+            <div className="text-[13px] text-[#5d574e] mt-1">
               No measurable viewing across our inventory in the last 7 days.
             </div>
           ) : (
-            <div className="text-[12px] mt-1" style={{ color: WARN }}>
+            <div className="text-[13px] mt-1" style={{ color: WARN }}>
               {collectionStatus()}
             </div>
           )}
@@ -232,7 +232,7 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
         {top3.length > 0 && (
           <div>
             <SectionLabel>Top markets · monthly</SectionLabel>
-            <div className="text-[12px] tabular-nums mt-1">
+            <div className="text-[13px] tabular-nums mt-1">
               {top3.map((c, i) => (
                 <span key={c.code2 ?? c.name}>
                   {i > 0 && <span className="text-[#5d574e]"> · </span>}

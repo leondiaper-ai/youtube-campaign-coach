@@ -10,7 +10,7 @@ Quiet and quick to read. The data is the interest.
 - **Orange (`signal`)** is rationed: the active menu item and one main action per screen.
 - **Green means up and red means down.** Never use them as decoration.
 - **Long-form is blue and Shorts are amber**, on every page.
-- **Text people need to read** is 11px or larger, and no lighter than `muted`.
+- **Text people need to read** is 13px or larger, and no lighter than `muted`.
 - **Depth** comes from thin lines and surface changes. Only cards have a soft shadow.
 
 ### One family
@@ -21,6 +21,8 @@ Coach, Watcher and the hub (`/intelligence`) share one look: black on top, cream
 - **Light.** Every part of the site is lit in its own two colours, falling from the header across the black (`.top` in `globals.css`): Watcher red to orange, Campaigns pink to amber, Coach violet to pink, Workspaces blue to mint, Labels teal to lime, Resources amber to coral. A page about one artist takes the artist's own colour instead (`Glow`), and each campaign card wears its artist's. Two neighbouring colours at a time, never a rainbow, and never the only thing carrying a meaning.
 - **Logos.** The real Virgin Music Group and YouTube marks, top left, then the place. Never typed out as text. A label's workspace shows the label's logo instead.
 - **Menu.** The three daily pages always show. The rest sit under More on a phone. Nothing scrolls sideways.
+- **Measurements.** One set, at the top of `globals.css`: `--edge` (page to screen, 24px), `--pad` (box to its text), `--gap` (box to box), `--step` (section to section), `--round` (boxes) and `--round-s` (pictures in them). Every page is 1180px at its widest and starts on the same line as the logo. Use these, don't measure by eye.
+- **Numbers.** `fmtNum` in `src/lib/artists.ts` writes every short figure: 2K, never 2.0K.
 - **Buttons.** One set: `.btn` is an outline, `.btn.solid` is the one to press first, `.btns` spaces them, `.pick` is a menu. 44px at least, plain case. Don't style a button by hand.
 - Campaign cards, Channel Behaviour, the audit and the report window share `src/components/board.css`. `BehaviourFrame` is the way back and the artist picker on every Channel Behaviour page.
 - Watcher's stage reuses `coach.css` (`.wst` on top, `.wbd` underneath). The lit block is this week's first channel, with its picture in the doorway. On a phone each channel is a card with three figures, never a sideways table.

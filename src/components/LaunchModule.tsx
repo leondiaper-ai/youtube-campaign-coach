@@ -1,5 +1,6 @@
 'use client';
 
+import { fmtNum } from '@/lib/artists';
 import { classifyLaunchType, CONTENT_TYPE_LABEL, type LaunchContentType } from '@/lib/launchContentType';
 
 import { useMemo, type CSSProperties } from 'react';
@@ -130,11 +131,6 @@ function daysSincePublish(publishedAt: string): number {
 }
 function hoursSincePublish(publishedAt: string): number {
   return Math.floor((Date.now() - new Date(publishedAt).getTime()) / 3600000);
-}
-function fmtNum(n: number): string {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (n >= 1_000) return (n / 1_000).toFixed(1).replace(/\.0$/, '') + 'K';
-  return n.toLocaleString();
 }
 function fmtPct(n: number): string {
   if (n >= 100) return Math.round(n) + '%';

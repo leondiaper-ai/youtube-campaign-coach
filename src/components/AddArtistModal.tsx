@@ -95,7 +95,7 @@ export default function AddArtistModal({ team, regionTag }: AddArtistProps = {})
       {/* Trigger button */}
       <button
         onClick={() => setOpen(true)}
-        className="px-4 py-2 rounded-lg text-[12px] font-bold"
+        className="px-4 py-2 rounded-lg text-[13px] font-bold"
         style={{ background: INK, color: PAPER, border: 'none', cursor: 'pointer' }}
       >
         + Add Artist
@@ -119,7 +119,7 @@ export default function AddArtistModal({ team, regionTag }: AddArtistProps = {})
               <h2 className="font-black text-[20px] leading-tight mb-1">
                 Add channel to Team Board
               </h2>
-              <p className="text-[12px] text-[#5d574e] mb-5">
+              <p className="text-[13px] text-[#5d574e] mb-5">
                 Paste a YouTube URL, handle, or channel name. We'll resolve it and start tracking.
               </p>
 
@@ -148,7 +148,7 @@ export default function AddArtistModal({ team, regionTag }: AddArtistProps = {})
 
                   {error && (
                     <div
-                      className="text-[12px] rounded-lg px-4 py-2.5 mb-4"
+                      className="text-[13px] rounded-lg px-4 py-2.5 mb-4"
                       style={{ color: '#8A1F0C', background: '#FFE2D8' }}
                     >
                       {error}
@@ -158,7 +158,7 @@ export default function AddArtistModal({ team, regionTag }: AddArtistProps = {})
                   <div className="flex gap-2 justify-end">
                     <button
                       onClick={reset}
-                      className="px-4 py-2 rounded-lg text-[12px] font-semibold"
+                      className="px-4 py-2 rounded-lg text-[13px] font-semibold"
                       style={{ background: SOFT, color: INK, border: `1px solid ${BONE}`, cursor: 'pointer' }}
                     >
                       Cancel
@@ -166,7 +166,7 @@ export default function AddArtistModal({ team, regionTag }: AddArtistProps = {})
                     <button
                       onClick={handleSubmit}
                       disabled={!channelInput.trim()}
-                      className="px-5 py-2 rounded-lg text-[12px] font-bold"
+                      className="px-5 py-2 rounded-lg text-[13px] font-bold"
                       style={{
                         background: INK,
                         color: PAPER,
@@ -289,7 +289,7 @@ export function AddArtistModalInline({ team, regionTag }: AddArtistProps = {}) {
               <h2 className="font-black text-[20px] leading-tight mb-1">
                 Add channel to Team Board
               </h2>
-              <p className="text-[12px] text-[#5d574e] mb-5">
+              <p className="text-[13px] text-[#5d574e] mb-5">
                 Paste a YouTube URL, handle, or channel name. We'll resolve it and start tracking.
               </p>
 
@@ -318,7 +318,7 @@ export function AddArtistModalInline({ team, regionTag }: AddArtistProps = {}) {
 
                   {error && (
                     <div
-                      className="text-[12px] rounded-lg px-4 py-2.5 mb-4"
+                      className="text-[13px] rounded-lg px-4 py-2.5 mb-4"
                       style={{ color: '#8A1F0C', background: '#FFE2D8' }}
                     >
                       {error}
@@ -328,7 +328,7 @@ export function AddArtistModalInline({ team, regionTag }: AddArtistProps = {}) {
                   <div className="flex gap-2 justify-end">
                     <button
                       onClick={reset}
-                      className="px-4 py-2 rounded-lg text-[12px] font-semibold"
+                      className="px-4 py-2 rounded-lg text-[13px] font-semibold"
                       style={{ background: '#F6F1E7', color: '#0E0E0E', border: '1px solid #EBE7DF', cursor: 'pointer' }}
                     >
                       Cancel
@@ -336,7 +336,7 @@ export function AddArtistModalInline({ team, regionTag }: AddArtistProps = {}) {
                     <button
                       onClick={handleSubmit}
                       disabled={!channelInput.trim()}
-                      className="px-5 py-2 rounded-lg text-[12px] font-bold"
+                      className="px-5 py-2 rounded-lg text-[13px] font-bold"
                       style={{
                         background: '#0E0E0E',
                         color: '#FAF7F2',

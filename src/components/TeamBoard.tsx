@@ -494,7 +494,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
               className="block no-underline rounded-card border border-line bg-white p-5 hover:shadow-card transition-shadow"
             >
               <div className="font-black text-[17px] leading-tight text-ink">{t.title}</div>
-              <p className="text-[12px] text-[#5d574e] leading-relaxed mt-2">{t.line}</p>
+              <p className="text-[13px] text-[#5d574e] leading-relaxed mt-2">{t.line}</p>
               <div className="text-[13px] font-bold text-[#5d574e] mt-4">
                 Open &rarr;
               </div>

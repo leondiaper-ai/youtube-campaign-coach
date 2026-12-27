@@ -117,7 +117,7 @@ export function AppHeader({
             </span>}
           </div>
           <div className="flex items-center gap-4 shrink-0">
-            {meta && <div className="hidden sm:block text-[12px] text-[#d6cfc0] text-right leading-snug">{meta}</div>}
+            {meta && <div className="hidden sm:block text-[13px] text-[#d6cfc0] text-right leading-snug">{meta}</div>}
             {actions && <div className="act">{actions}</div>}
           </div>
         </div>

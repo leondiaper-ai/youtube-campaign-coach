@@ -28,6 +28,7 @@
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from 'react';
+import { fmtNum } from '@/lib/artists';
 import { Glow } from '@/components/ui/Glow';
 import type { CampaignLook } from '@/lib/coach/campaignLook';
 import './board.css';
@@ -1665,12 +1666,7 @@ function coveragePct(x: number | null): string {
   if (x < 0.1) return `${(x * 100).toFixed(1)}%`;
   return `${Math.round(x * 100)}%`;
 }
-function compact(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(2)}B`;
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
-  return String(n);
-}
+const compact = fmtNum;
 
 /** Full videos against Shorts, as one bar with the figures under it. */
 function Split({ long, short, format }: { long: number; short: number; format: (n: number) => string }) {

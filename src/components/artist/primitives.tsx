@@ -80,7 +80,7 @@ export function VideoGrid({
   items, emptyNote, showGain = false, format = 'long',
 }: { items: GridVideo[]; emptyNote: string; showGain?: boolean; format?: 'long' | 'short' }) {
   if (items.length === 0) {
-    return <div className="text-[12px] text-[#5d574e]">{emptyNote}</div>;
+    return <div className="text-[13px] text-[#5d574e]">{emptyNote}</div>;
   }
   return (
     <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
@@ -157,7 +157,7 @@ export function VideoGrid({
               </span>
             )}
           </div>
-          <div className="text-[12px] font-bold leading-snug mt-2 text-ink line-clamp-2">{v.title}</div>
+          <div className="text-[13px] font-bold leading-snug mt-2 text-ink line-clamp-2">{v.title}</div>
           {showGain && v.recentGain != null ? (
             <div className="text-[13px] mt-0.5 tabular-nums">
               <span className="font-bold" style={{ color: GAIN }}>

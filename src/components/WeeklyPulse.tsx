@@ -1,5 +1,6 @@
 'use client';
 
+import { fmtNum } from '@/lib/artists';
 import { useState, useEffect, useRef } from 'react';
 
 // ── Design System ────────────────────────────────────────────────────────────
@@ -53,11 +54,6 @@ type PulseData = {
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
-function fmtNum(n: number): string {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1) + 'M';
-  if (n >= 1_000) return (n / 1_000).toFixed(n >= 10_000 ? 0 : 1) + 'K';
-  return String(n);
-}
 
 function timeAgo(iso: string): string {
   const d = (Date.now() - new Date(iso).getTime()) / 86400000;

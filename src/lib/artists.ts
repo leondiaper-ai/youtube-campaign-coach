@@ -422,6 +422,8 @@ export function trustedViewDelta(n: number | null | undefined): number | null {
   return n;
 }
 
+/** 2K, never 2.0K: a page that writes it both ways looks like two pages. */
+const tidy = (n: number, places: number) => String(Number(n.toFixed(places)));
 export function fmtNum(n: number) {
   // Compact on the magnitude, then re-apply the sign. Comparing the raw value
   // meant negatives failed both thresholds and printed unabbreviated
@@ -439,8 +441,8 @@ export function fmtNum(n: number) {
      prints "1000M". Same one magnitude down, where 999,500 prints "1000K".
      Choosing the unit on the value as it will be ROUNDED, not as it is,
      removes both. */
-  if (v >= 999_500_000) return sign + (v / 1_000_000_000).toFixed(v >= 10_000_000_000 ? 0 : 2) + 'B';
-  if (v >= 999_500) return sign + (v / 1_000_000).toFixed(v >= 10_000_000 ? 0 : 1) + 'M';
-  if (v >= 999.5) return sign + (v / 1_000).toFixed(v >= 10_000 ? 0 : 1) + 'K';
+  if (v >= 999_500_000) return sign + tidy(v / 1_000_000_000, v >= 10_000_000_000 ? 0 : 2) + 'B';
+  if (v >= 999_500) return sign + tidy(v / 1_000_000, v >= 10_000_000 ? 0 : 1) + 'M';
+  if (v >= 999.5) return sign + tidy(v / 1_000, v >= 10_000 ? 0 : 1) + 'K';
   return String(n);
 }

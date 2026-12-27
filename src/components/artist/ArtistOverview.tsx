@@ -209,7 +209,7 @@ export default async function ArtistOverview({
       <NextMove move={move} />
       {askSlot?.(!!move)}
       {/* ═══ MOMENTUM ═══════════════════════════════════════════ */}
-      <section className="mt-10">
+      <section className="mt-[var(--step)]">
         <h2 className="sr-only">The latest figures</h2>
         <div className="grid grid-cols-3 gap-4 sm:gap-7">
           <Metric

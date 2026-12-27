@@ -162,7 +162,7 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
             <div key={c.code2 ?? c.name} className="flex items-center gap-2 sm:gap-3">
               <div className="w-[104px] sm:w-[150px] shrink-0 flex items-center gap-1.5 min-w-0">
                 <span className="text-[13px] leading-none shrink-0">{flag(c.code2)}</span>
-                <span className="text-[12px] text-ink/70 truncate">{c.name}</span>
+                <span className="text-[13px] text-ink/70 truncate">{c.name}</span>
                 {c.isEstimate && (
                   <span
                     className="text-[13px] text-[#5d574e] shrink-0"
@@ -184,7 +184,7 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
                 />
               </div>
 
-              <div className="w-[52px] shrink-0 text-right text-[12px] font-black tabular-nums text-ink/80">
+              <div className="w-[52px] shrink-0 text-right text-[13px] font-black tabular-nums text-ink/80">
                 {fmt(c.monthlyViews)}
               </div>
               <div className="hidden sm:block w-[42px] shrink-0 text-right text-[13px] tabular-nums text-[#5d574e]">
@@ -226,7 +226,7 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
             {risers.map((c) => (
               <div key={c.code2 ?? c.name} className="px-3 py-2.5" style={{ border: `1px solid ${MUTED}` }}>
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[12px] leading-none shrink-0">{flag(c.code2)}</span>
+                  <span className="text-[13px] leading-none shrink-0">{flag(c.code2)}</span>
                   <span className="text-[13px] text-ink/60 truncate">{c.name}</span>
                   {c.isEstimate && <span className="text-[13px] text-[#5d574e] shrink-0">est</span>}
                 </div>
@@ -283,7 +283,7 @@ export default function YouTubeTerritories({ slug }: { slug: string }) {
                 style={{ border: `1px solid ${MUTED}` }}
               >
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-[12px] leading-none shrink-0">{flag(c.code2)}</span>
+                  <span className="text-[13px] leading-none shrink-0">{flag(c.code2)}</span>
                   <span className="text-[13px] text-ink/60 truncate">{c.name}</span>
                 </div>
                 <div className="text-[15px] font-black tabular-nums mt-0.5 text-ink/80">

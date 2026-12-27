@@ -93,12 +93,12 @@ export default function AddArtistPage() {
         {/* Breadcrumb */}
         <Link
           href="/team-watcher"
-          className="text-[11px] uppercase tracking-[0.18em] text-ink/55 hover:text-ink"
+          className="text-[13px] font-semibold text-ink/55 hover:text-ink"
         >
           &larr; Team Campaign Board
         </Link>
 
-        <div className="mt-6 mb-1 text-[10px] font-bold uppercase tracking-[0.22em] text-ink/45">
+        <div className="mt-6 mb-1 text-[13px] font-semibold text-ink/45">
           YouTube Campaign System
         </div>
         <h1 className="font-black text-[24px] leading-tight mb-8">Add Artist</h1>
@@ -113,7 +113,7 @@ export default function AddArtistPage() {
           <div className="space-y-5">
             {/* Channel input */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-[0.12em] mb-1.5" style={{ color: SMOKE }}>
+              <label className="block text-[13px] font-semibold mb-1.5" style={{ color: SMOKE }}>
                 Channel Name, Handle, or URL *
               </label>
               <input
@@ -127,7 +127,7 @@ export default function AddArtistPage() {
 
             {/* Campaign name */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-[0.12em] mb-1.5" style={{ color: SMOKE }}>
+              <label className="block text-[13px] font-semibold mb-1.5" style={{ color: SMOKE }}>
                 Campaign Name
               </label>
               <input
@@ -142,7 +142,7 @@ export default function AddArtistPage() {
             {/* Row: start date + region */}
             <div className="flex gap-3">
               <div className="flex-1">
-                <label className="block text-[10px] font-bold uppercase tracking-[0.12em] mb-1.5" style={{ color: SMOKE }}>
+                <label className="block text-[13px] font-semibold mb-1.5" style={{ color: SMOKE }}>
                   Campaign Start Date
                 </label>
                 <input
@@ -154,7 +154,7 @@ export default function AddArtistPage() {
                 />
               </div>
               <div className="flex-1">
-                <label className="block text-[10px] font-bold uppercase tracking-[0.12em] mb-1.5" style={{ color: SMOKE }}>
+                <label className="block text-[13px] font-semibold mb-1.5" style={{ color: SMOKE }}>
                   Team / Region Tag
                 </label>
                 <input
@@ -169,7 +169,7 @@ export default function AddArtistPage() {
 
             {/* Campaign state */}
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-[0.12em] mb-2" style={{ color: SMOKE }}>
+              <label className="block text-[13px] font-semibold mb-2" style={{ color: SMOKE }}>
                 Campaign State
               </label>
               <div className="flex gap-1.5 flex-wrap">
@@ -180,7 +180,7 @@ export default function AddArtistPage() {
                     <button
                       key={s}
                       onClick={() => setCampaignState(s)}
-                      className="px-3 py-1.5 rounded text-[11px] font-bold transition-all"
+                      className="px-3 py-1.5 rounded text-[13px] font-bold transition-all"
                       style={{
                         background: active ? style.bg : 'transparent',
                         color: active ? style.fg : SMOKE,
@@ -198,7 +198,7 @@ export default function AddArtistPage() {
             {/* Error */}
             {error && (
               <div
-                className="text-[12px] rounded-lg px-4 py-3"
+                className="text-[13px] rounded-lg px-4 py-3"
                 style={{ color: '#8A1F0C', background: '#FFE2D8' }}
               >
                 {error}

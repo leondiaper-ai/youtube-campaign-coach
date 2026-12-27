@@ -355,7 +355,7 @@ export default async function WatcherArtistView({
       {/* Wider than the old 880px column: the overview runs a five-across
           metric row and two four-across thumbnail grids, which a narrow
           column turns into a stack of tiny tiles. */}
-      <div className="artist max-w-[1180px] mx-auto px-5 sm:px-8 pb-12">
+      <div className="artist max-w-[1180px] mx-auto px-6 pb-12">
         {/* ─── ACTIONS ────────────────────────────────────────────────
             Ours, unless the caller supplied its own (team boards do). */}
         {chrome ?? (
@@ -881,7 +881,7 @@ function FixCard({
           </span>
         )}
       </div>
-      <div className="text-[12px] text-[#5d574e] mt-1 leading-snug max-w-[60ch]">{o.signal}</div>
+      <div className="text-[13px] text-[#5d574e] mt-1 leading-snug max-w-[60ch]">{o.signal}</div>
       <div className="mt-3 text-[13px] font-black text-ink/90 leading-snug">
         → {o.action}
       </div>
@@ -899,7 +899,7 @@ function ColdFixCard({ lastUpDays }: { lastUpDays: number | null }) {
       style={{ borderColor: MUTED, borderLeftColor: '#FF4A1C', background: PAPER }}
     >
       <div className="text-[14px] font-black leading-snug">Restart channel activity</div>
-      <div className="text-[12px] text-[#5d574e] mt-1 leading-snug max-w-[60ch]">{reason}</div>
+      <div className="text-[13px] text-[#5d574e] mt-1 leading-snug max-w-[60ch]">{reason}</div>
       <div className="mt-3 text-[13px] font-black text-ink/90 leading-snug">
         → Post a catalogue Short this week to re-engage the audience.
       </div>
@@ -1203,7 +1203,7 @@ function ChannelContext({ uploads, artistName }: { uploads: RecentUpload[]; arti
             Recent uploads
           </div>
           {recentFeed.map((u) => (
-            <div key={u.id} className="flex items-baseline gap-2 text-[12px] leading-snug">
+            <div key={u.id} className="flex items-baseline gap-2 text-[13px] leading-snug">
               <span
                 className="text-[13px] font-bold px-1.5 py-0.5 rounded shrink-0"
                 style={{

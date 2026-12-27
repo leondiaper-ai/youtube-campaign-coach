@@ -1,5 +1,6 @@
 'use client';
 
+import { fmtNum } from '@/lib/artists';
 import VideoCaptionActions from './VideoCaptionActions';
 import { useState } from 'react';
 
@@ -49,7 +50,7 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
         >
           {video.primaryLabel} · {video.impactLevel}
         </span>
-        <span className="font-black text-[12px] tabular-nums text-ink/60">
+        <span className="font-black text-[13px] tabular-nums text-ink/60">
           {fmtNum(video.views)} views
         </span>
       </div>
@@ -72,7 +73,7 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
 
       {/* ── Line 3: Action + also-missing hint ── */}
       <div className="mt-1.5 flex items-baseline gap-2 flex-wrap">
-        <span className="text-[12px] font-bold text-ink/80">
+        <span className="text-[13px] font-bold text-ink/80">
           → {video.primaryAction}
         </span>
         {video.secondaryFormats.length > 0 && (
@@ -142,8 +143,3 @@ export default function MissedReachCard({ video }: { video: MissedReachVideo }) 
   );
 }
 
-function fmtNum(n: number) {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1) + 'M';
-  if (n >= 1_000) return (n / 1_000).toFixed(n >= 10_000 ? 0 : 1) + 'K';
-  return String(n);
-}

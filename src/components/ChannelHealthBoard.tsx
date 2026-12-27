@@ -1015,7 +1015,7 @@ export default function ChannelHealthBoard({
                 </div>
                 <div>
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-bold capitalize whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[13px] font-bold capitalize whitespace-nowrap"
                     style={{ background: st.bg, color: st.fg }}
                     title={`${r.uploads30d} uploads in the last 30 days; publishing activity only`}
                   >
@@ -1368,7 +1368,7 @@ export default function ChannelHealthBoard({
                       <span className="text-body font-bold text-ink truncate">{row.name}</span>
                       {inCampaign && (
                         <span
-                          className="shrink-0 text-[12px] font-semibold px-2 py-[2px] rounded-full"
+                          className="shrink-0 text-[13px] font-semibold px-2 py-[2px] rounded-full"
                           style={{ background: '#111', color: '#f6efe0' }}
                           title="Pinned as a tracked campaign on this board"
                         >
@@ -1716,7 +1716,7 @@ function VideoThumb({ videoId, isShort }: { videoId: string; isShort: boolean })
 function VideoRow({ v, rank, linkPrefix, linkSuffix = '' }:
   { v: TopVideo; rank: number; linkPrefix: string; linkSuffix?: string }) {
   return (
-    <div className="flex items-center gap-3 text-[12px]">
+    <div className="flex items-center gap-3 text-[13px]">
       <span className="text-[#5d574e] text-[13px] font-bold tabular-nums w-4 shrink-0">{rank}.</span>
       <span className="w-9 shrink-0 text-center text-[13px] font-bold tabular-nums" title={v.previousRank != null ? `Previous week: #${v.previousRank}` : v.newEntry ? 'Published this week' : 'No comparable previous ranking'} style={{ color: v.previousRank != null ? v.previousRank > rank ? '#0C6A3F' : v.previousRank < rank ? '#B42318' : '#999' : '#3466A8' }}>
         {v.previousRank != null ? v.previousRank > rank ? `↑${v.previousRank - rank}` : v.previousRank < rank ? `↓${rank - v.previousRank}` : '–' : v.newEntry ? 'NEW' : ''}

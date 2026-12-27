@@ -82,7 +82,7 @@ export default function ArtistMarkets({ slug }: { slug: string }) {
               <span className="text-[34px] sm:text-[42px] font-black leading-none tracking-[-0.03em]">
                 {c.code2 ?? c.name.slice(0, 2).toUpperCase()}
               </span>
-              <span className="text-[12px] text-[#5d574e] leading-none pb-1">{pct(c.shareOfListed)}</span>
+              <span className="text-[13px] text-[#5d574e] leading-none pb-1">{pct(c.shareOfListed)}</span>
             </div>
             <div className="text-[13px] font-bold mt-1.5 tabular-nums">
               {fmt(c.monthlyViews)}

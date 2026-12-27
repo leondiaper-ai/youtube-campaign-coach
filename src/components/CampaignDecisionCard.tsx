@@ -441,7 +441,7 @@ export function DormantBlock({ cards }: { cards: CardData[] }) {
             <div className="text-[15px] font-bold">
               {cards.length} channel{cards.length !== 1 ? 's' : ''} inactive (60+ days)
             </div>
-            <div className="text-[12px] text-[#5d574e] mt-1 leading-snug">
+            <div className="text-[13px] text-[#5d574e] mt-1 leading-snug">
               {totalSubs > 0 && <>{fmtNum(totalSubs)} combined subscribers · </>}
               ~{fmtNum(estLow)}–{fmtNum(estHigh)} estimated missed monthly reach
             </div>
@@ -458,11 +458,11 @@ export function DormantBlock({ cards }: { cards: CardData[] }) {
         <div className="rounded-lg p-4 mt-4" style={{ background: SOFT }}>
           <div className="text-[13px] font-bold text-[#5d574e] mb-2">Recommended</div>
           <div className="space-y-1">
-            <div className="text-[12px] font-medium flex gap-2">
+            <div className="text-[13px] font-medium flex gap-2">
               <span className="text-[#5d574e] shrink-0">→</span>
               <span>Reactivate top 3 by audience size{top3.length > 0 ? ` (${top3.map((c) => c.name).join(', ')})` : ''}</span>
             </div>
-            <div className="text-[12px] font-medium flex gap-2">
+            <div className="text-[13px] font-medium flex gap-2">
               <span className="text-[#5d574e] shrink-0">→</span>
               <span>Test 2–3 catalogue Shorts per channel to restart the feed</span>
             </div>
@@ -474,7 +474,7 @@ export function DormantBlock({ cards }: { cards: CardData[] }) {
             {sorted.map((card) => (
               <div
                 key={card.slug}
-                className="flex items-center gap-3 text-[12px] px-3 py-2 rounded-lg"
+                className="flex items-center gap-3 text-[13px] px-3 py-2 rounded-lg"
                 style={{ background: SOFT }}
               >
                 <span className="font-bold flex-1 min-w-0 truncate">{card.name}</span>

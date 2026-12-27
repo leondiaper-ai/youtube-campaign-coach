@@ -1,12 +1,7 @@
 import type { RowData, TopVideo } from '@/components/ChannelHealthBoard';
 import { fmtNum, subsReadFlat } from './artists';
 
-export function fmtDelta(n: number): string {
-  const sign = n >= 0 ? '+' : '';
-  if (Math.abs(n) >= 1_000_000) return `${sign}${(n / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(n) >= 1_000) return `${sign}${(n / 1_000).toFixed(1)}K`;
-  return `${sign}${n}`;
-}
+export const fmtDelta = (n: number) => `${n >= 0 ? '+' : ''}${fmtNum(n)}`;
 
 export function fmtPct(n: number): string {
   if (!isFinite(n)) return '—';

@@ -47,7 +47,7 @@ import { BehaviourFrame } from '@/components/BehaviourFrame';
 const CampaignBehaviour = dynamic(() => import('./CampaignBehaviour'), {
   ssr: false,
   loading: () => (
-    <div className="px-6 py-16 text-[12px] text-[#5d574e] text-center">
+    <div className="px-6 py-16 text-[13px] text-[#5d574e] text-center">
       Loading channel behaviour…
     </div>
   ),

@@ -50,7 +50,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
     <>
       <button
         onClick={() => setOpen(true)}
-        className="px-4 py-2 rounded-lg text-[12px] font-bold "
+        className="px-4 py-2 rounded-lg text-[13px] font-bold "
         style={{ background: INK, color: PAPER }}
       >
         + Add artist
@@ -72,7 +72,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
               Add artist · YouTube
             </div>
             <h3 className="font-black text-xl mt-1">Pull a channel into Watcher</h3>
-            <p className="text-[12px] text-ink/60 mt-2">
+            <p className="text-[13px] text-ink/60 mt-2">
               Paste a YouTube URL, handle (e.g. <span className="font-mono">@ktrap</span>),
               channel ID, or just the artist name. We&rsquo;ll resolve it live — press Enter to add.
             </p>
@@ -115,7 +115,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
             </>}
             {err && (
               <div
-                className="mt-4 rounded-md p-3 text-[12px]"
+                className="mt-4 rounded-md p-3 text-[13px]"
                 style={{ background: '#FFE2D8', color: '#8A1F0C' }}
               >
                 {err}
@@ -126,7 +126,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="px-4 py-2 rounded-lg text-[12px] font-bold border"
+                className="px-4 py-2 rounded-lg text-[13px] font-bold border"
                 style={{ borderColor: MUTED, color: INK }}
                 disabled={busy}
               >
@@ -135,7 +135,7 @@ export default function AddArtistButton({ onAdded, market = 'uk' }: { onAdded?: 
               <button
                 type="submit"
                 disabled={busy || !input.trim()}
-                className="px-4 py-2 rounded-lg text-[12px] font-bold disabled:opacity-40"
+                className="px-4 py-2 rounded-lg text-[13px] font-bold disabled:opacity-40"
                 style={{ background: INK, color: PAPER }}
               >
                 {busy ? 'Adding…' : 'Add artist'}
