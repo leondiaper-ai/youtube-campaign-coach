@@ -21,6 +21,7 @@ import { normalizeChannelData, rawDelta, computeWoW, observedViewsWoW } from '@/
 import ChannelHealthBoard, { type RowData, type TopVideo, type MarketFormatStats } from '@/components/ChannelHealthBoard';
 import { computeMultiformat } from '@/lib/contentStructure';
 import { bestFormatStack } from '@/lib/formatStack';
+import { leadMoves } from '@/lib/channelMove';
 import { commentDemand } from '@/lib/commentDemand';
 import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDaysBatch } from '@/lib/formatHistory';
@@ -227,6 +228,9 @@ export default async function YouTubeUKSharedView({
     return rankWeeklyVideoGains(videos);
   })();
 
+  const byHandle = new Map(allArtists.map(a => [a.slug, a.channelHandle] as const));
+  const moves = await leadMoves(rows, topVideos, 'unified', row => snapMap.get(byHandle.get(row.slug) ?? ''));
+
   // ── Market Format Stats (long-form vs Shorts across market artists, 30d) ──
   const marketFormatStats: MarketFormatStats = (() => {
     let longformCount = 0;
@@ -301,7 +305,7 @@ export default async function YouTubeUKSharedView({
         />
 
         {/* Client-side board with toggle */}
-        <PartnerLinkGuard allowedSlugs={rows.map(r => r.slug)}><ChannelHealthBoard rosterMode="unified" partnerRemovable={true} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} marketFormatStats={marketFormatStats} pinnedSlugs={[]} /></PartnerLinkGuard>
+        <PartnerLinkGuard allowedSlugs={rows.map(r => r.slug)}><ChannelHealthBoard rosterMode="unified" partnerRemovable={true} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} moves={moves} marketFormatStats={marketFormatStats} pinnedSlugs={[]} /></PartnerLinkGuard>
 
 
       </div>

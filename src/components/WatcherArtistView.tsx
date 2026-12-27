@@ -23,8 +23,7 @@ import LaunchModule, { type LaunchVideo } from '@/components/LaunchModule';
 import ArtistOverview from '@/components/artist/ArtistOverview';
 import ArtistActionBar, { type ActionBarContext } from '@/components/artist/ArtistActionBar';
 import { deepDiveFor } from '@/lib/deepDiveLink';
-import { rankByMomentum } from '@/lib/videoMomentum';
-import { classifyUploadFormat } from '@/lib/formatClassifier';
+import { rankGrids } from '@/lib/channelMove';
 import { isPinned } from '@/lib/campaignStore';
 import { mostWatched, namedCampaign } from '@/lib/channelSnapshot';
 import AskBar from '@/components/ask/AskBar';
@@ -310,20 +309,7 @@ export default async function WatcherArtistView({
   /* Rank the grids BEFORE deciding what to recommend, so the advice and
      the grid are the same answer. The window is 7 days in both. */
   const RECENT_WINDOW_DAYS = 7;
-  const allUploads = live?.recentUploads ?? [];
-  const toCandidate = (u: RecentUpload) => ({
-    id: u.id, title: u.title, views: u.viewCount, publishedAt: u.publishedAt,
-  });
-  const [topLongform, topShorts] = await Promise.all([
-    rankByMomentum(
-      allUploads.filter(u => classifyUploadFormat(u) !== 'short').map(toCandidate),
-      { windowDays: RECENT_WINDOW_DAYS, limit: 4 },
-    ),
-    rankByMomentum(
-      allUploads.filter(u => classifyUploadFormat(u) === 'short').map(toCandidate),
-      { windowDays: RECENT_WINDOW_DAYS, limit: 4 },
-    ),
-  ]);
+  const { longform: topLongform, shorts: topShorts } = await rankGrids(live?.recentUploads ?? []);
 
   /* The single biggest mover across both formats, when we hold the history
      to know it. Null leaves whatToDoNow on its old lifetime-based rule. */

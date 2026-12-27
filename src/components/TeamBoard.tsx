@@ -19,6 +19,7 @@ import {
 import { rankByMomentum } from '@/lib/videoMomentum';
 import { commentDemand } from '@/lib/commentDemand';
 import { bestFormatStack } from '@/lib/formatStack';
+import { leadMoves } from '@/lib/channelMove';
 import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDaysBatch } from '@/lib/formatHistory';
 import { checkContentStructure, computeMultiformat } from '@/lib/contentStructure';
@@ -161,6 +162,8 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
       };
     }),
   );
+
+  const moves = await leadMoves(rows, undefined, 'regional', row => snapsByChannel.get(row.channelId ?? ''));
 
   // ── Build rich CardData for pinned entries (Active Campaigns) ─────────
   const pinnedEntries = entries.filter((e) => e.pinnedAt != null);
@@ -508,6 +511,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
       allTab={
         <ChannelHealthBoard ask={linkSuffix.startsWith('?k=') && askOn() && <AskBar slim title="Ask about your channels" ideas={CHANNEL_IDEAS} url={`/growth/ask?team=${team.slug}&k=${linkSuffix.slice(3)}`} />} behaviourBase={`${linkPrefix}${linkSuffix}`}
           rows={rows}
+          moves={moves}
           linkPrefix={linkPrefix}
           linkSuffix={linkSuffix}
           rosterMode="regional"

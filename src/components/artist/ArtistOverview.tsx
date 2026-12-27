@@ -36,8 +36,7 @@ import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDays } from '@/lib/formatHistory';
 import { classifyUploadFormat } from '@/lib/formatClassifier';
 import type { RankedGrid } from '@/lib/videoMomentum';
-import { nextMove } from '@/lib/nextMove';
-import { bestFormatStack } from '@/lib/formatStack';
+import { channelMove } from '@/lib/channelMove';
 import NextMove from './NextMove';
 import FormatBlock from './FormatBlock';
 import ArtistMarkets from './ArtistMarkets';
@@ -144,12 +143,9 @@ export default async function ArtistOverview({
 
   const lastUpDays = snap?.lastUploadAt ? daysSince(snap.lastUploadAt) : null;
 
-  // Only videos with about a week of readings can say what moved this week.
-  const move = nextMove({
-    artist: artist.name, uploads, stack: bestFormatStack(uploads, artist.name), views7, viewsWoW, uploads30: nc.cadence.uploads30d, lastUploadDays: lastUpDays,
-    movers: nc.movementConfidence === 'stale' || nc.movementConfidence === 'limited' ? [] : [...topLongform.items, ...topShorts.items]
-      .filter(v => v.recentGain != null && v.spanDays != null && v.spanDays >= 5 && v.spanDays <= 9)
-      .map(v => ({ id: v.id, title: v.title, gain: v.recentGain ?? 0, publishedAt: v.publishedAt })),
+  const move = channelMove({
+    name: artist.name, uploads, lastUploadAt: snap?.lastUploadAt, grids: { longform: topLongform, shorts: topShorts },
+    movementConfidence: nc.movementConfidence, views7, viewsWoW, uploads30: nc.cadence.uploads30d,
   });
 
   // Match the shared Watcher table: these labels describe publishing activity, not overall channel health.

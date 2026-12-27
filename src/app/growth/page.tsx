@@ -20,6 +20,7 @@ import { normalizeChannelData, rawDelta, computeWoW, observedViewsWoW } from '@/
 import ChannelHealthBoard, { type RowData, type TopVideo, type MarketFormatStats } from '@/components/ChannelHealthBoard';
 import { computeMultiformat } from '@/lib/contentStructure';
 import { bestFormatStack } from '@/lib/formatStack';
+import { leadMoves } from '@/lib/channelMove';
 import { commentDemand } from '@/lib/commentDemand';
 import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDaysBatch } from '@/lib/formatHistory';
@@ -225,6 +226,9 @@ export default async function ControlPage({
     return rankWeeklyVideoGains(videos);
   })();
 
+  const byHandle = new Map(allArtists.map(a => [a.slug, a.channelHandle] as const));
+  const moves = await leadMoves(rows, topVideos, rosterMode, row => snapMap.get(byHandle.get(row.slug) ?? ''));
+
   // ── Market Format Stats (long-form vs Shorts across market artists, 30d) ──
   const marketFormatStats: MarketFormatStats | undefined = splitMarketWatch ? (() => {
     let longformCount = 0;
@@ -305,7 +309,7 @@ export default async function ControlPage({
 
 
         {/* Client-side board with toggle */}
-        <ChannelHealthBoard ask={rows.length > 0 && askOn() && <AskBar slim title="Ask about your channels" ideas={CHANNEL_IDEAS} url={`/growth/ask?market=${market.id}`} />} key={market.id} rosterMode={rosterMode} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} marketFormatStats={marketFormatStats} pinnedSlugs={pinnedSlugs} />
+        <ChannelHealthBoard ask={rows.length > 0 && askOn() && <AskBar slim title="Ask about your channels" ideas={CHANNEL_IDEAS} url={`/growth/ask?market=${market.id}`} />} key={market.id} rosterMode={rosterMode} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} moves={moves} marketFormatStats={marketFormatStats} pinnedSlugs={pinnedSlugs} />
 
         {!label && <div className="mt-14 pt-5 pb-10 border-t border-line flex items-center gap-2 text-micro text-faint">
           <span className="font-semibold text-muted">Channel Health</span>
