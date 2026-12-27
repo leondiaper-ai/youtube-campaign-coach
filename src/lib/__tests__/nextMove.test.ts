@@ -45,6 +45,16 @@ test('an old song that is moving points at the newest one', () => {
   assert.equal(ask([video, old], [moved(old, 90_000)])?.title, 'Point viewers to “Ghazali”');
 });
 
+test('nothing but Shorts for months means a full video next, and a live one when that is what people watch', () => {
+  const run = (title: string) => Array.from({ length: 6 }, (_, i) => up(i ? `Clip ${i}` : title, 20 + i * 10, 30));
+  const live = run('I’M SCUM. Live from NPR Tiny Desk.'), old = up('IDLES - DANCER (Official Video)', 400);
+  assert.equal(ask([...live, old], [moved(live[0], 2000)])?.title, 'Put up a full live song');
+  assert.match(ask([...live, old], [moved(live[0], 2000)])!.why, /^The last 6 uploads are all Shorts/);
+  const other = run('Getting ready');
+  assert.equal(ask(other, [moved(other[0], 2000)])?.title, 'Put up a full-length video');
+  assert.equal(ask([...other, up('Artist - New One (Official Video)', 30)], [moved(other[0], 2000)])?.title, 'Make another Short like this one');
+});
+
 test('a quiet channel is told so once, and one with nothing to go on gets no block', () => {
   assert.deepEqual(ask([], [], { uploads30: 0, lastUploadDays: 48, views7: 26_000 }), { title: 'Post a Short this week', why: 'There’s been nothing new for 48 days. The channel still had 26K views this week.' });
   assert.equal(ask([video], []), null);

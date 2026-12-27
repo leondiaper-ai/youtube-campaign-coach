@@ -42,6 +42,7 @@ import FormatBlock from './FormatBlock';
 import ArtistMarkets from './ArtistMarkets';
 import AudienceLine from './AudienceLine';
 import MoreRow from './MoreRow';
+import { kindsOut, whatsMissing } from '@/lib/missing';
 import { shortName } from '@/lib/nextMove';
 import { Metric, VideoGrid, RULE, GAIN, LOSS } from './primitives';
 
@@ -152,6 +153,9 @@ export default async function ArtistOverview({
   const called = (title: string) => { const name = shortName(title, artist.name); return name ? `“${name}”` : title.length > 48 ? `“${title.slice(0, 46).trim()}…”` : `“${title}”`; };
   const biggest = [...topLongform.items, ...topShorts.items].sort((a, b) => b.views - a.views)[0];
   const movingSays = moving[0] ? `${called(moving[0].title)} is up ${fmtNum(moving[0].recentGain ?? 0)} views this week` : biggest ? `${called(biggest.title)} has ${fmtNum(biggest.views)} views` : 'We don’t have any videos for this channel yet';
+  // The whole history where we hold it, with the newest uploads on top.
+  const everything = Array.from(new Map([...perfUploads, ...uploads].map(u => [u.id, u] as const)).values());
+  const missing = whatsMissing(everything, perfUploads !== uploads);
   const worksSays = leadingFormat && perf.support[0]
     ? `${leadingFormat}${closeAlternative ? ` and ${closeAlternative} do` : perf.bestSupport?.type === 'BTS' ? ' does' : ' do'} best after the main video, usually around ${fmtNum(perf.support[0].median)} views`
     : perf.variants[0] ? `${perf.variants[0].label} does best` : 'Not enough here yet to say';
@@ -262,6 +266,15 @@ export default async function ArtistOverview({
           has to be the answer, not a label, or it's only a menu. */}
       <section className="closers" aria-labelledby="look-closer">
         <h2 id="look-closer" className="bigtype">Look closer</h2>
+
+        {missing && <MoreRow name="What’s missing" says={missing.says}>
+          <p className="m-0 mb-3 text-[14px] text-[#5d574e]">Full-length videos {perfUploads !== uploads ? 'on the channel' : 'in the uploads we can see'}, and when the last of each went up.</p>
+          <dl className="kinds">{kindsOut(everything).kinds.map(k => <div key={k.kind}>
+            <dt>{k.name.charAt(0).toUpperCase() + k.name.slice(1)}</dt>
+            <dd>{k.newest ? <a href={`https://www.youtube.com/watch?v=${k.newest.id}`} target="_blank" rel="noopener noreferrer">{new Date(k.newest.publishedAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })} ↗</a> : 'None found'}</dd>
+            <dd>{k.count || '–'}</dd>
+          </div>)}</dl>
+        </MoreRow>}
 
         <MoreRow name={moving.length ? 'Moving now' : 'Biggest videos'} says={movingSays}>
           {([['Full videos', topLongform, 'long'], ['Shorts', topShorts, 'short']] as const).map(([name, grid, format], i) => <div key={name} className={i ? 'mt-9' : undefined}>

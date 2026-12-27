@@ -4,6 +4,7 @@ import { PRACTICE } from '@/lib/deepdive/practice';
 import type { FormatPerformance } from '@/lib/formatPerformance';
 import { lessons, ownDive } from './know';
 import { LEAD_MAX } from './lead';
+import { kindsOut, whatsMissing } from '@/lib/missing';
 import type { MarketMoment } from '@/lib/marketScope';
 import type { ChannelSnapshot } from '@/lib/snapshots';
 import { normalizeChannelData, rawDelta } from '@/lib/youtube/normalizeChannelData';
@@ -14,6 +15,8 @@ const NOTES = `- A month or place in a title is when or where it was filmed. It'
 - "not measured yet" means we haven't tracked the channel for long enough. Say that rather than guessing.
 - "active campaign" marks the artists the team is working hardest on. Weigh those first.
 - "releases" are the dates in the team's own plans. An artist with none may still have something coming that nobody has added.
+- "whats_missing" is what their own page says is missing. If they ask, that's the answer. Say it first, in a few words, then what to do about it.
+- "full_videos_by_kind" is how many of each we can see and when the last one went up. A kind that stopped months ago is a gap, most of all when it's what the artist is known for.
 - Lifetime views favour older videos. Don't call a new video weak because an old one has more.`;
 export const ROSTER_BRIEF = askBrief(`You help a music team look after their artists' YouTube channels. You're given one line on each channel as JSON, then a question.`,
   `${NOTES}
@@ -78,8 +81,14 @@ export function rosterFacts(today: string, channels: Channel[], moments: MarketM
   return { today, asked_about: named.length ? named : undefined, channels: fits, on_this_list_too: rest.slice(0, 2500) || undefined, advice: Object.values(PRACTICE).map(p => p.line), ...lessons() };
 }
 
+/** When each kind of full-length video last went up, so what's missing shows, not just what's there. */
+function kinds(uploads: RecentUpload[]) {
+  const { newest, kinds: all } = kindsOut(uploads), when = (u: RecentUpload) => `${u.title.slice(0, 80)} | ${day(u.publishedAt)}`;
+  return [newest ? `newest full-length video of any kind: ${when(newest)}` : 'no full-length video in the uploads we hold', ...all.map(k => k.newest ? `${k.name}: ${k.count}, newest ${when(k.newest)}` : `${k.name}: none found`)];
+}
+
 /** One channel, in the detail its own page has. */
-export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[]; moving?: { title: string; gain: number }[]; next?: { title: string; why: string } | null; short?: boolean } = {}) {
+export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[]; moving?: { title: string; gain: number }[]; next?: { title: string; why: string } | null; short?: boolean; /** Every upload we hold, for how long it's been since each kind of video. */ everything?: RecentUpload[]; whole?: boolean } = {}) {
   const b = basics(channel), uploads = channel.snap?.recentUploads ?? [], out = uploads.filter(u => u.live !== 'upcoming');
   const newest = [...out].sort((a, z) => Date.parse(z.publishedAt) - Date.parse(a.publishedAt)).slice(0, more.short ? 10 : 16), seen = new Set(newest.map(u => u.id));
   const biggest = Array.from(new Map([...(channel.snap?.topEverVideos ?? []), ...out].map(u => [u.id, u] as const)).values()).sort((a, z) => z.viewCount - a.viewCount).slice(0, more.short ? 6 : 12);
@@ -95,6 +104,8 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
     biggest: biggest.filter(u => !seen.has(u.id)).map(video),
     formats: formats && [formats.hero, ...formats.support].flatMap(r => r ? [`${r.label}: a typical one gets ${figure(r.median)} views (${r.count} uploads)`] : [])
       .concat(formats.shorts ? [`Shorts: a typical one gets ${figure(formats.shorts.median)} views (${formats.shorts.count} uploads)`] : []),
+    whats_missing: whatsMissing(more.everything ?? out, !!more.whole)?.says,
+    full_videos_by_kind: kinds(more.everything ?? out),
     not_found_on_the_channel: more.gaps?.slice(0, 8),
     comments: newest.flatMap(u => u.topComments ?? []).sort((a, z) => z.likeCount - a.likeCount).slice(0, 6).map(c => c.text.replace(/\s+/g, ' ').slice(0, 160)),
     our_deep_dive: ownDive(channel.name),

@@ -83,7 +83,8 @@ async function inDetail(today: string, slug: string, channel: Channel, moments: 
   const [everyone, catalogue, grids] = await Promise.all([getAllArtists(), readCatalogue(slug).catch(() => null), rankGrids(uploads.filter(u => u.live !== 'upcoming')).catch(() => null)]);
   const artist = everyone.find(a => a.slug === slug);
   return artistFacts(today, channel, {
-    moments, short,
+    moments, short, whole: !!catalogue?.videos.length,
+    everything: Array.from(new Map([...(catalogue?.videos.length ? catalogueAsUploads(catalogue) : []), ...uploads.filter(u => u.live !== 'upcoming')].map(u => [u.id, u] as const)).values()),
     next: grids && channelMove({ name, uploads, lastUploadAt: snap.lastUploadAt, grids, views7: rawDelta(nc.views7d), uploads30: nc.cadence.uploads30d }),
     // The same weekly gains the page ranks its videos by.
     moving: grids ? [...grids.longform.items, ...grids.shorts.items].flatMap(v => v.recentGain && v.spanDays != null && v.spanDays >= 5 && v.spanDays <= 9 ? [{ title: v.title, gain: v.recentGain }] : []).sort((a, b) => b.gain - a.gain) : [],

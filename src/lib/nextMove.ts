@@ -1,5 +1,6 @@
 import type { RecentUpload } from './artists';
 import { classifyUploadFormat, type UploadFormat } from './formatClassifier';
+import { ONSTAGE } from './missing';
 import { songKey, type FormatStack } from './formatStack';
 
 /**
@@ -52,7 +53,15 @@ export function nextMove({ artist, uploads, movers, stack, views7, viewsWoW, upl
     const video = { id: top.id, title: top.title, short: format === 'short' }, gained = `It gained ${num(top.gain)} views this week`;
     const drop = viewsWoW != null && viewsWoW <= -30 ? `Views are down ${Math.round(-viewsWoW)}% on last week. ` : '';
     const say = (title: string, why: string): NextMove => ({ title, why: [drop + why, quiet].filter(Boolean).join(' '), video });
-    if (video.short) return say('Make another Short like this one', `${gained}. Link the next one to the full video.`);
+    if (video.short) {
+      // Shorts with nowhere to go. Once it's been nothing but Shorts for a season, another one isn't the answer.
+      const newest = [...out].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)), full = newest.findIndex(u => u.durationSec > 62 && classifyUploadFormat(u) !== 'short');
+      const run = full < 0 ? newest.length : full, since = full < 0 ? Infinity : (now - Date.parse(newest[full].publishedAt)) / DAY;
+      if (run >= 5 && since > 90) return ONSTAGE.test(top.title)
+        ? say('Put up a full live song', `The last ${run} uploads are all Shorts, and the one people are watching most is live. ${gained}.`)
+        : say('Put up a full-length video', `The last ${run} uploads are all Shorts. This one ${gained.slice(3)}, so give people somewhere to go next.`);
+      return say('Make another Short like this one', `${gained}. Link the next one to the full video.`);
+    }
 
     if (song && now - Date.parse(top.publishedAt) > 365 * DAY) {
       const latest = out.filter(u => SONG.includes(classifyUploadFormat(u)) && now - Date.parse(u.publishedAt) < 365 * DAY).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0];

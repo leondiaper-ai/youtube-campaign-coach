@@ -54,6 +54,8 @@ assert(JSON.stringify(artistFacts('2026-12-27', busy, { moving: [{ title: 'Song 
 // It knows what we concluded about an artist, never that week's figures, and never whose idea another one was.
 const dive = ownDive('IDLES')!;
 assert(dive.made === 'October 2026' && dive.ideas!.length > 3 && !/\d{3}/.test(JSON.stringify({ ...dive, made: '' })));
+assert(dive.main_point!.startsWith('The central strategic gap') && /live/.test(dive.main_point!) && !/\d{2}/.test(dive.main_point!), 'the conclusion that matters comes through first');
+assert(one.full_videos_by_kind.some(k => k.startsWith('live video: none')) && one.full_videos_by_kind.some(k => k.startsWith('music video: 1, newest Song One')), 'it can see which kinds of video are missing');
 assert(ownDive('Nobody We Know') === undefined);
 assert(!/IDLES|Elyanna|CHVRCHES|Palaye/.test(JSON.stringify(lessons())) && lessons('IDLES').ideas_from_other_deep_dives.length === lessons().ideas_from_other_deep_dives.length - 1);
 console.log('Ask: channel lists and artists passed.');

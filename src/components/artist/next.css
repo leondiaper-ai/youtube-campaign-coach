@@ -28,3 +28,6 @@
 .closer>summary:hover h3{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}.closer>summary:focus-visible{outline:3px solid var(--lit);outline-offset:3px;border-radius:6px}
 .closer>.behind{padding:8px 0 34px}
 @media(min-width:800px){.closer>summary{grid-template-columns:minmax(0,300px) minmax(0,1fr) 24px;padding:20px 0}.closer>summary h3{grid-column:1;font-size:1.75rem}.closer>summary p{grid-column:2;grid-row:1;font-size:17px;color:#111}.closer>summary::after{grid-column:3;grid-row:1}}
+
+.kinds{margin:0;max-width:640px}.kinds>div{display:grid;grid-template-columns:minmax(0,1fr) 9ch 4ch;gap:12px;align-items:center;min-height:44px;border-top:1px solid #e9e2d3;font-size:16px}
+.kinds dt{font-weight:600}.kinds dd{margin:0;color:#5d574e}.kinds dd:last-child{text-align:right;font-weight:700;color:#111;font-variant-numeric:tabular-nums}.kinds a{color:#111;white-space:nowrap}
