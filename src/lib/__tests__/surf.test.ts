@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import fs from 'node:fs';
-import { archetype, WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isLive, isPast, isTap, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
+import { archetype, WISHES, isWish, buildSurf, chooseChannel, commentScore, formatOf, isLive, isPast, isTap, mixComments, parseArtistName, type Found, parseChannelInput, parseIsoDuration, pickComments, songName, weeklyPattern, type SurfChannel, type SurfVideo } from '../surf';
 
 const NOW = Date.parse('2026-12-24T09:00:00Z');
 const daysAgo = (n: number) => new Date(NOW - n * 86_400_000).toISOString();
@@ -118,6 +118,13 @@ test('keeps unkind, sad and spammy comments off the page', () => {
   ], new Map([['a', 'Big Song']]));
   assert.equal(picked.length, 1);
   assert.equal(picked[0].song, 'Big Song');
+});
+
+test('the same video never has two comments in a row if it can be helped', () => {
+  const mix = (s: string) => mixComments(s.split('').map(videoId => ({ videoId }))).map(c => c.videoId).join('');
+  for (const s of ['aaabbcd', 'aaabbb', 'abbbcc', 'aabbccdd', 'aaabb']) { const m = mix(s); assert.equal(m.length, s.length); assert.ok(!/(.)\1/.test(m), `${s} → ${m}`); }
+  assert.equal(mix('aaaa'), 'aaaa');
+  assert.equal(mix(''), '');
 });
 
 test('grief stays off the page', () => {
