@@ -1,3 +1,4 @@
+import { fmtNum } from '../artists';
 import { countPublishedSince, SHORT_MAX_SEC, type LibraryStats, type OwnedVideo } from './metrics';
 import type { VideoGain } from './analysis';
 
@@ -12,7 +13,7 @@ import type { VideoGain } from './analysis';
  */
 
 const DAY = 86400000;
-const compact = (n: number) => new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+const compact = fmtNum;
 /* Counts are stated exactly: "6.6k of 6.6k" reads as a rounding bug. */
 const exact = (n: number) => new Intl.NumberFormat('en-GB').format(n);
 const pct = (n: number) => `${n < 0.01 ? '<1' : Math.round(n * 100)}%`;

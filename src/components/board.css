@@ -30,6 +30,7 @@
 @media(max-width:760px){.cmp:not([data-open=true]) aside{display:none}.cmp .rest{grid-template-columns:minmax(0,1fr)}.cmp .theirs{padding-bottom:0}.cmp .theirs .figs{max-width:none;width:100%;margin-top:26px;padding-top:0}.cmp .theirs .figs{padding-bottom:184px}.cmp .door{width:min(52%,230px);right:10px}}
 
 /* Channel Behaviour. */
+.bhv>.crown{padding-top:28px}
 .bhv .lede{margin:0;font-size:clamp(1.2rem,2.2vw,1.5rem);font-weight:600;line-height:1.35;max-width:46ch;text-wrap:pretty}
 .bhv .pills{display:flex;flex-wrap:wrap;gap:8px}.bhv .pills .btn{padding:0 16px}
 .bhv .scroll{overflow-x:auto;margin:0 calc(var(--edge)*-1);padding:0 var(--edge);scrollbar-width:thin}

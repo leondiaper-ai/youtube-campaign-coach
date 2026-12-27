@@ -167,12 +167,7 @@ type ShortGroupData = {
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-function formatNum(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 10_000) return `${(n / 1_000).toFixed(0)}K`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString();
-}
+const formatNum = fmtNum;
 
 function formatDate(iso: string): string {
   const d = new Date(iso);
@@ -274,6 +269,8 @@ function FormatBullet({
 
 function generateHeadline(data: BehaviourData): string {
   const vel = data.viewVelocity.filter((v) => v.rollingAvg7d != null);
+  // A channel people watch doesn't drop to nothing. Those last days are YouTube not having updated the total yet.
+  if ((data.channelStats?.totalViews ?? 0) >= 100_000) while (vel.length && !vel[vel.length - 1].rollingAvg7d) vel.pop();
   const uploads = data.uploads;
   const longform = uploads.filter((u) => u.formatMeta.isLongform);
   const shorts = uploads.filter((u) => u.format === 'short');
@@ -1975,7 +1972,7 @@ export default function CampaignBehaviour({ slug, artistName }: Props) {
             <p className="lede">{headline}</p>
             {stats && <dl className="figs mt-7">
               {stats.totalSubs != null && <div><dt>Subscribers</dt><dd>{formatNum(stats.totalSubs)}</dd></div>}
-              {stats.weeklyAvgViews != null && <div><dt>Views a week</dt><dd>{formatNum(stats.weeklyAvgViews)}</dd></div>}
+              {stats.weeklyAvgViews != null && <div><dt>Views a week{stats.weeklyAvgViews === 0 && (stats.totalViews ?? 0) >= 100_000 && <small>This week isn’t in yet</small>}</dt><dd>{stats.weeklyAvgViews === 0 && (stats.totalViews ?? 0) >= 100_000 ? '—' : formatNum(stats.weeklyAvgViews)}</dd></div>}
               {stats.totalViews != null && <div><dt>Views, all time</dt><dd>{formatNum(stats.totalViews)}</dd></div>}
               {daysSinceLastUpload != null && <div><dt>{daysSinceLastUpload === 1 ? 'Day' : 'Days'} since the last upload</dt><dd>{daysSinceLastUpload}</dd></div>}
             </dl>}

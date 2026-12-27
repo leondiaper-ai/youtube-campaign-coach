@@ -1,3 +1,4 @@
+import { fmtNum } from '../artists';
 import type { CoachStatus, LaunchComparison } from './status';
 
 export type UploadRef = {
@@ -119,9 +120,8 @@ export type LandingModel = {
 };
 
 const number = new Intl.NumberFormat('en-GB');
-const compactNumber = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
-/** 1.2M, whichever way this version of Node writes it. */
-export const compact = (n: number) => compactNumber.format(n).toUpperCase();
+/** 502K here is 502K on every other page. */
+export const compact = fmtNum;
 export const exact = (n: number) => number.format(n);
 const dateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const fullDateLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
