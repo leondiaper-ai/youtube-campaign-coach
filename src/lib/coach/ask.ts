@@ -3,6 +3,7 @@ import { PRACTICE } from '@/lib/deepdive/practice';
 import type { RecentUpload } from '@/lib/artists';
 import type { UploadDay } from './uploadSchedule';
 import { ASSET_FORMATS } from './uploadFormats';
+import { premiereWords } from './premiere';
 import { compact, type LandingModel, type SlotState } from './landingModel';
 
 /**
@@ -58,6 +59,7 @@ export function askFacts(model: LandingModel, channel: RecentUpload[], posted?: 
       const uploads = item.phases.flatMap(p => p.uploads);
       return {
         what: item.title, date: item.date, until: item.end, when: item.state, kind: item.kind,
+        premiere: item.premiere && Object.values(premiereWords(item.premiere, item.title)).join('. '),
         out: uploads.slice(0, 14).map(u => `${u.title} | ${u.format} | ${u.publishedAt.slice(0, 10)} | ${figure(u.views) ?? 'no'} views`),
         still_to_come: item.phases.flatMap(p => p.action && MISSING[p.action.state] ? [`${p.action.label}: ${MISSING[p.action.state]}. ${p.action.window}`] : []),
       };

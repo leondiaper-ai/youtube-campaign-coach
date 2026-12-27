@@ -14,6 +14,8 @@ export function forYouTube(model: LandingModel): LandingModel {
     deepDive: undefined, channelHome: undefined, historical: [],
     timeline: model.timeline.map(({ note: _note, ...item }) => ({
       ...item,
+      // One that's set is good news. One that isn't is for us.
+      premiere: item.premiere?.state === 'set' ? { ...item.premiere, off: undefined } : undefined,
       phases: item.phases
         .map(({ action: _action, note: _phaseNote, ...phase }) => ({ ...phase, guidance: '' }))
         .filter(phase => phase.uploads.length || phase.channelUploads?.length),

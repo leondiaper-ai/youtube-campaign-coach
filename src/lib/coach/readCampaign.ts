@@ -14,6 +14,7 @@ import { normalizeChannelData } from '@/lib/youtube/normalizeChannelData';
 import { loadCoachEvidence, readDecisions } from './evidence';
 import { buildLandingModel } from './landingSource';
 import { palayeLabelUploads } from './palayeSources';
+import { withPremieres } from './premiere';
 import { buildRoadmap } from './roadmap';
 import { buildCoachStatus } from './status';
 import { explicitVideoFormat } from './uploadFormats';
@@ -24,12 +25,13 @@ export async function readCampaign(saved: SavedPlan) {
   // Campaign slugs aren't artist slugs, so the artist is matched by name.
   const artistConfig = resolveArtistIdentity(mergeArtistLists(ARTISTS, await listCustomArtists()), saved.artist);
   let channelActivity: WatcherActivity | undefined, recentUploads: RecentUpload[] = [];
-  let channelIdForAudit: string | null = null, dataAtForAudit: string | null = null, channelPicture: string | null = null;
+  let channelIdForAudit: string | null = null, dataAtForAudit: string | null = null, channelPicture: string | null = null, subs: number | null = null;
   if (artistConfig?.channelHandle) try {
     const snap = await readLiveSnapByHandle(artistConfig.channelHandle);
     if (snap) {
       channelIdForAudit = await readChannelMapping(artistConfig.channelHandle) ?? snap.channelId ?? null;
       dataAtForAudit = snap.cachedAt ?? null;
+      subs = snap.subs ?? null;
       channelPicture = snap.thumbnail ? sized(snap.thumbnail, 400) : null;
       channelActivity = watcherActivity(snap, normalizeChannelData(snap, []).cadence);
       recentUploads = snap.recentUploads ?? [];
@@ -87,12 +89,17 @@ export async function readCampaign(saved: SavedPlan) {
     postAlbumEnd: uploadSchedule.scope.postAlbum?.end,
   });
 
-  const model = buildLandingModel({
+  const built = buildLandingModel({
     plan: saved.plan, status, tracks, evidence, decisions, now,
     incompleteSources: saved.artist.toLowerCase() === 'palaye royale' && palayeLabelVideos.length === 0,
     artistName: saved.artist,
     projectName: saved.campaignName || saved.plan.campaignName || 'Campaign',
   });
+
+  // Read off the latest channel check only: an older one could miss a Premiere that's been set since.
+  const checked = dataAtForAudit?.slice(0, 10) ?? null;
+  const model = withPremieres(built, { uploads: recentUploads, now, subs, checked,
+    sure: built.trackingComplete && !!checked && now - Date.parse(checked) < 2 * 86_400_000 });
 
   const postAlbum = uploadSchedule.scope.postAlbum;
   if (postAlbum && !model.completed) {

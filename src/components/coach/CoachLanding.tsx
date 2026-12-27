@@ -13,13 +13,14 @@ import type { CampaignLook } from '@/lib/coach/campaignLook';
 import type { buildUploadSchedule, TimelineUploadGroup } from '@/lib/coach/uploadSchedule';
 import { ASSET_FORMATS, type AssetFormat } from '@/lib/coach/uploadFormats';
 import { assetChecklist, FOLLOW_UP_FORMATS, missingWords, plural, shortfall, tally, type Tally } from '@/lib/coach/expected';
+import { premiereWords } from '@/lib/coach/premiere';
 import { planScenes, type Scene } from '@/lib/coach/planReel';
 import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
 import {
   actionAnchor, compact, exact, fullDate, PHASE_LABEL, releasePhase, shortDate, SLOT_LABEL, slotAnchor,
-  type CoverageMetric, type LandingAction, type LandingModel, type SlotState, type TimelineItem, type UploadRef,
+  type CoverageMetric, type Premiere, type LandingAction, type LandingModel, type SlotState, type TimelineItem, type UploadRef,
 } from '@/lib/coach/landingModel';
 
 const linkStyle = 'font-semibold text-electric underline decoration-electric/30 underline-offset-2 hover:decoration-electric';
@@ -199,6 +200,20 @@ const FOLLOW_UPS: Record<AssetKind | 'none', AssetKind[]> = {
 };
 
 
+/** The Premiere, at the top of what's coming: set, or what to have ready. */
+function PremiereNote({ premiere, name, outside }: { premiere: Premiere; name: string; outside: boolean }) {
+  const { head, line } = premiereWords(premiere, name), set = premiere.state === 'set';
+  return <div className={`prem ${set ? 'set' : premiere.state}`}>
+    <h3>{set && <span aria-hidden="true">✓ </span>}{head}</h3>
+    <p>{line}{set && <> <a href={videoHref(premiere.videoId!)} target="_blank" rel="noopener noreferrer">See it ↗</a></>}</p>
+    {!outside && (set ? <p>Now share it. Fans can tap for a reminder from the Premiere page or from your Shorts.</p> : <>
+      <ul aria-label="Have these ready">{['Final video', 'Thumbnail', 'Title and description', 'A Short to point fans to it'].map(thing => <li key={thing}>{thing}</li>)}</ul>
+      <p>Once it’s set, YouTube adds a reminder button to your Shorts.</p>
+      <small>{premiere.checked && `Channel checked ${shortDate(premiere.checked)}. `}{premiere.sure ? 'A Premiere set since then shows after the next check.' : 'It could be on another channel, such as the label’s.'}</small>
+    </>)}
+  </div>;
+}
+
 /** What opens under a release: what's delivered, what's missing and what's planned. */
 function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expected, expectedGroup, biggest, launchFormat, trackingComplete = true, leadSlot, outside = false }: {
   item: TimelineItem; metricIds: Map<string, string>; controls: PlanControls; today: string;
@@ -235,6 +250,7 @@ function ReleaseDetail({ item, metricIds, controls, scenes, name, today, expecte
     .filter(phase => phase.uploads.length || phase.channelUploads?.length || phase.note || (phase.action && phase.action.slotId !== leadSlot));
   return (
     <>
+      {item.premiere && <PremiereNote premiere={item.premiere} name={name} outside={outside} />}
       {item.note && <p className="m-0 mb-3 text-bodyLg text-secondary">{item.note}</p>}
       {biggest && <p className="m-0 mb-3 text-bodyLg"><strong>The biggest video so far, {compact(biggest.views ?? 0)} views.</strong>{!outside && ' Pin it, point end screens at it and cut more Shorts from it.'}</p>}
       {checklist.length > 0 && <ul className="m-0 mb-4 flex list-none flex-wrap gap-1.5 p-0 text-meta font-semibold">
@@ -484,6 +500,13 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     ...(shortsFigure && !soFar?.shorts.due ? [{ value: shortsFigure.value, label: 'Shorts in the last 28 days', note: shortsAim && Number.isFinite(shortsPace) ? `${shortsPace} a week` : shortsFigure.period }] : []),
   ];
 
+  // Said once: when setting it is the next step, the lit block has it.
+  const nextItem = model.timeline.find(item => item.id === next?.id), premiere = nextItem?.premiere;
+  const premiereLed = !!lead && lead.slotId === `${next?.id}-video` && (premiere?.state === 'due' || premiere?.state === 'late');
+  const premiereSays = premiere && !premiereLed && nextItem ? premiereWords(premiere, plain(nextItem.title)) : null;
+  // Nothing else to do next, but the campaign is behind: that's the next step.
+  const catchUp = !lead && !warmUpRelease && !model.completed && !outside && !!owed;
+
   // The one thing this page is for.
   const follow = !!lead?.slotId.endsWith('-follow-up');
   const block = outside && !model.completed ? next ? { eye: days === 0 ? 'Out today' : next.kind === 'album' ? 'Next, the album' : 'Next release', title: plain(next.name), sign: null, why: days === 0 ? 'It’s out now.' : `Out ${fullDate(next.date)}.` }
@@ -493,6 +516,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
     : lead ? { eye: lead.state === 'future' ? 'Do this next' : 'Do this now', title: actionTitle(lead), sign: follow ? 'missing' as const : null, why: lead.timingLine ?? lead.reason }
     : model.completed ? { eye: 'That’s a wrap', title: views && views.value !== '—' ? `${views.value} views` : 'Campaign finished', sign: 'good' as const,
       why: [uploaded && `${uploaded.value} uploads`, since && `since ${since}`].filter(Boolean).join(', ') + '. Still counting.' }
+    : catchUp ? { eye: 'Do this now', title: model.trackingComplete ? 'Catch up on what’s missing' : 'Check what we can’t find', sign: 'missing' as const, why: `${owed[0].toUpperCase()}${owed.slice(1)} ${model.trackingComplete ? 'still to post' : 'we can’t find'}.` }
     : { eye: 'You’re up to date', title: 'Nothing due right now', sign: 'good' as const, why: next ? `Next up: ${next.name}, ${fullDate(next.date)}.` : 'No release scheduled yet.' };
   const best = biggest ? model.timeline.find(item => item.id === biggest.id) : null;
   const supports = !!lead && (follow || lead.slotId.endsWith('-video'));
@@ -565,6 +589,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
               <p>It’s this channel’s strongest second format: {compact(followUpReference.median)} median lifetime views across {followUpReference.count} uploads. <a href={videoHref(followUpReference.example.id)} target="_blank" rel="noopener noreferrer">See one ↗</a></p>
             </details>}
             {lead ? <LitControls action={lead} controls={controls} planHref="#plan" />
+              : catchUp ? <div className="do"><a className="go" href="#campaign-health">See what’s missing</a></div>
               : (warmUpRelease ?? next) && <div className="do"><a className="go" href={`#${(warmUpRelease ?? next)!.id}`}>See the plan</a></div>}
             {block.sign || !picture ? <Sign name={block.sign ?? 'good'} /> : <Gate src={picture} />}
           </section>
@@ -577,7 +602,10 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             </div>)}</dl>
           </section>}
         </div>
-        {owed && !model.completed && <a className="owed" href="#campaign-health"><b>{model.trackingComplete ? 'Behind plan' : 'Worth checking'}</b><span>{owed} {model.trackingComplete ? 'still to post' : 'we can’t find'}</span></a>}
+        {(premiereSays || (owed && !model.completed && !catchUp)) && <div className="flags">
+        {owed && !model.completed && !catchUp && <a className="owed" href="#campaign-health"><b>{model.trackingComplete ? 'Behind plan' : 'Worth checking'}</b><span>{owed} {model.trackingComplete ? 'still to post' : 'we can’t find'}</span></a>}
+        {premiereSays && premiere && <a className={`owed ${premiere.state === 'set' ? 'ok' : premiere.state === 'prepare' ? '' : 'hot'}`} href={`#${next!.id}`}><b>{premiere.state === 'set' && <span aria-hidden="true">✓ </span>}{premiereSays.head}</b><span>{premiereSays.line}</span></a>}
+        </div>}
         {others.length > 0 && <ul className="then">{others.map(action => <li key={action.slotId} id={actionAnchor(action.slotId)} tabIndex={-1}>
           <b>Then</b><a href={`#${slotAnchor(action.slotId)}`}>{actionTitle(action)}</a>
         </li>)}</ul>}

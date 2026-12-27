@@ -59,6 +59,13 @@ export type TimelinePhase = {
   note?: { label: string; state: SlotState };
 };
 
+/** Whether what's coming has a Premiere. Worked out in premiere.ts. */
+export type Premiere = {
+  state: 'set' | 'prepare' | 'due' | 'late';
+  days: number; setBy: string; /** Today's reading is good enough to say there isn't one. */ sure: boolean;
+  videoId?: string; when?: string; /** Days from release day. */ off?: number; /** Day the channel was read. */ checked?: string;
+};
+
 export type TimelineItem = {
   id: string;
   title: string;
@@ -72,6 +79,7 @@ export type TimelineItem = {
   kind: 'single' | 'album' | 'post-album' | 'milestone' | 'uploads' | 'now';
   phases: TimelinePhase[];
   note?: string;
+  premiere?: Premiere;
 };
 
 export type CoverageMetric = {
