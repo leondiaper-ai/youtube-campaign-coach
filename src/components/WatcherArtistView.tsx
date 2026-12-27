@@ -518,12 +518,6 @@ export default async function WatcherArtistView({
               secondaryCards={secondaryCardsList}
               remainingCards={remainingCardsList}
               structuralGaps={structuralGaps}
-              totalScanned={allMissedOpps.length}
-              tierCounts={{
-                high: missedHigh.length,
-                medium: missedMedium.length,
-                low: missedLow.length,
-              }}
             />
           );
         })()}
