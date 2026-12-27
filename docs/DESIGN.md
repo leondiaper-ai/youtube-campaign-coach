@@ -26,6 +26,7 @@ Coach, Watcher and the hub (`/intelligence`) share one look: black on top, cream
 - Watcher's stage reuses `coach.css` (`.wst` on top, `.wbd` underneath). The lit block is this week's first channel, with its picture in the doorway. On a phone each channel is a card with three figures, never a sideways table.
 - **The pages we send to YouTube** (Priority Campaigns, Channel Spotlight, Channel Health, for every territory) use `briefing.css` on top of `board.css`. People outside the team read them, so: no in-house words (`src/lib/briefingWords.ts` writes the lines, with a test), and a plan opens as its YouTube version (`?share=youtube`), with our notes on what’s late or missing taken out by `forYouTube.ts`. The same file draws the doors on Workspaces, Labels and a label's deep dives (`.way`), each lit by `glow(i)`.
 - Nothing under 13px, and no small capitals. A set of figures is `.figs`: two across on a phone, never four squeezed in.
+- **What's missing is drawn, not just said.** On a campaign page anything posted is a solid block and anything due and not posted is a dashed space (`TallyBoard`, and the dashed cards inside a release). `src/lib/coach/expected.ts` is the only place that decides what's due: nothing dated today or later is late, and if today's reading is partial it says "not found", never "missing".
 - The hub is one static page, `public/intelligence/index.html`. Live campaigns come first, then a search across every artist.
 
 ### Coach campaign pages
