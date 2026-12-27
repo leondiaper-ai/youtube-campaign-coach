@@ -984,7 +984,7 @@
       <div class="stage"><div class="letter"><p class="dear">${d.channel.past ? 'we’d love…' : `dear ${esc(clip(d.channel.name.toLowerCase(), 18))}, can we have…`}</p><div class="asks">${WISHES.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="false" aria-label="vote for: ${esc(t)}"><i aria-hidden="true"><svg viewBox="-1.3 -1.9 2.6 2.5"><path d="${HEART}"/></svg></i><span>${esc(t)}</span><b></b></button>`).join('')}</div>
         <canvas class="ink" aria-hidden="true"></canvas><canvas class="fx" aria-hidden="true"></canvas>
         <div class="pen" aria-hidden="true"><svg viewBox="0 0 90 90"><g stroke="#111" stroke-width="4" stroke-linejoin="round"><path d="M3 87L11 66 24 79Z" fill="#ffd23e"/><path d="M11 66L62 15 75 28 24 79Z" fill="#ff5db1"/><path d="M52 25L62 15 75 28 65 38Z" fill="#b06bff"/></g><path d="M20 66L54 32" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/><g transform="translate(75 20) rotate(45) scale(11)"><path d="${HEART}" fill="#ff3b2f" stroke="#111" stroke-width=".36"/></g></svg></div></div></div>
-      <div class="tell"><p class="say" aria-live="polite">circle as many as you like, <br>or just tap them.</p><button class="pill" type="button" hidden>tell them on youtube${OUT}</button></div>`, el => {
+      <div class="tell"><p class="say" aria-live="polite">circle as many as you like, <br>or just tap them.</p><a class="pill" href="${watch(post.id)}" target="_blank" rel="noopener" hidden>comment on youtube${OUT}</a></div>`, el => {
       const btns = $$('.asks button', el), say = $('.say', el), paper = $('.letter', el), cv = $('.ink', el);
       const box = $('.asks', el), tellBtn = $('.pill', el), g = glitter(cv, $('.fx', el), $('.pen', el), 90);
       let W = 0, H = 0, stop = () => {}, queue = Promise.resolve();
@@ -1053,9 +1053,8 @@
       $('.pill', el).onclick = async () => {
         const want = WISHES.filter(w => picked.has(w[0])).map(w => w[2]);
         const text = `${want.join('. ')}. ❤️`;
-        // Opened before copying finishes, because browsers only allow a new tab straight after a tap.
+        // A plain link does the opening. Opened from code, the YouTube app can land on its own home page instead of the video.
         const copied = navigator.clipboard?.writeText(text);
-        open(watch(post.id), '_blank', 'noopener');
         try { await copied; say.textContent = 'copied! paste it in the comments under their video.'; } catch { say.textContent = `leave this under their video: “${text}”`; }
       };
       return fresh => {

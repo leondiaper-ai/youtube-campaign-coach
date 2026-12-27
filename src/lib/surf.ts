@@ -249,7 +249,21 @@ export function commentScore(text: string, likes: number): number {
   return s;
 }
 
-export function pickComments(raw: RawComment[], songs: Map<string, string>, max = 7): SurfComment[] {
+/** Never two in a row from the same video if there is another to show: fans of one video tend to make the same joke. */
+export function mixComments<T extends { videoId: string }>(list: T[]): T[] {
+  const left = [...list], out: T[] = [];
+  while (left.length) {
+    const last = out[out.length - 1]?.videoId, counts = new Map<string, number>();
+    left.forEach(c => counts.set(c.videoId, (counts.get(c.videoId) ?? 0) + 1));
+    // The best one from another video, unless one video has so many left that it has to go now.
+    const crowded = left.findIndex(c => c.videoId !== last && (counts.get(c.videoId) ?? 0) * 2 > left.length);
+    const other = crowded >= 0 ? crowded : left.findIndex(c => c.videoId !== last);
+    out.push(...left.splice(Math.max(0, other), 1));
+  }
+  return out;
+}
+
+export function pickComments(raw: RawComment[], songs: Map<string, string>, max = 12): SurfComment[] {
   const seen = new Set<string>();
   const perVideo = new Map<string, number>();
   return raw

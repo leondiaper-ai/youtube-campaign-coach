@@ -66,7 +66,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .tunes .who .disc{width:58px;padding:4px}.tunes .who .say{font-size:min(5vw,26px)}
 .tunes .env .won p{padding:4px 8px 6px}.tunes .env .won small{font-size:min(3.3vw,16px)}
 .tunes .end{gap:10px}.tunes .end canvas{height:min(100%,calc(var(--v,1svh)*44))}
-.tunes .tell{gap:9px}.tunes .tell .say{font-size:min(5.2vw,calc(var(--v,1svh)*3.4),30px)}
+.tell a{text-decoration:none}.tunes .tell{gap:9px}.tunes .tell .say{font-size:min(5.2vw,calc(var(--v,1svh)*3.4),30px)}
 .tunes .pull{padding:8px 0 14px;font-size:min(9vw,calc(var(--v,1svh)*4.8),56px)}.tunes .reels{font-size:min(7vw,calc(var(--v,1svh)*3.7),50px)}
 .tunes .frame{width:min(100%,calc((calc(var(--v,1svh)*100) - 396px)*1.12))}
 #chan.song{cursor:pointer}

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  archetype, artistName, buildSurf, chooseChannel, commentScore, dropName, nameKey, parseArtistName, parseChannelInput, parseIsoDuration, pickComments, songName,
+  archetype, artistName, buildSurf, chooseChannel, commentScore, dropName, mixComments, nameKey, parseArtistName, parseChannelInput, parseIsoDuration, pickComments, songName,
   isLive, isPast, type Found, type RawComment, type SurfChannel, type SurfKind, type SurfResult, type SurfVideo,
 } from '@/lib/surf';
 
@@ -262,7 +262,7 @@ export async function GET(req: NextRequest) {
   // So are song names and the comment filter: a sad comment should not stay up because it was saved yesterday.
   const send = (r: Saved) => {
     const d = JSON.parse(JSON.stringify(r), (k, v) => (k === 'song' && typeof v === 'string' ? dropName(v, r.channel.name) : v)) as Saved;
-    return NextResponse.json({ ...d, comments: d.comments.filter(c => commentScore(c.text, c.likes) >= 0), type: archetype(d) }, { headers: { 'Cache-Control': 'public, max-age=600' } });
+    return NextResponse.json({ ...d, comments: mixComments(d.comments.filter(c => commentScore(c.text, c.likes) >= 0)), type: archetype(d) }, { headers: { 'Cache-Control': 'public, max-age=600' } });
   };
   const store = await redis();
   // Without the store there are no limits, so do not open the quota to the public.
