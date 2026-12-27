@@ -315,7 +315,7 @@ function TallyBoard({ so, sure, name, pace, extra }: { so: Tally; sure: boolean;
   const rows = [
     { key: 'main', label: 'Release videos', shape: 'wide', ...so.releases, songs: so.releases.missing.map(song => ({ ...song, wants: '' })), note: '' },
     { key: 'follow', label: 'Follow-up videos', shape: 'wide', ...so.followUps, songs: so.followUps.missing.map(song => ({ ...song, wants: missingWords({ videos: song.formats, videosDue: 0, shorts: 0, shortsDue: 0 }) })), note: extra },
-    { key: 'shorts', label: 'Shorts', shape: 'tall', ...so.shorts, songs: so.shorts.missing.map(song => ({ ...song, wants: `${song.count} short` })), note: pace },
+    { key: 'shorts', label: 'Shorts', shape: 'tall', ...so.shorts, songs: so.shorts.missing.map(song => ({ ...song, wants: `${plural(song.count, 'Short')} under` })), note: pace },
   ].filter(row => row.due > 0);
   if (!rows.length) return null;
   return <div className="tally">
@@ -327,8 +327,8 @@ function TallyBoard({ so, sure, name, pace, extra }: { so: Tally; sure: boolean;
         <div>
           <p className="pips" aria-hidden="true">{Array.from({ length: due }, (_, i) => <i key={i} className={`${shape} ${i < got ? 'on' : ''}`} />)}</p>
           <p className="say">{gap ? <b>{gap} {sure ? 'missing' : 'not found'}.</b> : <b>✓ All there.</b>} {gap ? note : ''}</p>
-          {key === 'shorts' && songs.reduce((sum, song) => sum + ('count' in song ? Number(song.count) : 0), 0) > gap && <p className="say aside">Other weeks had more than planned, so it’s {gap ? `${gap} behind` : 'on track'} overall.</p>}
           {songs.length > 0 && <ul className="songs">{songs.map(song => <li key={song.id}><a href={`#${song.id}`}>{name(song.title)}</a>{song.wants && <span>{song.wants}</span>}</li>)}</ul>}
+          {key === 'shorts' && songs.reduce((sum, song) => sum + ('count' in song ? Number(song.count) : 0), 0) > gap && <p className="say aside">Other weeks had more than planned, which is why it’s {gap ? `only ${gap}` : 'on track'} overall.</p>}
         </div>
       </li>;
     })}</ul>
