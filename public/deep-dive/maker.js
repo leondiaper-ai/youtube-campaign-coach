@@ -35,7 +35,7 @@ function start(message = '') {
     <div class="mid"><h1>Build a deep dive on any artist’s YouTube.</h1>
       <div class="go-row"><div class="ask"><form><input id="q" name="q" type="search" aria-label="Artist, @ or YouTube link" placeholder="Artist, @ or link" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search"><button class="go">Start</button></form><p class="msg" role="status">${esc(message)}</p></div>
       <p class="does">What’s working, what’s missing and what to do next, in about a minute.</p>${credit()}</div></div>
-    ${rackHtml(want)}<p class="help" style="margin:0;padding:12px var(--pad,20px) 24px"><a href="/deep-dive/privacy.html" style="color:inherit">Privacy and terms</a></p>`;
+    ${rackHtml(want)}<p class="help" style="margin:0;padding-top:10px"><a href="/deep-dive/privacy.html" style="color:inherit">Privacy and terms</a></p>`;
   const own = app.querySelector('[data-mine]'); own.onclick = () => { history.pushState({}, '', '/deep-dive#mine'); mineView(); }; who().then(w => { own.hidden = !w.me && !w.some; });
   const q = app.querySelector('#q'), go = app.querySelector('.go'), msg = app.querySelector('.msg');
   // On a phone the keyboard covers the line under the box, so what they picked goes above it. Never the word "name": it makes an iPhone offer their own contact card.
