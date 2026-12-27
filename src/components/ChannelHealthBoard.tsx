@@ -302,7 +302,7 @@ function computeInsights(rows: RowData[], topVideos: TopVideo[] = []): Insight[]
         'Give viewers a clear next watch: feature a relevant release in channel playlists and eligible video end screens.',
         62 + Math.log10(views + 1) * 4);
     } if (reliableWoW && r.viewsWoW! <= -30) {
-      add('cadence', `views down ${fmtPct(r.viewsWoW!)} week on week`,
+      add('cadence', `views down ${Math.abs(Math.round(r.viewsWoW!))}% on last week`,
         r.uploads30d > 0
           ? 'Compare the latest uploads with the previous week and prioritise follow-up for the strongest current release.'
           : 'Check whether the publishing gap or an earlier release spike explains the decline before planning new content.',
