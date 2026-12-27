@@ -31,6 +31,7 @@
       grid falls back to lifetime and says so.
    ═══════════════════════════════════════════════════════════════════════ */
 
+import { readLately } from './nextMove';
 import { readVideoSeriesMany, type VideoSeries } from './videoSnapshots';
 
 export interface MomentumCandidate {
@@ -158,10 +159,6 @@ const MIN_RANKED = 3;
 
 /** A 7-day window accepts a 5–9 day span. Outside that it is not a week. */
 const SPAN_TOLERANCE = 2;
-
-/** Whether a video was read in the last three days. A week that ended a month ago isn't this week. */
-export const readLately = (series: VideoSeries | null | undefined, now = Date.now()) =>
-  (series?.observations ?? []).some(o => now - Date.parse(o.ts + 'T12:00:00Z') <= 3 * 86_400_000);
 
 /**
  * Views gained over roughly `windowDays`, from the newest observation

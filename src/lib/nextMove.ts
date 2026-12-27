@@ -75,3 +75,7 @@ export function nextMove({ artist, uploads, movers, stack, views7, viewsWoW, upl
   if (!quiet) return null;
   return { title: 'Post a Short this week', why: [quiet, views7 && views7 >= 3000 ? `The channel still had ${num(views7)} views this week.` : ''].filter(Boolean).join(' ') };
 }
+
+/** Whether a video was read in the last three days. A week that ended a month ago isn't this week. */
+export const readLately = (series: { observations?: { ts: string }[] } | null | undefined, now = Date.now()) =>
+  (series?.observations ?? []).some(o => now - Date.parse(o.ts + 'T12:00:00Z') <= 3 * DAY);

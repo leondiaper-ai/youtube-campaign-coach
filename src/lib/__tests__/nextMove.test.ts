@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextMove, shortName, type Mover, type NextMoveInput } from '../nextMove';
+import { nextMove, readLately, shortName, type Mover, type NextMoveInput } from '../nextMove';
 import { groupWeeklyInsights } from '../weeklyInsights';
-import { readLately } from '../videoMomentum';
 import type { RecentUpload } from '../artists';
 
 const now = Date.parse('2026-12-27T12:00:00Z'), ago = (d: number) => new Date(now - d * 86_400_000).toISOString();
