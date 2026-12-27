@@ -1,0 +1,77 @@
+import type { RecentUpload } from './artists';
+import { classifyUploadFormat, type UploadFormat } from './formatClassifier';
+import { songKey, type FormatStack } from './formatStack';
+
+/**
+ * The one thing to do next on a channel, and why, from what's on it now. It looks at what's already out for a song before
+ * it suggests making something, so nobody is told to make what they've made. "We can't find" is all we can say about a gap.
+ */
+export type Mover = { id: string; title: string; gain: number; publishedAt: string };
+export type NextMove = { title: string; why: string; video?: { id: string; title: string; short: boolean } };
+export type NextMoveInput = {
+  artist: string; uploads: RecentUpload[]; movers: Mover[]; stack?: FormatStack | null;
+  views7?: number | null; viewsWoW?: number | null; uploads30: number; lastUploadDays?: number | null;
+  now?: number;
+};
+
+const DAY = 86_400_000;
+const SONG: UploadFormat[] = ['omv', 'lyric', 'visualiser', 'audio'];
+const num = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1).replace(/\.0$/, '')}M` : n >= 1_000 ? `${(n / 1_000).toFixed(n >= 10_000 ? 0 : 1).replace(/\.0$/, '')}K` : String(n);
+const plain = (s: string) => s.toLowerCase().normalize('NFKD').replace(new RegExp('[^\\p{L}\\p{N}]+', 'gu'), ' ').trim();
+
+/** "Artist - Song ft. Guest (Official Video)" is Song. Null when what's left is a sentence, not a name. */
+export function shortName(title: string, artist: string): string | null {
+  let s = songKey(title, artist).replace(/\s*[([][^)\]]*[)\]]?/g, ' ').replace(/#\S+/g, ' ').replace(/\s(?:ft|feat|featuring)\b\.?.*$/i, '');
+  const parts = s.split(/\s[-–—|]\s/);
+  if (parts.length > 1) s = parts[1];
+  s = s.replace(/["“”‘’]/g, '').replace(/^'|'$/g, '').replace(/\s+/g, ' ').trim();
+  return s.length >= 2 && s.length <= 34 ? s : null;
+}
+
+export function nextMove({ artist, uploads, movers, stack, views7, viewsWoW, uploads30, lastUploadDays, now = Date.now() }: NextMoveInput): NextMove | null {
+  const out = uploads.filter(u => u.live !== 'upcoming');
+  const formatOf = (id: string) => { const u = out.find(x => x.id === id); return u ? classifyUploadFormat(u) : null; };
+  const about = (song: string) => { const name = plain(song); return name.length < 3 ? [] : out.filter(u => ` ${plain(u.title)} `.includes(` ${name} `)); };
+  const quiet = uploads30 === 0 && lastUploadDays ? `There’s been nothing new for ${lastUploadDays} days.` : '';
+
+  // A new release with no Short yet comes before anything else: it's the one with a clock on it.
+  const age = stack ? (now - Date.parse(stack.firstAt)) / DAY : NaN;
+  if (stack && stack.shorts === 0 && stack.formats.length >= 2 && age >= 7 && age <= 30) {
+    const song = shortName(stack.song, artist) ?? stack.song, all = about(song);
+    if (!all.some(u => classifyUploadFormat(u) === 'short')) {
+      const main = all.sort((a, b) => b.viewCount - a.viewCount)[0];
+      return { title: `Make a Short from “${song}”`, why: `It came out ${Math.round(age)} days ago and we can’t find a Short for it yet.`, video: main && { id: main.id, title: main.title, short: false } };
+    }
+  }
+
+  const ranked = [...movers].filter(m => m.gain >= 500).sort((a, b) => b.gain - a.gain), first = ranked[0];
+  if (first) {
+    // A full video that's nearly as busy as the top Short is the better thing to build on.
+    const top = formatOf(first.id) === 'short' ? ranked.find(m => formatOf(m.id) !== 'short' && m.gain >= first.gain / 3) ?? first : first;
+    const format = formatOf(top.id), song = shortName(top.title, artist), named = song ? `“${song}”` : 'this video';
+    const video = { id: top.id, title: top.title, short: format === 'short' }, gained = `It gained ${num(top.gain)} views this week`;
+    const drop = viewsWoW != null && viewsWoW <= -30 ? `Views are down ${Math.round(-viewsWoW)}% on last week. ` : '';
+    const say = (title: string, why: string): NextMove => ({ title, why: [drop + why, quiet].filter(Boolean).join(' '), video });
+    if (video.short) return say('Make another Short like this one', `${gained}. Link the next one to the full video.`);
+
+    if (song && now - Date.parse(top.publishedAt) > 365 * DAY) {
+      const latest = out.filter(u => SONG.includes(classifyUploadFormat(u)) && now - Date.parse(u.publishedAt) < 365 * DAY).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))[0];
+      const newer = latest && shortName(latest.title, artist);
+      if (newer && plain(newer) !== plain(song)) return say(`Point “${song}” viewers to “${newer}”`, `“${song}” gained ${num(top.gain)} views this week. Add “${newer}” to its end screen and playlist.`);
+    }
+
+    const made = new Set((song ? about(song) : []).map(classifyUploadFormat));
+    if (!made.has('short')) return say(`Make a Short from ${named}`, `${gained}, and we can’t find a Short for it.`);
+    if (format && SONG.includes(format)) {
+      const lyric = made.has('lyric');
+      // Only for a channel that makes them. Plenty of music has no words.
+      if (!lyric && out.some(u => classifyUploadFormat(u) === 'lyric')) return say(`Make a lyric video for ${named}`, `${gained}. There are Shorts for it already, but we can’t find a lyric video.`);
+      if (!made.has('live') && !made.has('acoustic')) return say(`Film a live version of ${named}`, `${gained}. ${lyric ? 'The lyric video and Shorts are' : 'Shorts for it are'} already out, but we can’t find a live version.`);
+      return say(`Keep ${named} going with a new Short`, `${gained}, and the main versions are all out.`);
+    }
+    return say(`Make more like ${named}`, `${gained}, more than any other video we track here.`);
+  }
+
+  if (!quiet) return null;
+  return { title: 'Post a Short this week', why: [quiet, views7 && views7 >= 3000 ? `The channel still had ${num(views7)} views this week.` : ''].filter(Boolean).join(' ') };
+}

@@ -36,8 +36,9 @@ import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDays } from '@/lib/formatHistory';
 import { classifyUploadFormat } from '@/lib/formatClassifier';
 import type { RankedGrid } from '@/lib/videoMomentum';
-import { Suspense } from 'react';
-import WeeklyInsightCard from './WeeklyInsightCard';
+import { nextMove } from '@/lib/nextMove';
+import { bestFormatStack } from '@/lib/formatStack';
+import NextMove from './NextMove';
 import FormatBlock from './FormatBlock';
 import ArtistMarkets from './ArtistMarkets';
 import AudienceLine from './AudienceLine';
@@ -143,6 +144,14 @@ export default async function ArtistOverview({
 
   const lastUpDays = snap?.lastUploadAt ? daysSince(snap.lastUploadAt) : null;
 
+  // Only videos with about a week of readings can say what moved this week.
+  const move = nextMove({
+    artist: artist.name, uploads, stack: bestFormatStack(uploads, artist.name), views7, viewsWoW, uploads30: nc.cadence.uploads30d, lastUploadDays: lastUpDays,
+    movers: nc.movementConfidence === 'stale' || nc.movementConfidence === 'limited' ? [] : [...topLongform.items, ...topShorts.items]
+      .filter(v => v.recentGain != null && v.spanDays != null && v.spanDays >= 5 && v.spanDays <= 9)
+      .map(v => ({ id: v.id, title: v.title, gain: v.recentGain ?? 0, publishedAt: v.publishedAt })),
+  });
+
   // Match the shared Watcher table: these labels describe publishing activity, not overall channel health.
   const uploads30d = nc.cadence.uploads30d;
   const activityLabel = uploads30d >= 4 ? 'ACTIVE' : uploads30d >= 1 ? 'OCCASIONAL' : 'INACTIVE';
@@ -189,25 +198,10 @@ export default async function ArtistOverview({
         <p className="m-0 mt-3 text-[14px] font-semibold"><span style={{ color: statusTheme.dot }}>●</span> {activityLabel.charAt(0) + activityLabel.slice(1).toLowerCase()} <span className="text-[#b9b3a6]">· {uploads30d} {uploads30d === 1 ? 'upload' : 'uploads'} in 30 days</span></p>
         {snap?.thumbnail && <Gate src={snap.thumbnail.replace(/=[^=/]*$/, '=s400')} />}
       </header>
+      <NextMove move={move} />
       {askSlot}
       {/* ═══ 2. HOW PEOPLE ARE REACTING ════════════════════════ */}
       <AudienceLine slug={slug} />
-
-      {/* ═══ NEXT ACTION — removed for now ══════════════════════
-          The "Next action" / "Then" block used to sit here, printing
-          whatToDoNow's primary and secondary moves.
-
-          It is the rendering that has gone, not the engine: `moves` is
-          still computed in WatcherArtistView and still passed in below,
-          and it still feeds the channel report. Restoring the section is
-          re-adding this markup, not rebuilding anything.
-
-          Worth knowing before it comes back: the moves come from a rule
-          cascade, so the phrasing is fixed and repeats across the roster
-          — "Activate the collab network" reads the same on every artist
-          that has a feature. The figures inside it are real (the top
-          mover is now the same video the grid ranks first), but the
-          sentences around them are templates. ══════════════════════ */}
 
       {/* ═══ MOMENTUM ═══════════════════════════════════════════ */}
       <section className="mt-10">
@@ -264,94 +258,17 @@ export default async function ArtistOverview({
             tell praise from a pile-on — that needs the text, which is
             what the per-artist comment scan is for. */}
         <div id="channel-momentum" />
-        <Suspense fallback={null}><WeeklyInsightCard artistName={artist.name} assets={uploads.map(u => ({id:u.id,title:u.title,format:classifyUploadFormat(u)}))} movers={[...topLongform.items, ...topShorts.items].filter(v => v.recentGain != null && v.recentGain > 0 && v.spanDays != null && v.spanDays >= 5 && v.spanDays <= 9).sort((a,b)=>(b.recentGain ?? 0)-(a.recentGain ?? 0)).slice(0,3).map(v=>({id:v.id,title:v.title,detail:fmtNum(v.recentGain ?? 0)+' views in '+v.spanDays+' days'}))} fallbackInsight={(() => {
-        const reliable = nc.movementConfidence !== 'stale' && nc.movementConfidence !== 'limited';
-        if (!reliable) return null;
-        const noUploads = nc.cadence.uploads30d === 0;
-        const leader = [...topLongform.items, ...topShorts.items]
-          .filter(v => v.recentGain != null && v.recentGain > 0 && v.spanDays != null && v.spanDays >= 5 && v.spanDays <= 9)
-          .sort((a, b) => (b.recentGain ?? 0) - (a.recentGain ?? 0))[0];
-        const strongViews = views7 != null && views7 >= 10000;
-        const growth = subs7 != null && subs7 >= 100;
-        const quietDemand = noUploads && strongViews;
-        const flatSubs = strongViews && subs7 != null && subs7 <= 0;
-        const cadenceDrop = viewsWoW != null && viewsWoW <= -30;
-        const momentumRise = viewsWoW != null && viewsWoW >= 35 && strongViews;
-        if (!quietDemand && !growth && !flatSubs && !cadenceDrop && !momentumRise) return null;
-        const isCatalogue = quietDemand && leader && Date.now() - Date.parse(leader.publishedAt) > 365 * 86400000;
-        const newer = isCatalogue
-          ? uploads.filter(u => Date.parse(u.publishedAt) > Date.parse(leader.publishedAt) && Date.now() - Date.parse(u.publishedAt) < 365 * 86400000)
-          : [];
-        const headline = cadenceDrop ? 'Weekly views down ' + Math.round(Math.abs(viewsWoW!)) + '%' : momentumRise ? 'Weekly views up ' + Math.round(viewsWoW!) + '%' : quietDemand && growth ? 'Subscriber growth despite low activity' : quietDemand ? 'Audience active, channel quiet' : flatSubs ? 'Views growing, subscribers flat' : 'Build on subscriber growth';
-        const context = cadenceDrop || momentumRise ? `${fmtNum(views7 ?? 0)} views in seven days; ${uploads30d} uploads in 30 days.` : quietDemand
-          ? `${fmtNum(views7 ?? 0)} views${growth ? ` and +${fmtNum(subs7 ?? 0)} subscribers` : ""} in seven days with no uploads in 30 days.`
-          : flatSubs
-            ? `${fmtNum(views7 ?? 0)} views in seven days without subscriber growth.`
-            : `+${fmtNum(subs7 ?? 0)} subscribers in seven days.`;
-        const action = cadenceDrop ? 'Compare the latest uploads with the previous week and prioritise follow-up for the strongest current release.' : momentumRise ? 'Check which recent uploads account for the rise and build on the strongest format.' : isCatalogue && newer.length
-          ? 'Link the catalogue video to newer music through playlists or eligible end screens.'
-          : quietDemand
-            ? leader ? `Build a follow-up around “${leader.title}”, using a relevant Short or alternate format.` : 'Review which existing videos are gaining views before choosing a catalogue follow-up.'
-            : flatSubs
-              ? 'Give viewers a relevant next watch through playlists or eligible end screens.'
-              : leader ? `Follow up “${leader.title}” with a supporting Short or alternate format.` : 'Follow up the strongest recent upload with a supporting format.';
-        const category = cadenceDrop ? 'cadence' : momentumRise ? 'momentum' : quietDemand ? 'catalogue' : flatSubs ? 'conversion' : 'growth';
-        return { category, headline, context, action, videoId: leader?.id, videoTitle: leader?.title, videoDetail: leader ? fmtNum(leader.recentGain ?? 0) + ' views in ' + leader.spanDays + ' days' : undefined };
-        })()} /></Suspense>
         {demand?.isLatent && (
-          <section
-            className="mt-7 overflow-hidden rounded-xl border"
-            style={{ background: 'rgba(12,106,63,0.035)', borderColor: 'rgba(12,106,63,0.18)' }}
-            aria-label="Audience activity opportunity"
-          >
-            <div className="px-5 py-5 sm:px-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-extrabold " style={{ color: GAIN }}>
-                    Audience opportunity
-                  </div>
-                  <h3 className="mt-1.5 text-[19px] sm:text-[21px] font-extrabold tracking-tight text-ink">
-                    The audience is still here
-                  </h3>
-                  <p className="mt-1 text-[13px] leading-relaxed text-ink/65">
-                    {demand.vsRoster.toFixed(1)}× the average comment rate
-                    {demand.uploads90 === 0
-                      ? ' despite no uploads in 90 days.'
-                      : ` with just ${demand.uploads90} upload${demand.uploads90 === 1 ? '' : 's'} in 90 days.`}
-                  </p>
-                </div>
-                <div className="shrink-0 rounded-lg bg-white/75 border px-3 py-2 text-right tabular-nums" style={{ borderColor: 'rgba(12,106,63,0.14)' }}>
-                  <div className="text-[22px] leading-none font-black" style={{ color: GAIN }}>{demand.vsRoster.toFixed(1)}×</div>
-                  <div className="mt-1 text-[13px] font-semibold text-[#5d574e]">comment rate vs average</div>
-                </div>
-              </div>
-              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[#5d574e] tabular-nums">
-                <span><strong className="text-ink/75">{fmtNum(demand.comments)}</strong> comments</span>
-                <span><strong className="text-ink/75">{demand.perThousand.toFixed(2)}</strong> per 1,000 views</span>
-                <span>Channel average: {ROSTER_COMMENTS_PER_1K} per 1,000 views</span>
-              </div>
-              <div className="mt-4 rounded-md bg-white/60 px-3.5 py-3 border-l-[3px]" style={{ borderLeftColor: GAIN }}>
-                <span className="text-[13px] font-extrabold " style={{ color: GAIN }}>Next step</span>
-                <p className="mt-0.5 text-[13px] font-semibold text-ink/85">Post something new and respond to existing comments.</p>
-              </div>
-            </div>
-            {discussionVideos.length > 0 && (
-              <div className="border-t px-5 py-4 sm:px-6" style={{ borderColor: 'rgba(12,106,63,0.14)', background: 'rgba(255,255,255,0.4)' }}>
-                <div className="text-[13px] font-bold text-ink/60 mb-2.5">Most commented videos</div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {discussionVideos.map(u => (
-                    <a key={u.id} href={`https://www.youtube.com/watch?v=${encodeURIComponent(u.id)}`}
-                      target="_blank" rel="noopener noreferrer"
-                      className="group min-w-0 rounded-lg border border-black/10 bg-white/70 px-3 py-2.5 no-underline hover:border-black/25 hover:bg-white transition-colors"
-                      title={u.title}>
-                      <span className="block text-[12px] font-semibold text-ink/85 leading-snug line-clamp-2 group-hover:underline">{u.title}</span>
-                      <span className="mt-1.5 block text-[13px] font-semibold tabular-nums" style={{ color: GAIN }}>{fmtNum(u.commentCount ?? 0)} comments ↗</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
+          <div className="talk">
+            <b className="bigtype">{demand.vsRoster.toFixed(1)}× the comments</b>
+            <p>Fans here comment that much more than on a typical channel, with {demand.uploads90 === 0 ? 'nothing new' : `only ${demand.uploads90} ${demand.uploads90 === 1 ? 'upload' : 'uploads'}`} in 90 days. Reply to a few, and give them something new.</p>
+            {discussionVideos.length > 0 && <details>
+              <summary>See where they’re talking</summary>
+              <ul>{discussionVideos.map(u => <li key={u.id}>
+                <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(u.id)}`} target="_blank" rel="noopener noreferrer">{u.title} ↗</a> <span>{fmtNum(u.commentCount ?? 0)} comments</span>
+              </li>)}</ul>
+            </details>}
+          </div>
         )}
 
         {/* Lifetime split and the format read share a row. The split was

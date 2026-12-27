@@ -1,7 +1,7 @@
 'use client';
 
 import { splitWatcherRoster, type WatcherRosterMode } from '@/lib/watcherRoster';
-import { groupWeeklyInsights } from '@/lib/weeklyInsightLinks';
+import { groupWeeklyInsights } from '@/lib/weeklyInsights';
 import type { FormatStack } from '@/lib/formatStack';
 import { ROSTER_COMMENTS_PER_1K, type CommentDemand } from '@/lib/commentDemand';
 import { useState, useMemo, useCallback, type ReactNode } from 'react';
@@ -832,11 +832,6 @@ export default function ChannelHealthBoard({
   const queue = insights.map((ins, i) => ({ ins, i })).slice(leadIndex + 1, leadIndex + 4);
   /** The finding without the name in front, because the name is already the heading. */
   const finding = (ins: Insight) => { const text = ins.text.slice(ins.text.indexOf(': ') + 2); return text.charAt(0).toUpperCase() + text.slice(1); };
-  const insightHref = (ins: typeof insights[number]) => `${linkPrefix}/${ins.slug}${linkSuffix}${linkSuffix.includes('?') ? '&' : '?'}${new URLSearchParams({
-    weeklyCategory: ins.category, weeklySignal: ins.text, weeklyAction: ins.action,
-    weeklyFindings: JSON.stringify([ins, ...ins.related].map(({ category, text, action, videoId, videoTitle }) => ({ category, text, action, videoId, videoTitle }))),
-    ...(ins.videoId ? { weeklyVideoId: ins.videoId, weeklyTitle: ins.videoTitle ?? '' } : {}),
-  }).toString()}`;
   const topMovers = view === 'managed' ? computeTopMovers(managedRows) : null;
 
   // Market benchmark read (market view)
@@ -866,7 +861,7 @@ export default function ChannelHealthBoard({
           <p className="far">{lead.action}</p>
           {lead.related.length > 0 && <p className="far"><strong>Also:</strong> {lead.related.map(finding).join('. ')}.</p>}
           <div className="do">
-            <Link className="go" href={insightHref(lead)}>Open channel</Link>
+            <Link className="go" href={`${linkPrefix}/${lead.slug}${linkSuffix}`}>Open channel</Link>
             {insights.length > 1 && <button type="button" className="txt" onClick={() => setPick((leadIndex + 1) % insights.length)}>Next channel</button>}
           </div>
           {leadRow?.thumbnail ? <Gate src={sizedAvatar(leadRow.thumbnail)} /> : <Sign name={['growth', 'momentum'].includes(lead.category) ? 'good' : lead.category === 'formats' ? 'missing' : 'wake'} />}
