@@ -315,7 +315,7 @@ function computeInsights(rows: RowData[], topVideos: TopVideo[] = []): Insight[]
         r.uploads30d > 0
           ? r.shorts30d === 0 && r.uploads30d >= 2
             ? 'Recent uploads are attracting an audience, but no Shorts were published this month. Prioritise a cut-down from the strongest current release.'
-            : 'Keep the current release active with a relevant follow-up asset, using the formats already published on this channel.'
+            : 'Keep the current release going while people are watching. Open the channel for what to make next.'
           : 'Subscriber growth without new uploads: review which existing videos are gaining views before deciding on follow-up content.',
         52 + Math.log10(subs + 1) * 5);
     } if (reliableWoW && r.viewsWoW! >= 35 && views! >= 10000) {
