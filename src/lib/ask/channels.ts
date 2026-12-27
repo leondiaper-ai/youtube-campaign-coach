@@ -7,7 +7,9 @@ import type { ChannelSnapshot } from '@/lib/snapshots';
 import { normalizeChannelData, rawDelta } from '@/lib/youtube/normalizeChannelData';
 
 /** Ask about a team's channels, or about one of them. The figures are the ones on the page they asked from, and no other team's. */
-const NOTES = `- "not measured yet" means we haven't tracked the channel for long enough. Say that rather than guessing.
+const NOTES = `- A month or place in a title is when or where it was filmed. It's not something coming up. Only "releases" and "coming_up_on_youtube" are ahead.
+- "not_found_on_the_channel" means we didn't find it, not that it doesn't exist. Say "we can't find".
+- "not measured yet" means we haven't tracked the channel for long enough. Say that rather than guessing.
 - "active campaign" marks the artists the team is working hardest on. Weigh those first.
 - "releases" are the dates in the team's own plans. An artist with none may still have something coming that nobody has added.
 - Lifetime views favour older videos. Don't call a new video weak because an old one has more.`;
@@ -70,8 +72,8 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
     coming_up_on_youtube: uploads.filter(u => u.live === 'upcoming').slice(0, 5).map(video),
     newest: newest.map(video),
     biggest: biggest.filter(u => !seen.has(u.id)).map(video),
-    formats: formats && [formats.hero, ...formats.support].flatMap(r => r ? [`${r.label}: median ${figure(r.median)} views across ${r.count}`] : [])
-      .concat(formats.shorts ? [`Shorts: median ${figure(formats.shorts.median)} views across ${formats.shorts.count}`] : []),
+    formats: formats && [formats.hero, ...formats.support].flatMap(r => r ? [`${r.label}: a typical one gets ${figure(r.median)} views (${r.count} uploads)`] : [])
+      .concat(formats.shorts ? [`Shorts: a typical one gets ${figure(formats.shorts.median)} views (${formats.shorts.count} uploads)`] : []),
     not_found_on_the_channel: more.gaps?.slice(0, 8),
     comments: newest.flatMap(u => u.topComments ?? []).sort((a, z) => z.likeCount - a.likeCount).slice(0, 6).map(c => c.text.replace(/\s+/g, ' ').slice(0, 160)),
     advice: Object.values(PRACTICE).map(p => p.line),

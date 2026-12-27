@@ -62,7 +62,8 @@ export async function POST(req: NextRequest) {
       facts: artistFacts(today, channels[0], {
         moments,
         formats: catalogue?.videos.length ? formatPerformance(catalogueAsUploads(catalogue), 36_500) : formatPerformance(snap.recentUploads ?? []),
-        gaps: artist ? detectOpportunities(artist, snap, null).filter(o => o.videoId && o.videoTitle).sort((a, b) => (b.videoViews ?? 0) - (a.videoViews ?? 0)).map(o => `${o.videoTitle}: ${o.subtype}`) : undefined,
+        // Captions are left out: what YouTube tells us about them isn't sure enough to act on.
+        gaps: artist ? detectOpportunities(artist, snap, null).filter(o => o.videoId && o.videoTitle && !/caption/i.test(o.subtype)).sort((a, b) => (b.videoViews ?? 0) - (a.videoViews ?? 0)).map(o => `${o.videoTitle}: ${o.subtype}`) : undefined,
       }),
     };
   }, 'We don’t have figures for that yet.');
