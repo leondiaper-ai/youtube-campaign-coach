@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Inter } from 'next/font/google';
 import './globals.css';
+import SiteFoot from '@/components/ui/SiteFoot';
 
 /* Both tailwind.config.ts and globals.css have named Inter since the
    beginning and nothing ever fetched it, so every screen has been
@@ -51,7 +52,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${big.variable}`}>
-      <body className="min-h-screen bg-paper text-ink antialiased">{children}</body>
+      <body className="min-h-screen bg-paper text-ink antialiased">{children}<SiteFoot /></body>
     </html>
   );
 }

@@ -7,7 +7,7 @@ import {
 } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
 import { readLiveSnap, readSyncMeta, readChannelMapping } from '@/lib/kvCache';
-import { readHistory, channelDeltaSince } from '@/lib/snapshots';
+import { readHistories, channelDeltaSince } from '@/lib/snapshots';
 import { campaignPerformanceFor } from '@/lib/intelligence/campaignWindow';
 import {
   normalizeChannelData, rawDelta, computeWoW, toGrowthInput,
@@ -75,17 +75,16 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
   const weeklyHref = boardMarket
     ? `/weekly-pulse/${boardMarket.id}/campaign-briefing`
     : '/weekly-pulse/campaign-briefing';
-  const entries = await listEntries(team.slug);
-  const syncMeta = await readSyncMeta();
-  const custom = await listCustomArtists();
+  const [entries, syncMeta, custom] = await Promise.all([listEntries(team.slug), readSyncMeta(), listCustomArtists()]);
   const allArtists = mergeArtistLists(ARTISTS, custom);
 
   // Read each channel once for both tabs. Format history is a single cached
   // batch, matching the UK board without adding any YouTube API requests.
-  const [snapEntries, formatDaysByChannel] = await Promise.all([
+  const [snapEntries, formatDaysByChannel, histories] = await Promise.all([
     Promise.all(entries.map(async (entry) =>
       [entry.channelId, await readLiveSnap(entry.channelId)] as const)),
     readFormatDaysBatch(entries.map((entry) => entry.channelId)),
+    readHistories(entries.map((entry) => entry.channelId)),
   ]);
   const snapsByChannel = new Map(snapEntries);
 
@@ -93,7 +92,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
   const rows: RowData[] = await Promise.all(
     entries.map(async (entry) => {
       const snap = snapsByChannel.get(entry.channelId) ?? null;
-      const history = snap?.channelId ? await readHistory(snap.channelId) : [];
+      const history = snap?.channelId ? histories.get(entry.channelId) ?? [] : [];
       const nc = normalizeChannelData(snap, history);
 
       const subs7Val = rawDelta(nc.subs7d);
@@ -182,7 +181,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
   const campaignCards: TeamCardData[] = await Promise.all(
     pinnedEntries.map(async (entry) => {
       const snap = snapsByChannel.get(entry.channelId) ?? null;
-      const history = snap?.channelId ? await readHistory(snap.channelId) : [];
+      const history = snap?.channelId ? histories.get(entry.channelId) ?? [] : [];
       // A missing manual date must not remove the campaign panel. As on
       // the UK board, pinning supplies a tracking baseline; the shared
       // resolver can still identify an earlier observable campaign onset.

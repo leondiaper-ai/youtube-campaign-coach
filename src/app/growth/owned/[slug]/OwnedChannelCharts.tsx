@@ -38,21 +38,21 @@ export function GrowthChart({ readings, metric, from, to }: { readings: Reading[
       <svg viewBox="0 0 700 250" role="img" aria-label={`Recorded channel ${metric === 'views' ? 'view' : 'subscriber'} totals. ${values.length} observations; gaps over 36 hours are not connected.`} className="w-full h-auto min-h-[180px]">
         <defs><linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#2C6BFF" stopOpacity=".14" /><stop offset="100%" stopColor="#2C6BFF" stopOpacity="0" /></linearGradient></defs>
         {[0, .5, 1].map(t => <g key={t}><line x1="60" x2="670" y1={35 + t * 175} y2={35 + t * 175} stroke="#E8E3DA" strokeDasharray="3 4" />
-          {values.length > 0 && <text x="48" y={39 + t * 175} textAnchor="end" fontSize="11" fill="#7D776E">{compact(high - t * (high - low))}</text>}</g>)}
+          {values.length > 0 && <text x="48" y={39 + t * 175} textAnchor="end" fontSize="11" fill="#6A645B">{compact(high - t * (high - low))}</text>}</g>)}
         {paths.filter(p => p.length > 1).map((path, i) => {
           const d = path.map((p, j) => `${j ? 'L' : 'M'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
           return <g key={i}><path d={`${d} L ${path[path.length - 1].x} 210 L ${path[0].x} 210 Z`} fill={`url(#${gradient})`} />
             <path d={d} fill="none" stroke="#2C6BFF" strokeWidth="2.5" strokeLinejoin="round" /></g>;
         })}
         {points.map((p, i) => p[metric] == null ? null : <g key={p.at}>
-          {active === i && <line x1={x(p.at)} x2={x(p.at)} y1="35" y2="210" stroke="#A8A199" strokeDasharray="3 4" />}
+          {active === i && <line x1={x(p.at)} x2={x(p.at)} y1="35" y2="210" stroke="#6F685F" strokeDasharray="3 4" />}
           <circle cx={x(p.at)} cy={y(p[metric]!)} r={active === i ? 6 : 4} fill="#2C6BFF" stroke="white" strokeWidth="2"
             tabIndex={0} role="img" aria-label={`${dayLabel(p.at)}: ${exact(p[metric]!)}`} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}>
             <title>{`${dayLabel(p.at)} · ${exact(p[metric]!)}`}</title></circle>
         </g>)}
-        <text x="60" y="240" fontSize="11" fill="#7D776E">{dayLabel(from)}</text>
-        <text x="670" y="240" textAnchor="end" fontSize="11" fill="#7D776E">{dayLabel(to)}</text>
-        {!values.length && <text x="365" y="120" textAnchor="middle" fontSize="13" fill="#7D776E">Refresh to record the first reading</text>}
+        <text x="60" y="240" fontSize="11" fill="#6A645B">{dayLabel(from)}</text>
+        <text x="670" y="240" textAnchor="end" fontSize="11" fill="#6A645B">{dayLabel(to)}</text>
+        {!values.length && <text x="365" y="120" textAnchor="middle" fontSize="13" fill="#6A645B">Refresh to record the first reading</text>}
       </svg>
     </div>
     <p aria-live="polite" className="text-micro text-muted mt-1 min-h-[16px]">{selected?.[metric] != null ? `${dayLabel(selected.at)} · ${exact(selected[metric]!)} ${metric === 'views' ? 'channel views' : 'subscribers'}` : values.length < 2 ? 'The first reading establishes a starting point. Refresh on another day to begin a growth curve.' : 'Recorded totals only. Points show real readings; unobserved days are not filled in.'}</p>

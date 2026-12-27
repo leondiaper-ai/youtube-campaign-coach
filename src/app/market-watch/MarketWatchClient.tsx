@@ -93,7 +93,7 @@ export default function MarketWatchClient() {
 
   if (loading) {
     return <Shell busy={busy} progress={progress} onCollect={()=>{}} missing={0} view={view} setView={setView} chans={[]}>
-      <Card><p className="text-ink/45 m-0 text-body">Loading collected data…</p></Card></Shell>;
+      <Card><p className="text-ink/65 m-0 text-body">Loading collected data…</p></Card></Shell>;
   }
   if (!chans.length) {
     return <Shell busy={busy} progress={progress} onCollect={()=>collect(MW_REGISTRY.map(c=>c.key))} missing={missing.length} view={view} setView={setView} chans={[]}>
@@ -140,10 +140,10 @@ function Home({ chans, win, open }: { chans: MwChannelData[]; win: number; open:
 
   const Table = ({ list, title }: any) => !list.length ? null : (
     <div className="mb-6">
-      <div className="text-micro font-bold uppercase tracking-label text-ink/45 mb-2">{title}</div>
+      <div className="text-micro font-bold uppercase tracking-label text-ink/65 mb-2">{title}</div>
       <div className="rounded-card border border-line bg-surface shadow-card overflow-hidden">
         <table className="w-full text-[13px]">
-          <thead><tr className="text-micro uppercase tracking-label text-ink/45">
+          <thead><tr className="text-micro uppercase tracking-label text-ink/65">
             <th className="text-left font-bold px-4 py-2.5">Channel</th>
             <th className="text-left font-bold px-2">Purpose</th>
             <th className="text-right font-bold px-2">Uploads</th>
@@ -157,12 +157,12 @@ function Home({ chans, win, open }: { chans: MwChannelData[]; win: number; open:
               <tr key={s.c.key} onClick={()=>open(s.c.key)}
                   className="border-t border-line hover:bg-raised cursor-pointer">
                 <td className="px-4 py-2.5"><b>{s.c.name}</b>
-                  <div className="text-micro text-ink/40">{ROLE_LABEL[s.c.role as keyof typeof ROLE_LABEL]}</div></td>
+                  <div className="text-micro text-ink/65">{ROLE_LABEL[s.c.role as keyof typeof ROLE_LABEL]}</div></td>
                 <td className="px-2 text-ink/60 max-w-[260px]">{s.c.purpose}</td>
                 <td className="px-2 text-right tabular-nums">{s.n}</td>
                 <td className="px-2 text-right tabular-nums font-semibold">{s.perWeek}</td>
                 <td className="px-2 text-right tabular-nums">{s.median!=null?fmtNum(s.median):'—'}</td>
-                <td className="px-2">{s.topVer ? <Pill tone="vv">{s.topVer}</Pill> : <span className="text-ink/30">—</span>}
+                <td className="px-2">{s.topVer ? <Pill tone="vv">{s.topVer}</Pill> : <span className="text-ink/65">—</span>}
                   {s.shorts>0 && <Pill tone="sh">{s.shorts} Shorts</Pill>}</td>
                 <td className="px-4 text-right tabular-nums text-ink/60">{s.c.subs!=null?fmtNum(s.c.subs):'—'}</td>
               </tr>
@@ -227,12 +227,12 @@ function Channel({ chans, current, setCurrent }: any) {
         </select>
         <Pill tone={c.relationship==='network_member'?'lf':'nt'}>{REL_LABEL[c.relationship as keyof typeof REL_LABEL]}</Pill>
         <Pill tone="nt">{ROLE_LABEL[c.role as keyof typeof ROLE_LABEL]}</Pill>
-        <a className="text-micro text-ink/45" target="_blank" rel="noopener noreferrer" href={`https://www.youtube.com/channel/${c.channelId}`}>YouTube ↗</a>
+        <a className="text-micro text-ink/65" target="_blank" rel="noopener noreferrer" href={`https://www.youtube.com/channel/${c.channelId}`}>YouTube ↗</a>
       </div>
 
       <Card className="mb-4">
         <p className="text-body m-0 mb-2">{c.purpose}</p>
-        <p className="text-meta text-ink/50 m-0">
+        <p className="text-meta text-ink/65 m-0">
           {c.retrieved.toLocaleString()} uploads collected{c.oldest&&c.newest?`, ${dt(c.oldest)} to ${dt(c.newest)}`:''}
           {c.cappedAt?` · stopped at the ${c.cappedAt} cap, older uploads exist`:c.reachedWindow?' · full 36-month window':''}
           {c.subs!=null?` · ${fmtNum(c.subs)} subscribers`:''}
@@ -245,7 +245,7 @@ function Channel({ chans, current, setCurrent }: any) {
         <Sel value={verF} onChange={setVerF} opts={[['','All versions'],...Object.entries(ver).sort((a,b)=>b[1]-a[1]).map(([k,n])=>[k,`${k} (${n})`] as [string,string])]} />
         <Sel value={artist} onChange={setArtist} opts={[['','All artists'],...topArtists.map(([a,n])=>[a,`${a} (${n})`] as [string,string])]} />
         <Sel value={sort} onChange={(v:string)=>setSort(v as 'date'|'views')} opts={[['date','Newest first'],['views','Most views']]} />
-        <span className="text-micro text-ink/40">{shown.length} shown{sort==='views'&&' · lifetime views, older uploads have had longer'}</span>
+        <span className="text-micro text-ink/65">{shown.length} shown{sort==='views'&&' · lifetime views, older uploads have had longer'}</span>
       </div>
 
       <div className="grid gap-3 mb-6 [grid-template-columns:repeat(auto-fit,minmax(150px,1fr))]">
@@ -257,14 +257,14 @@ function Channel({ chans, current, setCurrent }: any) {
 
       {notable.length>0 && (
         <div className="mb-6">
-          <div className="text-micro font-bold uppercase tracking-label text-ink/45 mb-2">
+          <div className="text-micro font-bold uppercase tracking-label text-ink/65 mb-2">
             Notable — more than 3× this channel&rsquo;s median in the window
           </div>
           <Grid>{notable.map((v:MwVideo)=><VCard key={v.id} v={{...v, ch:c.name, chKey:c.key}} />)}</Grid>
         </div>
       )}
 
-      <div className="text-micro font-bold uppercase tracking-label text-ink/45 mb-2">Uploads</div>
+      <div className="text-micro font-bold uppercase tracking-label text-ink/65 mb-2">Uploads</div>
       <Grid>{shown.slice(0,60).map((v:MwVideo)=><VCard key={v.id} v={{...v, ch:c.name, chKey:c.key}} />)}</Grid>
     </>
   );
@@ -295,12 +295,12 @@ function Tracks({ rows }: { rows: Row[] }) {
         <button onClick={()=>{const n=new Set(open);n.has(g.k)?n.delete(g.k):n.add(g.k);setOpen(n);}}
           className="w-full flex justify-between items-center gap-3 px-4 py-3 text-left">
           <span><span className="block font-bold text-body">{g.p.trackDisplay}</span>
-            <span className="block text-meta text-ink/50">{g.p.artistDisplay}</span></span>
+            <span className="block text-meta text-ink/65">{g.p.artistDisplay}</span></span>
           <span className="flex gap-1.5 items-center flex-wrap justify-end">
             {g.channels>1 && <Pill tone="lf">{g.channels} channels</Pill>}
             {g.versions>1 && <Pill tone="vv">{g.versions} versions</Pill>}
-            <span className="text-micro text-ink/35">{dt(seq[0].publishedAt)} → {dt(seq[seq.length-1].publishedAt)}</span>
-            <span className="text-ink/30 text-[11px]">{isOpen?'▾':'▸'}</span></span>
+            <span className="text-micro text-ink/65">{dt(seq[0].publishedAt)} → {dt(seq[seq.length-1].publishedAt)}</span>
+            <span className="text-ink/65 text-[11px]">{isOpen?'▾':'▸'}</span></span>
         </button>
         {isOpen && <div className="border-t border-line px-4 py-3"><Grid small>{seq.map((v:Row)=><VCard key={v.id+v.chKey} v={v} showCh />)}</Grid></div>}
       </div>
@@ -309,23 +309,23 @@ function Tracks({ rows }: { rows: Row[] }) {
 
   return (
     <>
-      <p className="text-meta text-ink/50 mb-4">
+      <p className="text-meta text-ink/65 mb-4">
         Matched on artist and track parsed from the title — no ISRC is available from the Data API. Different artists sharing a title are never merged.
       </p>
-      <div className="text-micro font-bold uppercase tracking-label text-ink/45 mb-2">
+      <div className="text-micro font-bold uppercase tracking-label text-ink/65 mb-2">
         Same track on more than one channel ({cross.length})
       </div>
       {cross.length ? cross.map(g=><Group key={g.k} g={g} />)
-        : <Card className="mb-6"><p className="m-0 text-ink/55 text-body">None found across the collected uploads.</p></Card>}
+        : <Card className="mb-6"><p className="m-0 text-ink/65 text-body">None found across the collected uploads.</p></Card>}
 
-      <div className="text-micro font-bold uppercase tracking-label text-ink/45 mb-2 mt-6">
+      <div className="text-micro font-bold uppercase tracking-label text-ink/65 mb-2 mt-6">
         More than one version, same channel ({versions.length})
       </div>
       {versions.map(g=><Group key={g.k} g={g} />)}
 
       {unparsed.length>0 && (
         <details className="mt-5">
-          <summary className="text-micro font-bold uppercase tracking-label text-ink/45 cursor-pointer">
+          <summary className="text-micro font-bold uppercase tracking-label text-ink/65 cursor-pointer">
             No artist parsed — not matched ({unparsed.length})
           </summary>
           <div className="mt-3"><Grid small>{unparsed.slice(0,24).map(v=><VCard key={v.id+v.chKey} v={v} showCh />)}</Grid></div>
@@ -363,27 +363,27 @@ function Virgin() {
     setSugg(j); setBusy(false);
   }
 
-  if (loading) return <Card><p className="m-0 text-ink/45">Loading watched artists…</p></Card>;
+  if (loading) return <Card><p className="m-0 text-ink/65">Loading watched artists…</p></Card>;
 
   const withUploads=artists.filter(a=>a.uploads>0);
   return (
     <>
-      <p className="text-meta text-ink/50 mb-4">
+      <p className="text-meta text-ink/65 mb-4">
         Read from Watcher&rsquo;s stored artist data. <b>Monitored</b>, <b>ownership</b> and <b>permission to create or place an asset</b>
         are three different things — permission is recorded nowhere in this codebase and is always shown as unknown.
       </p>
       <div className="flex gap-2 items-center flex-wrap mb-4">
         <Sel value={slug} onChange={setSlug}
           opts={[['','Select a watched artist'],...withUploads.map((a:any)=>[a.slug,`${a.name} — ${a.tracks} tracks, ${a.uploads} uploads`] as [string,string])]} />
-        <span className="text-micro text-ink/40">{withUploads.length} artists with cached uploads</span>
+        <span className="text-micro text-ink/65">{withUploads.length} artists with cached uploads</span>
       </div>
 
-      {busy && <Card><p className="m-0 text-ink/45">Working…</p></Card>}
+      {busy && <Card><p className="m-0 text-ink/65">Working…</p></Card>}
 
       {!slug && !busy && (
         <div className="rounded-card border border-line bg-surface shadow-card overflow-hidden">
           <table className="w-full text-[13px]">
-            <thead><tr className="text-micro uppercase tracking-label text-ink/45">
+            <thead><tr className="text-micro uppercase tracking-label text-ink/65">
               <th className="text-left font-bold px-4 py-2.5">Artist</th>
               <th className="text-left font-bold px-2">Ownership</th>
               <th className="text-right font-bold px-2">Tracks</th>
@@ -396,25 +396,25 @@ function Virgin() {
                 <td className="px-2"><Pill tone={a.ownership==='virgin'?'lf':'nt'}>{a.ownership}</Pill></td>
                 <td className="px-2 text-right tabular-nums">{a.tracks}</td>
                 <td className="px-2 text-right tabular-nums">{a.uploads}</td>
-                <td className="px-4 text-right text-ink/50">{a.lastUpload?dt(a.lastUpload):'—'}</td>
+                <td className="px-4 text-right text-ink/65">{a.lastUpload?dt(a.lastUpload):'—'}</td>
               </tr>))}</tbody>
           </table>
         </div>
       )}
 
       {slug && !busy && tracks.length===0 && (
-        <Card><p className="m-0 text-ink/55">No cached uploads for this artist in Watcher&rsquo;s store.</p></Card>)}
+        <Card><p className="m-0 text-ink/65">No cached uploads for this artist in Watcher&rsquo;s store.</p></Card>)}
 
       {slug && tracks.map((t:any)=>(
         <div key={t.songKey} className="rounded-card border border-line bg-surface shadow-card mb-2">
           <button onClick={()=>setOpen(open===t.songKey?null:t.songKey)}
             className="w-full flex justify-between items-center gap-3 px-4 py-3 text-left">
             <span><span className="block font-bold text-body">{t.title}</span>
-              <span className="block text-meta text-ink/50">{t.assets.length} asset(s) · first {dt(t.firstSeen)}</span></span>
+              <span className="block text-meta text-ink/65">{t.assets.length} asset(s) · first {dt(t.firstSeen)}</span></span>
             <span className="flex gap-1.5 items-center flex-wrap justify-end">
               {Object.entries(t.containers).map(([k,n]:any)=><Pill key={k} tone={k==='short'?'sh':'lf'}>{k} {n}</Pill>)}
               {t.marketAppearances.length>0 && <Pill tone="vv">{t.marketAppearances.length} market</Pill>}
-              <span className="text-ink/30 text-[11px]">{open===t.songKey?'▾':'▸'}</span></span>
+              <span className="text-ink/65 text-[11px]">{open===t.songKey?'▾':'▸'}</span></span>
           </button>
           {open===t.songKey && (
             <div className="border-t border-line px-4 py-3">
@@ -425,16 +425,16 @@ function Virgin() {
                 <Stat v={String(t.marketAppearances.length)} l="Market appearances" />
               </div>
 
-              <div className="text-micro font-bold uppercase tracking-label text-ink/45 mb-1">Treatments present</div>
+              <div className="text-micro font-bold uppercase tracking-label text-ink/65 mb-1">Treatments present</div>
               <div className="flex gap-1.5 flex-wrap mb-3">{t.treatmentsFound.length
                 ? t.treatmentsFound.map((x:string)=><Pill key={x} tone="vv">{x}</Pill>)
-                : <span className="text-ink/40 text-meta">none tagged</span>}</div>
+                : <span className="text-ink/65 text-meta">none tagged</span>}</div>
 
-              <div className="text-micro font-bold uppercase tracking-label text-ink/45 mb-1">
-                Not found in our coverage <span className="font-normal normal-case tracking-normal text-ink/35">— absence here is not proof it does not exist</span>
+              <div className="text-micro font-bold uppercase tracking-label text-ink/65 mb-1">
+                Not found in our coverage <span className="font-normal normal-case tracking-normal text-ink/65">— absence here is not proof it does not exist</span>
               </div>
               <div className="flex gap-1.5 flex-wrap mb-3">{t.treatmentsNotFound.map((x:string)=>
-                <span key={x} className="text-micro px-2 py-0.5 rounded-full bg-sunken text-ink/40">{x}</span>)}</div>
+                <span key={x} className="text-micro px-2 py-0.5 rounded-full bg-sunken text-ink/65">{x}</span>)}</div>
 
               <Grid small>{t.assets.slice(0,8).map((a:any)=>(
                 <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer"
@@ -444,7 +444,7 @@ function Virgin() {
                     <Pill tone={a.container==='short'?'sh':'lf'}>{a.container}</Pill>
                     {a.treatments.filter((x:string)=>x!=='untagged').slice(0,2).map((x:string)=><Pill key={x} tone="vv">{x}</Pill>)}
                   </div>
-                  <div className="text-micro text-ink/45 mt-1.5 flex justify-between">
+                  <div className="text-micro text-ink/65 mt-1.5 flex justify-between">
                     <span>{a.views!=null?fmtNum(a.views)+' views':'views unavailable'}</span>
                     <span>{a.ageDays}d old</span></div>
                 </a>))}</Grid>
@@ -459,7 +459,7 @@ function Virgin() {
                     <div key={i} className="rounded-control border border-line bg-raised p-3.5 mb-2">
                       <div className="flex justify-between items-start gap-3 mb-2">
                         <div><b className="text-body">{s.destination}</b>
-                          <span className="text-meta text-ink/50"> · {s.asset}</span>
+                          <span className="text-meta text-ink/65"> · {s.asset}</span>
                           <div className="flex gap-1.5 mt-1 flex-wrap">
                             <Pill tone="nt">{s.destinationRole.replace(/_/g,' ')}</Pill>
                             <Pill tone={s.destinationRelationship==='network_member'?'lf':'nt'}>{s.destinationRelationship.replace(/_/g,' ')}</Pill>
@@ -467,14 +467,14 @@ function Virgin() {
                           </div></div>
                         <div className="flex gap-1">{['Useful','Obvious','Unsuitable','Unsupported'].map(m=>(
                           <button key={m} onClick={()=>setMarks({...marks,[s.destination+i]:m})}
-                            className={`text-micro px-2 py-1 rounded border ${marks[s.destination+i]===m?'bg-ink text-paper border-ink':'border-line text-ink/50'}`}>{m}</button>))}</div>
+                            className={`text-micro px-2 py-1 rounded border ${marks[s.destination+i]===m?'bg-ink text-paper border-ink':'border-line text-ink/65'}`}>{m}</button>))}</div>
                       </div>
                       <p className="text-meta m-0 mb-2">{s.why}</p>
                       <Det title="Watcher evidence" items={s.watcherEvidence} />
-                      <div className="text-micro font-bold uppercase tracking-label text-ink/45 mt-2 mb-1">Market examples</div>
+                      <div className="text-micro font-bold uppercase tracking-label text-ink/65 mt-2 mb-1">Market examples</div>
                       {s.marketExamples.map((e:any,j:number)=>(
                         <a key={j} href={e.url} target="_blank" rel="noopener noreferrer" className="block text-meta text-longform mb-0.5">
-                          {e.label} <span className="text-ink/40">— {e.note}</span></a>))}
+                          {e.label} <span className="text-ink/65">— {e.note}</span></a>))}
                       <Det title="Why comparable" items={[s.comparability]} />
                       <Det title="Counter-evidence" items={s.counterEvidence} />
                       <Det title="Test" items={[s.test]} />
@@ -483,7 +483,7 @@ function Virgin() {
                   )) : (
                     <div className="rounded-control border border-line bg-raised p-3.5">
                       <b className="text-body">Insufficient evidence</b>
-                      <p className="text-meta text-ink/55 m-0 mt-1">{sugg.reason}</p>
+                      <p className="text-meta text-ink/65 m-0 mt-1">{sugg.reason}</p>
                     </div>
                   )}
                 </div>
@@ -497,7 +497,7 @@ function Virgin() {
 }
 const Det = ({title,items}:any)=>(
   <div className="mt-2">
-    <div className="text-micro font-bold uppercase tracking-label text-ink/45 mb-0.5">{title}</div>
+    <div className="text-micro font-bold uppercase tracking-label text-ink/65 mb-0.5">{title}</div>
     {items.filter(Boolean).map((x:string,i:number)=><div key={i} className="text-meta text-ink/65 leading-snug">{x}</div>)}
   </div>);
 
@@ -511,10 +511,10 @@ function Shell({ children, busy, progress, onCollect, missing, view, setView, ch
           <h1 className="font-black text-[26px] leading-tight">Market Watch</h1>
           <span className="text-micro font-bold uppercase tracking-label px-2 py-0.5 rounded bg-warnSoft text-warn">Experimental</span>
         </div>
-        <p className="text-meta text-ink/45 mb-5">How multi-artist channels publish and package music.</p>
+        <p className="text-meta text-ink/65 mb-5">How multi-artist channels publish and package music.</p>
 
         {chans.length>0 && (
-          <div className="flex gap-4 flex-wrap items-center text-micro text-ink/50 border border-dashed border-lineStrong rounded-control bg-raised px-3 py-2 mb-5">
+          <div className="flex gap-4 flex-wrap items-center text-micro text-ink/65 border border-dashed border-lineStrong rounded-control bg-raised px-3 py-2 mb-5">
             <span><b className="text-ink/70">{chans.length}</b> of {MW_REGISTRY.length} channels</span>
             <span><b className="text-ink/70">{chans.reduce((a:number,c:MwChannelData)=>a+c.retrieved,0).toLocaleString()}</b> uploads, up to 36 months</span>
             {oldest && <span>Collected {new Date(oldest).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>}
@@ -534,7 +534,7 @@ function Shell({ children, busy, progress, onCollect, missing, view, setView, ch
             <Sel value={String(win)} onChange={(v:string)=>setWin(+v)} opts={WINDOWS.map(([d,l])=>[String(d),l] as [string,string])} />
           )}
           <span className="ml-auto flex items-center gap-3">
-            {progress && <span className="text-micro text-ink/45">{progress}</span>}
+            {progress && <span className="text-micro text-ink/65">{progress}</span>}
             <button onClick={onCollect} disabled={busy}
               className="rounded-control bg-ink text-paper text-[11px] font-bold uppercase tracking-[0.12em] px-3.5 py-2 disabled:opacity-40">
               {busy?'Collecting…':missing>0?`Collect ${missing} missing`:'Refresh all'}
@@ -547,7 +547,7 @@ function Shell({ children, busy, progress, onCollect, missing, view, setView, ch
   );
 }
 const Tab = ({on,onClick,children}:any)=>(
-  <button onClick={onClick} className={`text-[13px] font-semibold pb-1.5 border-b-2 ${on?'text-ink border-signal':'text-ink/40 border-transparent'}`}>{children}</button>);
+  <button onClick={onClick} className={`text-[13px] font-semibold pb-1.5 border-b-2 ${on?'text-ink border-signal':'text-ink/65 border-transparent'}`}>{children}</button>);
 const Sel = ({value,onChange,opts}:any)=>(
   <select value={value} onChange={e=>onChange(e.target.value)} className="rounded-control border border-lineStrong bg-surface px-2.5 py-1.5 text-meta">
     {opts.map(([v,l]:[string,string])=><option key={v} value={v}>{l}</option>)}</select>);
@@ -559,8 +559,8 @@ const Card = ({children,className=''}:any)=>(
 const Stat = ({v,l,s}:any)=>(
   <div className="rounded-control border border-line bg-raised px-3 py-2.5">
     <div className="text-[22px] font-black leading-none tabular-nums truncate">{v}</div>
-    <div className="text-micro font-bold uppercase tracking-label text-ink/50 mt-2">{l}</div>
-    {s && <div className="text-micro text-ink/35 mt-0.5">{s}</div>}</div>);
+    <div className="text-micro font-bold uppercase tracking-label text-ink/65 mt-2">{l}</div>
+    {s && <div className="text-micro text-ink/65 mt-0.5">{s}</div>}</div>);
 const Grid = ({children,small}:any)=>(
   <div className={`grid gap-3 ${small?'[grid-template-columns:repeat(auto-fill,minmax(190px,1fr))]':'[grid-template-columns:repeat(auto-fill,minmax(230px,1fr))]'}`}>{children}</div>);
 
@@ -575,16 +575,16 @@ function VCard({ v, showCh }: { v: Row; showCh?: boolean }) {
         <span className="absolute bottom-1.5 right-1.5 text-[10px] font-bold text-white bg-black/75 rounded px-1.5 py-0.5 tabular-nums">{mmss(v.durationSec)}</span>
       </div>
       <div className="p-3">
-        {p.artistDisplay && <div className="text-micro font-bold uppercase tracking-label text-ink/45 truncate">{p.artistDisplay}</div>}
+        {p.artistDisplay && <div className="text-micro font-bold uppercase tracking-label text-ink/65 truncate">{p.artistDisplay}</div>}
         <div className="text-[13px] font-semibold leading-snug line-clamp-2 mt-0.5">{p.artist?p.trackDisplay:v.title}</div>
         <div className="flex gap-1.5 items-center flex-wrap mt-2">
           <Pill tone={f==='short'?'sh':'lf'}>{FMT[f]}</Pill>
           {ver && <Pill tone="vv">{ver}</Pill>}
-          {showCh && <span className="text-micro text-ink/45">{v.ch}</span>}
+          {showCh && <span className="text-micro text-ink/65">{v.ch}</span>}
         </div>
         <div className="text-meta mt-1.5 tabular-nums flex justify-between gap-2">
-          <span>{v.views!=null?<><b>{fmtNum(v.views)}</b> <span className="text-ink/45">views</span></>:<span className="text-ink/35 italic">unavailable</span>}</span>
-          <span className="text-ink/35">{ageLabel(age)}</span>
+          <span>{v.views!=null?<><b>{fmtNum(v.views)}</b> <span className="text-ink/65">views</span></>:<span className="text-ink/65 italic">unavailable</span>}</span>
+          <span className="text-ink/65">{ageLabel(age)}</span>
         </div>
       </div>
     </a>
@@ -603,10 +603,10 @@ function Connect() {
     } catch {}
     setLoading(false);
   })(); }, []);
-  if (loading) return <Card><p className="m-0 text-ink/45">Loading watched artists…</p></Card>;
+  if (loading) return <Card><p className="m-0 text-ink/65">Loading watched artists…</p></Card>;
   return (
     <>
-      <p className="text-meta text-ink/50 mb-4">
+      <p className="text-meta text-ink/65 mb-4">
         A previous appearance is <b>evidence</b>, not a gate. Three routes qualify a pairing: the destination has
         published this artist (exact), another artist&rsquo;s track overlaps on description (inferred), or the
         destination leans on a treatment this song lacks (observed on the destination only).

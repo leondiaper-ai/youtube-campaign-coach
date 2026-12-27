@@ -23,7 +23,7 @@ const Axes = ({ c }: any) => (
       ['Timing', c.timing], ['Execution', c.execution]].map(([l, v]: any) => (
       <div key={l} className="flex items-center gap-1.5">
         <span className={`w-2 h-2 rounded-full ${A_CLS[v] ?? A_CLS.none}`} />
-        <span className="text-[10px] uppercase tracking-wider text-ink/50">{l}</span>
+        <span className="text-[10px] uppercase tracking-wider text-ink/65">{l}</span>
         <span className="text-[10px] font-bold text-ink/75">{v}</span>
       </div>
     ))}
@@ -55,7 +55,7 @@ export default function PilotView() {
     }).catch(() => {});
   }, []);
 
-  if (busy && !data) return <div className="border border-line rounded-xl bg-white p-4 text-[13px] text-ink/50">Running the pilot across five songs and three destinations…</div>;
+  if (busy && !data) return <div className="border border-line rounded-xl bg-white p-4 text-[13px] text-ink/65">Running the pilot across five songs and three destinations…</div>;
   if (!data) return null;
   if (data.error) return <div className="border border-rose-200 bg-rose-50 rounded-xl p-4 text-[13px] text-rose-900">{data.error}</div>;
 
@@ -63,7 +63,7 @@ export default function PilotView() {
 
   return (
     <div>
-      <p className="text-meta text-ink/50 mb-4">
+      <p className="text-meta text-ink/65 mb-4">
         Selection is automatic so the result cannot be flattered by hand-picking. Songs need a <b>confirmed recording</b> —
         a promotional caption cannot be selected. Destinations need 20+ collected uploads and a verified identity.
       </p>
@@ -74,7 +74,7 @@ export default function PilotView() {
           {[['Songs', s.songs], ['Candidates shown', s.candidates], ['Needing tags', s.songsNeedingTags]].map(([l, v]: any) => (
             <div key={l} className="bg-paper rounded-lg px-3 py-2">
               <div className="text-[22px] font-black tabular-nums leading-none">{v}</div>
-              <div className="text-[9px] uppercase tracking-wider text-ink/45 mt-1">{l}</div>
+              <div className="text-[9px] uppercase tracking-wider text-ink/65 mt-1">{l}</div>
             </div>
           ))}
         </div>
@@ -82,7 +82,7 @@ export default function PilotView() {
           <span>Exact <b className="text-ink">{s.byRoute.same_artist}</b></span>
           <span>Inferred <b className="text-ink">{s.byRoute.comparable_track}</b></span>
           <span>Treatment pattern <b className="text-ink">{s.byRoute.treatment_pattern}</b></span>
-          <span className="text-ink/45">· {sel.priorSplit.withPriorAppearance} song(s) from artists these destinations have published before, {sel.priorSplit.without} from artists they never have</span>
+          <span className="text-ink/65">· {sel.priorSplit.withPriorAppearance} song(s) from artists these destinations have published before, {sel.priorSplit.without} from artists they never have</span>
         </div>
         {s.songsWithNoCandidate.length > 0 && (
           <div className="mt-3 border border-amber-200 bg-amber-50 rounded-lg px-3 py-2">
@@ -90,7 +90,7 @@ export default function PilotView() {
             <div className="text-[12px] text-amber-900">{s.songsWithNoCandidate.join(' · ')}</div>
           </div>
         )}
-        <div className="mt-3 text-[11px] text-ink/45 leading-snug">
+        <div className="mt-3 text-[11px] text-ink/65 leading-snug">
           {sel.songRule} {sel.destinationRule} Pool: {sel.candidatePool.selectable} selectable songs from {sel.candidatePool.virginArtists} Virgin-owned artists.
         </div>
       </div>
@@ -100,7 +100,7 @@ export default function PilotView() {
         {sel.destinations.map((d: any) => (
           <div key={d.key} className="border border-line rounded-xl bg-white p-3">
             <div className="text-[14px] font-bold">{d.name}</div>
-            <div className="text-[10px] uppercase tracking-wider text-ink/45">{d.role.replace(/_/g, ' ')} · {d.relationship.replace(/_/g, ' ')}</div>
+            <div className="text-[10px] uppercase tracking-wider text-ink/65">{d.role.replace(/_/g, ' ')} · {d.relationship.replace(/_/g, ' ')}</div>
             <div className="flex gap-3 mt-2 text-[11px] text-ink/65">
               <span><b className="text-ink tabular-nums">{d.uploads}</b> uploads</span>
               <span><b className="text-ink tabular-nums">{d.uploadsPerWeek}</b>/wk</span>
@@ -108,7 +108,7 @@ export default function PilotView() {
             <div className="text-[11px] text-ink/60 mt-1 tabular-nums">
               Median {d.medianViews != null ? fmtNum(d.medianViews) : '—'} · lower quartile {d.lowerQuartileViews != null ? fmtNum(d.lowerQuartileViews) : '—'}
             </div>
-            <div className="text-[10px] text-ink/45 mt-1">{d.topTreatments.join(' · ')}</div>
+            <div className="text-[10px] text-ink/65 mt-1">{d.topTreatments.join(' · ')}</div>
           </div>
         ))}
       </div>
@@ -127,7 +127,7 @@ export default function PilotView() {
                   {r.priorAppearance ? 'Published here before' : 'No previous appearance'}
                 </span>
                 {r.missingAxes.length > 0 && (
-                  <div className="text-[10px] text-ink/45 mt-1">missing: {r.missingAxes.join(', ')}</div>
+                  <div className="text-[10px] text-ink/65 mt-1">missing: {r.missingAxes.join(', ')}</div>
                 )}
               </div>
             </div>
@@ -136,7 +136,7 @@ export default function PilotView() {
                 <div key={i} className="text-[12px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-2 leading-snug">{n}</div>
               ))}
               {r.candidates.filter((c: any) => c.editorialFit === 'strong' || c.editorialFit === 'moderate').length === 0 ? (
-                <div className="text-[12px] text-ink/50">No candidate with supported editorial fit. Pairings resting on language, format or broad genre are not shown.</div>
+                <div className="text-[12px] text-ink/65">No candidate with supported editorial fit. Pairings resting on language, format or broad genre are not shown.</div>
               ) : (
                 <div className="space-y-2">
                   {r.candidates.filter((c: any) => c.editorialFit === 'strong' || c.editorialFit === 'moderate').map((c: any) => (
@@ -146,7 +146,7 @@ export default function PilotView() {
                           <div className="text-[13px] font-bold">{c.destination}
                             {c.suggestedTreatment && <span className="font-normal text-ink/60"> · {c.suggestedTreatment}</span>}
                           </div>
-                          <div className="text-[11px] text-ink/50">{c.route.replace(/_/g, ' ')} · {c.routeKind}</div>
+                          <div className="text-[11px] text-ink/65">{c.route.replace(/_/g, ' ')} · {c.routeKind}</div>
                         </div>
                         <span className={`shrink-0 text-[10px] uppercase tracking-wider font-bold text-white rounded px-2 py-0.5 ${c.readiness === 'propose' ? 'bg-ink' : 'bg-ink/35'}`}>
                           {c.readiness === 'propose' ? 'Propose' : 'Investigate'}
@@ -154,7 +154,7 @@ export default function PilotView() {
                       </div>
                       {c.similarities.length > 0 && (
                         <div className="text-[11px] mt-1.5">
-                          <span className="text-ink/45">Matched: </span>
+                          <span className="text-ink/65">Matched: </span>
                           {c.similarities.map((x: any) => `${x.axis} (${x.values.join('/')}, ${x.from})`).join(' · ')}
                         </div>
                       )}
@@ -163,16 +163,16 @@ export default function PilotView() {
                         {c.performance.lowerQuartile != null ? ` · lower quartile ${fmtNum(c.performance.lowerQuartile)}` : ''}
                       </div>
                       <Axes c={c} />
-                      <div className="text-[11px] text-ink/50 mt-1 leading-snug">{c.readinessReason}</div>
+                      <div className="text-[11px] text-ink/65 mt-1 leading-snug">{c.readinessReason}</div>
                       {c.supporting.slice(0, 2).map((v: any) => (
                         <a key={v.id} href={v.url} target="_blank" rel="noreferrer" className="block text-[11px] text-ink/60 hover:underline mt-0.5">
-                          · {v.title.length > 64 ? v.title.slice(0, 64) + '…' : v.title} <span className="tabular-nums text-ink/40">{v.views != null ? fmtNum(v.views) : '—'}</span>
+                          · {v.title.length > 64 ? v.title.slice(0, 64) + '…' : v.title} <span className="tabular-nums text-ink/65">{v.views != null ? fmtNum(v.views) : '—'}</span>
                         </a>
                       ))}
                       {c.uncertainty.length > 0 && (
                         <details className="mt-1.5">
-                          <summary className="text-[11px] text-ink/50 cursor-pointer">{c.uncertainty.length} uncertainty note(s)</summary>
-                          <ul className="text-[11px] text-ink/55 mt-1 space-y-0.5">
+                          <summary className="text-[11px] text-ink/65 cursor-pointer">{c.uncertainty.length} uncertainty note(s)</summary>
+                          <ul className="text-[11px] text-ink/65 mt-1 space-y-0.5">
                             {c.uncertainty.map((u: string, i: number) => <li key={i}>· {u}</li>)}
                           </ul>
                         </details>
@@ -185,7 +185,7 @@ export default function PilotView() {
                             {label}
                           </button>
                         ))}
-                        {feedback[c.id] && <span className="text-[10px] text-ink/40">saved {dt(feedback[c.id].at)}</span>}
+                        {feedback[c.id] && <span className="text-[10px] text-ink/65">saved {dt(feedback[c.id].at)}</span>}
                       </div>
                     </div>
                   ))}

@@ -40,7 +40,7 @@ export function CoachCampaignBadge({
   if (!campaign) return null;
   return (
     <>
-      <span className="text-ink/25">·</span>
+      <span className="text-ink/65">·</span>
       <span>{campaign}</span>
     </>
   );
@@ -99,13 +99,13 @@ export function NextMomentFromCoach({
         >
           <div className="min-w-0">
             <div className="text-[13px] font-bold">{momentLabel}</div>
-            <div className="text-[11px] text-ink/55 mt-0.5 font-mono">
+            <div className="text-[11px] text-ink/65 mt-0.5 font-mono">
               {fmtCoachDate(momentDate)} · {momentDate}
               {days != null && ` · ${fmtDaysFromNow(days)}`}
-              {isAnchor && <span className="text-ink/35"> · anchor</span>}
+              {isAnchor && <span className="text-ink/65"> · anchor</span>}
             </div>
             {coach?.campaignName && (
-              <div className="text-[10px] uppercase tracking-[0.18em] text-ink/40 mt-2">
+              <div className="text-[10px] uppercase tracking-[0.18em] text-ink/65 mt-2">
                 From plan: {coach.campaignName}
               </div>
             )}
@@ -125,7 +125,7 @@ export function NextMomentFromCoach({
       >
         <div>
           <div className="text-[13px] font-bold">Plan is live — no upcoming moments</div>
-          <div className="text-[11px] text-ink/55 mt-0.5">
+          <div className="text-[11px] text-ink/65 mt-0.5">
             {coach?.campaignName
               ? `${coach.campaignName} has no drops scheduled ahead of today. Open Coach to plan the next one.`
               : 'Open Coach to set the next drop so Watcher can anchor against it.'}
@@ -144,7 +144,7 @@ export function NextMomentFromCoach({
     >
       <div>
         <div className="text-[13px] font-bold">No campaign timeline yet</div>
-        <div className="text-[11px] text-ink/55 mt-0.5">
+        <div className="text-[11px] text-ink/65 mt-0.5">
           Set one up in Coach to anchor Watcher against real moments.
         </div>
       </div>

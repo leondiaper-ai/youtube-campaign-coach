@@ -7,8 +7,8 @@ import { useState, useEffect, useRef } from 'react';
 
 const INK    = '#0E0E0E';
 const PAPER  = '#FAF7F2';
-const SMOKE  = '#7D776E';
-const GHOST  = '#A8A199';
+const SMOKE  = '#6A645B';
+const GHOST  = '#6F685F';
 const BONE   = '#E8E3DA';
 const WHITE  = '#FFFFFF';
 const WARM   = '#4A4640';

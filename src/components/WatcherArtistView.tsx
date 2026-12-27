@@ -564,7 +564,7 @@ function MetricTile({
         {value}
       </div>
       {sub && (
-        <div className="text-[13px] tabular-nums mt-0.5" style={color ? { color } : { color: 'rgba(14,14,14,0.4)' }}>
+        <div className="text-[13px] tabular-nums mt-0.5" style={color ? { color } : { color: '#6a645b' }}>
           {sub}
         </div>
       )}

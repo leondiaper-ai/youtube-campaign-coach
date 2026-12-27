@@ -67,7 +67,7 @@ function DeltaBadge({ value, label }: { value: number | null; label: string }) {
       >
         {positive ? '+' : ''}{fmtNum(value)}
       </div>
-      <div className="text-[10px] text-ink/40 mt-0.5">{label}</div>
+      <div className="text-[10px] text-ink/65 mt-0.5">{label}</div>
     </div>
   );
 }
@@ -129,7 +129,7 @@ function NoteModal({
       >
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-[15px] font-black">Campaign Notes</h3>
-          <button onClick={onClose} className="text-ink/40 hover:text-ink text-[18px]">&times;</button>
+          <button onClick={onClose} className="text-ink/65 hover:text-ink text-[18px]">&times;</button>
         </div>
 
         {/* Add note form */}
@@ -164,7 +164,7 @@ function NoteModal({
         {/* Notes list */}
         <div className="space-y-2 max-h-64 overflow-y-auto">
           {notes.length === 0 && (
-            <div className="text-[12px] text-ink/40 text-center py-4">No notes yet</div>
+            <div className="text-[12px] text-ink/65 text-center py-4">No notes yet</div>
           )}
           {notes.map((n) => (
             <div
@@ -174,7 +174,7 @@ function NoteModal({
             >
               <div className="flex-1 min-w-0">
                 <div className="text-[13px]">{n.text}</div>
-                <div className="text-[10px] text-ink/40 mt-1 flex items-center gap-2">
+                <div className="text-[10px] text-ink/65 mt-1 flex items-center gap-2">
                   {n.tag && (
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-bold" style={{ background: MUTED }}>
                       {n.tag}
@@ -185,7 +185,7 @@ function NoteModal({
               </div>
               <button
                 onClick={() => handleDelete(n.id)}
-                className="text-ink/25 hover:text-ink/60 text-[14px] shrink-0 mt-0.5"
+                className="text-ink/65 hover:text-ink/60 text-[14px] shrink-0 mt-0.5"
                 title="Delete note"
               >
                 &times;
@@ -233,7 +233,7 @@ function CampaignCard({
             )}
           </div>
           {card.channelHandle && (
-            <div className="text-[11px] text-ink/40 mt-0.5">{card.channelHandle}</div>
+            <div className="text-[11px] text-ink/65 mt-0.5">{card.channelHandle}</div>
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -247,7 +247,7 @@ function CampaignCard({
           )}
           <button
             onClick={() => onUnpin(card.slug)}
-            className="text-[11px] text-ink/30 hover:text-ink/60 px-1"
+            className="text-[11px] text-ink/65 hover:text-ink/60 px-1"
             title="Remove from active campaigns"
           >
             &times;
@@ -257,7 +257,7 @@ function CampaignCard({
 
       {/* State reason */}
       {card.stateReason && (
-        <div className="text-[12px] text-ink/50 mb-3">{card.stateReason}</div>
+        <div className="text-[12px] text-ink/65 mb-3">{card.stateReason}</div>
       )}
 
       {/* Metrics row */}
@@ -265,7 +265,7 @@ function CampaignCard({
         {card.subs != null && (
           <div className="text-center">
             <div className="text-[14px] font-bold">{fmtNum(card.subs)}</div>
-            <div className="text-[10px] text-ink/40">subs</div>
+            <div className="text-[10px] text-ink/65">subs</div>
           </div>
         )}
         <DeltaBadge value={card.subs7Delta} label="7d subs" />
@@ -275,7 +275,7 @@ function CampaignCard({
         )}
         <div className="text-center">
           <div className="text-[13px] font-bold">{card.uploadsLast30d}</div>
-          <div className="text-[10px] text-ink/40">uploads/30d</div>
+          <div className="text-[10px] text-ink/65">uploads/30d</div>
         </div>
       </div>
 
@@ -311,25 +311,25 @@ function CampaignCard({
         <div className="flex items-center gap-3">
           <Link
             href={`/watcher/${card.slug}`}
-            className="text-[11px] font-bold uppercase tracking-wider text-ink/50 hover:text-ink"
+            className="text-[11px] font-bold uppercase tracking-wider text-ink/65 hover:text-ink"
           >
             Watcher
           </Link>
           <Link
             href={`/?artist=${card.slug}`}
-            className="text-[11px] font-bold uppercase tracking-wider text-ink/50 hover:text-ink"
+            className="text-[11px] font-bold uppercase tracking-wider text-ink/65 hover:text-ink"
           >
             Coach
           </Link>
           <button
             onClick={() => onOpenNotes(card.slug)}
-            className="text-[11px] font-bold uppercase tracking-wider text-ink/50 hover:text-ink"
+            className="text-[11px] font-bold uppercase tracking-wider text-ink/65 hover:text-ink"
           >
             Notes{card.notes.length > 0 ? ` (${card.notes.length})` : ''}
           </button>
         </div>
         {card.campaignStartDate && (
-          <div className="text-[10px] text-ink/35">
+          <div className="text-[10px] text-ink/65">
             Campaign started {fmtDate(card.campaignStartDate)}
           </div>
         )}
@@ -418,7 +418,7 @@ export default function ActiveCampaignsClient({
             </select>
             <button
               onClick={() => setShowAdd(false)}
-              className="text-[12px] text-ink/40 hover:text-ink"
+              className="text-[12px] text-ink/65 hover:text-ink"
             >
               Cancel
             </button>
@@ -433,7 +433,7 @@ export default function ActiveCampaignsClient({
           style={{ background: SOFT }}
         >
           <div className="text-[14px] font-bold mb-1">No active campaigns</div>
-          <div className="text-[13px] text-ink/50">
+          <div className="text-[13px] text-ink/65">
             Pin artists into your focused workspace to track live campaign performance.
           </div>
         </div>

@@ -93,18 +93,18 @@ export default function AddArtistPage() {
         {/* Breadcrumb */}
         <Link
           href="/team-watcher"
-          className="text-[13px] font-semibold text-ink/55 hover:text-ink"
+          className="text-[13px] font-semibold text-ink/65 hover:text-ink"
         >
           &larr; Team Campaign Board
         </Link>
 
-        <div className="mt-6 mb-1 text-[13px] font-semibold text-ink/45">
+        <div className="mt-6 mb-1 text-[13px] font-semibold text-ink/65">
           YouTube Campaign System
         </div>
         <h1 className="font-black text-[24px] leading-tight mb-8">Add Artist</h1>
 
         {step === 'resolving' && (
-          <div className="text-[13px] text-ink/50 py-16 text-center">
+          <div className="text-[13px] text-ink/65 py-16 text-center">
             Resolving channel...
           </div>
         )}

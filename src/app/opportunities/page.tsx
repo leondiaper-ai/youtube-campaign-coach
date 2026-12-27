@@ -40,11 +40,11 @@ export default async function OpportunitiesPage() {
         <div className="flex items-center justify-between mb-6">
           <Link
             href="/growth"
-            className="text-[11px] uppercase tracking-[0.18em] text-ink/55 hover:text-ink"
+            className="text-[11px] uppercase tracking-[0.18em] text-ink/65 hover:text-ink"
           >
             ← Dashboard
           </Link>
-          <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-ink/50">
+          <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-ink/65">
             Scanner · live
           </div>
         </div>
@@ -54,13 +54,13 @@ export default async function OpportunitiesPage() {
           Cross-artist radar, detected live from YouTube API signals. Click a row to open
           Watcher for the full diagnosis and action.
         </p>
-        <div className="text-[11px] uppercase tracking-[0.14em] text-ink/45 mt-3 font-mono">
+        <div className="text-[11px] uppercase tracking-[0.14em] text-ink/65 mt-3 font-mono">
           {all.length} flagged across {artistCount} artists
         </div>
 
         {all.length === 0 && (
           <div
-            className="mt-10 rounded-xl border p-6 text-[13px] text-ink/55"
+            className="mt-10 rounded-xl border p-6 text-[13px] text-ink/65"
             style={{ borderColor: MUTED, background: PAPER }}
           >
             Nothing flagged right now. All tracked channels look covered.
@@ -85,7 +85,7 @@ export default async function OpportunitiesPage() {
           );
         })}
 
-        <div className="mt-16 text-[10px] uppercase tracking-[0.18em] text-ink/35">
+        <div className="mt-16 text-[10px] uppercase tracking-[0.18em] text-ink/65">
           Scanner points · Watcher knows · Coach ships
         </div>
       </div>
@@ -103,7 +103,7 @@ function TierDivider({ tier, count }: { tier: OpportunityImpact; count: number }
       <div className="text-[11px] font-bold uppercase tracking-[0.2em]" style={{ color: c.fg }}>
         {label}
       </div>
-      <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 font-mono">
+      <div className="text-[10px] uppercase tracking-[0.14em] text-ink/65 font-mono">
         {count}
       </div>
       <div className="flex-1 h-px" style={{ background: MUTED }} />
@@ -122,15 +122,15 @@ function RadarRow({ o }: { o: Opportunity }) {
         <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: c.dot }} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink/55 shrink-0">
+            <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-ink/65 shrink-0">
               {o.artistName}
             </div>
-            <div className="text-[10px] text-ink/30">·</div>
+            <div className="text-[10px] text-ink/65">·</div>
             <div className="text-[13px] font-bold truncate">{o.subtype}</div>
           </div>
           <div className="text-[12px] text-ink/60 mt-0.5 truncate">{o.signal}</div>
         </div>
-        <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 shrink-0">
+        <div className="text-[10px] uppercase tracking-[0.14em] text-ink/65 shrink-0">
           Watcher →
         </div>
       </Link>

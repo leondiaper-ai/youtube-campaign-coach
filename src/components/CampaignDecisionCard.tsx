@@ -223,10 +223,10 @@ export type AvailableArtist = { slug: string; name: string };
 export function gsFor(cs: ChannelState) { return channelStateToGrowthState(cs); }
 
 export function deltaColor(v: number | null): string {
-  if (v == null) return 'rgba(14,14,14,0.25)';
+  if (v == null) return '#6a645b';
   if (v > 0) return '#0C6A3F';
   if (v < 0) return '#8A1F0C';
-  return 'rgba(14,14,14,0.4)';
+  return '#6a645b';
 }
 
 // ─── Conversion metric ───────────────────────────────────────────────────
@@ -244,7 +244,7 @@ function conversionColor(spk: number): string {
 }
 
 function conversionLabel(spk: number | null): { text: string; color: string } {
-  if (spk == null) return { text: '—', color: 'rgba(14,14,14,0.25)' };
+  if (spk == null) return { text: '—', color: '#6a645b' };
   if (spk >= 2) return { text: 'strong', color: '#0C6A3F' };
   if (spk >= 1) return { text: 'healthy', color: '#7A5A00' };
   return { text: 'weak', color: '#8A1F0C' };
@@ -545,11 +545,11 @@ function SnapshotHistory({ slug, load }: {
               style={{ background: 'rgba(14,14,14,0.03)' }}
             >
               <span className="font-bold text-[#5d574e] w-[52px] shrink-0">{s.weekId}</span>
-              <span className="font-bold tabular-nums" style={{ color: s.views7d != null && s.views7d > 0 ? '#0C6A3F' : s.views7d != null && s.views7d < 0 ? '#8A1F0C' : 'rgba(14,14,14,0.3)' }}>
+              <span className="font-bold tabular-nums" style={{ color: s.views7d != null && s.views7d > 0 ? '#0C6A3F' : s.views7d != null && s.views7d < 0 ? '#8A1F0C' : '#6a645b' }}>
                 {s.views7d != null ? `${s.views7d >= 0 ? '+' : ''}${fmtNum(s.views7d)} views` : '— views'}
               </span>
               <span className="text-ink/15">·</span>
-              <span className="font-bold tabular-nums" style={{ color: s.subscribers7d != null && s.subscribers7d > 0 ? '#0C6A3F' : s.subscribers7d != null && s.subscribers7d < 0 ? '#8A1F0C' : 'rgba(14,14,14,0.3)' }}>
+              <span className="font-bold tabular-nums" style={{ color: s.subscribers7d != null && s.subscribers7d > 0 ? '#0C6A3F' : s.subscribers7d != null && s.subscribers7d < 0 ? '#8A1F0C' : '#6a645b' }}>
                 {s.subscribers7d != null ? `${s.subscribers7d >= 0 ? '+' : ''}${fmtNum(s.subscribers7d)} subs` : '— subs'}
               </span>
               <span className="text-ink/15">·</span>

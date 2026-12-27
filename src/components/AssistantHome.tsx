@@ -47,7 +47,7 @@ function Section({ title, subtitle, children }: {
       <div className="text-[10px] font-black uppercase tracking-[0.22em]" style={{ color: SIGNAL }}>
         {title}
       </div>
-      {subtitle && <div className="mt-0.5 text-[12px] text-ink/45">{subtitle}</div>}
+      {subtitle && <div className="mt-0.5 text-[12px] text-ink/65">{subtitle}</div>}
       <div className="mt-3">{children}</div>
     </section>
   );
@@ -83,16 +83,16 @@ function Report({ o, row, onClose, onFeedback }: {
         <div className="text-[13px] font-black uppercase tracking-[0.16em]">
           {o.artistName}{o.campaignName ? ` · ${o.campaignName}` : ''}
         </div>
-        <button onClick={onClose} className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/40 hover:text-ink">
+        <button onClick={onClose} className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 hover:text-ink">
           Close
         </button>
       </div>
 
-      <div className="mt-3 text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">The read</div>
+      <div className="mt-3 text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">The read</div>
       <p className="mt-1 text-[15px] font-bold leading-snug">{o.headline}</p>
       <p className="mt-1.5 text-[13px] leading-relaxed text-ink/75">{o.interpretation}</p>
 
-      <div className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">What&rsquo;s working</div>
+      <div className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">What&rsquo;s working</div>
       <p className="mt-1 text-[13px] leading-relaxed text-ink/75">{o.whatHappened}</p>
 
       {risks && (
@@ -104,13 +104,13 @@ function Report({ o, row, onClose, onFeedback }: {
         </>
       )}
 
-      <div className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">Next</div>
+      <div className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">Next</div>
       <p className="mt-1 text-[13px] leading-relaxed">{o.recommendation}</p>
-      {o.timing && <p className="mt-1 text-[12px] text-ink/55">{o.timing}</p>}
+      {o.timing && <p className="mt-1 text-[12px] text-ink/65">{o.timing}</p>}
 
       {row && row.read && (row.read.observed.length > 0 || row.read.derived.length > 0) && (
         <div className="mt-4">
-          <div className="text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">
+          <div className="text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">
             Evidence
           </div>
           {row.read.observed.map((e, i) => (
@@ -123,39 +123,39 @@ function Report({ o, row, onClose, onFeedback }: {
           ))}
           {row.read.derived.map((e, i) => (
             <p key={`d${i}`} className="mt-1 text-[12px] flex gap-2">
-              <span className="text-[8px] font-bold uppercase tracking-[0.1em] shrink-0 mt-1 text-ink/45">
+              <span className="text-[8px] font-bold uppercase tracking-[0.1em] shrink-0 mt-1 text-ink/65">
                 Computed
               </span>
               <span className="text-ink/75">
                 {e.claim}
-                {e.limitation && <span className="text-ink/40"> — {e.limitation}</span>}
+                {e.limitation && <span className="text-ink/65"> — {e.limitation}</span>}
               </span>
             </p>
           ))}
           {row.read.limitations.length > 0 && (
             <details className="mt-2">
-              <summary className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/35 cursor-pointer">
+              <summary className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 cursor-pointer">
                 What this read could not see
               </summary>
               <ul className="mt-1 space-y-1">
                 {row.read.limitations.map((l, i) => (
-                  <li key={i} className="text-[11px] text-ink/55">{l}</li>
+                  <li key={i} className="text-[11px] text-ink/65">{l}</li>
                 ))}
               </ul>
             </details>
           )}
           {row.read.confidenceCappedBecause && (
-            <p className="mt-2 text-[11px] text-ink/45">{row.read.confidenceCappedBecause}</p>
+            <p className="mt-2 text-[11px] text-ink/65">{row.read.confidenceCappedBecause}</p>
           )}
           <div className="mt-2 flex items-center gap-3 flex-wrap">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/35">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65">
               Was this right?
             </span>
             {(['USEFUL', 'NOT_USEFUL', 'INCORRECT'] as const).map(k => (
               <button
                 key={k}
                 onClick={() => onFeedback?.(o.artistId, k)}
-                className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/45 hover:text-ink"
+                className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 hover:text-ink"
               >
                 {k === 'USEFUL' ? 'Useful' : k === 'NOT_USEFUL' ? 'Not useful' : 'Incorrect'}
               </button>
@@ -171,11 +171,11 @@ function Report({ o, row, onClose, onFeedback }: {
 
       {(o.evidence.length > 0 || o.missingContext) && (
         <>
-          <div className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">Context</div>
+          <div className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">Context</div>
           <ul className="mt-1 space-y-1">
             {o.evidence.slice(0, 5).map((e, i) => (
               <li key={i} className="flex gap-2 text-[12px]">
-                <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-ink/35 shrink-0 mt-1">
+                <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-ink/65 shrink-0 mt-1">
                   {e.sourceType.replace('_', ' ')}
                 </span>
                 <span className="text-ink/70">{e.claim}</span>
@@ -183,13 +183,13 @@ function Report({ o, row, onClose, onFeedback }: {
             ))}
           </ul>
           {o.missingContext && (
-            <p className="mt-2 text-[11px] text-ink/45">Not visible to us: {o.missingContext}</p>
+            <p className="mt-2 text-[11px] text-ink/65">Not visible to us: {o.missingContext}</p>
           )}
         </>
       )}
 
       <div className="mt-5 pt-3 border-t flex items-center gap-2 flex-wrap" style={{ borderColor: LINE }}>
-        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-ink/40 mr-1">Share as</span>
+        <span className="text-[10px] font-black uppercase tracking-[0.18em] text-ink/65 mr-1">Share as</span>
         {(Object.keys(SHARE_LABELS) as ShareFormat[]).map(f => (
           <button
             key={f}
@@ -246,10 +246,10 @@ function Campaign({ row, overview, onRefresh, onFeedback, busy }: {
           {row.name}
         </Link>
         {row.campaignName && (
-          <span className="text-[11px] text-ink/50">{row.campaignName}</span>
+          <span className="text-[11px] text-ink/65">{row.campaignName}</span>
         )}
         {row.campaignDay != null && (
-          <span className="text-[10px] text-ink/35">day {row.campaignDay}</span>
+          <span className="text-[10px] text-ink/65">day {row.campaignDay}</span>
         )}
         <span className="text-[9px] font-bold uppercase tracking-[0.14em] ml-auto" style={{ color: tone }}>
           {row.read ? row.read.status.replace(/_/g, ' ') : REPORT_LABEL[row.reportStatus]}
@@ -264,17 +264,17 @@ function Campaign({ row, overview, onRefresh, onFeedback, busy }: {
           </p>
         </>
       ) : (
-        <p className="mt-1.5 text-[13px] text-ink/45">
+        <p className="mt-1.5 text-[13px] text-ink/65">
           No read prepared yet.
         </p>
       )}
 
       <div className="mt-2 flex items-center gap-3 flex-wrap">
-        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/35">
+        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65">
           {REPORT_LABEL[row.reportStatus]}
           {row.read ? ` · ${row.read.ageHours}h old · ${row.read.confidence} confidence` : ''}
         </span>
-        <Link href={`/campaigns`} className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/45 hover:text-ink">
+        <Link href={`/campaigns`} className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 hover:text-ink">
           Open campaign
         </Link>
         {overview && (
@@ -289,7 +289,7 @@ function Campaign({ row, overview, onRefresh, onFeedback, busy }: {
         <button
           onClick={() => onRefresh(row.slug)}
           disabled={busy === row.slug}
-          className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/45 hover:text-ink disabled:opacity-40"
+          className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 hover:text-ink disabled:opacity-40"
         >
           {busy === row.slug ? 'Preparing…' : row.read ? 'Refresh read' : 'Generate read'}
         </button>
@@ -326,22 +326,22 @@ function EvidenceTimeline({ timeline }: {
         return (
           <div key={`${t.date}-${i}`}>
             {gap != null && gap > 0 && (
-              <div className="pl-[68px] py-0.5 text-[10px] text-ink/30">↓ {gap} day{gap === 1 ? '' : 's'}</div>
+              <div className="pl-[68px] py-0.5 text-[10px] text-ink/65">↓ {gap} day{gap === 1 ? '' : 's'}</div>
             )}
             <div className="flex items-baseline gap-3">
-              <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink/45 w-[62px] shrink-0">
+              <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-ink/65 w-[62px] shrink-0">
                 {new Date(t.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }).toUpperCase()}
               </span>
               <span className="text-[10px] font-black uppercase tracking-[0.12em] w-[74px] shrink-0" style={{ color: SIGNAL }}>
                 {t.format}
               </span>
               <span className="text-[12px] text-ink/75 truncate">{t.title}</span>
-              <span className="text-[11px] text-ink/45 ml-auto shrink-0">{fmt(t.views)}</span>
+              <span className="text-[11px] text-ink/65 ml-auto shrink-0">{fmt(t.views)}</span>
             </div>
           </div>
         );
       })}
-      <p className="mt-2 text-[10px] text-ink/35">
+      <p className="mt-2 text-[10px] text-ink/65">
         Lifetime view totals, read once. Not a time series — older assets have had longer to accumulate.
       </p>
     </div>
@@ -378,7 +378,7 @@ function Knowledge({ knowledge, onReview }: {
 
   if (!knowledge.items.length && !knowledge.corrections.length) {
     return (
-      <p className="text-[13px] text-ink/45">
+      <p className="text-[13px] text-ink/65">
         The system holds no retained beliefs yet. Campaign Reads and Scout findings can be
         proposed into knowledge when they are worth carrying forward — ordinary reads are
         not, and do not need to be.
@@ -390,7 +390,7 @@ function Knowledge({ knowledge, onReview }: {
     <div>
       {Array.from(byKind.entries()).map(([kind, items]) => (
         <div key={kind} className="mt-4">
-          <div className="text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">
+          <div className="text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">
             {kind.replace(/_/g, ' ')}
           </div>
           {items.map(i => (
@@ -403,13 +403,13 @@ function Knowledge({ knowledge, onReview }: {
                 >
                   {i.evidenceClass}
                 </span>
-                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/40">
+                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65">
                   {i.status} · {i.confidence} confidence
                 </span>
                 {i.subjectName && (
-                  <span className="text-[10px] text-ink/45">{i.subjectName}</span>
+                  <span className="text-[10px] text-ink/65">{i.subjectName}</span>
                 )}
-                <span className="text-[10px] text-ink/30">
+                <span className="text-[10px] text-ink/65">
                   {i.origin.replace(/_/g, ' ').toLowerCase()} · {new Date(i.lastUpdatedAt).toLocaleDateString('en-GB')}
                 </span>
                 {i.status === 'CANDIDATE' && (
@@ -423,13 +423,13 @@ function Knowledge({ knowledge, onReview }: {
                     </button>
                     <button
                       onClick={() => onReview(i.id, 'WATCHING')}
-                      className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/45 hover:text-ink"
+                      className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 hover:text-ink"
                     >
                       Watch
                     </button>
                     <button
                       onClick={() => onReview(i.id, 'REJECTED')}
-                      className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/30 hover:text-ink"
+                      className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 hover:text-ink"
                     >
                       Reject
                     </button>
@@ -438,14 +438,14 @@ function Knowledge({ knowledge, onReview }: {
               </div>
               {i.evidence.length > 0 && (
                 <details className="mt-1">
-                  <summary className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/30 cursor-pointer">
+                  <summary className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 cursor-pointer">
                     Evidence basis
                   </summary>
                   <ul className="mt-1 space-y-0.5">
                     {i.evidence.map((e, n) => (
                       <li key={n} className="text-[11px] text-ink/60">
                         <span className="font-bold">{e.evidenceClass}</span> — {e.claim}
-                        <span className="text-ink/30"> ({e.sourceRef})</span>
+                        <span className="text-ink/65"> ({e.sourceRef})</span>
                       </li>
                     ))}
                   </ul>
@@ -461,7 +461,7 @@ function Knowledge({ knowledge, onReview }: {
           <div className="text-[10px] font-black uppercase tracking-[0.18em]" style={{ color: SIGNAL }}>
             Corrections you have recorded
           </div>
-          <p className="mt-0.5 text-[11px] text-ink/45">
+          <p className="mt-0.5 text-[11px] text-ink/65">
             These override anything the system infers, and are shown to future reads for the
             same artist.
           </p>
@@ -610,7 +610,7 @@ export default function AssistantHomeView({ initial }: { initial: HomeData }) {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-[11px] text-ink/35">
+        <p className="mt-3 text-[11px] text-ink/65">
           {data.lastScoutRun
             ? `Last Scout run ${new Date(data.lastScoutRun).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
             : 'Scout has not run yet'}
@@ -630,7 +630,7 @@ export default function AssistantHomeView({ initial }: { initial: HomeData }) {
             <div key={finding.id} className="py-4 border-t" style={{ borderColor: LINE }}>
               <div className="flex items-baseline gap-2 flex-wrap">
                 <span className="text-[13px] font-black uppercase tracking-[0.14em]">{finding.subjectName}</span>
-                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/40">
+                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65">
                   {finding.trigger.kind.replace(/_/g, ' ')}
                 </span>
               </div>
@@ -654,11 +654,11 @@ export default function AssistantHomeView({ initial }: { initial: HomeData }) {
                     <span className="font-bold uppercase tracking-[0.12em] text-[9px]">Triggered by </span>
                     {finding.trigger.reason}
                   </p>
-                  <p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">Scout read</p>
+                  <p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">Scout read</p>
                   <p className="mt-1 text-[12px] leading-relaxed text-ink/80">{finding.finding}</p>
                   {caseStudy?.limitations && (
                     <>
-                      <p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">Limitations</p>
+                      <p className="mt-2 text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">Limitations</p>
                       <p className="mt-1 text-[12px] leading-relaxed text-ink/70">{caseStudy.limitations}</p>
                     </>
                   )}
@@ -682,7 +682,7 @@ export default function AssistantHomeView({ initial }: { initial: HomeData }) {
           </button>
         )}
         {data.campaigns.length === 0 ? (
-          <p className="text-[13px] text-ink/45">
+          <p className="text-[13px] text-ink/65">
             No campaigns pinned. Pin one from <Link href="/campaigns" className="underline">Active Campaigns</Link> and
             the assistant will prepare a read for it.
           </p>
@@ -700,23 +700,23 @@ export default function AssistantHomeView({ initial }: { initial: HomeData }) {
       {/* ── SCOUT ─────────────────────────────────────────────────── */}
       <Section title="Scout" subtitle="Researching music YouTube outside our roster">
         {s.found.length === 0 && (
-          <p className="text-[13px] text-ink/55">
+          <p className="text-[13px] text-ink/65">
             No material Scout findings yet. What Scout is currently researching is below.
           </p>
         )}
 
-        <div className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">Watching</div>
+        <div className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">Watching</div>
         {s.watching.length === 0 ? (
-          <p className="mt-1 text-[13px] text-ink/45">No open investigations.</p>
+          <p className="mt-1 text-[13px] text-ink/65">No open investigations.</p>
         ) : (
           s.watching.map(w => (
             <div key={w.channelId} className="mt-2.5 pt-2.5 border-t" style={{ borderColor: LINE }}>
               <div className="flex items-baseline gap-2 flex-wrap">
                 <span className="text-[12px] font-black uppercase tracking-[0.14em]">{w.title}</span>
-                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/40">
+                <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65">
                   {w.missions.join(' · ').replace(/_/g, ' ')}
                 </span>
-                <span className="text-[9px] uppercase tracking-[0.14em] text-ink/30 ml-auto">
+                <span className="text-[9px] uppercase tracking-[0.14em] text-ink/65 ml-auto">
                   {w.observationCount} observation{w.observationCount === 1 ? '' : 's'}
                 </span>
               </div>
@@ -725,7 +725,7 @@ export default function AssistantHomeView({ initial }: { initial: HomeData }) {
           ))
         )}
 
-        <div className="mt-6 text-[10px] font-black uppercase tracking-[0.18em] text-ink/40">Researching</div>
+        <div className="mt-6 text-[10px] font-black uppercase tracking-[0.18em] text-ink/65">Researching</div>
         <div className="mt-2 space-y-3">
           {s.missions.map(m => (
             <div key={m.id} className="pt-2.5 border-t" style={{ borderColor: LINE }}>
@@ -741,7 +741,7 @@ export default function AssistantHomeView({ initial }: { initial: HomeData }) {
                 </button>
               </div>
               <p className="mt-0.5 text-[12px] text-ink/60">{m.question}</p>
-              <p className="mt-1 text-[11px] text-ink/40">
+              <p className="mt-1 text-[11px] text-ink/65">
                 {m.channelsDiscovered} discovered · {m.channelsWatched} watched ·{' '}
                 {m.investigations} investigated · {m.findings} finding{m.findings === 1 ? '' : 's'} ·{' '}
                 {m.caseStudies} case stud{m.caseStudies === 1 ? 'y' : 'ies'}
@@ -759,25 +759,25 @@ export default function AssistantHomeView({ initial }: { initial: HomeData }) {
           >
             {scouting ? 'Running…' : 'Run Scout'}
           </button>
-          <span className="text-[11px] text-ink/40">
+          <span className="text-[11px] text-ink/65">
             Scout this week · {a.discovered} channels discovered · {a.qualified} qualified ·{' '}
             {a.investigated} investigated · {a.retained} retained
             {a.quotaUnits ? ` · ${a.quotaUnits} API units` : ''}
           </span>
         </div>
-        <p className="mt-1 text-[10px] text-ink/30">
+        <p className="mt-1 text-[10px] text-ink/65">
           {s.universeSize} channels in the Scout universe. Discovery volume is not itself a result —
           the number that matters is what was retained.
         </p>
 
         {data.inactiveMissions.length > 0 && (
           <details className="mt-4">
-            <summary className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/35 cursor-pointer">
+            <summary className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 cursor-pointer">
               {data.inactiveMissions.length} research questions not being asked, and why
             </summary>
             <ul className="mt-2 space-y-1.5">
               {data.inactiveMissions.map(m => (
-                <li key={m.id} className="text-[11px] text-ink/55">
+                <li key={m.id} className="text-[11px] text-ink/65">
                   <span className="font-bold">{m.id.replace(/_/g, ' ')}</span> — {m.rationale}
                 </li>
               ))}

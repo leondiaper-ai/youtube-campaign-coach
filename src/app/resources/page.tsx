@@ -53,6 +53,7 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
             If a deck needs linking in the meantime, it belongs on the
             hub. */}
 
+        <p className="mb-12 text-[16px] font-semibold"><a href="/usage" className="inline-block py-3 underline underline-offset-4">See what gets used</a></p>
       </div>
     </main>
   );

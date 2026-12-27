@@ -163,7 +163,7 @@ const STATUS_HELP: Record<ChannelState, string> = {
 
 const DATA_STATUS_BADGE: Record<string, { background: string; color: string }> = {
   PARTIAL:     { background: '#FFF5D6', color: '#7A5A00' },
-  LIMITED:     { background: '#F3F0EA', color: 'rgba(14,14,14,0.35)' },
+  LIMITED:     { background: '#F3F0EA', color: '#6a645b' },
   STALE:       { background: '#FFE2D8', color: '#8A1F0C' },
   UNAVAILABLE: { background: '#FFE2D8', color: '#8A1F0C' },
 };
@@ -180,10 +180,10 @@ const DATA_STATUS_LABEL: Record<string, string> = {
 
 
 function wowColor(v: number | null): string {
-  if (v == null) return 'rgba(14,14,14,0.2)';
+  if (v == null) return '#6a645b';
   if (v > 10) return '#0C6A3F';
   if (v < -10) return '#8A1F0C';
-  return 'rgba(14,14,14,0.35)';
+  return '#6a645b';
 }
 
 // ─── Market benchmark computation ─────────────────────────────────────────────
@@ -393,11 +393,11 @@ const PROFILE_TAG_STYLE: Record<string, { bg: string; fg: string }> = {
   'Shorts-heavy': { bg: '#E8F0FE', fg: '#1A56B8' },
   Balanced: { bg: '#E6F8EE', fg: '#0C6A3F' },
   'Longform-heavy': { bg: '#FFF5D6', fg: '#7A5A00' },
-  Underdeveloped: { bg: '#F3F0EA', fg: 'rgba(14,14,14,0.4)' },
+  Underdeveloped: { bg: '#F3F0EA', fg: '#6a645b' },
   // Conversion
   Strong: { bg: '#E6F8EE', fg: '#0C6A3F' },
   Weak: { bg: '#FFEAD6', fg: '#8A4A1A' },
-  Unknown: { bg: '#F3F0EA', fg: 'rgba(14,14,14,0.4)' },
+  Unknown: { bg: '#F3F0EA', fg: '#6a645b' },
   // Momentum
   Rising: { bg: '#E6F8EE', fg: '#0C6A3F' },
   Flat: { bg: '#FFF5D6', fg: '#7A5A00' },
@@ -778,7 +778,7 @@ export default function ChannelHealthBoard({
         {explainerOpen && (
           <div className="mt-2 p-4 rounded-lg text-[13px] leading-relaxed space-y-2" style={{ background: SOFT, color: 'rgba(14,14,14,0.6)' }}>
             {singleTab && (
-              <p style={{ color: 'rgba(14,14,14,0.5)' }}>
+              <p style={{ color: '#6a645b' }}>
                 This board helps teams quickly monitor YouTube channel health, upload activity, and campaign momentum. Use it to spot channels needing attention, monitor active campaigns, identify strong upload cadence, and track momentum week-to-week. For deeper audience analytics and traffic source analysis, use YouTube Studio.
               </p>
             )}
@@ -827,7 +827,7 @@ export default function ChannelHealthBoard({
         />
         <svg
           className="absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
-          width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A8A199" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+          width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6F685F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
         >
           <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
         </svg>
@@ -913,14 +913,14 @@ export default function ChannelHealthBoard({
             : '—';
           const subsColor = effectiveSubs7 != null
             ? effectiveSubs7 > 0
-              ? (hasLKGSubs ? 'rgba(12,106,63,0.45)' : '#0C6A3F')
+              ? (hasLKGSubs ? '#3f7d5e' : '#0C6A3F')
               : effectiveSubs7 < 0
                 ? (hasLKGSubs ? 'rgba(138,31,12,0.45)' : '#8A1F0C')
                 : undefined
             : undefined;
           const viewsColor = effectiveViews7 != null
             ? effectiveViews7 > 0
-              ? (hasLKGViews ? 'rgba(12,106,63,0.45)' : '#0C6A3F')
+              ? (hasLKGViews ? '#3f7d5e' : '#0C6A3F')
               : effectiveViews7 < 0
                 ? (hasLKGViews ? 'rgba(138,31,12,0.45)' : '#8A1F0C')
                 : undefined
@@ -979,7 +979,7 @@ export default function ChannelHealthBoard({
                       </span>
                     )}
                     {!r.dataStatus && r.confidence === 'LOW' && (
-                      <span className="text-[13px] font-bold px-1.5 py-0.5 rounded" style={{ background: '#F3F0EA', color: 'rgba(14,14,14,0.35)' }} title={r.healthNote ?? 'Sparse activity — comparison metrics less reliable'}>
+                      <span className="text-[13px] font-bold px-1.5 py-0.5 rounded" style={{ background: '#F3F0EA', color: '#6a645b' }} title={r.healthNote ?? 'Sparse activity — comparison metrics less reliable'}>
                         Sparse
                       </span>
                     )}
@@ -998,12 +998,12 @@ export default function ChannelHealthBoard({
                       disabled={removingId === r.channelId}
                       className="absolute -right-1 top-0 w-5 h-5 flex items-center justify-center rounded-full text-[13px] font-bold transition-all opacity-0 group-hover/row:opacity-100 hover:!opacity-100 focus:!opacity-100"
                       style={{
-                        color: removingId === r.channelId ? 'rgba(14,14,14,0.15)' : 'rgba(14,14,14,0.25)',
+                        color: '#6a645b',
                         background: 'transparent',
                       }}
                       title={`Remove ${r.name} from watcher`}
                       onMouseEnter={(e) => { e.currentTarget.style.color = '#8A1F0C'; e.currentTarget.style.background = 'rgba(138,31,12,0.08)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(14,14,14,0.25)'; e.currentTarget.style.background = 'transparent'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.color = '#6a645b'; e.currentTarget.style.background = 'transparent'; }}
                     >
                       {removingId === r.channelId ? '…' : '✕'}
                     </button>
@@ -1025,11 +1025,11 @@ export default function ChannelHealthBoard({
                 </div>
                 <MultiformatCell multiformat={r.multiformat} formatSplit={r.formatSplit} uploads30d={r.uploads30d} />
                 <div data-l="Subs" className="text-right text-[14px] font-bold tabular-nums">{subsTotal}</div>
-                <div data-l="Subs, 7 days" className="text-right text-[14px] tabular-nums font-bold" style={subsColor ? { color: subsColor } : { color: 'rgba(14,14,14,0.35)' }}
+                <div data-l="Subs, 7 days" className="text-right text-[14px] tabular-nums font-bold" style={subsColor ? { color: subsColor } : { color: '#6a645b' }}
                   title={hiddenStep ? 'YouTube rounds public subscriber counts, so a smaller change than this can’t be seen' : undefined}>
                   {fmtSubs7Label}
                 </div>
-                <div data-l="Views, 7 days" className="text-right text-[14px] tabular-nums font-bold" style={viewsColor ? { color: viewsColor } : { color: 'rgba(14,14,14,0.35)' }}>
+                <div data-l="Views, 7 days" className="text-right text-[14px] tabular-nums font-bold" style={viewsColor ? { color: viewsColor } : { color: '#6a645b' }}>
                   {fmtViews7}
                 </div>
                 <div className="text-right text-[13px] tabular-nums font-bold" style={{ color: wowColor(r.viewsWoW) }}>
@@ -1479,7 +1479,7 @@ const MF_SCORE_STYLE: Record<string, { bg: string; fg: string }> = {
   Good:    { bg: '#EEF2FF', fg: '#4338CA' },
   Partial: { bg: '#FFF5D6', fg: '#7A5A00' },
   Weak:    { bg: '#FFE2D8', fg: '#8A1F0C' },
-  None:    { bg: '#F3F0EA', fg: 'rgba(14,14,14,0.35)' },
+  None:    { bg: '#F3F0EA', fg: '#6a645b' },
 };
 
 /* ── The view split, inside the Formats column ─────────────────────────
@@ -1552,7 +1552,7 @@ function ViewSplitLine({ split }: { split: NonNullable<RowData['formatSplit']> }
           it moves onto the number it is a caveat about. */}
       <span
         className="text-[13px] tabular-nums whitespace-nowrap"
-        style={{ color: recent ? 'rgba(14,14,14,0.5)' : sample ? '#9A5B00' : 'rgba(14,14,14,0.38)' }}
+        style={{ color: recent ? '#6a645b' : sample ? '#9A5B00' : '#6a645b' }}
       >
         {pcTight(split.longformShare)}/{pcTight(split.shortsShare)}
       </span>
@@ -1659,10 +1659,10 @@ function MoverColumn({ title, items, linkPrefix = '/watcher', linkSuffix = '' }:
   return (
     <div>
       <div className="text-[13px] font-bold text-muted mb-2">{title}</div>
-      <div className="space-y-1">
+      <div>
         {items.map((item, i) => (
           <div key={item.slug} className="flex items-center justify-between gap-2 text-[13px]">
-            <Link href={`${linkPrefix}/${item.slug}${linkSuffix}`} className="truncate text-ink/60 hover:underline">
+            <Link href={`${linkPrefix}/${item.slug}${linkSuffix}`} className="truncate py-[7px] text-ink/70 hover:underline">
               {i + 1}. <bdi>{item.name}</bdi>
             </Link>
             <span className="tabular-nums font-bold text-[#5d574e] shrink-0">{item.value}</span>
@@ -1736,13 +1736,13 @@ function VideoRow({ v, rank, linkPrefix, linkSuffix = '' }:
           href={`https://youtube.com/watch?v=${v.videoId}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-bold truncate block hover:underline"
+          className="font-bold truncate block py-1 hover:underline"
           style={{ color: INK, textDecoration: 'none' }}
         >
           {v.title}
         </a>
-        <div className="text-[13px] text-[#5d574e] mt-0.5">
-          <Link href={`${linkPrefix}/${v.artistSlug}${linkSuffix}`} className="hover:underline" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <div className="text-[13px] text-[#5d574e]">
+          <Link href={`${linkPrefix}/${v.artistSlug}${linkSuffix}`} className="inline-block py-1.5 hover:underline" style={{ color: 'inherit', textDecoration: 'none' }}>
             <bdi>{v.artistName}</bdi>
           </Link>
           {' · '}{v.daysAgo === 0 ? 'today' : v.daysAgo === 1 ? '1d ago' : `${v.daysAgo}d ago`}

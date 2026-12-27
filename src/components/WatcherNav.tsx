@@ -45,7 +45,7 @@ export default function WatcherNav() {
               borderRadius: 6,
               fontSize: 13,
               fontWeight: isActive ? 800 : 600,
-              color: isActive ? INK : 'rgba(14,14,14,0.45)',
+              color: isActive ? INK : '#6a645b',
               background: isActive ? '#FFFFFF' : 'transparent',
               boxShadow: isActive ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
               textDecoration: 'none',

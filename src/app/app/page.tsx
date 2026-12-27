@@ -12,7 +12,7 @@ export default function ToolAppPage() {
       <Suspense
         fallback={
           <div className="min-h-[60vh] flex items-center justify-center">
-            <p className="text-sm text-ink/50">Loading Campaign Coach…</p>
+            <p className="text-sm text-ink/65">Loading Campaign Coach…</p>
           </div>
         }
       >

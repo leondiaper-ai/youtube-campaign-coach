@@ -55,12 +55,12 @@ export const color = {
      Four steps, and no more. The old interface had secondary text at
      seven different greys between #5A5650 and #D1C9BD, which is why
      everything read as the same weight. `muted` is the floor for any
-     text that has to be read; `faint` is for decoration only and must
-     never carry information on its own. */
+     text that has to be read; `faint` is a touch lighter and still
+     readable, because it kept being used for words. */
   ink: '#0E0E0E',
   inkSecondary: '#55504A',
-  inkMuted: '#7D776E',
-  inkFaint: '#A8A199',
+  inkMuted: '#6A645B',
+  inkFaint: '#6F685F',
 
   /* ── Brand ─────────────────────────────────────────────────────────
      `signal` is the VMG/YouTube accent and is rationed: navigation
@@ -78,7 +78,7 @@ export const color = {
   negativeSoft: '#FBEAE6',
   warn: '#9A6324',
   warnSoft: '#FAF0E2',
-  neutral: '#7D776E',
+  neutral: '#6A645B',
 
   /* ── Format ────────────────────────────────────────────────────────
      Long-form against Shorts, used identically on every surface that

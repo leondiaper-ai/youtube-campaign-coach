@@ -55,7 +55,7 @@ const Axes = ({ c }: any) => (
       ['Timing', c.timing], ['Execution', c.execution]].map(([l, v]: any) => (
       <div key={l} className="flex items-center gap-1.5">
         <span className={`w-2 h-2 rounded-full ${A_CLS[v] ?? A_CLS.none}`} />
-        <span className="text-[10px] uppercase tracking-wider text-ink/50">{l}</span>
+        <span className="text-[10px] uppercase tracking-wider text-ink/65">{l}</span>
         <span className="text-[10px] font-bold text-ink/75">{v}</span>
       </div>
     ))}
@@ -64,7 +64,7 @@ const Axes = ({ c }: any) => (
 
 const Section = ({ title, children }: any) => (
   <div className="mt-3">
-    <div className="text-[10px] uppercase tracking-[0.12em] font-bold text-ink/45 mb-1">{title}</div>
+    <div className="text-[10px] uppercase tracking-[0.12em] font-bold text-ink/65 mb-1">{title}</div>
     {children}
   </div>
 );
@@ -73,7 +73,7 @@ const Vid = ({ v }: any) => (
   <a href={v.url} target="_blank" rel="noreferrer"
      className="block text-[12px] leading-snug hover:underline py-0.5">
     <span className="text-ink/80">{v.title.length > 72 ? v.title.slice(0, 72) + '…' : v.title}</span>
-    <span className="text-ink/45 tabular-nums"> · {dt(v.publishedAt)}{v.views != null ? ` · ${fmtNum(v.views)} lifetime` : ' · views withheld'}</span>
+    <span className="text-ink/65 tabular-nums"> · {dt(v.publishedAt)}{v.views != null ? ` · ${fmtNum(v.views)} lifetime` : ' · views withheld'}</span>
   </a>
 );
 
@@ -88,7 +88,7 @@ function CandidateCard({ c, verdict, onVerdict }: any) {
             <div className="text-[15px] font-bold leading-tight truncate">{c.song}</div>
             <div className="text-[12px] text-ink/60 mt-0.5">
               {c.artistName} → <span className="font-semibold text-ink/80">{c.destination}</span>
-              <span className="text-ink/45"> · {c.destinationRole.replace(/_/g, ' ')}</span>
+              <span className="text-ink/65"> · {c.destinationRole.replace(/_/g, ' ')}</span>
             </div>
           </div>
           <span className={`shrink-0 text-[10px] uppercase tracking-wider font-bold text-white rounded px-2 py-1 ${propose ? 'bg-ink' : 'bg-ink/35'}`}>
@@ -104,7 +104,7 @@ function CandidateCard({ c, verdict, onVerdict }: any) {
           )}
         </div>
         <Axes c={c} />
-        <div className="text-[11px] text-ink/55 mt-1.5 leading-snug">{c.readinessReason}</div>
+        <div className="text-[11px] text-ink/65 mt-1.5 leading-snug">{c.readinessReason}</div>
       </div>
 
       <div className="px-4 py-3">
@@ -114,24 +114,24 @@ function CandidateCard({ c, verdict, onVerdict }: any) {
             <div className="space-y-1">
               {c.similarities.map((s: any, i: number) => (
                 <div key={i} className="flex items-center gap-2 text-[12px]">
-                  <span className="text-ink/50 w-20 shrink-0">{s.axis}</span>
+                  <span className="text-ink/65 w-20 shrink-0">{s.axis}</span>
                   <span className="font-semibold">{s.values.join(', ')}</span>
                   <Prov from={s.from} />
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-[12px] text-ink/50">No axis matched. This pairing rests on the destination&rsquo;s own pattern, not on a comparison.</div>
+            <div className="text-[12px] text-ink/65">No axis matched. This pairing rests on the destination&rsquo;s own pattern, not on a comparison.</div>
           )}
           {c.uncomparable.length > 0 && (
-            <div className="text-[11px] text-ink/45 mt-1.5">
+            <div className="text-[11px] text-ink/65 mt-1.5">
               Not comparable — nothing recorded on either side: {c.uncomparable.join(', ')}
             </div>
           )}
         </Section>
 
         <Section title="Supporting videos">
-          <div className="text-[11px] text-ink/55 mb-1 leading-snug">{c.supportingNote}</div>
+          <div className="text-[11px] text-ink/65 mb-1 leading-snug">{c.supportingNote}</div>
           {c.supporting.map((v: any) => <Vid key={v.id} v={v} />)}
         </Section>
 
@@ -141,14 +141,14 @@ function CandidateCard({ c, verdict, onVerdict }: any) {
             {[['Lower quartile', c.performance.lowerQuartile], ['Median', c.performance.median], ['Upper quartile', c.performance.upperQuartile]].map(([l, v]: any) => (
               <div key={l} className="bg-paper rounded-lg px-2 py-1.5">
                 <div className="text-[16px] font-black tabular-nums leading-none">{v != null ? fmtNum(v) : '—'}</div>
-                <div className="text-[9px] uppercase tracking-wider text-ink/45 mt-0.5">{l}</div>
+                <div className="text-[9px] uppercase tracking-wider text-ink/65 mt-0.5">{l}</div>
               </div>
             ))}
           </div>
           <div className="text-[11px] text-ink/60 leading-snug">{c.performance.caveat}</div>
           {c.performance.weakest && (
             <div className="mt-1.5">
-              <div className="text-[10px] uppercase tracking-wider text-ink/40 font-bold">Weakest example — the one not to leave out</div>
+              <div className="text-[10px] uppercase tracking-wider text-ink/65 font-bold">Weakest example — the one not to leave out</div>
               <Vid v={c.performance.weakest} />
             </div>
           )}
@@ -159,16 +159,16 @@ function CandidateCard({ c, verdict, onVerdict }: any) {
             <span className={`font-bold uppercase tracking-wider ${c.whyNow.strength === 'supported' ? 'text-emerald-700' : c.whyNow.strength === 'weak' ? 'text-amber-700' : 'text-rose-700'}`}>
               {c.whyNow.strength}
             </span>
-            <span className="text-ink/45"> — timing only. A weak timing case does not weaken the editorial evidence above.</span>
+            <span className="text-ink/65"> — timing only. A weak timing case does not weaken the editorial evidence above.</span>
           </div>
           <ul className="text-[12px] space-y-0.5">
             {c.whyNow.points.map((p: string, i: number) => <li key={i} className="text-ink/75">· {p}</li>)}
-            {c.whyNow.gaps.map((p: string, i: number) => <li key={`g${i}`} className="text-ink/45">· {p}</li>)}
+            {c.whyNow.gaps.map((p: string, i: number) => <li key={`g${i}`} className="text-ink/65">· {p}</li>)}
           </ul>
         </Section>
 
         <button onClick={() => setOpen(o => !o)}
-          className="mt-3 text-[11px] font-bold uppercase tracking-wider text-ink/55 hover:text-ink">
+          className="mt-3 text-[11px] font-bold uppercase tracking-wider text-ink/65 hover:text-ink">
           {open ? '− Hide' : '+ Show'} uncertainty, counter-evidence and next action
         </button>
 
@@ -178,7 +178,7 @@ function CandidateCard({ c, verdict, onVerdict }: any) {
               <ul className="text-[12px] space-y-1">
                 {c.uncertainty.length
                   ? c.uncertainty.map((u: string, i: number) => <li key={i} className="text-ink/75">· {u}</li>)
-                  : <li className="text-ink/50">· Nothing flagged — which is not the same as nothing missing.</li>}
+                  : <li className="text-ink/65">· Nothing flagged — which is not the same as nothing missing.</li>}
               </ul>
             </Section>
             <Section title="Counter-evidence">
@@ -191,19 +191,19 @@ function CandidateCard({ c, verdict, onVerdict }: any) {
             </Section>
             <Section title="Rights status">
               <div className="text-[12px]">
-                <span className="text-ink/55">Ownership recorded in Watcher: </span>
+                <span className="text-ink/65">Ownership recorded in Watcher: </span>
                 <span className="font-semibold">{c.ownership}</span>
-                <span className="text-ink/55"> · Permission to create or place a version: </span>
+                <span className="text-ink/65"> · Permission to create or place a version: </span>
                 <span className="font-semibold text-rose-700">unknown</span>
               </div>
-              <div className="text-[11px] text-ink/45 mt-0.5">Permission is recorded nowhere in this codebase. Being monitored, and ownership of a revenue interest, are both different things.</div>
+              <div className="text-[11px] text-ink/65 mt-0.5">Permission is recorded nowhere in this codebase. Being monitored, and ownership of a revenue interest, are both different things.</div>
             </Section>
           </div>
         )}
       </div>
 
       <div className="px-4 py-2 border-t border-line/70 bg-paper/60 flex items-center gap-1.5 flex-wrap">
-        <span className="text-[10px] uppercase tracking-wider font-bold text-ink/45 mr-1">Verdict</span>
+        <span className="text-[10px] uppercase tracking-wider font-bold text-ink/65 mr-1">Verdict</span>
         {VERDICTS.map(([v, label, hint]) => (
           <button key={v} title={hint} onClick={() => onVerdict(c.id, v)}
             className={`text-[11px] font-semibold rounded-full px-2.5 py-1 border transition ${
@@ -211,7 +211,7 @@ function CandidateCard({ c, verdict, onVerdict }: any) {
             {label}
           </button>
         ))}
-        {verdict && <span className="text-[10px] text-ink/40 ml-1">saved {dt(verdict.at)}</span>}
+        {verdict && <span className="text-[10px] text-ink/65 ml-1">saved {dt(verdict.at)}</span>}
       </div>
     </div>
   );
@@ -244,7 +244,7 @@ function TagEditor({ kind, id, description, onSaved }: any) {
 
   if (!open) return (
     <button onClick={() => setOpen(true)}
-      className="text-[11px] font-bold uppercase tracking-wider text-ink/55 hover:text-ink border border-line rounded-lg px-2 py-1">
+      className="text-[11px] font-bold uppercase tracking-wider text-ink/65 hover:text-ink border border-line rounded-lg px-2 py-1">
       Edit tags
     </button>
   );
@@ -256,20 +256,20 @@ function TagEditor({ kind, id, description, onSaved }: any) {
       <div className="grid grid-cols-2 gap-2">
         {[['genre', 'Genre'], ['subgenre', 'Subgenre'], ['mood', 'Mood'], ['language', 'Language'], ['vocal', 'Vocal style'], ['context', 'Listening context']].map(([k, label]) => (
           <label key={k} className="block">
-            <span className="text-[10px] uppercase tracking-wider font-bold text-ink/45">{label}</span>
+            <span className="text-[10px] uppercase tracking-wider font-bold text-ink/65">{label}</span>
             <input value={(f as any)[k]} onChange={e => setF({ ...f, [k]: e.target.value })}
               placeholder="comma separated"
               className="w-full text-[12px] border border-line rounded-lg px-2 py-1 mt-0.5" />
           </label>
         ))}
         <label className="block">
-          <span className="text-[10px] uppercase tracking-wider font-bold text-ink/45">Energy 1–5</span>
+          <span className="text-[10px] uppercase tracking-wider font-bold text-ink/65">Energy 1–5</span>
           <input value={f.energy as any} onChange={e => setF({ ...f, energy: e.target.value })} type="number" min={1} max={5}
             className="w-full text-[12px] border border-line rounded-lg px-2 py-1 mt-0.5" />
         </label>
       </div>
       <label className="block mt-2">
-        <span className="text-[10px] uppercase tracking-wider font-bold text-ink/45">Short description</span>
+        <span className="text-[10px] uppercase tracking-wider font-bold text-ink/65">Short description</span>
         <textarea value={f.summary} onChange={e => setF({ ...f, summary: e.target.value })} rows={2}
           className="w-full text-[12px] border border-line rounded-lg px-2 py-1 mt-0.5" />
       </label>
@@ -278,7 +278,7 @@ function TagEditor({ kind, id, description, onSaved }: any) {
           className="text-[12px] font-bold bg-ink text-white rounded-lg px-3 py-1.5 disabled:opacity-50">
           {saving ? 'Saving…' : 'Save tags'}
         </button>
-        <button onClick={() => setOpen(false)} className="text-[12px] text-ink/55 px-2">Cancel</button>
+        <button onClick={() => setOpen(false)} className="text-[12px] text-ink/65 px-2">Cancel</button>
       </div>
     </div>
   );
@@ -288,20 +288,20 @@ const Desc = ({ d }: any) => {
   const axes: [string, string][] = [['genre', 'Genre'], ['mood', 'Mood'], ['language', 'Language'], ['vocal', 'Vocal'], ['context', 'Context'], ['treatments', 'Treatments']];
   const rows = axes.filter(([k]) => (d?.[k]?.value ?? []).length);
   if (!rows.length && d?.energy?.value == null) return (
-    <div className="text-[11px] text-ink/45">Nothing recorded on any descriptive axis. Route B cannot run until genre, mood or context is stated.</div>
+    <div className="text-[11px] text-ink/65">Nothing recorded on any descriptive axis. Route B cannot run until genre, mood or context is stated.</div>
   );
   return (
     <div className="flex flex-wrap gap-1.5">
       {rows.map(([k, label]) => (
         <span key={k} className="inline-flex items-center gap-1 text-[11px] bg-paper border border-line rounded-lg px-1.5 py-0.5">
-          <span className="text-ink/45">{label}</span>
+          <span className="text-ink/65">{label}</span>
           <span className="font-semibold">{d[k].value.join(', ')}</span>
           <Prov from={d[k].from} />
         </span>
       ))}
       {d?.energy?.value != null && (
         <span className="inline-flex items-center gap-1 text-[11px] bg-paper border border-line rounded-lg px-1.5 py-0.5">
-          <span className="text-ink/45">Energy</span><span className="font-semibold">{d.energy.value}</span><Prov from={d.energy.from} />
+          <span className="text-ink/65">Energy</span><span className="font-semibold">{d.energy.value}</span><Prov from={d.energy.from} />
         </span>
       )}
     </div>
@@ -382,7 +382,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
         {dir === 'track' ? (
           <div className="flex gap-2 flex-wrap items-end">
             <label className="block">
-              <span className="text-[10px] uppercase tracking-wider font-bold text-ink/45">Watched artist</span>
+              <span className="text-[10px] uppercase tracking-wider font-bold text-ink/65">Watched artist</span>
               <select value={slug} onChange={e => { setSlug(e.target.value); loadSongs(e.target.value); }}
                 className="block text-[13px] border border-line rounded-lg px-2 py-1.5 mt-0.5 min-w-[220px]">
                 <option value="">Select…</option>
@@ -390,7 +390,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
               </select>
             </label>
             <label className="block">
-              <span className="text-[10px] uppercase tracking-wider font-bold text-ink/45">Canonical song</span>
+              <span className="text-[10px] uppercase tracking-wider font-bold text-ink/65">Canonical song</span>
               <select value={songKey} onChange={e => setSongKey(e.target.value)} disabled={!songs.length}
                 className="block text-[13px] border border-line rounded-lg px-2 py-1.5 mt-0.5 min-w-[260px] disabled:opacity-50">
                 <option value="">{songs.length ? 'Select…' : 'No confirmed songs'}</option>
@@ -405,7 +405,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
         ) : (
           <div className="flex gap-2 flex-wrap items-end">
             <label className="block">
-              <span className="text-[10px] uppercase tracking-wider font-bold text-ink/45">Destination</span>
+              <span className="text-[10px] uppercase tracking-wider font-bold text-ink/65">Destination</span>
               <select value={destKey} onChange={e => setDestKey(e.target.value)}
                 className="block text-[13px] border border-line rounded-lg px-2 py-1.5 mt-0.5 min-w-[280px]">
                 <option value="">Select…</option>
@@ -425,7 +425,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="text-[14px] font-bold">{song.name}</div>
-                <div className="text-[11px] text-ink/55">
+                <div className="text-[11px] text-ink/65">
                   {song.counts.recordings} recording(s) · {song.counts.shorts} Short(s) attached · {song.counts.promos} promotional
                   {song.counts.uncertain ? ` · ${song.counts.uncertain} uncertain link(s)` : ''}
                 </div>
@@ -436,10 +436,10 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
             <div className="mt-2"><Desc d={song.description} /></div>
             {song.promoAttachments?.length > 0 && (
               <details className="mt-2">
-                <summary className="text-[11px] text-ink/50 cursor-pointer">
+                <summary className="text-[11px] text-ink/65 cursor-pointer">
                   {song.promoAttachments.length} promotional upload(s) attached to this song — never used as its name
                 </summary>
-                <ul className="text-[11px] text-ink/55 mt-1 space-y-0.5">
+                <ul className="text-[11px] text-ink/65 mt-1 space-y-0.5">
                   {song.promoAttachments.map((p: any) => <li key={p.id}>· {p.title}</li>)}
                 </ul>
               </details>
@@ -449,7 +449,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
                 <summary className="text-[11px] text-amber-700 cursor-pointer">
                   {song.uncertainLinks.length} uncertain link(s) — attached by title text alone, kept separate
                 </summary>
-                <ul className="text-[11px] text-ink/55 mt-1 space-y-0.5">
+                <ul className="text-[11px] text-ink/65 mt-1 space-y-0.5">
                   {song.uncertainLinks.map((p: any) => <li key={p.id}>· {p.title}</li>)}
                 </ul>
               </details>
@@ -464,7 +464,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-[15px] font-bold">{res.profile.name}</div>
-              <div className="text-[11px] text-ink/55">{res.profile.purpose}</div>
+              <div className="text-[11px] text-ink/65">{res.profile.purpose}</div>
             </div>
             <TagEditor kind="dest" id={res.profile.key} description={res.profile.description} onSaved={run} />
           </div>
@@ -474,7 +474,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
               ['Lower quartile', res.profile.lowerQuartileViews != null ? fmtNum(res.profile.lowerQuartileViews) : '—']].map(([l, v]: any) => (
               <div key={l} className="bg-paper rounded-lg px-2 py-1.5">
                 <div className="text-[17px] font-black tabular-nums leading-none">{v}</div>
-                <div className="text-[9px] uppercase tracking-wider text-ink/45 mt-0.5">{l}</div>
+                <div className="text-[9px] uppercase tracking-wider text-ink/65 mt-0.5">{l}</div>
               </div>
             ))}
           </div>
@@ -483,7 +483,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
             <div className="space-y-1.5">
               {res.profile.treatments.slice(0, 5).map((t: any) => (
                 <div key={t.name}>
-                  <div className="text-[12px] font-semibold">{t.name} <span className="text-ink/50 font-normal tabular-nums">{t.n} uploads · {Math.round(t.share * 100)}%</span></div>
+                  <div className="text-[12px] font-semibold">{t.name} <span className="text-ink/65 font-normal tabular-nums">{t.n} uploads · {Math.round(t.share * 100)}%</span></div>
                   {t.examples.map((e: any) => <Vid key={e.id} v={e} />)}
                 </div>
               ))}
@@ -495,7 +495,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
       {res && (
         <div>
           {hidden > 0 && (
-            <div className="border border-line rounded-xl px-4 py-3 text-[12px] text-ink/55 mb-3 leading-snug">
+            <div className="border border-line rounded-xl px-4 py-3 text-[12px] text-ink/65 mb-3 leading-snug">
               {hidden} pairing(s) hidden: editorial fit rested on language, format or a broad genre word rather than on a specific genre match.
             </div>
           )}
@@ -510,7 +510,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
 
           {exact.length > 0 && (
             <>
-              <div className="text-[11px] uppercase tracking-[0.12em] font-bold text-ink/45 mb-2">
+              <div className="text-[11px] uppercase tracking-[0.12em] font-bold text-ink/65 mb-2">
                 Exact matches — observed fact, kept separate
               </div>
               <div className="space-y-3 mb-5">
@@ -520,7 +520,7 @@ export default function ConnectView({ artists }: { artists: { slug: string; name
           )}
           {inferred.length > 0 && (
             <>
-              <div className="text-[11px] uppercase tracking-[0.12em] font-bold text-ink/45 mb-2">
+              <div className="text-[11px] uppercase tracking-[0.12em] font-bold text-ink/65 mb-2">
                 Inferred editorial similarity — leads, not findings
               </div>
               <div className="space-y-3">

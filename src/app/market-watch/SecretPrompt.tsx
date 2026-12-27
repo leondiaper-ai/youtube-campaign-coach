@@ -24,7 +24,7 @@ export default function SecretPrompt() {
   return (
     <main className="min-h-screen bg-page flex items-center justify-center px-6">
       <form onSubmit={submit} className="w-full max-w-[340px]">
-        <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-ink/40 mb-2">
+        <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-ink/65 mb-2">
           Market Watch
         </div>
         <h1 className="font-black text-[20px] leading-tight mb-5">Experimental feature</h1>

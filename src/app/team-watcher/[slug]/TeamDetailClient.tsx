@@ -280,7 +280,7 @@ export default function TeamDetailClient({
           </div>
           <div className="flex gap-3 mb-3">
             <div className="flex-1">
-              <label className="block text-[13px] font-bold mb-1" style={{ color: 'rgba(14,14,14,0.4)' }}>
+              <label className="block text-[13px] font-bold mb-1" style={{ color: '#6a645b' }}>
                 Campaign Name
               </label>
               <input
@@ -293,7 +293,7 @@ export default function TeamDetailClient({
               />
             </div>
             <div style={{ width: 160 }}>
-              <label className="block text-[13px] font-bold mb-1" style={{ color: 'rgba(14,14,14,0.4)' }}>
+              <label className="block text-[13px] font-bold mb-1" style={{ color: '#6a645b' }}>
                 Start Date
               </label>
               <input
@@ -401,11 +401,11 @@ export default function TeamDetailClient({
                       <span className="text-[#5d574e] italic">Monitoring gap</span>
                     ) : (
                       <>
-                        <span className="tabular-nums" style={{ color: w.views7d != null && w.views7d > 0 ? '#0C6A3F' : 'rgba(14,14,14,0.4)' }}>
+                        <span className="tabular-nums" style={{ color: w.views7d != null && w.views7d > 0 ? '#0C6A3F' : '#6a645b' }}>
                           {w.views7d != null ? `${w.views7d >= 0 ? '+' : ''}${fmtNum(w.views7d)} views` : '— views'}
                         </span>
                         <span className="text-ink/15">·</span>
-                        <span className="tabular-nums" style={{ color: w.subs7d != null && w.subs7d > 0 ? '#0C6A3F' : 'rgba(14,14,14,0.4)' }}>
+                        <span className="tabular-nums" style={{ color: w.subs7d != null && w.subs7d > 0 ? '#0C6A3F' : '#6a645b' }}>
                           {w.subs7d != null ? `${w.subs7d >= 0 ? '+' : ''}${fmtNum(w.subs7d)} subs` : '— subs'}
                         </span>
                         {w.status === 'partial' && (

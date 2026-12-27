@@ -208,7 +208,7 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
               {pc(s.longformShare)} long-form · {pc(s.shortsShare)} Shorts
             </div>
             {/* The caveat sits against the figure it qualifies. */}
-            <div className="text-[13px] mt-0.5" style={{ color: complete ? 'rgba(14,14,14,0.35)' : WARN }}>
+            <div className="text-[13px] mt-0.5" style={{ color: complete ? '#6a645b' : WARN }}>
               {complete
                 ? 'Whole channel'
                 : `Of ${pc(s.coverage.viewsCovered)} of views we hold — not the channel`}
@@ -247,7 +247,7 @@ export default function FormatSplitPanel({ slug }: { slug: string }) {
 
       {/* ══ DETAIL ══════════════════════════════════════════════ */}
       {open && (
-        <div className="mt-4 pt-3 text-[13px] leading-relaxed" style={{ borderTop: `1px solid ${MUTED}`, color: 'rgba(14,14,14,0.5)' }}>
+        <div className="mt-4 pt-3 text-[13px] leading-relaxed" style={{ borderTop: `1px solid ${MUTED}`, color: '#6a645b' }}>
           {a?.trends && (
             <p className="mb-1.5">
               <b className="text-ink/70">Recent windows.</b>{' '}

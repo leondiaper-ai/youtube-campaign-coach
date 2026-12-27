@@ -54,5 +54,11 @@ export async function labelRefused(request: Pick<NextRequest, 'cookies'>, { mark
   for (const label of labels) if (!await hasLabelSession(request, label)) {
     return NextResponse.json({ error: 'Sign in to this label first.' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } });
   }
+  // With the main site's login on, someone signed in only to a label can save things for that label and nothing else.
+  if (!labels.length && request.cookies.get(LABEL_COOKIE)) {
+    const { boardOf, readLock, signedIn } = await import('./siteLock');
+    const lock = await readLock();
+    if (lock?.on && !await signedIn(request, lock) && !await boardOf(request)) return NextResponse.json({ error: 'Sign in first.' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } });
+  }
   return null;
 }

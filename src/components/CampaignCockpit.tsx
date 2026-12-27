@@ -282,7 +282,7 @@ export default function CampaignCockpit() {
       {/* Header */}
       <div className="flex items-start justify-between gap-6 mb-6">
         <div>
-          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-ink/45">
+          <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-ink/65">
             <YouTubeMark />
             <span>YouTube Campaign System</span>
           </div>
@@ -291,7 +291,7 @@ export default function CampaignCockpit() {
           <div className="flex items-center gap-1 mt-2">
             <Link
               href="/growth"
-              className="px-3 py-1.5 rounded-md text-[13px] font-bold text-ink/50 hover:text-ink hover:bg-[#F6F1E7] transition-colors"
+              className="px-3 py-1.5 rounded-md text-[13px] font-bold text-ink/65 hover:text-ink hover:bg-[#F6F1E7] transition-colors"
             >
               Channel Health
             </Link>
@@ -303,7 +303,7 @@ export default function CampaignCockpit() {
             </span>
             <Link
               href="/campaigns"
-              className="px-3 py-1.5 rounded-md text-[13px] font-bold text-ink/50 hover:text-ink hover:bg-[#F6F1E7] transition-colors"
+              className="px-3 py-1.5 rounded-md text-[13px] font-bold text-ink/65 hover:text-ink hover:bg-[#F6F1E7] transition-colors"
             >
               Active Campaigns
             </Link>
@@ -313,7 +313,7 @@ export default function CampaignCockpit() {
           <button
             onClick={runChecks}
             disabled={running}
-            className="text-[11px] tracking-wide text-ink/55 hover:text-ink underline decoration-ink/20 underline-offset-4"
+            className="text-[11px] tracking-wide text-ink/65 hover:text-ink underline decoration-ink/20 underline-offset-4"
           >
             {running ? 'Checking…' : 'Refresh'}
           </button>
@@ -335,7 +335,7 @@ export default function CampaignCockpit() {
                   <span className="w-1.5 h-1.5 rounded-full" style={{ background: clsStyle.dot }} />
                   {CLASSIFICATION_LABEL[group.classification]}
                 </span>
-                <span className="text-[10px] text-ink/25 tabular-nums">({group.items.length})</span>
+                <span className="text-[10px] text-ink/65 tabular-nums">({group.items.length})</span>
               </div>
               <div className="space-y-3">
                 {group.items.map((a) => (
@@ -354,27 +354,27 @@ export default function CampaignCockpit() {
       </div>
 
       {artists.length === 0 && (
-        <div className="py-12 text-center text-[13px] text-ink/55">
+        <div className="py-12 text-center text-[13px] text-ink/65">
           No artists yet. Add a YouTube channel to get started.
         </div>
       )}
 
       {/* ─── NAVIGATION FLOW ───────────────────────────────────────── */}
       <div className="mt-8 flex items-center justify-center gap-3 text-[11px]">
-        <Link href="/growth" className="font-bold text-ink/40 hover:text-ink/70 px-3 py-1.5 rounded-md hover:bg-[#F6F1E7] transition-colors">
+        <Link href="/growth" className="font-bold text-ink/65 hover:text-ink/70 px-3 py-1.5 rounded-md hover:bg-[#F6F1E7] transition-colors">
           Channel Health
         </Link>
-        <span className="text-ink/25">→</span>
-        <Link href="/campaigns" className="font-bold text-ink/40 hover:text-ink/70 px-3 py-1.5 rounded-md hover:bg-[#F6F1E7] transition-colors">
+        <span className="text-ink/65">→</span>
+        <Link href="/campaigns" className="font-bold text-ink/65 hover:text-ink/70 px-3 py-1.5 rounded-md hover:bg-[#F6F1E7] transition-colors">
           Active Campaigns
         </Link>
-        <span className="text-ink/25">→</span>
-        <span className="font-bold text-ink/30 px-3 py-1.5">
+        <span className="text-ink/65">→</span>
+        <span className="font-bold text-ink/65 px-3 py-1.5">
           Coach (per artist)
         </span>
       </div>
 
-      <div className="mt-4 text-[10px] uppercase tracking-[0.18em] text-ink/30 text-center">
+      <div className="mt-4 text-[10px] uppercase tracking-[0.18em] text-ink/65 text-center">
         From cache · Updated {lastRunAt ? `${Math.max(0, Math.round((Date.now() - lastRunAt) / 60000))}m ago` : 'on load'}
       </div>
     </div>
@@ -455,16 +455,16 @@ function ArtistCard({
           </div>
 
           {/* Reason — one line explaining the state */}
-          <div className="text-[12px] text-ink/55 mt-1 leading-snug">
+          <div className="text-[12px] text-ink/65 mt-1 leading-snug">
             {a.reason}
           </div>
 
           {/* Scale: subs · views */}
-          <div className="flex items-center gap-2 mt-1.5 text-[11px] text-ink/40 tabular-nums flex-wrap">
+          <div className="flex items-center gap-2 mt-1.5 text-[11px] text-ink/65 tabular-nums flex-wrap">
             {isLive && live?.subs != null && <span>{fmtNum(live.subs)} subs</span>}
             {isLive && live?.views != null && <><span className="text-ink/15">·</span><span>{fmtNum(live.views)} views</span></>}
             {live?.uploads30d != null && <><span className="text-ink/15">·</span><span>{live.uploads30d} uploads/30d</span></>}
-            {live?.loading && <span className="text-ink/25">loading…</span>}
+            {live?.loading && <span className="text-ink/65">loading…</span>}
             {live?.error && <span style={{ color: '#FF4A1C' }}>api error</span>}
           </div>
         </div>
@@ -477,10 +477,10 @@ function ArtistCard({
             </div>
           )}
           {nextLabel && nextDate && (
-            <div className="text-[11px] text-ink/45 mt-1.5">
+            <div className="text-[11px] text-ink/65 mt-1.5">
               {nextLabel} · {fmtDate(nextDate)}
               {days != null && (
-                <span className="text-ink/35">
+                <span className="text-ink/65">
                   {' '}· {days === 0 ? 'today' : days < 0 ? `${-days}d ago` : `in ${days}d`}
                 </span>
               )}

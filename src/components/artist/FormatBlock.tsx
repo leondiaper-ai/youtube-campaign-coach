@@ -144,7 +144,7 @@ export default function FormatBlock({
           </div>
           <div
             className="text-[13px] mt-1"
-            style={{ color: split.confidence === 'complete' ? 'rgba(14,14,14,0.4)' : '#9A5B00' }}
+            style={{ color: split.confidence === 'complete' ? '#6a645b' : '#9A5B00' }}
           >
             {split.confidence === 'complete'
               ? 'Covers essentially the whole channel.'

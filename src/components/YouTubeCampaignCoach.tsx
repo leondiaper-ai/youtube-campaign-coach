@@ -2910,7 +2910,7 @@ function CampaignStartControl({ startDate, onChange }: { startDate: string; onCh
 
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-ink/40">
+      <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-ink/65">
         Campaign Start
       </span>
       <input
@@ -2923,13 +2923,13 @@ function CampaignStartControl({ startDate, onChange }: { startDate: string; onCh
       {firstUpload && firstUpload !== startDate && (
         <button
           onClick={() => onChange(firstUpload)}
-          className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/55 hover:text-ink px-2 py-0.5 rounded border border-ink/10 hover:border-ink/30 transition-colors"
+          className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/65 hover:text-ink px-2 py-0.5 rounded border border-ink/10 hover:border-ink/30 transition-colors"
           title={`First upload on channel: ${firstUpload}`}
         >
           ⚓ Anchor to first upload
         </button>
       )}
-      <span className="text-[10px] font-semibold text-ink/35">
+      <span className="text-[10px] font-semibold text-ink/65">
         Uploads before this date are ignored
       </span>
     </div>
@@ -2960,7 +2960,7 @@ function CampaignBaselineControl({
   };
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2">
-      <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-ink/40">
+      <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-ink/65">
         Baseline
       </span>
       <input
@@ -2970,7 +2970,7 @@ function CampaignBaselineControl({
         onBlur={(e) => onChange({ baselineSubs: parseNum(e.target.value) })}
         title="Subscribers at campaign start (e.g. 142K)"
       />
-      <span className="text-[10px] text-ink/35">subs</span>
+      <span className="text-[10px] text-ink/65">subs</span>
       <input
         className="text-[11px] font-bold text-ink/70 bg-transparent border-b border-dashed border-ink/12 focus:border-ink/50 outline-none w-20"
         defaultValue={fmt(baselineViews)}
@@ -2978,7 +2978,7 @@ function CampaignBaselineControl({
         onBlur={(e) => onChange({ baselineViews: parseNum(e.target.value) })}
         title="Total views at campaign start (e.g. 112.3M)"
       />
-      <span className="text-[10px] text-ink/35">views · overrides tracked baseline</span>
+      <span className="text-[10px] text-ink/65">views · overrides tracked baseline</span>
     </div>
   );
 }
@@ -3015,30 +3015,30 @@ function TimelineImportModal({ open, onClose, onApply }: {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 border-b border-ink/10">
-          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/45">Build campaign from timeline</div>
+          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65">Build campaign from timeline</div>
           <div className="font-black text-lg text-ink mt-0.5">Build your campaign from a timeline</div>
-          <div className="text-[11px] text-ink/55 mt-1">Paste once — get weekly cadence, per-drop support, and the next actions.</div>
+          <div className="text-[11px] text-ink/65 mt-1">Paste once — get weekly cadence, per-drop support, and the next actions.</div>
         </div>
         <div className="px-5 py-4 space-y-3 overflow-y-auto">
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/45">Artist</div>
+              <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/65">Artist</div>
               <input className="mt-1 w-full text-sm font-semibold text-ink bg-white rounded-lg px-3 py-2 border border-ink/10 outline-none focus:border-ink/40"
                 value={artist} placeholder="Artist name" onChange={(e) => setArtist(e.target.value)} />
             </label>
             <label className="block">
-              <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/45">Campaign</div>
+              <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/65">Campaign</div>
               <input className="mt-1 w-full text-sm font-semibold text-ink bg-white rounded-lg px-3 py-2 border border-ink/10 outline-none focus:border-ink/40"
                 value={campaignName} placeholder="e.g. Trapo 2 Album" onChange={(e) => setCampaignName(e.target.value)} />
             </label>
           </div>
           <label className="block">
-            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/45">Year <span className="text-ink/30 normal-case tracking-normal">— used when dates omit it</span></div>
+            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/65">Year <span className="text-ink/65 normal-case tracking-normal">— used when dates omit it</span></div>
             <input type="number" className="mt-1 w-28 text-sm font-semibold text-ink bg-white rounded-lg px-3 py-2 border border-ink/10 outline-none focus:border-ink/40"
               value={year} onChange={(e) => setYear(parseInt(e.target.value, 10) || year)} />
           </label>
           <label className="block">
-            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/45">Your release timeline</div>
+            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/65">Your release timeline</div>
             <textarea
               className="mt-1 w-full h-48 text-sm font-mono text-ink bg-white rounded-lg px-3 py-2 border border-ink/10 outline-none focus:border-ink/40"
               value={text}
@@ -3047,22 +3047,22 @@ function TimelineImportModal({ open, onClose, onApply }: {
             />
           </label>
           <div>
-            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/45 mb-1.5">Parsed drops ({events.length})</div>
+            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-ink/65 mb-1.5">Parsed drops ({events.length})</div>
             <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
-              {events.length === 0 && <div className="text-[11px] text-ink/40">Drops will appear here as we parse your plan.</div>}
+              {events.length === 0 && <div className="text-[11px] text-ink/65">Drops will appear here as we parse your plan.</div>}
               {events.map((ev, i) => (
                 <div key={i} className="flex items-center justify-between text-[11px] bg-white rounded-md px-2 py-1.5 border border-ink/5">
                   <div className="flex-1 min-w-0">
                     <span className="font-bold text-ink">{ev.dateISO}</span>
                     <span className="text-ink/70 ml-2 truncate">{ev.title}</span>
                   </div>
-                  <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink/50 shrink-0 ml-2">{ev.kind}</span>
+                  <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink/65 shrink-0 ml-2">{ev.kind}</span>
                 </div>
               ))}
             </div>
           </div>
           {preview && (
-            <div className="text-[10px] text-ink/55">
+            <div className="text-[10px] text-ink/65">
               Plan start <span className="font-bold text-ink">{preview.startDate}</span> · {preview.weeks.length} weeks · {preview.weeks.reduce((s, w) => s + w.actions.length, 0)} actions · {preview.moments?.length || 0} moments
             </div>
           )}
@@ -3120,7 +3120,7 @@ function CampaignHeader({ plan, onUpdatePlan, onOpenSettings, onOpenAdd, onNewCa
       <div className="flex items-start justify-between">
         <div className="flex-1">
           {plan.isExample && (
-            <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/35 mb-1">
+            <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65 mb-1">
               Example Campaign
             </div>
           )}
@@ -3129,18 +3129,18 @@ function CampaignHeader({ plan, onUpdatePlan, onOpenSettings, onOpenAdd, onNewCa
             <div className="flex items-center gap-2 mb-1">
               <a
                 href={`/watcher/${ctxSlug}`}
-                className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/45 hover:text-ink underline decoration-ink/20 underline-offset-2"
+                className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65 hover:text-ink underline decoration-ink/20 underline-offset-2"
               >
                 ← Watcher
               </a>
               {channelHandle && (
                 <>
-                  <span className="text-ink/20">·</span>
+                  <span className="text-ink/65">·</span>
                   <a
                     href={`https://www.youtube.com/${channelHandle.startsWith('@') ? channelHandle : 'channel/' + channelHandle}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[9px] font-mono text-ink/40 hover:text-ink/70"
+                    className="text-[9px] font-mono text-ink/65 hover:text-ink/70"
                   >
                     {channelHandle}
                   </a>
@@ -3148,8 +3148,8 @@ function CampaignHeader({ plan, onUpdatePlan, onOpenSettings, onOpenAdd, onNewCa
               )}
               {resolved?.phase && (
                 <>
-                  <span className="text-ink/20">·</span>
-                  <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/35">{resolved.phase}</span>
+                  <span className="text-ink/65">·</span>
+                  <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65">{resolved.phase}</span>
                 </>
               )}
             </div>
@@ -3164,19 +3164,19 @@ function CampaignHeader({ plan, onUpdatePlan, onOpenSettings, onOpenAdd, onNewCa
             />
           </h1>
           <input
-            className="text-sm font-semibold text-ink/50 mt-0.5 bg-transparent border-b border-dashed border-ink/12 focus:border-ink/50 outline-none w-full"
+            className="text-sm font-semibold text-ink/65 mt-0.5 bg-transparent border-b border-dashed border-ink/12 focus:border-ink/50 outline-none w-full"
             value={plan.campaignName}
             placeholder="Enter Campaign Name"
             onChange={(e) => onUpdatePlan({ campaignName: e.target.value })}
           />
-          <p className="text-[12px] text-ink/55 mt-2 max-w-[52ch]">
+          <p className="text-[12px] text-ink/65 mt-2 max-w-[52ch]">
             Paste your release dates. Get the cadence, support, and next move for every drop.
           </p>
           {/* ConversionChip removed — conversion data lives in watcher */}
         </div>
         {onOpenTimeline && (
           <div className="shrink-0 ml-3 flex flex-col items-end gap-1">
-            <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/45">
+            <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65">
               Start here →
             </span>
             <button
@@ -3192,7 +3192,7 @@ function CampaignHeader({ plan, onUpdatePlan, onOpenSettings, onOpenAdd, onNewCa
         {/* Settings cog retired — campaign targets now auto-derive from channel size + planned drops */}
       </div>
       {weekNum > 0 && (
-        <div className="mt-2 text-right text-[10px] font-semibold text-ink/30">
+        <div className="mt-2 text-right text-[10px] font-semibold text-ink/65">
           Week {weekNum} of {totalWeeks}
         </div>
       )}
@@ -3228,10 +3228,10 @@ function CampaignTimeline({ plan, onPhaseClick }: {
     <div className="mb-8">
       <div className="mt-2">
         <div className="mb-1.5 flex items-baseline gap-2">
-          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/40">
+          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65">
             Campaign Plan
           </span>
-          <span className="text-[10px] font-semibold text-ink/35">
+          <span className="text-[10px] font-semibold text-ink/65">
             This is your planned campaign structure — used for pitching and tracking progress.
           </span>
         </div>
@@ -3293,12 +3293,12 @@ function CampaignTimeline({ plan, onPhaseClick }: {
                     {micro.short}
                   </span>
                   {phaseDrops > 0 && (
-                    <span className="ml-auto text-[9px] font-bold text-ink/45 shrink-0">
+                    <span className="ml-auto text-[9px] font-bold text-ink/65 shrink-0">
                       {phaseDrops} {phaseDrops === 1 ? 'drop' : 'drops'}
                     </span>
                   )}
                 </div>
-                <span className="text-[9px] font-semibold text-ink/50 leading-snug mt-1 line-clamp-2">
+                <span className="text-[9px] font-semibold text-ink/65 leading-snug mt-1 line-clamp-2">
                   {micro.desc}
                 </span>
                 <span
@@ -4344,7 +4344,7 @@ function CampaignAssetRollup({ plan }: { plan: CampaignPlan }) {
       className="mt-3 rounded-xl px-4 py-2.5 flex items-center gap-3"
       style={{ background: '#FAF7F2', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}
     >
-      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/45 shrink-0">
+      <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/65 shrink-0">
         Across Recent Drops
       </span>
       <span className="text-[12px] font-semibold truncate" style={{ color: '#FF4A1C' }}>
@@ -4396,8 +4396,8 @@ function NextDropAnchor({ plan }: { plan: CampaignPlan }) {
         className="mb-6 rounded-2xl px-5 py-4"
         style={{ background: '#F6F1E7', border: '1px solid rgba(14,14,14,0.06)' }}
       >
-        <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/40 mb-1">Next Drop</div>
-        <div className="text-[13px] font-bold text-ink/50">No primary drop scheduled</div>
+        <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65 mb-1">Next Drop</div>
+        <div className="text-[13px] font-bold text-ink/65">No primary drop scheduled</div>
       </div>
     );
   }
@@ -4843,7 +4843,7 @@ function ExecutionLayer({ plan, onOpenModal }: { plan: CampaignPlan; onOpenModal
             ⚠️ Campaign under-supported — {exec.gaps.length} key gap{exec.gaps.length !== 1 ? 's' : ''} limiting reach
           </div>
           {exec.reachLoss > 0 && (
-            <div className="text-[10px] font-semibold text-ink/45 mt-0.5">
+            <div className="text-[10px] font-semibold text-ink/65 mt-0.5">
               Estimated reach impact: −{exec.reachLoss}%
             </div>
           )}
@@ -4912,7 +4912,7 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
 
           {/* Section 1: Why we're recommending this */}
           <div>
-            <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/40 mb-2">
+            <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/65 mb-2">
               Why we&apos;re recommending this
             </div>
             <div className="space-y-1.5">
@@ -4923,7 +4923,7 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
                   </span>
                   <span className="text-[11px] font-bold text-ink/70 flex-1">{item.label}</span>
                   {item.detail ? (
-                    <span className="text-[10px] font-semibold text-ink/40">{item.detail}</span>
+                    <span className="text-[10px] font-semibold text-ink/65">{item.detail}</span>
                   ) : (
                     <span className="text-[10px] font-bold" style={{ color: item.live ? '#1FBE7A' : '#FF4A1C' }}>
                       {item.live ? 'Live' : 'Missing'}
@@ -4945,13 +4945,13 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
 
           {/* Section 2: What we'll handle */}
           <div>
-            <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/40 mb-2">
+            <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/65 mb-2">
               What we&apos;ll handle
             </div>
             <div className="text-[11px] font-semibold text-ink/60 leading-relaxed">
               Uploads · Scheduling · Metadata optimisation
             </div>
-            <div className="text-[10px] font-semibold text-ink/40 mt-1">
+            <div className="text-[10px] font-semibold text-ink/65 mt-1">
               All content goes live as draft/unlisted for your approval.
             </div>
             {exec.deployItems.length > 0 && (
@@ -4960,7 +4960,7 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
                   <div key={item.label} className="flex items-center gap-2">
                     <span className="w-4 h-4 rounded border flex items-center justify-center shrink-0" style={{ borderColor: 'rgba(14,14,14,0.15)' }} />
                     <span className="text-[11px] font-bold text-ink/70 flex-1">{item.label}</span>
-                    <span className="text-[10px] font-semibold text-ink/40">{item.detail}</span>
+                    <span className="text-[10px] font-semibold text-ink/65">{item.detail}</span>
                   </div>
                 ))}
               </div>
@@ -4969,7 +4969,7 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
 
           {/* Section 3: How to enable */}
           <div>
-            <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/40 mb-3">
+            <div className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/65 mb-3">
               How to enable
             </div>
 
@@ -4980,10 +4980,10 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
               </span>
               <div className="flex-1">
                 <div className="text-[12px] font-black text-ink">Add channel access</div>
-                <div className="text-[11px] font-semibold text-ink/50 mt-0.5">
+                <div className="text-[11px] font-semibold text-ink/65 mt-0.5">
                   Add <span className="font-black text-ink/70">youtube@yourtool.com</span> as Channel Manager
                 </div>
-                <div className="text-[10px] font-semibold text-ink/35 mt-0.5">
+                <div className="text-[10px] font-semibold text-ink/65 mt-0.5">
                   YouTube Studio → Settings → Permissions
                 </div>
               </div>
@@ -4996,7 +4996,7 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
               </span>
               <div>
                 <div className="text-[12px] font-black text-ink">Confirm access</div>
-                <div className="text-[11px] font-semibold text-ink/50 mt-0.5">
+                <div className="text-[11px] font-semibold text-ink/65 mt-0.5">
                   Click below once you&apos;ve added the email.
                 </div>
               </div>
@@ -5012,7 +5012,7 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
                   {connectStep >= 3 ? 'Plan activated' : 'We activate your plan'}
                 </div>
                 {connectStep >= 3 && (
-                  <div className="text-[11px] font-semibold text-ink/50 mt-0.5">
+                  <div className="text-[11px] font-semibold text-ink/65 mt-0.5">
                     Your execution plan is live. All uploads go as draft/unlisted for approval.
                   </div>
                 )}
@@ -5061,7 +5061,7 @@ function ExecutionModal({ plan, open, onClose }: { plan: CampaignPlan; open: boo
             {connectStep < 3 && (
               <button
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-lg text-[11px] font-bold text-ink/50 hover:text-ink/70 transition-colors"
+                className="px-4 py-2.5 rounded-lg text-[11px] font-bold text-ink/65 hover:text-ink/70 transition-colors"
               >
                 Cancel
               </button>
@@ -5156,34 +5156,34 @@ function PulseStrip({ plan }: { plan: CampaignPlan }) {
       {watcher.state && (
         <div className="flex items-center justify-between gap-3 px-5 py-2.5">
           <div className="flex items-center gap-4 min-w-0 text-[12px] font-semibold text-ink/75">
-            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/45 shrink-0">Campaign Activity</span>
-            <span><span className="font-black text-ink">{liveShorts}</span> <span className="text-ink/55">Shorts</span></span>
-            <span className="text-ink/25">·</span>
-            <span><span className="font-black text-ink">{totalDrops}</span> <span className="text-ink/55">{totalDrops === 1 ? 'Drop' : 'Drops'}</span></span>
-            <span className="text-ink/25">·</span>
-            <span><span className="font-black text-ink">{isLiveMode ? liveSupport : 0}</span> <span className="text-ink/55">Support</span></span>
+            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/65 shrink-0">Campaign Activity</span>
+            <span><span className="font-black text-ink">{liveShorts}</span> <span className="text-ink/65">Shorts</span></span>
+            <span className="text-ink/65">·</span>
+            <span><span className="font-black text-ink">{totalDrops}</span> <span className="text-ink/65">{totalDrops === 1 ? 'Drop' : 'Drops'}</span></span>
+            <span className="text-ink/65">·</span>
+            <span><span className="font-black text-ink">{isLiveMode ? liveSupport : 0}</span> <span className="text-ink/65">Support</span></span>
             {shortsPerWeek != null && (
               <>
-                <span className="text-ink/25">·</span>
-                <span className="text-ink/55">
+                <span className="text-ink/65">·</span>
+                <span className="text-ink/65">
                   <span className="font-black text-ink">{shortsPerWeek}</span>/wk avg
-                  <span className="text-ink/35 ml-1">({campaignWeeks}wk)</span>
+                  <span className="text-ink/65 ml-1">({campaignWeeks}wk)</span>
                 </span>
               </>
             )}
           </div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-ink/35 shrink-0">YouTube API</span>
+          <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-ink/65 shrink-0">YouTube API</span>
         </div>
       )}
       {/* Row 2 — THIS WEEK */}
       <div className="flex items-center justify-between gap-3 px-5 py-2.5" style={watcher.state ? divider : undefined}>
         <div className="flex items-center gap-4 min-w-0 text-[12px] font-semibold text-ink/75">
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/45 shrink-0">This Week</span>
+          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/65 shrink-0">This Week</span>
           {rows.map((r) => (
             <span key={r.key} className="flex items-baseline gap-1">
               <span className="font-black tabular-nums" style={{ color: rowColor(r.done, r.target) }}>{r.done}</span>
-              <span className="text-ink/30">/{r.target}</span>
-              <span className="text-ink/55 ml-0.5">{r.label}</span>
+              <span className="text-ink/65">/{r.target}</span>
+              <span className="text-ink/65 ml-0.5">{r.label}</span>
               {r.live > 0 && (
                 <span
                   className="ml-1 text-[9px] font-bold uppercase tracking-[0.12em]"
@@ -5204,13 +5204,13 @@ function PulseStrip({ plan }: { plan: CampaignPlan }) {
       {intel && (
         <div className="flex items-center justify-between gap-3 px-5 py-2.5" style={divider}>
           <div className="flex items-center gap-3 min-w-0 text-[12px] font-semibold text-ink/75">
-            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/45 shrink-0">Coverage</span>
+            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/65 shrink-0">Coverage</span>
             <span className="text-[13px] font-black uppercase tracking-wider" style={{ color: tierColor }}>{intel.tier}</span>
-            <span className="text-ink/25">·</span>
+            <span className="text-ink/65">·</span>
             <span className="text-ink/70 truncate">{intel.summary}</span>
             {intel.missingLabels.length > 0 && (
               <>
-                <span className="text-ink/25">·</span>
+                <span className="text-ink/65">·</span>
                 <span className="truncate" style={{ color: '#FF4A1C' }}>
                   Missing: {intel.missingLabels.join(' · ')}
                 </span>
@@ -5263,16 +5263,16 @@ function CampaignActivityCard({ plan }: { plan: CampaignPlan }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl" style={{ background: '#F6F1E7' }}>
       <div className="flex items-center gap-4 min-w-0 text-[12px] font-bold text-ink/70">
-        <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/45">This week</span>
+        <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/65">This week</span>
         {rows.map((r) => (
           <span key={r.key} className="flex items-baseline gap-1">
             <span className="font-black tabular-nums" style={{ color: rowStatusColor(r.done, r.target) }}>{r.done}</span>
-            <span className="text-ink/30">/{r.target}</span>
-            <span className="text-ink/55 ml-0.5">{r.label}</span>
+            <span className="text-ink/65">/{r.target}</span>
+            <span className="text-ink/65 ml-0.5">{r.label}</span>
           </span>
         ))}
         {collabs > 0 && (
-          <span className="text-ink/55">· Collab ×{collabs}</span>
+          <span className="text-ink/65">· Collab ×{collabs}</span>
         )}
       </div>
       <span
@@ -5451,18 +5451,18 @@ function MetricCards({ plan, editingMetric, metricDraft, onEditStart, onEditChan
       {/* Subs + Views — calm context panels, no "tracking below plan" commentary */}
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-xl px-4 py-3" style={{ background: '#F6F1E7' }}>
-          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/30 mb-1">Subscribers</div>
+          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65 mb-1">Subscribers</div>
           <div className="flex items-baseline gap-2">
             <EditableNum metricKey="currentSubs" displayValue={formatSubs(currentSubs)} rawValue={currentSubs} />
-            <span className="text-[10px] font-semibold text-ink/40">/ {formatSubs(targets.subsTarget)}</span>
+            <span className="text-[10px] font-semibold text-ink/65">/ {formatSubs(targets.subsTarget)}</span>
           </div>
           <div className="mt-1.5"><ProgressBar pct={subsProgress} color={subsOnPace ? '#1FBE7A' : '#FFD24C'} /></div>
         </div>
         <div className="rounded-xl px-4 py-3" style={{ background: '#F6F1E7' }}>
-          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/30 mb-1">Views</div>
+          <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65 mb-1">Views</div>
           <div className="flex items-baseline gap-2">
             <EditableNum metricKey="views" displayValue={totalViews.toLocaleString()} rawValue={totalViews} />
-            <span className="text-[10px] font-semibold text-ink/40">/ {fmtViewsTarget}</span>
+            <span className="text-[10px] font-semibold text-ink/65">/ {fmtViewsTarget}</span>
           </div>
           <div className="mt-1.5"><ProgressBar pct={viewsProgress} color={viewsAhead ? '#1FBE7A' : '#FFD24C'} /></div>
         </div>
@@ -5514,59 +5514,59 @@ function _UnusedLegacyMetricsModal({ plan, onSave, onClose }: {
         onClick={(e) => e.stopPropagation()}>
         <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
           <h3 className="text-base font-black text-ink">Campaign Targets</h3>
-          <button onClick={onClose} className="text-ink/40 hover:text-ink/70 transition-colors text-lg">×</button>
+          <button onClick={onClose} className="text-ink/65 hover:text-ink/70 transition-colors text-lg">×</button>
         </div>
 
         <div className="px-6 py-5 space-y-5 max-h-[60vh] overflow-y-auto">
-          <div className="text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Baseline</div>
+          <div className="text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Baseline</div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Starting Subs</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Starting Subs</label>
               <input type="text" value={startingSubs} onChange={(e) => setStartingSubs(e.target.value)}
                 className="w-full text-sm font-semibold text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40 transition-colors" />
-              <p className="text-[10px] text-ink/40 mt-1">Subscriber count at campaign start</p>
+              <p className="text-[10px] text-ink/65 mt-1">Subscriber count at campaign start</p>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Start Date</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Start Date</label>
               <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
                 className="w-full text-sm font-semibold text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40 transition-colors" />
-              <p className="text-[10px] text-ink/40 mt-1">Week 1 starts from this date</p>
+              <p className="text-[10px] text-ink/65 mt-1">Week 1 starts from this date</p>
             </div>
           </div>
 
           <div className="h-px" style={{ background: 'rgba(0,0,0,0.06)' }} />
 
-          <div className="text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Growth Targets</div>
+          <div className="text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Growth Targets</div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Sub Target</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Sub Target</label>
               <input type="text" value={subsTarget} onChange={(e) => setSubsTarget(e.target.value)}
                 className="w-full text-sm font-semibold text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40 transition-colors" />
-              <p className="text-[10px] text-ink/40 mt-1">Goal subscriber count</p>
+              <p className="text-[10px] text-ink/65 mt-1">Goal subscriber count</p>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Views Target</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Views Target</label>
               <input type="text" value={viewsTarget} onChange={(e) => setViewsTarget(e.target.value)}
                 className="w-full text-sm font-semibold text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40 transition-colors" />
-              <p className="text-[10px] text-ink/40 mt-1">Total campaign views goal</p>
+              <p className="text-[10px] text-ink/65 mt-1">Total campaign views goal</p>
             </div>
           </div>
 
           <div className="h-px" style={{ background: 'rgba(0,0,0,0.06)' }} />
 
-          <div className="text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Output Targets</div>
+          <div className="text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Output Targets</div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Shorts / Week</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Shorts / Week</label>
               <input type="text" value={shortsPerWeek} onChange={(e) => setShortsPerWeek(e.target.value)}
                 className="w-full text-sm font-semibold text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40 transition-colors" />
-              <p className="text-[10px] text-ink/40 mt-1">Target shorts per week</p>
+              <p className="text-[10px] text-ink/65 mt-1">Target shorts per week</p>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Videos / Week</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Videos / Week</label>
               <input type="text" value={videosPerWeek} onChange={(e) => setVideosPerWeek(e.target.value)}
                 className="w-full text-sm font-semibold text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40 transition-colors" />
-              <p className="text-[10px] text-ink/40 mt-1">Target videos per week</p>
+              <p className="text-[10px] text-ink/65 mt-1">Target videos per week</p>
             </div>
           </div>
         </div>
@@ -5693,13 +5693,13 @@ function ActivityContextLine({ plan }: { plan: CampaignPlan }) {
     return (
       <div className="mb-4 px-1">
         <div className="flex items-start justify-between gap-4">
-          <div className="text-[11px] leading-relaxed text-ink/40 min-w-0">
-            <span className="font-semibold text-ink/50">Campaign total:</span>{' '}
+          <div className="text-[11px] leading-relaxed text-ink/65 min-w-0">
+            <span className="font-semibold text-ink/65">Campaign total:</span>{' '}
             {totalDone > 0 ? totalLabel.join(' · ') : 'No content yet'}
           </div>
           <button
             onClick={handleCopy}
-            className="text-[10px] font-semibold px-2.5 py-1 rounded-md border border-ink/8 text-ink/40 hover:bg-paper hover:text-ink/60 transition-all whitespace-nowrap shrink-0 mt-0.5"
+            className="text-[10px] font-semibold px-2.5 py-1 rounded-md border border-ink/8 text-ink/65 hover:bg-paper hover:text-ink/60 transition-all whitespace-nowrap shrink-0 mt-0.5"
           >
             {copied ? '✓ Copied' : 'Copy Update'}
           </button>
@@ -5719,15 +5719,15 @@ function ActivityContextLine({ plan }: { plan: CampaignPlan }) {
             </span>
             {actionLine && (
               <>
-                <span className="text-ink/30 ml-2">→</span>
-                <span className="ml-1.5 text-ink/40">{actionLine}</span>
+                <span className="text-ink/65 ml-2">→</span>
+                <span className="ml-1.5 text-ink/65">{actionLine}</span>
               </>
             )}
           </div>
         </div>
         <button
           onClick={handleCopy}
-          className="text-[10px] font-semibold px-2.5 py-1 rounded-md border border-ink/8 text-ink/40 hover:bg-paper hover:text-ink/60 transition-all whitespace-nowrap shrink-0 mt-0.5"
+          className="text-[10px] font-semibold px-2.5 py-1 rounded-md border border-ink/8 text-ink/65 hover:bg-paper hover:text-ink/60 transition-all whitespace-nowrap shrink-0 mt-0.5"
         >
           {copied ? '✓ Copied' : 'Copy Update'}
         </button>
@@ -5763,56 +5763,56 @@ function NextDropModal({ moment, dropEdit, onSave, onClose }: {
         onClick={(e) => e.stopPropagation()}>
         <div className="px-6 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(0,0,0,0.06)' }}>
           <h3 className="text-base font-black text-ink">Edit Next Drop</h3>
-          <button onClick={onClose} className="text-ink/40 hover:text-ink/70 transition-colors text-lg">×</button>
+          <button onClick={onClose} className="text-ink/65 hover:text-ink/70 transition-colors text-lg">×</button>
         </div>
 
         <div className="px-6 py-5 space-y-4 max-h-[60vh] overflow-y-auto">
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Title</label>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Title</label>
             <input type="text" value={name} onChange={(e) => setName(e.target.value)}
               className="w-full text-sm font-semibold text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40" />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Type</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Type</label>
               <select value={type} onChange={(e) => setType(e.target.value as CampaignMoment['type'])}
                 className="w-full text-sm font-semibold text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40">
                 {MOMENT_TYPES.map((t) => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Week</label>
+              <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Week</label>
               <div className="text-sm font-semibold text-ink/60 bg-paper border border-ink/8 rounded-lg px-3 py-2">Week {moment.weekNum}</div>
             </div>
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-1">Goal</label>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-1">Goal</label>
             <textarea value={goal} onChange={(e) => setGoal(e.target.value)}
               className="w-full text-sm text-ink bg-paper border border-ink/8 rounded-lg px-3 py-2 outline-none focus:border-ink/40 h-16 resize-none" />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/40 mb-2">Prep Checklist</label>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-ink/65 mb-2">Prep Checklist</label>
             <div className="space-y-2">
               {checklist.map((item, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="text-xs text-ink/40">{i + 1}.</span>
+                  <span className="text-xs text-ink/65">{i + 1}.</span>
                   <input type="text" value={item}
                     onChange={(e) => { const next = [...checklist]; next[i] = e.target.value; setChecklist(next); }}
                     className="flex-1 text-sm text-ink bg-paper border border-ink/8 rounded-lg px-3 py-1.5 outline-none focus:border-ink/40" />
                   <button onClick={() => setChecklist(checklist.filter((_, j) => j !== i))}
-                    className="text-ink/40 hover:text-red-500 text-xs">×</button>
+                    className="text-ink/65 hover:text-red-500 text-xs">×</button>
                 </div>
               ))}
               <div className="flex items-center gap-2">
                 <input type="text" value={newItem} placeholder="Add item..."
                   onChange={(e) => setNewItem(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && newItem.trim()) { setChecklist([...checklist, newItem.trim()]); setNewItem(''); } }}
-                  className="flex-1 text-sm text-ink/50 bg-paper border border-dashed border-ink/12 rounded-lg px-3 py-1.5 outline-none focus:border-ink/40" />
+                  className="flex-1 text-sm text-ink/65 bg-paper border border-dashed border-ink/12 rounded-lg px-3 py-1.5 outline-none focus:border-ink/40" />
                 <button onClick={() => { if (newItem.trim()) { setChecklist([...checklist, newItem.trim()]); setNewItem(''); } }}
-                  className="text-xs font-bold text-ink/50 hover:text-ink/70 px-2 py-1">+</button>
+                  className="text-xs font-bold text-ink/65 hover:text-ink/70 px-2 py-1">+</button>
               </div>
             </div>
           </div>
@@ -5876,32 +5876,32 @@ function ChannelHealthInline({ plan }: { plan: CampaignPlan }) {
       <button onClick={() => setOpen(!open)}
         className="flex items-center gap-2 px-3 py-1.5 rounded-lg transition-all hover:bg-paper"
         style={{ background: open ? '#ffffff' : 'transparent' }}>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-ink/40">Channel</span>
+        <span className="text-[10px] font-bold uppercase tracking-widest text-ink/65">Channel</span>
         {needsWarning && <span style={{ color: statusColor, fontSize: '12px' }}>&#9888;</span>}
         <span className="text-xs font-black" style={{ color: statusColor }}>{statusLabel}</span>
-        <span className="text-[10px] text-ink/30">{open ? '▲' : '▼'}</span>
+        <span className="text-[10px] text-ink/65">{open ? '▲' : '▼'}</span>
       </button>
 
       {open && (
         <div className="mt-2 rounded-xl p-4 grid grid-cols-4 gap-4 text-xs" style={{ background: '#F6F1E7', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
           <div>
-            <div className="text-[9px] font-bold uppercase tracking-widest text-ink/40 mb-1">Last 4 Weeks</div>
+            <div className="text-[9px] font-bold uppercase tracking-widest text-ink/65 mb-1">Last 4 Weeks</div>
             <div className="font-black text-ink">{totalDoneLast4} uploads</div>
           </div>
           <div>
-            <div className="text-[9px] font-bold uppercase tracking-widest text-ink/40 mb-1">Consistency</div>
+            <div className="text-[9px] font-bold uppercase tracking-widest text-ink/65 mb-1">Consistency</div>
             <div className="font-black" style={{ color: consistencyColor }}>{consistency}</div>
           </div>
           <div>
-            <div className="text-[9px] font-bold uppercase tracking-widest text-ink/40 mb-1">Engagement</div>
+            <div className="text-[9px] font-bold uppercase tracking-widest text-ink/65 mb-1">Engagement</div>
             <div className="font-black" style={{ color: engagementColor }}>{engagementStr}</div>
           </div>
           <div>
-            <div className="text-[9px] font-bold uppercase tracking-widest text-ink/40 mb-1">Growth</div>
+            <div className="text-[9px] font-bold uppercase tracking-widest text-ink/65 mb-1">Growth</div>
             <div className="font-black" style={{ color: growthColor }}>{growthLabel}</div>
           </div>
           <div className="col-span-4 pt-2 border-t border-ink/5">
-            <span className="text-ink/50">{diagnosis}</span>
+            <span className="text-ink/65">{diagnosis}</span>
           </div>
         </div>
       )}
@@ -6254,22 +6254,22 @@ function ActionItem({ action, weekNum, onToggleStatus, onEdit, onDelete, dragged
       )}
 
       {action.date && (
-        <span className="flex-shrink-0 text-[9px] font-semibold text-ink/50">{fmtDate(action.date)}</span>
+        <span className="flex-shrink-0 text-[9px] font-semibold text-ink/65">{fmtDate(action.date)}</span>
       )}
-      <span className="flex-shrink-0 text-[9px] text-ink/40">{action.day}</span>
+      <span className="flex-shrink-0 text-[9px] text-ink/65">{action.day}</span>
 
       {/* Hover actions: edit + delete */}
       <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none group-hover:pointer-events-auto">
         <button
           onClick={() => onEdit(action, weekNum)}
-          className="w-6 h-6 flex items-center justify-center text-ink/40 hover:text-ink/70 hover:bg-black/5 rounded-lg transition-colors"
+          className="w-6 h-6 flex items-center justify-center text-ink/65 hover:text-ink/70 hover:bg-black/5 rounded-lg transition-colors"
           style={{ fontSize: '10px' }}
           title="Edit">
           ✎
         </button>
         <button
           onClick={(e) => { e.stopPropagation(); onDelete(weekNum, action); }}
-          className="w-6 h-6 flex items-center justify-center text-ink/30 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
+          className="w-6 h-6 flex items-center justify-center text-ink/65 hover:text-rose-500 hover:bg-rose-50 rounded-lg transition-colors"
           style={{ fontSize: '11px' }}
           title="Remove">
           ✕
@@ -6349,9 +6349,9 @@ function ContentPlanPanel({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/40">Content Plan</span>
-            <span className="text-[9px] text-ink/30">·</span>
-            <span className="text-[10px] font-bold text-ink/50">{doneItems}/{totalItems}</span>
+            <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/65">Content Plan</span>
+            <span className="text-[9px] text-ink/65">·</span>
+            <span className="text-[10px] font-bold text-ink/65">{doneItems}/{totalItems}</span>
           </div>
           <div className="flex items-center gap-1">
             {summaryLine.map((s) => (
@@ -6367,7 +6367,7 @@ function ContentPlanPanel({
                 {s.label}
               </span>
             ))}
-            <span className="text-[10px] text-ink/25 ml-1">▸</span>
+            <span className="text-[10px] text-ink/65 ml-1">▸</span>
           </div>
         </div>
         {/* Mini progress bar */}
@@ -6394,18 +6394,18 @@ function ContentPlanPanel({
         style={{ background: 'rgba(14,14,14,0.03)' }}
       >
         <div className="flex items-center gap-2">
-          <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/50">Content Plan</span>
-          <span className="text-[10px] font-bold text-ink/40">{doneItems}/{totalItems} · {progress}%</span>
+          <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/65">Content Plan</span>
+          <span className="text-[10px] font-bold text-ink/65">{doneItems}/{totalItems} · {progress}%</span>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={(e) => { e.stopPropagation(); handleCopyShare(); }}
-            className="text-[9px] font-bold text-ink/30 hover:text-ink/60 px-1.5 py-0.5 rounded transition-colors"
+            className="text-[9px] font-bold text-ink/65 hover:text-ink/60 px-1.5 py-0.5 rounded transition-colors"
             style={copied ? { color: '#1FBE7A' } : undefined}
           >
             {copied ? 'Copied' : 'Share'}
           </button>
-          <span className="text-[10px] text-ink/25">▾</span>
+          <span className="text-[10px] text-ink/65">▾</span>
         </div>
       </button>
 
@@ -6440,7 +6440,7 @@ function ContentPlanPanel({
                   <span className="text-[10px] font-black uppercase tracking-[0.12em]" style={{ color: pc.fg }}>
                     {phase.label}
                   </span>
-                  <span className="text-[9px] font-semibold text-ink/35">{dayRange}</span>
+                  <span className="text-[9px] font-semibold text-ink/65">{dayRange}</span>
                   {isActive && (
                     <span className="text-[8px] font-black uppercase tracking-[0.14em] px-1 py-0.5 rounded" style={{ background: pc.fg, color: '#FAF7F2' }}>
                       Active
@@ -6453,7 +6453,7 @@ function ContentPlanPanel({
                   </span>
                   <button
                     onClick={() => setEditingPhase(isEditing ? null : phase.id)}
-                    className="text-[9px] text-ink/25 hover:text-ink/50 transition-colors"
+                    className="text-[9px] text-ink/65 hover:text-ink/50 transition-colors"
                   >
                     {isEditing ? '✕' : '✎'}
                   </button>
@@ -6462,7 +6462,7 @@ function ContentPlanPanel({
 
               {/* Goal */}
               <div className="px-2.5 pb-1">
-                <span className="text-[9px] font-semibold text-ink/40">{phase.goal}</span>
+                <span className="text-[9px] font-semibold text-ink/65">{phase.goal}</span>
               </div>
 
               {/* Items */}
@@ -6491,7 +6491,7 @@ function ContentPlanPanel({
                     {isEditing && (
                       <button
                         onClick={() => onRemoveItem(phase.id, item.id)}
-                        className="text-[10px] text-ink/0 group-hover:text-ink/25 hover:!text-ink/50 transition-colors"
+                        className="text-[10px] text-ink/0 group-hover:text-ink/25 hover:!text-ink/65 transition-colors"
                       >
                         ✕
                       </button>
@@ -6576,7 +6576,7 @@ function HeroMoment({ action, weekNum, onToggleStatus, onEdit, onDelete, dragged
       {/* Delete button — top right, hover-revealed */}
       <button
         onClick={(e) => { e.stopPropagation(); onDelete(weekNum, action); }}
-        className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center text-ink/30 hover:text-rose-500 hover:bg-rose-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
+        className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center text-ink/65 hover:text-rose-500 hover:bg-rose-50 rounded-lg opacity-0 group-hover:opacity-100 transition-all"
         style={{ fontSize: '13px' }}
         title="Remove">
         ✕
@@ -6708,7 +6708,7 @@ function SupportStack({ supports, weekNum, onToggleStatus, onEdit, onDelete, dra
     <div>
       <button
         onClick={() => onToggleSupport(weekKey)}
-        className="text-xs font-bold text-ink/50 hover:text-ink/70 transition-colors"
+        className="text-xs font-bold text-ink/65 hover:text-ink/70 transition-colors"
         style={{ textDecoration: 'underline' }}>
         {isExpanded ? `Hide ${supports.length} support action${supports.length > 1 ? 's' : ''}` : `Show ${supports.length} support action${supports.length > 1 ? 's' : ''}`}
       </button>
@@ -6838,7 +6838,7 @@ function ActionModal({ action, weekNum, onSave, onClose }: {
                   </option>
                 ))}
               </select>
-              {dateVal && <span className="text-[9px] text-ink/40 mt-0.5 block">Auto from date</span>}
+              {dateVal && <span className="text-[9px] text-ink/65 mt-0.5 block">Auto from date</span>}
             </div>
           </div>
 
@@ -6944,22 +6944,22 @@ function ActionModal({ action, weekNum, onSave, onClose }: {
             <label className="text-xs font-bold text-ink/60 block mb-1">Moment Metrics (optional)</label>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] text-ink/40 block mb-1">Views</label>
+                <label className="text-[10px] text-ink/65 block mb-1">Views</label>
                 <input type="number" value={mViews} onChange={(e) => setMViews(e.target.value)} placeholder="0"
                   className="w-full text-sm px-3 py-1.5 rounded-lg border border-ink/8 outline-none focus:border-blue-400" />
               </div>
               <div>
-                <label className="text-[10px] text-ink/40 block mb-1">Comments</label>
+                <label className="text-[10px] text-ink/65 block mb-1">Comments</label>
                 <input type="number" value={mComments} onChange={(e) => setMComments(e.target.value)} placeholder="0"
                   className="w-full text-sm px-3 py-1.5 rounded-lg border border-ink/8 outline-none focus:border-blue-400" />
               </div>
               <div>
-                <label className="text-[10px] text-ink/40 block mb-1">Subs Gained</label>
+                <label className="text-[10px] text-ink/65 block mb-1">Subs Gained</label>
                 <input type="number" value={mSubs} onChange={(e) => setMSubs(e.target.value)} placeholder="0"
                   className="w-full text-sm px-3 py-1.5 rounded-lg border border-ink/8 outline-none focus:border-blue-400" />
               </div>
               <div>
-                <label className="text-[10px] text-ink/40 block mb-1">Signal</label>
+                <label className="text-[10px] text-ink/65 block mb-1">Signal</label>
                 <select value={mSignal} onChange={(e) => setMSignal(e.target.value as MomentSignal | '')}
                   className="w-full text-sm px-3 py-1.5 rounded-lg border border-ink/8 outline-none focus:border-blue-400">
                   <option value="">None</option>
@@ -7005,7 +7005,7 @@ function TrackPlanCard({ track, onToggleItem, onAddItem, onRemoveItem }: {
         <h4 className="font-black text-sm text-ink truncate flex-1">{track.trackName}</h4>
         <div className="flex items-center gap-2 flex-shrink-0">
           <span className="text-[10px] font-bold" style={{ color: meta.color }}>{meta.label}</span>
-          <span className="text-[10px] text-ink/40">{doneCount}/{track.items.length}</span>
+          <span className="text-[10px] text-ink/65">{doneCount}/{track.items.length}</span>
         </div>
       </div>
 
@@ -7037,14 +7037,14 @@ function TrackPlanCard({ track, onToggleItem, onAddItem, onRemoveItem }: {
                 {item.label}
               </span>
               <button onClick={() => onRemoveItem(track.trackId, item.id)}
-                className="text-ink/30 hover:text-red-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity">×</button>
+                className="text-ink/65 hover:text-red-400 text-xs opacity-0 group-hover:opacity-100 transition-opacity">×</button>
             </div>
           );
         })}
       </div>
 
       <button onClick={() => onAddItem(track.trackId)}
-        className="mt-2 text-[10px] font-bold text-ink/40 hover:text-ink/60 transition-colors">
+        className="mt-2 text-[10px] font-bold text-ink/65 hover:text-ink/60 transition-colors">
         + Add content item
       </button>
     </div>
@@ -7069,7 +7069,7 @@ function DropWindowBlock({ dw, actions, phaseColor, onToggleStatus, onEdit }: {
     <div className="mb-3 p-3 rounded-xl" style={{ background: `${phaseColor}08`, border: `1px solid ${phaseColor}20` }}>
       <div className="flex items-center justify-between mb-2">
         <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: phaseColor }}>{dw.label}</span>
-        <span className="text-[10px] text-ink/40">{doneCount}/{windowActions.length} done</span>
+        <span className="text-[10px] text-ink/65">{doneCount}/{windowActions.length} done</span>
       </div>
       <div className="space-y-1">
         {windowActions.map((a) => {
@@ -7095,7 +7095,7 @@ function DropWindowBlock({ dw, actions, phaseColor, onToggleStatus, onEdit }: {
                 style={{ textDecoration: a.status === 'missed' ? 'line-through' : 'none' }}>
                 {a.title}
               </span>
-              <span className="text-[9px] text-ink/40">{a.day}</span>
+              <span className="text-[9px] text-ink/65">{a.day}</span>
             </div>
           );
         })}
@@ -7728,7 +7728,7 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
       <div className="flex items-start justify-between gap-2 mb-3">
         <div className="min-w-0 flex-1">
           <h4 className="font-black text-sm text-ink truncate">{track.name}</h4>
-          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/45 mt-0.5">
+          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink/65 mt-0.5">
             {support.dropTypeLabel}
           </div>
         </div>
@@ -7753,7 +7753,7 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
             {support.coreDone ? '✓' : '·'}
           </span>
           <span className="text-[12px] font-black text-ink truncate">{support.coreLabel}</span>
-          <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/35 ml-auto">Core</span>
+          <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65 ml-auto">Core</span>
         </div>
       </div>
 
@@ -7815,12 +7815,12 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
                   {missing && !isTool && <span className="ml-1.5 text-[9px] font-black uppercase tracking-[0.14em]">Missing</span>}
                   {missing && isTool && <span className="ml-1.5 text-[9px] font-black uppercase tracking-[0.14em]">YouTube Tool</span>}
                   {isClickable && missing && (
-                    <span className="ml-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-ink/45">
+                    <span className="ml-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-ink/65">
                       Tap to mark done
                     </span>
                   )}
                   {isClickable && !missing && (
-                    <span className="ml-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-ink/35">
+                    <span className="ml-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-ink/65">
                       Tap to undo
                     </span>
                   )}
@@ -7842,7 +7842,7 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
         className="rounded-xl px-3 py-2 flex items-center justify-between gap-3"
         style={{ background: `${coverageColor}10` }}
       >
-        <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-ink/40">Support</span>
+        <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-ink/65">Support</span>
         <span className="text-[13px] font-black" style={{ color: coverageColor }}>
           {support.coverageScore}/{support.coverageMax}
         </span>
@@ -7852,7 +7852,7 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
       {support.coverageTier === 'Strong' && support.coreDone && (
         <div className="mt-3 pt-3" style={{ borderTop: '1px solid rgba(14,14,14,0.08)' }}>
           <div className="flex items-baseline gap-3 flex-wrap">
-            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/45">
+            <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/65">
               Status
             </span>
             <span className="text-[14px] font-black uppercase tracking-wider" style={{ color: '#1FBE7A' }}>
@@ -7868,7 +7868,7 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
       {/* Optional deeper guidance — hidden by default */}
       <button
         onClick={() => setDetailOpen((d) => !d)}
-        className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-ink/35 hover:text-ink/60 transition-colors"
+        className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-ink/65 hover:text-ink/60 transition-colors"
       >
         {detailOpen ? '▲ Hide detail' : '▼ Show detail'}
       </button>
@@ -7876,7 +7876,7 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
       {detailOpen && (
         <div className="mt-2 pt-2 border-t border-ink/5 space-y-2">
           <div>
-            <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/35 mb-0.5">
+            <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65 mb-0.5">
               How to support this drop
             </div>
             <div className="text-[11px] font-semibold text-ink/70 leading-snug">
@@ -7884,12 +7884,12 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
             </div>
           </div>
           <div className="rounded-xl px-3 py-2" style={{ background: 'rgba(14,14,14,0.035)' }}>
-            <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/35 mb-1">
+            <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65 mb-1">
               Timing
             </div>
             <div className="flex flex-col gap-0.5">
               <div className="flex items-baseline gap-2">
-                <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/45 shrink-0 w-12">
+                <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/65 shrink-0 w-12">
                   Day 0
                 </span>
                 <span className="text-[11px] font-semibold text-ink/70 truncate">
@@ -7897,7 +7897,7 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
                 </span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/45 shrink-0 w-12">
+                <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/65 shrink-0 w-12">
                   Day 1–3
                 </span>
                 <span className="text-[11px] font-semibold text-ink/70 truncate">
@@ -7905,7 +7905,7 @@ function DropCard({ track, live, communityPostDone, onToggleCommunityPost }: {
                 </span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/45 shrink-0 w-12">
+                <span className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/65 shrink-0 w-12">
                   Day 5+
                 </span>
                 <span className="text-[11px] font-semibold text-ink/70 truncate">
@@ -7942,10 +7942,10 @@ function CampaignToolsCard({
       style={{ background: '#FAF7F2', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}
     >
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink/45">
+        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink/65">
           Channel Setup
         </span>
-        <span className="text-[9px] font-semibold text-ink/35">One-time activations</span>
+        <span className="text-[9px] font-semibold text-ink/65">One-time activations</span>
       </div>
 
       {/* Manual reminders — features not exposed by the public API */}
@@ -8005,10 +8005,10 @@ function ToolReminder({
           >
             {label}
           </span>
-          <span className="text-[10px] font-semibold text-ink/45 truncate">{hint}</span>
+          <span className="text-[10px] font-semibold text-ink/65 truncate">{hint}</span>
         </span>
       </div>
-      <span className="text-[9px] font-bold uppercase tracking-[0.14em] shrink-0 ml-2 text-ink/40">
+      <span className="text-[9px] font-bold uppercase tracking-[0.14em] shrink-0 ml-2 text-ink/65">
         {active ? 'Tap to undo' : 'Tap to confirm'}
       </span>
     </button>
@@ -8039,9 +8039,9 @@ function DropView({ plan, onToggleCommunityPost }: { plan: CampaignPlan; onToggl
   if (autoTracks.length === 0) {
     return (
       <div className="text-center py-14">
-        <div className="text-2xl mb-3 text-ink/30">◆</div>
+        <div className="text-2xl mb-3 text-ink/65">◆</div>
         <p className="text-base font-black text-ink">No drops yet</p>
-        <p className="mt-2 text-[13px] font-semibold text-ink/55 leading-snug max-w-sm mx-auto">
+        <p className="mt-2 text-[13px] font-semibold text-ink/65 leading-snug max-w-sm mx-auto">
           Plan and track support around your key releases.
           <br />
           Add a video or collab in Campaign View to create your first drop.
@@ -8235,7 +8235,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
             <>
               <span>{primaryCount} {primaryCount === 1 ? 'drop' : 'drops'}</span>
               {supportCount > 0 && (
-                <span className="text-ink/40">· {supportCount} support</span>
+                <span className="text-ink/65">· {supportCount} support</span>
               )}
               {highPri > 0 && (
                 <span style={{ color: '#FF4A1C' }}>· {highPri} high priority</span>
@@ -8255,8 +8255,8 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
           )}
         </div>
       </div>
-      <div className="mt-1 text-[11px] text-ink/50">{micro.desc}</div>
-      <div className="mt-0.5 text-[10px] font-bold text-ink/40 uppercase tracking-wide">Cadence: {micro.cadence}</div>
+      <div className="mt-1 text-[11px] text-ink/65">{micro.desc}</div>
+      <div className="mt-0.5 text-[10px] font-bold text-ink/65 uppercase tracking-wide">Cadence: {micro.cadence}</div>
       {(() => {
         // Use YouTubeMoments when available (they have proper momentType);
         // fall back to raw CampaignMoments (phaseMoments) otherwise
@@ -8293,7 +8293,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                     <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold" style={{ background: isMissed ? 'rgba(255,74,28,0.08)' : isHigh ? '#FFE2D8' : 'rgba(14,14,14,0.06)', color: isMissed ? '#FF4A1C' : isHigh ? '#8A1F0C' : 'rgba(14,14,14,0.55)' }}>
                       {m.name}
                     </span>
-                    <span className="text-[9px] font-semibold text-ink/35">{pillDate}</span>
+                    <span className="text-[9px] font-semibold text-ink/65">{pillDate}</span>
                     {tc.label && (
                       <span className="text-[8px] font-black uppercase tracking-[0.14em]" style={{ color: tc.color }}>
                         {tc.label}
@@ -8310,7 +8310,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                       → No content captured from this moment
                     </div>
                   ) : (
-                    <div className="text-[9px] font-semibold text-ink/40 mt-0.5 ml-1.5">
+                    <div className="text-[9px] font-semibold text-ink/65 mt-0.5 ml-1.5">
                       → {ideas?.captureLine ?? 'Capture content around this moment'}
                     </div>
                   )}
@@ -8319,7 +8319,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
             );
           })}
           {pills.length > 5 && (
-            <span className="text-[10px] text-ink/40 ml-1.5">+{pills.length - 5} more</span>
+            <span className="text-[10px] text-ink/65 ml-1.5">+{pills.length - 5} more</span>
           )}
         </div>
         );
@@ -8336,7 +8336,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
       >
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0"><PhaseSummary /></div>
-          <span className="text-ink/30 text-sm">▼</span>
+          <span className="text-ink/65 text-sm">▼</span>
         </div>
       </button>
     );
@@ -8350,7 +8350,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
       >
         <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0"><PhaseSummary /></div>
-          <span className="text-ink/30 text-sm">▲</span>
+          <span className="text-ink/65 text-sm">▲</span>
         </div>
       </button>
 
@@ -8455,7 +8455,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                 <span className="text-[10px] font-black uppercase tracking-[0.14em]" style={{ color: warmupColor }}>
                   {warmupLabel}
                 </span>
-                <span className="text-[10px] text-ink/55 font-semibold flex-1 truncate">
+                <span className="text-[10px] text-ink/65 font-semibold flex-1 truncate">
                   Pre-release warm-up · {TARGET_SHORTS_PER_WEEK} Shorts/wk target
                 </span>
               </div>
@@ -8466,16 +8466,16 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                 <div className="flex items-center gap-4 text-[12px] font-semibold">
                   <span>
                     <span className="font-black text-ink">{phaseShorts.length}</span>
-                    <span className="text-ink/40">/{totalTarget}</span>
-                    <span className="text-ink/55 ml-1">Shorts</span>
+                    <span className="text-ink/65">/{totalTarget}</span>
+                    <span className="text-ink/65 ml-1">Shorts</span>
                   </span>
                   <span>
                     <span className="font-black text-ink">{phaseLongform.length}</span>
-                    <span className="text-ink/55 ml-1">Videos</span>
+                    <span className="text-ink/65 ml-1">Videos</span>
                   </span>
                   <span>
                     <span className="font-black" style={{ color: warmupColor }}>{shortsPerWk}</span>
-                    <span className="text-ink/55 ml-1">/wk avg</span>
+                    <span className="text-ink/65 ml-1">/wk avg</span>
                   </span>
                 </div>
                 {/* Progress bar */}
@@ -8567,7 +8567,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                         )}
                       </>
                     )}
-                    <span className="text-[10px] text-ink/55 font-semibold flex-1 truncate">
+                    <span className="text-[10px] text-ink/65 font-semibold flex-1 truncate">
                       {isMissed ? `No content captured — ${supportCmp.missing.slice(0, 2).join(', ')} missing` : momentum.reason}
                     </span>
                   </div>
@@ -8578,7 +8578,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-black text-[13px] text-ink leading-tight">{m.title}</span>
-                          <span className="text-[10px] font-semibold text-ink/45 shrink-0">{dateLabel}</span>
+                          <span className="text-[10px] font-semibold text-ink/65 shrink-0">{dateLabel}</span>
                         </div>
                         <div className="flex items-center gap-1.5 mt-0.5">
                           <span className="text-[9px] font-black uppercase tracking-[0.14em] px-1.5 py-0.5 rounded" style={{ background: phase.color, color: '#FAF7F2' }}>
@@ -8597,13 +8597,13 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                         onClick={() => toggleOpp(m.id)}
                         className="mt-1.5 w-full flex items-center gap-2 text-left"
                       >
-                        <span className="text-[11px] font-semibold text-ink/55">
+                        <span className="text-[11px] font-semibold text-ink/65">
                           → {ideas.captureLine}
                         </span>
-                        <span className="text-[10px] text-ink/30">{isOpen ? '▾' : '▸'}</span>
+                        <span className="text-[10px] text-ink/65">{isOpen ? '▾' : '▸'}</span>
                       </button>
                     ) : (
-                      <div className="mt-1.5 text-[11px] font-semibold text-ink/40">
+                      <div className="mt-1.5 text-[11px] font-semibold text-ink/65">
                         → Capture content around this moment
                       </div>
                     )}
@@ -8614,7 +8614,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                         <div className="flex flex-wrap gap-3">
                           {ideas.groups.map((g) => (
                             <div key={g.label} className="min-w-0">
-                              <div className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/40 mb-0.5">
+                              <div className="text-[9px] font-black uppercase tracking-[0.14em] text-ink/65 mb-0.5">
                                 {g.label}
                               </div>
                               <div className="flex flex-wrap gap-1">
@@ -8643,7 +8643,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
 
                     {/* Support checklist — grouped under this primary */}
                     <div className="mt-2">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/40 mb-1">
+                      <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65 mb-1">
                         Support
                       </div>
                       <div className="flex flex-wrap gap-1">
@@ -8668,7 +8668,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                     {/* Nested Tier 2 support moments (lyric video, visualizer, etc.) */}
                     {childMoments.length > 0 && (
                       <div className="mt-2 pt-2" style={{ borderTop: '1px solid rgba(14,14,14,0.06)' }}>
-                        <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/35 mb-1">
+                        <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65 mb-1">
                           Attached Support
                         </div>
                         {childMoments.map((child) => {
@@ -8676,11 +8676,11 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                           const childType = child.momentType.replace(/_/g, ' ');
                           return (
                             <div key={child.id} className="flex items-center gap-2 py-0.5">
-                              <span className="text-[10px] font-semibold text-ink/55">
+                              <span className="text-[10px] font-semibold text-ink/65">
                                 {childType}
                               </span>
-                              <span className="text-[10px] text-ink/35">{child.title}</span>
-                              <span className="text-[10px] text-ink/30">{childDate}</span>
+                              <span className="text-[10px] text-ink/65">{child.title}</span>
+                              <span className="text-[10px] text-ink/65">{childDate}</span>
                             </div>
                           );
                         })}
@@ -8690,10 +8690,10 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                     {/* Shipped from YouTube (real data) */}
                     {supportCmp.shipped.length > 0 && (
                       <div className="mt-1.5">
-                        <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/30 mb-0.5">
+                        <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65 mb-0.5">
                           Shipped (from YouTube)
                         </div>
-                        <div className="text-[10px] font-semibold text-ink/50">
+                        <div className="text-[10px] font-semibold text-ink/65">
                           {supportCmp.shipped.join(' · ')}
                         </div>
                       </div>
@@ -8718,7 +8718,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
             })()}
           </>
         ) : dropCount === 0 ? (
-          <div className="text-[12px] text-ink/50 italic">No moments scheduled in this phase.</div>
+          <div className="text-[12px] text-ink/65 italic">No moments scheduled in this phase.</div>
         ) : null}
 
         {/* ── Legacy drop support cards (for live data / non-timeline plans) ── */}
@@ -8750,7 +8750,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                   <span className="font-black text-[13px] text-ink truncate">
                     {track.name || track.anchorAction?.title || 'Drop'}
                   </span>
-                  <span className="text-[10px] font-semibold text-ink/45 shrink-0">{dateLabel}</span>
+                  <span className="text-[10px] font-semibold text-ink/65 shrink-0">{dateLabel}</span>
                 </div>
                 <span
                   className="text-[10px] font-black uppercase tracking-[0.12em] shrink-0"
@@ -8760,7 +8760,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                 </span>
               </div>
 
-              <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/40 mb-0.5">
+              <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-ink/65 mb-0.5">
                 Expected
               </div>
               <div className="text-[11px] font-semibold text-ink/65 mb-2 leading-snug">
@@ -8828,21 +8828,21 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
                     </div>
                   )}
                   {medPriority.length > 0 && highPriority.length === 0 && (
-                    <div className="text-[11px] text-ink/50 leading-snug">
+                    <div className="text-[11px] text-ink/65 leading-snug">
                       {medPriority.length} medium-priority {medPriority.length === 1 ? 'moment' : 'moments'} — cadence content around live dates
                     </div>
                   )}
                   {/* Phase shorts cadence line */}
                   {phaseShorts.length > 0 && (
-                    <div className="text-[11px] text-ink/55 leading-snug">
+                    <div className="text-[11px] text-ink/65 leading-snug">
                       <span className="font-black text-ink">{phaseShorts.length}</span> Shorts in this phase
-                      <span className="text-ink/35 mx-1">·</span>
+                      <span className="text-ink/65 mx-1">·</span>
                       <span className="font-bold" style={{ color: phaseShortsPerWk >= 3 ? '#1FBE7A' : phaseShortsPerWk >= 1.5 ? '#FFD24C' : '#FF4A1C' }}>
                         {phaseShortsPerWk}/wk
                       </span>
                     </div>
                   )}
-                  <div className="text-[10px] font-bold text-ink/40 mt-1">
+                  <div className="text-[10px] font-bold text-ink/65 mt-1">
                     Recommended cadence: {micro.cadence}
                   </div>
                 </div>
@@ -8853,7 +8853,7 @@ function PhaseBlock({ phase, plan, expanded, onToggleExpand, onToggleActionStatu
 
         {/* Add to this phase — microsite-style action buttons */}
         <div className="mt-3 pt-3 flex flex-wrap gap-2" style={{ borderTop: '1px solid rgba(14,14,14,0.08)' }}>
-          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/45 w-full mb-1">
+          <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-ink/65 w-full mb-1">
             Add to {phase.name}
           </span>
           {([
@@ -9025,12 +9025,12 @@ function WeekRow({
           <div className="w-1.5 h-1.5 rounded-full" style={{ background: signalMeta.color }} />
           <span className="text-[11px] font-bold" style={{ color: signalMeta.color }}>{signalMeta.label}</span>
         </div>
-        <span className="text-ink/20">·</span>
-        <span className="text-[11px] font-semibold text-ink/50 truncate">{actionMeta.label}</span>
+        <span className="text-ink/65">·</span>
+        <span className="text-[11px] font-semibold text-ink/65 truncate">{actionMeta.label}</span>
         {breakdownLine ? (
           <>
-            <span className="text-ink/20">·</span>
-            <span className="text-[10px] font-semibold text-ink/50 truncate">{breakdownLine}</span>
+            <span className="text-ink/65">·</span>
+            <span className="text-[10px] font-semibold text-ink/65 truncate">{breakdownLine}</span>
             {hasCollab && (
               <span
                 className="text-[9px] font-black uppercase tracking-[0.1em] px-1.5 py-0.5 rounded-full shrink-0"
@@ -9043,11 +9043,11 @@ function WeekRow({
           </>
         ) : contextLine ? (
           <>
-            <span className="text-ink/20">·</span>
-            <span className="text-[10px] font-semibold text-ink/40 truncate">{contextLine}</span>
+            <span className="text-ink/65">·</span>
+            <span className="text-[10px] font-semibold text-ink/65 truncate">{contextLine}</span>
           </>
         ) : null}
-        <span className="ml-auto text-[10px] text-ink/30">▸</span>
+        <span className="ml-auto text-[10px] text-ink/65">▸</span>
       </button>
     );
   }
@@ -9066,7 +9066,7 @@ function WeekRow({
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[10px] font-semibold text-ink/30">{week.dateRange}</span>
+          <span className="text-[10px] font-semibold text-ink/65">{week.dateRange}</span>
           <button
             onClick={() => onOpenAdd(week.week)}
             className="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-[0.12em] text-white hover:shadow transition-all"
@@ -9076,7 +9076,7 @@ function WeekRow({
             + Add content
           </button>
           {!isCurrent && (
-            <button onClick={() => setOpen(false)} className="text-ink/30 hover:text-ink/60 text-[10px]">▴</button>
+            <button onClick={() => setOpen(false)} className="text-ink/65 hover:text-ink/60 text-[10px]">▴</button>
           )}
         </div>
       </div>
@@ -9084,16 +9084,16 @@ function WeekRow({
       {/* Signal + Action — big, label-only, no paragraph */}
       <div className="px-4 pb-3 flex items-center gap-6 flex-wrap">
         <div className="flex items-baseline gap-2">
-          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/40">Signal</span>
+          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65">Signal</span>
           <span className="text-base font-black leading-none" style={{ color: signalMeta.color }}>{signalMeta.label}</span>
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/40">Action</span>
+          <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-ink/65">Action</span>
           <span className="text-base font-black leading-none" style={{ color: actionMeta.color }}>{actionMeta.label}</span>
         </div>
         {breakdownLine && (
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-semibold text-ink/50">{breakdownLine}</span>
+            <span className="text-[10px] font-semibold text-ink/65">{breakdownLine}</span>
             {hasCollab && (
               <span
                 className="text-[9px] font-black uppercase tracking-[0.1em] px-1.5 py-0.5 rounded-full"
@@ -9106,14 +9106,14 @@ function WeekRow({
           </div>
         )}
         {!breakdownLine && contextLine && (
-          <span className="text-[10px] font-semibold text-ink/40">{contextLine}</span>
+          <span className="text-[10px] font-semibold text-ink/65">{contextLine}</span>
         )}
       </div>
 
       {/* Missing action buttons — only for current week, only items with gaps */}
       {isCurrent && missingKinds.length > 0 && (
         <div className="px-4 pb-4">
-          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/55 mb-2">Missing:</div>
+          <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink/65 mb-2">Missing:</div>
           <div className="flex flex-wrap gap-2">
             {missingKinds.map((kind) => {
               const meta = MISSING_ACTION_META[kind];
@@ -9141,7 +9141,7 @@ function WeekRow({
         <div className="px-4 pb-3">
           <button
             onClick={() => setShowDetails((s) => !s)}
-            className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/40 hover:text-ink/70 transition-colors"
+            className="text-[10px] font-bold uppercase tracking-[0.12em] text-ink/65 hover:text-ink/70 transition-colors"
           >
             {showDetails ? '▲ Hide content' : '▼ View content'}
           </button>
@@ -9296,11 +9296,11 @@ function AddContentModal({ plan, initialWeek, initialKind, onAdd, onClose }: {
         <div className="px-6 pt-5 pb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h3 className="text-sm font-black uppercase tracking-[0.18em] text-ink">Add content</h3>
-            <span className="text-[10px] font-bold text-ink/40">{step}/2</span>
+            <span className="text-[10px] font-bold text-ink/65">{step}/2</span>
           </div>
           <button
             onClick={onClose}
-            className="text-ink/40 hover:text-ink text-xl leading-none"
+            className="text-ink/65 hover:text-ink text-xl leading-none"
             title="Close"
           >
             ×
@@ -9347,14 +9347,14 @@ function AddContentModal({ plan, initialWeek, initialKind, onAdd, onClose }: {
               </span>
               <button
                 onClick={() => setStep(1)}
-                className="text-[10px] font-semibold text-ink/40 hover:text-ink/70"
+                className="text-[10px] font-semibold text-ink/65 hover:text-ink/70"
               >
                 Change
               </button>
             </div>
 
             <label className="block mb-4">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/40 mb-1">Title</span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/65 mb-1">Title</span>
               <input
                 autoFocus
                 value={title}
@@ -9365,7 +9365,7 @@ function AddContentModal({ plan, initialWeek, initialKind, onAdd, onClose }: {
             </label>
 
             <label className="block mb-4">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/40 mb-1">Date</span>
+              <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/65 mb-1">Date</span>
               <input
                 type="date"
                 value={date}
@@ -9377,7 +9377,7 @@ function AddContentModal({ plan, initialWeek, initialKind, onAdd, onClose }: {
             {/* Video format — only for videos */}
             {kind === 'video' && (
               <label className="block mb-4">
-                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/40 mb-1">Format</span>
+                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/65 mb-1">Format</span>
                 <select
                   value={videoSubtype}
                   onChange={(e) => setVideoSubtype(e.target.value as VideoSubtype)}
@@ -9393,7 +9393,7 @@ function AddContentModal({ plan, initialWeek, initialKind, onAdd, onClose }: {
             {/* Drop type — only for videos, drives the support plan */}
             {kind === 'video' && (
               <label className="block mb-4">
-                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/40 mb-1">Drop type</span>
+                <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/65 mb-1">Drop type</span>
                 <select
                   value={dropType}
                   onChange={(e) => setDropType(e.target.value as DropType)}
@@ -9409,7 +9409,7 @@ function AddContentModal({ plan, initialWeek, initialKind, onAdd, onClose }: {
             {/* Distribution flags — videos only (collab / paid push / cross-post) */}
             {kind === 'video' && (
               <div className="mb-5">
-                <div className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/40 mb-2">Distribution</div>
+                <div className="block text-[10px] font-bold uppercase tracking-[0.12em] text-ink/65 mb-2">Distribution</div>
                 <div className="flex flex-col gap-1.5">
                   <label className="flex items-center gap-2 cursor-pointer text-[12px] font-semibold text-ink/80">
                     <input
@@ -9418,7 +9418,7 @@ function AddContentModal({ plan, initialWeek, initialKind, onAdd, onClose }: {
                       onChange={(e) => setDistCollab(e.target.checked)}
                       className="accent-ink"
                     />
-                    <span>Collab <span className="text-ink/40 font-normal">(YouTube collab feature)</span></span>
+                    <span>Collab <span className="text-ink/65 font-normal">(YouTube collab feature)</span></span>
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer text-[12px] font-semibold text-ink/80">
                     <input
@@ -9442,10 +9442,10 @@ function AddContentModal({ plan, initialWeek, initialKind, onAdd, onClose }: {
               </div>
             )}
 
-            <div className="mb-5 text-[11px] text-ink/50">
-              <span className="font-semibold text-ink/40 uppercase tracking-[0.12em] text-[9px] mr-2">Week</span>
+            <div className="mb-5 text-[11px] text-ink/65">
+              <span className="font-semibold text-ink/65 uppercase tracking-[0.12em] text-[9px] mr-2">Week</span>
               <span className="font-bold text-ink">W{suggestedWeek}</span>
-              <span className="text-ink/30"> · auto from date</span>
+              <span className="text-ink/65"> · auto from date</span>
             </div>
 
             <button
@@ -9938,11 +9938,11 @@ export default function YouTubeCampaignCoach() {
         <div className="mt-6">
           <button
             onClick={() => setPlanOpen((o) => !o)}
-            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[11px] font-mono uppercase tracking-[0.18em] text-ink/55 hover:text-ink/80 transition-colors"
+            className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-[11px] font-mono uppercase tracking-[0.18em] text-ink/65 hover:text-ink/80 transition-colors"
             style={{ background: '#F6F1E7' }}
           >
             <span>Campaign Plan — what&apos;s scheduled, supported, and missing</span>
-            <span className="text-ink/40">{planOpen ? '▲' : '▼'}</span>
+            <span className="text-ink/65">{planOpen ? '▲' : '▼'}</span>
           </button>
         </div>
 

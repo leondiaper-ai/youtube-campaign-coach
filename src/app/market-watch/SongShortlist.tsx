@@ -28,7 +28,7 @@ function Trend({ points, note }: { points: { ts: string; views: number }[]; note
   if (points.length < 2) {
     /* One short line on the face of the card. The full explanation of why
        there is no history belongs in the drawer, not in the scan view. */
-    return <div className="text-[10px] text-ink/35 mt-1">
+    return <div className="text-[10px] text-ink/65 mt-1">
       {points.length === 1 ? 'One reading — a trend needs two.' : 'No recorded history for this video.'}
     </div>;
   }
@@ -51,7 +51,7 @@ function Trend({ points, note }: { points: { ts: string; views: number }[]; note
                   r="1.1" fill="#0E0E0E" fillOpacity="0.35" />
         ))}
       </svg>
-      <div className="text-[9px] text-ink/35 tabular-nums mt-0.5">
+      <div className="text-[9px] text-ink/65 tabular-nums mt-0.5">
         Full history: {points.length} readings · {dt(points[0].ts)} – {dt(points[points.length - 1].ts)}
       </div>
     </div>
@@ -61,11 +61,11 @@ function Trend({ points, note }: { points: { ts: string; views: number }[]; note
 const Metric = ({ value, label, scope, scopeB }: { value: string; label: string; scope?: string; scopeB?: string }) => (
   <div className="min-w-0">
     <div className="m-fig text-[19px] font-black leading-none tabular-nums truncate">{value}</div>
-    <div className="text-[9px] uppercase tracking-[0.1em] text-ink/40 mt-1 truncate">{label}</div>
-    {scope && <div className="text-[9px] text-ink/30 truncate">{scope}</div>}
+    <div className="text-[9px] uppercase tracking-[0.1em] text-ink/65 mt-1 truncate">{label}</div>
+    {scope && <div className="text-[9px] text-ink/65 truncate">{scope}</div>}
     {/* The exact dates the figure covers, so the window can never be read
         off the trend line underneath, which spans the whole series. */}
-    {scopeB && <div className="text-[9px] text-ink/30 truncate tabular-nums">{scopeB}</div>}
+    {scopeB && <div className="text-[9px] text-ink/65 truncate tabular-nums">{scopeB}</div>}
   </div>
 );
 
@@ -80,14 +80,14 @@ function SavePanel({ card, onSave, onCancel, destinations }: any) {
     <div className="border-t border-line bg-raised px-3 py-2.5">
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className="text-[9px] uppercase tracking-wider font-bold text-ink/40">Destination</span>
+          <span className="text-[9px] uppercase tracking-wider font-bold text-ink/65">Destination</span>
           <input list="mw-dests" value={dest} onChange={e => setDest(e.target.value)}
             placeholder="Destination to decide"
             className="w-full text-[12px] border border-line rounded-lg px-2 py-1 mt-0.5 bg-surface" />
           <datalist id="mw-dests">{destinations.map((d: any) => <option key={d.key} value={d.name} />)}</datalist>
         </label>
         <label className="block">
-          <span className="text-[9px] uppercase tracking-wider font-bold text-ink/40">Treatment</span>
+          <span className="text-[9px] uppercase tracking-wider font-bold text-ink/65">Treatment</span>
           <input value={treatment} onChange={e => setTreatment(e.target.value)}
             placeholder="Existing asset or new treatment"
             className="w-full text-[12px] border border-line rounded-lg px-2 py-1 mt-0.5 bg-surface" />
@@ -99,7 +99,7 @@ function SavePanel({ card, onSave, onCancel, destinations }: any) {
         {([['undecided', 'Undecided'], ['owned', 'VMG owned'], ['reference', 'Reference only']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setKind(k)}
             className={`text-[10px] font-bold uppercase tracking-wider rounded px-2 py-1 border transition ${
-              kind === k ? 'bg-ink text-paper border-ink' : 'bg-surface border-line text-ink/50'}`}>{l}</button>
+              kind === k ? 'bg-ink text-paper border-ink' : 'bg-surface border-line text-ink/65'}`}>{l}</button>
         ))}
       </div>
       <input value={note} onChange={e => setNote(e.target.value)} placeholder="Note (optional)"
@@ -110,7 +110,7 @@ function SavePanel({ card, onSave, onCancel, destinations }: any) {
           className="text-[11px] font-bold uppercase tracking-wider bg-ink text-paper rounded-lg px-3 py-1.5 disabled:opacity-40">
           {busy ? 'Saving…' : 'Save to shortlist'}
         </button>
-        <button onClick={onCancel} className="text-[11px] text-ink/45 px-2">Cancel</button>
+        <button onClick={onCancel} className="text-[11px] text-ink/65 px-2">Cancel</button>
       </div>
     </div>
   );
@@ -133,16 +133,16 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <div className="text-[13px] font-black leading-tight truncate" title={c.song}>{c.song}</div>
-              <div className="text-[11px] text-ink/50 truncate">{c.artist}</div>
+              <div className="text-[11px] text-ink/65 truncate">{c.artist}</div>
             </div>
             <span className="shrink-0 text-[9px] font-black uppercase tracking-[0.1em] px-1.5 py-0.5 rounded"
               style={{ background: L.bg, color: L.fg }}>{L.label}</span>
           </div>
           <div className="flex gap-1.5 mt-1.5 flex-wrap">
             {(c.featured.treatments.length ? c.featured.treatments : ['untagged']).slice(0, 2).map((t: string) => (
-              <span key={t} className="text-[9px] uppercase tracking-wider text-ink/45 bg-raised rounded px-1.5 py-0.5">{t}</span>
+              <span key={t} className="text-[9px] uppercase tracking-wider text-ink/65 bg-raised rounded px-1.5 py-0.5">{t}</span>
             ))}
-            {c.featured.isShort && <span className="text-[9px] uppercase tracking-wider text-ink/45 bg-raised rounded px-1.5 py-0.5">short</span>}
+            {c.featured.isShort && <span className="text-[9px] uppercase tracking-wider text-ink/65 bg-raised rounded px-1.5 py-0.5">short</span>}
           </div>
         </div>
       </div>
@@ -168,7 +168,7 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
 
       {/* Shorts are reported beside the record, never added to it. */}
       {c.shorts.count > 0 && (
-        <div className="px-3 pb-2 text-[10px] text-ink/45">
+        <div className="px-3 pb-2 text-[10px] text-ink/65">
           Separately: {c.shorts.count} Short{c.shorts.count > 1 ? 's' : ''}
           {c.shorts.views != null ? `, ${fmtNum(c.shorts.views)} views combined` : ', views unavailable'} — not included above.
         </div>
@@ -178,8 +178,8 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
         {saved ? (
           <div className="flex items-center gap-2 border-t border-line bg-raised px-3 py-2">
             <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: '#0C6A3F' }}>✓ Shortlisted</span>
-            <span className="text-[10px] text-ink/45 truncate flex-1">{saved.destination} · {saved.treatment}</span>
-            <button onClick={onRemove} className="text-[10px] font-bold uppercase tracking-wider text-ink/40 hover:text-ink/70">Undo</button>
+            <span className="text-[10px] text-ink/65 truncate flex-1">{saved.destination} · {saved.treatment}</span>
+            <button onClick={onRemove} className="text-[10px] font-bold uppercase tracking-wider text-ink/65 hover:text-ink/70">Undo</button>
           </div>
         ) : panel ? (
           <SavePanel card={c} destinations={destinations} onCancel={() => setPanel(false)}
@@ -191,7 +191,7 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
               Add to shortlist
             </button>
             <button onClick={() => setDrawer(d => !d)}
-              className="text-[11px] font-bold uppercase tracking-wider text-ink/45 hover:text-ink/75 px-2">
+              className="text-[11px] font-bold uppercase tracking-wider text-ink/65 hover:text-ink/75 px-2">
               {drawer ? 'Hide evidence' : 'View evidence'}
             </button>
           </div>
@@ -206,7 +206,7 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
             <div className="mt-1 space-y-0.5">
               {c.fullTrack.assets.map((a: any) => (
                 <a key={a.id} href={a.url} target="_blank" rel="noreferrer" className="block text-ink/60 hover:underline truncate">
-                  · {a.title} <span className="tabular-nums text-ink/40">{a.views == null ? 'n/a' : fmtNum(a.views)}</span>
+                  · {a.title} <span className="tabular-nums text-ink/65">{a.views == null ? 'n/a' : fmtNum(a.views)}</span>
                 </a>
               ))}
             </div>
@@ -214,7 +214,7 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
           {c.shorts.best && (
             <Row label="Best Short">
               <a href={c.shorts.best.url} target="_blank" rel="noreferrer" className="text-ink/60 hover:underline">
-                {c.shorts.best.title} <span className="tabular-nums text-ink/40">{fmtNum(c.shorts.best.views ?? 0)}</span>
+                {c.shorts.best.title} <span className="tabular-nums text-ink/65">{fmtNum(c.shorts.best.views ?? 0)}</span>
               </a>
             </Row>
           )}
@@ -229,7 +229,7 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
               <div className="mt-1 space-y-1">
                 {c.comments.sample.map((t: any, i: number) => (
                   <div key={i} className="text-ink/60 border-l-2 border-line pl-2">
-                    “{t.text.slice(0, 140)}” <span className="text-ink/35">— {t.likeCount} likes</span>
+                    “{t.text.slice(0, 140)}” <span className="text-ink/65">— {t.likeCount} likes</span>
                   </div>
                 ))}
               </div>
@@ -239,10 +239,10 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
             <Row label="Seen on monitored market channels">
               {c.marketAppearances.map((m: any) => (
                 <a key={m.url} href={m.url} target="_blank" rel="noreferrer" className="block text-ink/60 hover:underline truncate">
-                  · {m.channel}: {m.title} <span className="tabular-nums text-ink/40">{m.views == null ? 'n/a' : fmtNum(m.views)}</span>
+                  · {m.channel}: {m.title} <span className="tabular-nums text-ink/65">{m.views == null ? 'n/a' : fmtNum(m.views)}</span>
                 </a>
               ))}
-              <div className="text-ink/35 mt-1">Reference examples. These are not channels VMG controls.</div>
+              <div className="text-ink/65 mt-1">Reference examples. These are not channels VMG controls.</div>
             </Row>
           )}
           {c.campaign && (
@@ -262,7 +262,7 @@ function Card({ c, saved, onSave, onRemove, destinations }: any) {
 
 const Row = ({ label, children }: any) => (
   <div className="mb-2 last:mb-0">
-    <div className="text-[9px] uppercase tracking-[0.1em] font-bold text-ink/35 mb-0.5">{label}</div>
+    <div className="text-[9px] uppercase tracking-[0.1em] font-bold text-ink/65 mb-0.5">{label}</div>
     <div className="text-ink/70 leading-snug">{children}</div>
   </div>
 );
@@ -304,7 +304,7 @@ export default function SongShortlist() {
     if (j?.shortlist) setShortlist(j.shortlist);
   }, []);
 
-  if (busy && !data) return <div className="rounded-card border border-line bg-surface p-4 text-[13px] text-ink/45">Reading song evidence…</div>;
+  if (busy && !data) return <div className="rounded-card border border-line bg-surface p-4 text-[13px] text-ink/65">Reading song evidence…</div>;
   if (!data || data.error) return <div className="rounded-card border border-line bg-surface p-4 text-[13px] text-ink/60">Could not load song evidence.</div>;
 
   const cards: any[] = data.cards ?? [];
@@ -322,11 +322,11 @@ export default function SongShortlist() {
         {(['candidates', 'saved'] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`text-[12px] font-bold uppercase tracking-wider pb-1 border-b-2 transition ${
-              tab === t ? 'border-ink text-ink' : 'border-transparent text-ink/40 hover:text-ink/70'}`}>
+              tab === t ? 'border-ink text-ink' : 'border-transparent text-ink/65 hover:text-ink/70'}`}>
             {t === 'candidates' ? 'Candidates' : `Shortlist (${saved.length})`}
           </button>
         ))}
-        <span className="ml-auto text-[11px] text-ink/40">
+        <span className="ml-auto text-[11px] text-ink/65">
           {d.featuredAssetsWithMeasuredWindow ?? 0} of {d.songsBuilt ?? 0} songs have a measured {d.windowDays ?? 7}-day window
         </span>
       </div>
@@ -339,14 +339,14 @@ export default function SongShortlist() {
                 <span className="text-[11px] font-black uppercase tracking-[0.12em]" style={{ color: LENS[lens].fg }}>
                   {LENS[lens].label}
                 </span>
-                <span className="text-[10px] text-ink/35">
+                <span className="text-[10px] text-ink/65">
                   {lens === 'moving' ? 'Views added over a measured window. Songs without dated observations are absent, not estimated.'
                    : lens === 'extending' ? 'A specific asset-level signal worth a follow-up.'
                    : 'Most consumption on the song’s own best full-track asset. Popularity earns consideration, not destination fit.'}
                 </span>
               </div>
               {list.length === 0 ? (
-                <div className="rounded-card border border-line bg-surface px-4 py-3 text-[12px] text-ink/50">
+                <div className="rounded-card border border-line bg-surface px-4 py-3 text-[12px] text-ink/65">
                   Nothing qualifies. {lens === 'moving' ? String(d.note ?? '') : ''}
                 </div>
               ) : (
@@ -363,13 +363,13 @@ export default function SongShortlist() {
       ) : (
         <div>
           {saved.length === 0 ? (
-            <div className="rounded-card border border-line bg-surface px-4 py-3 text-[13px] text-ink/55">
+            <div className="rounded-card border border-line bg-surface px-4 py-3 text-[13px] text-ink/65">
               Nothing shortlisted yet.
             </div>
           ) : (
             <div className="rounded-card border border-line bg-surface overflow-x-auto">
               <table className="w-full text-[12px] min-w-[640px]">
-                <thead><tr className="text-[10px] uppercase tracking-wider text-ink/40 border-b border-line">
+                <thead><tr className="text-[10px] uppercase tracking-wider text-ink/65 border-b border-line">
                   <th className="text-left font-bold px-3 py-2">Song</th>
                   <th className="text-left font-bold px-2">Why</th>
                   <th className="text-left font-bold px-2">Destination</th>
@@ -382,20 +382,20 @@ export default function SongShortlist() {
                     <tr key={s.key} className="border-b border-line last:border-0">
                       <td className="px-3 py-2">
                         <div className="font-bold">{s.song}</div>
-                        <div className="text-ink/45 text-[11px]">{s.artist}</div>
+                        <div className="text-ink/65 text-[11px]">{s.artist}</div>
                       </td>
                       <td className="px-2 text-ink/60">{LENS[s.lens]?.label ?? s.lens}</td>
                       <td className="px-2">
                         <div>{s.destination}</div>
                         <div className="text-[10px] uppercase tracking-wider"
-                          style={{ color: s.destinationKind === 'owned' ? '#0C6A3F' : s.destinationKind === 'reference' ? '#8A4A1A' : 'rgba(14,14,14,0.35)' }}>
+                          style={{ color: s.destinationKind === 'owned' ? '#0C6A3F' : s.destinationKind === 'reference' ? '#8A4A1A' : '#6a645b' }}>
                           {s.destinationKind === 'owned' ? 'VMG owned' : s.destinationKind === 'reference' ? 'Reference only' : 'Undecided'}
                         </div>
                       </td>
                       <td className="px-2 text-ink/70">{s.treatment}</td>
-                      <td className="px-2 text-ink/50">{s.permission}</td>
+                      <td className="px-2 text-ink/65">{s.permission}</td>
                       <td className="px-3 text-right">
-                        <button onClick={() => remove(s.key)} className="text-[10px] font-bold uppercase tracking-wider text-ink/35 hover:text-ink/70">Remove</button>
+                        <button onClick={() => remove(s.key)} className="text-[10px] font-bold uppercase tracking-wider text-ink/65 hover:text-ink/70">Remove</button>
                       </td>
                     </tr>
                   ))}
@@ -404,7 +404,7 @@ export default function SongShortlist() {
             </div>
           )}
           {saved.some((s: any) => s.note) && (
-            <div className="mt-3 text-[11px] text-ink/55">
+            <div className="mt-3 text-[11px] text-ink/65">
               {saved.filter((s: any) => s.note).map((s: any) => (
                 <div key={s.key} className="mb-1"><b>{s.song}</b> — {s.note}</div>
               ))}

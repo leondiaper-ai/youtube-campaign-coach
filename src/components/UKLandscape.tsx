@@ -150,13 +150,13 @@ export default function UKLandscape() {
 
   if (err) {
     return (
-      <div className="text-[13px] text-ink/50">
+      <div className="text-[13px] text-ink/65">
         UK Landscape data is not available right now.
       </div>
     );
   }
   if (!data) {
-    return <div className="text-[11px] uppercase tracking-[0.18em] text-ink/30">Loading…</div>;
+    return <div className="text-[11px] uppercase tracking-[0.18em] text-ink/65">Loading…</div>;
   }
 
   /* The page is as current as its most recently refreshed source.
@@ -206,10 +206,10 @@ export default function UKLandscape() {
           invites reading it as a recent-week number. Per-source
           detail now lives in the Sources note at the foot. */}
       <div className="mb-7 pb-5" style={{ borderBottom: `1px solid ${MUTED}` }}>
-        <span className="text-[11px] font-black uppercase tracking-[0.14em] text-ink/55">
+        <span className="text-[11px] font-black uppercase tracking-[0.14em] text-ink/65">
           Updated {dayYear(latestUpdate)}
         </span>
-        <span className="text-[11px] text-ink/40 tabular-nums">
+        <span className="text-[11px] text-ink/65 tabular-nums">
           {'  ·  '}Consumption data {range(data.freshness.consumptionFrom, data.freshness.consumptionThrough)}
         </span>
       </div>
@@ -224,7 +224,7 @@ export default function UKLandscape() {
             style={
               tab === t.id
                 ? { background: INK, color: PAPER }
-                : { background: PAPER, color: 'rgba(14,14,14,0.55)', border: `1px solid ${MUTED}` }
+                : { background: PAPER, color: '#6a645b', border: `1px solid ${MUTED}` }
             }
           >
             {t.label}
@@ -237,7 +237,7 @@ export default function UKLandscape() {
       {/* One line each. The methodology that used to live here — the
           collaboration rule, tracks vs videos — moved to the source
           note at the foot of the page. */}
-      <div className="text-[13px] text-ink/55 mb-5 max-w-[70ch] leading-snug">
+      <div className="text-[13px] text-ink/65 mb-5 max-w-[70ch] leading-snug">
         {tab === 'consumption' &&
           `Artists and tracks ranked by VMG UK YouTube consumption, ${shortRange(
             data.freshness.consumptionFrom,
@@ -255,14 +255,14 @@ export default function UKLandscape() {
             <div className="font-black tabular-nums leading-none" style={{ fontSize: 'clamp(1.6rem,3.2vw,2.5rem)' }}>
               {h.value}
             </div>
-            <div className="text-[10px] uppercase tracking-[0.14em] text-ink/40 mt-1.5">{h.label}</div>
-            {h.note && <div className="text-[10px] text-ink/25 mt-0.5">{h.note}</div>}
+            <div className="text-[10px] uppercase tracking-[0.14em] text-ink/65 mt-1.5">{h.label}</div>
+            {h.note && <div className="text-[10px] text-ink/65 mt-0.5">{h.note}</div>}
           </div>
         ))}
       </div>
 
       {tab === 'crossover' && (
-        <div className="flex items-center gap-2 mb-4 text-[10px] uppercase tracking-[0.12em] text-ink/35">
+        <div className="flex items-center gap-2 mb-4 text-[10px] uppercase tracking-[0.12em] text-ink/65">
           <span>Rank by</span>
           {(['uk', 'consumption'] as const).map((s) => (
             <button
@@ -272,7 +272,7 @@ export default function UKLandscape() {
               style={
                 sortCross === s
                   ? { background: BLUE, color: '#fff' }
-                  : { background: PAPER, border: `1px solid ${MUTED}`, color: 'rgba(14,14,14,0.5)' }
+                  : { background: PAPER, border: `1px solid ${MUTED}`, color: '#6a645b' }
               }
             >
               {s === 'uk' ? 'UK YouTube' : 'VMG Consumption'}
@@ -328,7 +328,7 @@ export default function UKLandscape() {
                       </span>
                     )}
                     {r.isCollab && (
-                      <span className="shrink-0 text-[9px] uppercase tracking-[0.14em] text-ink/30">collab</span>
+                      <span className="shrink-0 text-[9px] uppercase tracking-[0.14em] text-ink/65">collab</span>
                     )}
                   </div>
                   {/* Channel identity sits here rather than as its own column:
@@ -341,7 +341,7 @@ export default function UKLandscape() {
                       rel="noreferrer"
                       onClick={(e) => e.stopPropagation()}
                       className="inline-flex items-center gap-1.5 mt-1 text-[11px] no-underline hover:underline"
-                      style={{ color: 'rgba(14,14,14,0.45)' }}
+                      style={{ color: '#6a645b' }}
                     >
                       <svg width="13" height="10" viewBox="0 0 24 17" aria-hidden="true">
                         <path d="M23.5 2.7A3 3 0 0 0 21.4.6C19.6 0 12 0 12 0s-7.6 0-9.4.6A3 3 0 0 0 .5 2.7C0 4.5 0 8.5 0 8.5s0 4 .5 5.8a3 3 0 0 0 2.1 2.1c1.8.6 9.4.6 9.4.6s7.6 0 9.4-.6a3 3 0 0 0 2.1-2.1c.5-1.8.5-5.8.5-5.8s0-4-.5-5.8Z" fill="#FF0000"/>
@@ -351,16 +351,16 @@ export default function UKLandscape() {
                     </a>
                   )}
                   {tab === 'consumption' && r.tracks.length > 0 && (
-                    <div className="text-[11px] text-ink/40 mt-0.5 truncate">
+                    <div className="text-[11px] text-ink/65 mt-0.5 truncate">
                       {r.tracks[0].track}
                       {r.tracks.length > 1 && ` · +${r.tracks.length - 1} more`}
                     </div>
                   )}
                   {tab === 'consumption' && !r.youtubeChannelUrl && (
-                    <div className="text-[10px] text-ink/25 mt-1">No matched channel</div>
+                    <div className="text-[10px] text-ink/65 mt-1">No matched channel</div>
                   )}
                   {tab === 'biggest' && r.ukTerritoryRank != null && (
-                    <div className="text-[11px] text-ink/40 mt-0.5">
+                    <div className="text-[11px] text-ink/65 mt-0.5">
                       UK is their #{r.ukTerritoryRank} YouTube territory
                     </div>
                   )}
@@ -372,7 +372,7 @@ export default function UKLandscape() {
                     <div className="font-black tabular-nums leading-none" style={{ fontSize: 'clamp(1.1rem,2vw,1.6rem)' }}>
                       {fmt(r.consumption)}
                     </div>
-                    <div className="text-[9px] uppercase tracking-[0.14em] text-ink/35 mt-1">UK consumption</div>
+                    <div className="text-[9px] uppercase tracking-[0.14em] text-ink/65 mt-1">UK consumption</div>
                   </div>
                 )}
 
@@ -382,7 +382,7 @@ export default function UKLandscape() {
                       <div className="font-black tabular-nums leading-none" style={{ fontSize: 'clamp(0.95rem,1.7vw,1.35rem)' }}>
                         {fmt(r.consumption)}
                       </div>
-                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/35 mt-1">VMG consumption</div>
+                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/65 mt-1">VMG consumption</div>
                     </div>
                     <div className="text-right">
                       <div
@@ -391,13 +391,13 @@ export default function UKLandscape() {
                       >
                         {fmt(r.ukMonthlyViews)}
                       </div>
-                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/35 mt-1">UK YouTube monthly</div>
+                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/65 mt-1">UK YouTube monthly</div>
                     </div>
                     <div className="hidden sm:block text-right w-[78px]">
                       <div className="font-black tabular-nums leading-none text-[15px]" style={{ color: GREEN }}>
                         #{r.ukTerritoryRank ?? '—'}
                       </div>
-                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/35 mt-1">UK territory</div>
+                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/65 mt-1">UK territory</div>
                     </div>
                   </div>
                 )}
@@ -411,15 +411,15 @@ export default function UKLandscape() {
                       >
                         {fmt(r.ukMonthlyViews)}
                       </div>
-                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/35 mt-1">UK YouTube monthly</div>
+                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/65 mt-1">UK YouTube monthly</div>
                     </div>
                     <div className="hidden md:block text-right w-[80px]">
                       <div className="font-bold tabular-nums leading-none text-[13px] text-ink/60">{fmt(r.subscribers)}</div>
-                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/30 mt-1">Subs · global</div>
+                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/65 mt-1">Subs · global</div>
                     </div>
                     <div className="hidden lg:block text-right w-[92px]">
                       <div className="font-bold tabular-nums leading-none text-[13px] text-ink/60">{fmt(r.lifetimeViews)}</div>
-                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/30 mt-1">Lifetime · global</div>
+                      <div className="text-[9px] uppercase tracking-[0.12em] text-ink/65 mt-1">Lifetime · global</div>
                     </div>
                   </div>
                 )}
@@ -428,7 +428,7 @@ export default function UKLandscape() {
               {/* expanded tracks */}
               {tab === 'consumption' && isOpen && r.tracks.length > 0 && (
                 <div className="px-4 sm:px-5 pb-4" style={{ borderTop: `1px solid ${MUTED}` }}>
-                  <div className="text-[9px] uppercase tracking-[0.14em] text-ink/30 pt-3 pb-2">
+                  <div className="text-[9px] uppercase tracking-[0.14em] text-ink/65 pt-3 pb-2">
                     Biggest consuming tracks
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -461,7 +461,7 @@ export default function UKLandscape() {
         <button
           onClick={() => setShowAll(!showAll)}
           className="mt-4 px-4 py-2 rounded text-[10px] font-black uppercase tracking-[0.12em]"
-          style={{ background: PAPER, border: `1px solid ${MUTED}`, color: 'rgba(14,14,14,0.55)' }}
+          style={{ background: PAPER, border: `1px solid ${MUTED}`, color: '#6a645b' }}
         >
           {showAll ? 'Show top 20' : `Show all ${rows.length}`}
         </button>

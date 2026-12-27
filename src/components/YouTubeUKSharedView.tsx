@@ -16,7 +16,7 @@ import { listAllTeamEntries } from '@/lib/teamWatcherStore';
 import { TEAMS, TEAM_SLUGS } from '@/lib/teams';
 import { readAllLiveSnaps, readSyncMeta } from '@/lib/kvCache';
 import { listPinned } from '@/lib/campaignStore';
-import { readHistory } from '@/lib/snapshots';
+import { readHistories } from '@/lib/snapshots';
 import { normalizeChannelData, rawDelta, computeWoW, observedViewsWoW } from '@/lib/youtube/normalizeChannelData';
 import ChannelHealthBoard, { type RowData, type TopVideo, type MarketFormatStats } from '@/components/ChannelHealthBoard';
 import { computeMultiformat } from '@/lib/contentStructure';
@@ -96,17 +96,14 @@ export default async function YouTubeUKSharedView({
      fetch is the stored daily history, batched into one Redis mget so
      the Formats column costs a single round trip for the whole roster
      rather than one per artist. */
-  const formatDaysByChannel = await readFormatDaysBatch(
-    allArtists
-      .map((a) => (a.channelHandle ? snapMap.get(a.channelHandle)?.channelId : null))
-      .filter(Boolean) as string[],
-  );
+  const channelIds = allArtists.map((a) => (a.channelHandle ? snapMap.get(a.channelHandle)?.channelId : null)).filter(Boolean) as string[];
+  const [formatDaysByChannel, histories] = await Promise.all([readFormatDaysBatch(channelIds), readHistories(channelIds)]);
 
   const rows: RowData[] = await Promise.all(
     allArtists.map(async (a) => {
       const snap = a.channelHandle ? (snapMap.get(a.channelHandle) ?? null) : null;
       const history =
-        snap?.channelId && !snap.error ? await readHistory(snap.channelId) : [];
+        snap?.channelId && !snap.error ? histories.get(snap.channelId) ?? [] : [];
 
       // ── Normalized data layer ───────────────────────────────────────────
       const nc = normalizeChannelData(snap, history);

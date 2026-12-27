@@ -18,6 +18,7 @@ function load(file) {
     if (name.endsWith('.css')) return {};
     if (name.startsWith('@/') || name.startsWith('.')) {
       const target = name.startsWith('@/') ? path.resolve('src', name.slice(2)) : path.resolve(path.dirname(file), name);
+      if (target.endsWith('.json')) return JSON.parse(fs.readFileSync(target, 'utf8'));
       return load(target + (fs.existsSync(target+'.ts') ? '.ts' : '.tsx'));
     }
     return require(name);
@@ -165,7 +166,7 @@ async function checkAccess() {
   }
   const { config } = load('src/middleware.ts');
   const { pathToRegexp } = (() => { try { return require('next/dist/compiled/path-to-regexp'); } catch { return {}; } })();
-  if (pathToRegexp) for (const [url, covered] of [['/api/coach', true], ['/api/campaign-notes', true], ['/api/brand-new', true], ['/weekly-pulse/partisan/campaign-briefing', true], ['/api/deep-dive/make', false], ['/api/surf', false], ['/idles', false]]) {
+  if (pathToRegexp) for (const [url, covered] of [['/api/coach', true], ['/api/campaign-notes', true], ['/api/brand-new', true], ['/weekly-pulse/partisan/campaign-briefing', true], ['/api/deep-dive/make', false], ['/api/surf', false], ['/idles', true], ['/idles/cover.jpg', false], ['/_next/static/x.js', false], ['/teams', true], ['/brand-new', true]]) {
     assert.equal(config.matcher.some(m => pathToRegexp(m).test(url)), covered, url);
   }
   const auth = 'Basic ' + Buffer.from('partisan:label-test-only').toString('base64');

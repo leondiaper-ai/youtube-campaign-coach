@@ -15,7 +15,7 @@ import { listAllTeamEntries } from '@/lib/teamWatcherStore';
 import { TEAMS, TEAM_SLUGS } from '@/lib/teams';
 import { readAllLiveSnaps, readSyncMeta } from '@/lib/kvCache';
 import { listPinned } from '@/lib/campaignStore';
-import { readHistory } from '@/lib/snapshots';
+import { readHistories } from '@/lib/snapshots';
 import { normalizeChannelData, rawDelta, computeWoW, observedViewsWoW } from '@/lib/youtube/normalizeChannelData';
 import ChannelHealthBoard, { type RowData, type TopVideo, type MarketFormatStats } from '@/components/ChannelHealthBoard';
 import { computeMultiformat } from '@/lib/contentStructure';
@@ -50,7 +50,10 @@ export default async function ControlPage({
   /* Every internal link on this page carries the market. The page resolved it
      and then discarded it, which is the most common way a workspace leaks. */
   const mq = market.id === 'uk' ? '' : `?market=${market.id}`;
-  const custom = await listCustomArtists();
+  // All asked for together. One after another, this page took over eight seconds to answer.
+  const [custom, teamEntries, allArtists, syncMeta, pinned] = await Promise.all([
+    listCustomArtists(), label ? [] : listAllTeamEntries(TEAM_SLUGS), getArtistsForMarket(market.id), readSyncMeta(), listPinned(market.id),
+  ]);
 
   /* ── WHO ELSE IS WATCHING ───────────────────────────────────────────
      Artists a regional team adds already arrive here: everything added
@@ -61,19 +64,15 @@ export default async function ControlPage({
 
      So each row picks up the tag of the team that added it. Read-only,
      and keyed on channel id so a rename on their side cannot break it. */
-  const teamEntries = label ? [] : await listAllTeamEntries(TEAM_SLUGS);
   const teamTagByChannel = new Map(
     teamEntries.map(e => [e.channelId, TEAMS[e.team]?.regionTag ?? e.regionTag]),
   );
   /* Scoped to the market so the Watcher shows this team's roster. Markets
      with a team board get everyone on that board — see marketScope. */
-  const allArtists = await getArtistsForMarket(market.id);
   const labelReports = label ? allArtists.flatMap(artist => {
     const report = deepDiveFor(artist.name);
     return report ? [{ artist, report }] : [];
   }).sort((a, b) => a.artist.name.localeCompare(b.artist.name)) : [];
-  const syncMeta = await readSyncMeta();
-  const pinned = await listPinned(market.id);
   const pinnedSlugs = pinned.map((p) => p.slug);
 
   // Batch-read all cached snaps from KV (zero YouTube API calls)
@@ -88,17 +87,14 @@ export default async function ControlPage({
      fetch is the stored daily history, batched into one Redis mget so
      the Formats column costs a single round trip for the whole roster
      rather than one per artist. */
-  const formatDaysByChannel = await readFormatDaysBatch(
-    allArtists
-      .map((a) => (a.channelHandle ? snapMap.get(a.channelHandle)?.channelId : null))
-      .filter(Boolean) as string[],
-  );
+  const channelIds = allArtists.map((a) => (a.channelHandle ? snapMap.get(a.channelHandle)?.channelId : null)).filter(Boolean) as string[];
+  const [formatDaysByChannel, histories] = await Promise.all([readFormatDaysBatch(channelIds), readHistories(channelIds)]);
 
   const rows: RowData[] = await Promise.all(
     allArtists.map(async (a) => {
       const snap = a.channelHandle ? (snapMap.get(a.channelHandle) ?? null) : null;
       const history =
-        snap?.channelId && !snap.error ? await readHistory(snap.channelId) : [];
+        snap?.channelId && !snap.error ? histories.get(snap.channelId) ?? [] : [];
 
       // ── Normalized data layer ───────────────────────────────────────────
       const nc = normalizeChannelData(snap, history);
