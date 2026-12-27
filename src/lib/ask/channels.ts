@@ -88,7 +88,7 @@ function kinds(uploads: RecentUpload[]) {
 }
 
 /** One channel, in the detail its own page has. */
-export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[]; moving?: { title: string; gain: number }[]; next?: { title: string; why: string } | null; short?: boolean; /** Every upload we hold, for how long it's been since each kind of video. */ everything?: RecentUpload[]; whole?: boolean } = {}) {
+export function artistFacts(today: string, channel: Channel, more: { moments?: MarketMoment[]; formats?: FormatPerformance | null; gaps?: string[]; moving?: { title: string; gain: number }[]; next?: { title: string; why: string; studio?: string } | null; short?: boolean; /** Every upload we hold, for how long it's been since each kind of video. */ everything?: RecentUpload[]; whole?: boolean } = {}) {
   const b = basics(channel), uploads = channel.snap?.recentUploads ?? [], out = uploads.filter(u => u.live !== 'upcoming');
   const newest = [...out].sort((a, z) => Date.parse(z.publishedAt) - Date.parse(a.publishedAt)).slice(0, more.short ? 10 : 16), seen = new Set(newest.map(u => u.id));
   const biggest = Array.from(new Map([...(channel.snap?.topEverVideos ?? []), ...out].map(u => [u.id, u] as const)).values()).sort((a, z) => z.viewCount - a.viewCount).slice(0, more.short ? 6 : 12);

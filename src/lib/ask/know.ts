@@ -23,8 +23,9 @@ export function lessons(artist?: string) {
   return { our_lessons: LESSONS.map(l => l.think), ideas_from_other_deep_dives: PAST.filter(p => normaliseName(p.artist) !== own).map(p => p.idea) };
 }
 
-/** Our own deep dive on this artist, if there is one. */
-export function ownDive(artist: string, uploads: RecentUpload[] = []) {
+type OwnDive = { made?: string; still_to_do?: string[]; main_point?: string; big_idea?: string; already_works?: string[]; gaps_then?: string[]; ideas?: string[] };
+/** Our own deep dive on this artist, if there is one, without the advice that's been done since. */
+export function ownDive(artist: string, uploads: RecentUpload[] = []): OwnDive | undefined {
   const name = normaliseName(artist), dive = SEEDED_DEEP_DIVES[DEEP_DIVE_BY_NAME[name] ?? ''], idea = PAST.find(p => normaliseName(p.artist) === name)?.idea, said = adviceFor(artist, uploads);
   const still = said ? { made: said.made, still_to_do: said.tips } : undefined;
   if (!dive) return idea || still ? { ...still, big_idea: idea } : undefined;
