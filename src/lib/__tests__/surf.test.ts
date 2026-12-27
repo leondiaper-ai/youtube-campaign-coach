@@ -46,6 +46,14 @@ test('goes straight to a clear match, and asks when it is not sure', () => {
   assert.equal(chooseChannel('k trap', [ch('x', 'K TRAP OFFICIAL', 2), ch('real', 'K-Trap', 250_000)]).go?.id, 'real');
   assert.deepEqual(chooseChannel('k trap', [ch('x', 'K TRAP OFFICIAL', 2), ch('y', 'K-Trap TV', 90_000)]).maybe.map(m => m.id), ['y']);
   assert.equal(chooseChannel('new band', [ch('n', 'New Band', 300, { aka: 'New Band' })]).go?.id, 'n');
+  // A slip of the finger is asked about, never assumed.
+  const slip = chooseChannel('man / women / chainsaw', [ch('m', 'Man Woman Chainsaw', 4000), ch('d', 'Chainsaw Man Fans', 90_000)]);
+  assert.deepEqual([slip.go, slip.guess, slip.maybe.map(m => m.id)], [null, true, ['m']]);
+  assert.deepEqual(chooseChannel('artic monkeys', [ch('a', 'Official Arctic Monkeys', 5e6), ch('x', 'Artic Monkeys', 12)]).maybe.map(m => m.id), ['a']);
+  assert.equal(chooseChannel('raidohead', [ch('a', 'Radiohead', 3e6)]).guess, true);
+  assert.equal(chooseChannel('muse', [ch('a', 'Mude', 3e6)]).maybe.length, 0);
+  assert.equal(chooseChannel('the cure', [ch('a', 'The Cute', 3e6)]).maybe.length, 0);
+  assert.equal(chooseChannel('bush', [ch('a', 'Bush', 500_000), ch('b', 'BUSH', 300_000)]).guess, undefined);
 });
 
 test('finds the song inside a video title', () => {
