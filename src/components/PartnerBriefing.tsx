@@ -177,7 +177,7 @@ export default function PartnerBriefing({ showPulseNav = false, market = 'uk' }:
   const today = new Date().setHours(0, 0, 0, 0);
   for (const m of [...data.upcomingMoments].filter(m => m.date && new Date(`${m.date}T00:00:00`).getTime() >= today).sort((a, b) => a.date!.localeCompare(b.date!)))
     byDate.set(m.date!, [...(byDate.get(m.date!) ?? []), m]);
-  const dates = [...byDate], soon = dates.slice(0, 5), later = dates.slice(5);
+  const dates = Array.from(byDate), soon = dates.slice(0, 5), later = dates.slice(5);
   const tier = (n: number) => data.focusCampaigns.filter(c => c.tier === n);
   const [featured, active, rest] = [tier(1), tier(2), tier(3)];
   const section = 'mt-[clamp(44px,6vw,72px)]';

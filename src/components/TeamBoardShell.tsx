@@ -41,7 +41,7 @@ import {
   createContext, useContext, useState, useEffect, type ReactNode,
 } from 'react';
 import dynamic from 'next/dynamic';
-import { AppHeader } from '@/components/ui/AppHeader';
+import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
 import { BehaviourFrame } from '@/components/BehaviourFrame';
 
 const CampaignBehaviour = dynamic(() => import('./CampaignBehaviour'), {
@@ -53,8 +53,6 @@ const CampaignBehaviour = dynamic(() => import('./CampaignBehaviour'), {
   ),
 });
 
-const PAPER = '#FAF7F2';
-const INK = '#0E0E0E';
 const SOFT = '#F6F1E7';
 
 /** One workspace artist, as the behaviour rail needs them. */
@@ -177,19 +175,10 @@ export default function TeamBoardShell({
      opening an empty room. */
   if (tab === 'behaviour' && !current) {
     return (
-      <main className="min-h-screen" style={{ background: PAPER, color: INK }}>
-        <div className="max-w-[1080px] mx-auto px-6 py-10 text-center">
-          <p className="text-[13px] text-[#5d574e] max-w-[420px] mx-auto mb-4 mt-16">
-            Add an artist to this workspace and their upload timeline,
-            formats and follow-up window appear here.
-          </p>
-          <button
-            onClick={() => leaveBehaviour('all')}
-            className="text-[13px] text-[#5d574e] hover:text-ink"
-            style={{ background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            &larr; Board
-          </button>
+      <main className="min-h-screen bg-paper text-ink">
+        <div className="max-w-[1180px] mx-auto px-6 pb-16">
+          <PageTitle title="Channel behaviour" lede="Add an artist to this board and you’ll see when they upload, what they make and what they do after a release." />
+          <button type="button" onClick={() => leaveBehaviour('all')} className="btn solid">Back to the board</button>
         </div>
       </main>
     );
