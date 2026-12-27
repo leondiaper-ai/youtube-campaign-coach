@@ -18,3 +18,10 @@ test('a colon deep in a sentence isn’t a label, and markdown is dropped', () =
   assert.deepEqual(shape('Hello\n- **Film it live** at the show in Leeds, then add this caption: loud').body, [[{ text: 'Film it live at the show in Leeds, then add this caption: loud' }]]);
   assert.equal(neat('## The "Big" one, don\'t'), 'The “Big” one, don’t');
 });
+
+test('a label on its own line belongs to what follows it', () => {
+  assert.deepEqual(shape('Words for your Short\nTitle:\ncome in, coven\nPinned comment:\nWhich bit are you replaying?\nSet the Related video when you upload.'), {
+    head: 'Words for your Short',
+    body: [[{ name: 'Title', text: 'come in, coven' }, { name: 'Pinned comment', text: 'Which bit are you replaying?' }], 'Set the Related video when you upload.'],
+  });
+});

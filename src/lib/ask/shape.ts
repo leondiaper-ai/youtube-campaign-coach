@@ -16,10 +16,16 @@ const step = (line: string): Step => {
 
 export function shape(answer: string): Shape {
   const body: Shape['body'] = [];
+  let label = '';
   for (const line of neat(answer).split('\n').map(l => l.trim()).filter(Boolean)) {
     const item = line.match(/^(?:[-•*]|\d[.)])\s+(.*)/)?.[1], last = body[body.length - 1];
-    if (!item) body.push(line); else if (Array.isArray(last)) last.push(step(item)); else body.push([step(item)]);
+    // "Title:" on a line of its own names whatever comes next.
+    if (!item && !label && body.length && line.length <= NAME_MAX && /[^:]:$/.test(line)) { label = line.slice(0, -1); continue; }
+    const next = label ? { name: label, text: item ?? line } : item ? step(item) : null;
+    label = '';
+    if (!next) body.push(line); else if (Array.isArray(last)) last.push(next); else body.push([next]);
   }
+  if (label) body.push(`${label}:`);
   const first = body[0];
   // On its own, a short answer is just an answer.
   return body.length > 1 && typeof first === 'string' && first.length <= HEAD_MAX ? { head: first.replace(/[.:]$/, ''), body: body.slice(1) } : { body };
