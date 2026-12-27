@@ -10,7 +10,7 @@
  */
 
 import type { GeneratedPlan, ChannelContext } from './planEngine';
-import { repairPastYearlessSchedule, repairVaccinesSchedule } from './coach/repairVaccinesSchedule';
+import { repairLpAsSingle, repairPastYearlessSchedule, repairVaccinesSchedule } from './coach/repairVaccinesSchedule';
 
 export class PlanStorageUnavailable extends Error {}
 
@@ -187,7 +187,7 @@ export async function loadPlan(slug: string): Promise<SavedPlan | null> {
   const store = await kv();
   if (!store) return null;
   const saved = await store.get<SavedPlan>(planKey(slug));
-  return saved ? repairPastYearlessSchedule(repairVaccinesSchedule(saved)) : null;
+  return saved ? repairLpAsSingle(repairPastYearlessSchedule(repairVaccinesSchedule(saved))) : null;
 }
 
 export async function listPlans(): Promise<PlanIndexEntry[]> {

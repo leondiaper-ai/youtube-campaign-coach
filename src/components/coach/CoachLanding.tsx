@@ -381,7 +381,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
   const next = model.nextMoment;
   const days = next ? daysUntil(next.date, model.today) : null;
   // The date already says it's a release.
-  const plain = (name: string) => name.replace(/\s*[-–—]\s*(album|single|EP) release$/i, '').replace(/^(?:\d{4}\s*[-–—]\s*)?(?:album|single|EP)(?:\s+release)?\s*[:–—-]\s*(?=\S)/i, '');
+  const plain = (name: string) => name.replace(/\s*[-–—]\s*(album|single|EP|LP) release$/i, '').replace(/^(?:\d{4}\s*[-–—]\s*)?(?:album|single|EP|LP)(?:\s+release)?\s*[:–—-]\s*(?=\S)/i, '');
   const project = model.project !== `${model.artist} Campaign` && model.project !== model.artist ? model.project : null;
   const channelUrl = channel?.id && /^UC[A-Za-z0-9_-]{22}$/.test(channel.id) ? `https://www.youtube.com/channel/${channel.id}`
     : channel?.handle && /^@[A-Za-z0-9._-]+$/.test(channel.handle) ? `https://www.youtube.com/${channel.handle}` : null;

@@ -97,7 +97,7 @@ function singleSupport(
     const date = single.dateISO;
     const named = explicitVideoFormat(single.title);
     const launch = shipped[name.toLowerCase()] ?? named ?? 'musicVideo';
-    const announce = /\balbum\s+announc/i.test(single.title) ? 'release and album announcement' : 'release announcement';
+    const announce = /\b(?:album|lp)\s+announc/i.test(single.title) ? 'release and album announcement' : 'release announcement';
     const actions: DatedAction[] = [
       { dateISO: addDays(date, -3), format: 'short', assetFormat: 'short', purpose: 'teaser', title: `${name} · teaser cut` },
       { dateISO: date, format: 'video', assetFormat: launch, purpose: 'launch', assumed: !named && !shipped[name.toLowerCase()], title: `${name} · ${ASSET_FORMATS[launch].single.toLowerCase()}` },

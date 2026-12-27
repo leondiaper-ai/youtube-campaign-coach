@@ -1,4 +1,4 @@
-import { generatePlan, parseTimeline } from '../planEngine';
+import { ALBUM_OUT, generatePlan, generatePlanFromEvents, parseTimeline } from '../planEngine';
 import type { SavedPlan } from '../planStore';
 
 const SLUG = 'the-vaccines-can-t-kill-a-fire-with-kindness';
@@ -61,4 +61,29 @@ export function repairPastYearlessSchedule(saved: SavedPlan): SavedPlan {
     if (id) event.videoId = id;
   }
   return { ...saved, timelineText, plan };
+}
+
+/** Plans saved while "LP Release" was read as a single had no album in them, so
+ * they stopped two weeks after it came out. The line is read again and the weeks
+ * rebuilt around it, keeping what the team added or ticked off. Reading never
+ * writes to the record. */
+export function repairLpAsSingle(saved: SavedPlan): SavedPlan {
+  if (!saved.plan?.events?.length) return saved;
+  const reread = (event: SavedPlan['plan']['events'][number]) => event.kind === 'singleRelease' && ALBUM_OUT.test(event.title)
+    ? parseTimeline(`${event.dateISO} - ${event.title}`)[0] : undefined;
+  const events = saved.plan.events.map(event => {
+    const now = reread(event);
+    return now?.kind === 'albumRelease' ? { ...event, kind: now.kind, scale: now.scale } : event;
+  });
+  if (events.every((event, i) => event === saved.plan.events[i])) return saved;
+  const plan = generatePlanFromEvents(events, saved.artist, saved.channelCtx, null, saved.campaignName);
+  if (!plan) return saved;
+  const id = (action: SavedPlan['plan']['weeks'][number]['actions'][number]) => `${action.dateISO}:${normalise(action.title)}`;
+  const before = saved.plan.weeks.flatMap(week => week.actions.map(action => ({ action, weekNum: week.weekNum })));
+  const done = new Set(before.filter(({ action }) => action.completed).map(({ action }) => id(action)));
+  for (const week of plan.weeks) {
+    week.actions = [...week.actions.map(action => done.has(id(action)) ? { ...action, completed: true } : action),
+      ...before.filter(({ action, weekNum }) => action.custom && (weekNum === week.weekNum || (week === plan.weeks[plan.weeks.length - 1] && weekNum > week.weekNum))).map(({ action }) => action)];
+  }
+  return { ...saved, plan };
 }

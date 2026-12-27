@@ -69,7 +69,7 @@ const addDays = (iso: string, n: number) =>
 
 /** Timeline descriptions are not YouTube titles. Extract identity before matching. */
 export function isAlbumRelease(event: {kind: string; title: string}): boolean {
-  return event.kind === 'albumRelease' || /\balbum\s*(?:release|launch|out)\b/i.test(event.title);
+  return event.kind === 'albumRelease' || /\b(?:album\s*|lp\s+)(?:release|launch|out)\b/i.test(event.title);
 }
 
 export function isSingleRelease(event: {kind: string; title: string}): boolean {

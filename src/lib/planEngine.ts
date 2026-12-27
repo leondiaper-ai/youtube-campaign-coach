@@ -96,11 +96,14 @@ const COLLAB_RE = /\b(?:feat\.?|ft\.?|featuring|with|x)\s+(.+)/i;
 
 // ── Timeline Parsing ──────────────────────────────────────────────────────
 
+/** Teams write LP as often as album. */
+export const ALBUM_OUT = /\b(?:album|lp)\s+(?:release|launch|out|drop)\b/i;
+
 function classifyEvent(title: string): TimelineKind {
   const t = title.toLowerCase();
   // Explicit single releases take precedence over a combined announcement.
   if (/^\s*(?:new\s+)?single\s*\d*\s*[:–—-]|\bsingle\s+release\b|\s[–—-]\s+(?:new\s+)?single\b/.test(t)) return 'singleRelease';
-  if (/\balbum\s+(?:release|launch|out|drop)\b/.test(t)) return 'albumRelease';
+  if (ALBUM_OUT.test(t)) return 'albumRelease';
   // "The Dirt single", "Jean Goodsprings single": any line that names a single.
   if (/\bsingle\b/.test(t)) return 'singleRelease';
   if (/\bpodcast|interview\b/.test(t)) return 'podcast';
@@ -116,7 +119,7 @@ function classifyEvent(title: string): TimelineKind {
   if (/\bdocumentary|mini[\s-]?doc|film\b/.test(t)) return 'documentaryRelease';
   if (/\bdeluxe\b.*\b(album|release)\b/.test(t)) return 'albumRelease';
   if (/\balbum\b.*\b(announc|reveal)\b/.test(t) || /\b(announc|reveal)\b.*\balbum\b/.test(t)) return 'albumAnnounce';
-  if (/\balbum\b.*\b(release|launch|out|drop)\b/.test(t)) return 'albumRelease';
+  if (/\b(?:album|lp)\b.*\b(release|launch|out|drop)\b/.test(t)) return 'albumRelease';
   if (/\bsingle\b.*\b(release|out|drop)\b/.test(t) || /\bofficial\s*(music\s*)?video\b/.test(t)) return 'singleRelease';
   if (/\brelease\b/.test(t)) return 'singleRelease';
   return 'other';
