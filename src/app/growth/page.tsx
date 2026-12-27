@@ -26,6 +26,7 @@ import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDaysBatch } from '@/lib/formatHistory';
 import AddArtistButton from '@/components/AddArtistButton';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
+import { SnapshotPlans } from '@/components/ShareSnapshot';
 import AskBar from '@/components/ask/AskBar';
 import { askOn } from '@/lib/coach/ask';
 import { CHANNEL_IDEAS } from '@/lib/ask/ideas';
@@ -309,7 +310,7 @@ export default async function ControlPage({
 
 
         {/* Client-side board with toggle */}
-        <ChannelHealthBoard ask={rows.length > 0 && askOn() && <AskBar slim title="Ask about your channels" ideas={CHANNEL_IDEAS} url={`/growth/ask?market=${market.id}`} />} key={market.id} rosterMode={rosterMode} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} moves={moves} marketFormatStats={marketFormatStats} pinnedSlugs={pinnedSlugs} />
+        <SnapshotPlans url={askOn() ? `/growth/ask?market=${market.id}` : null}><ChannelHealthBoard ask={rows.length > 0 && askOn() && <AskBar slim title="Ask about your channels" ideas={CHANNEL_IDEAS} url={`/growth/ask?market=${market.id}`} />} key={market.id} rosterMode={rosterMode} linkSuffix={mq} behaviourBase={label ? `/labels/${label.slug}/behaviour` : `/campaigns${mq}`} rows={rows} topVideos={topVideos} moves={moves} marketFormatStats={marketFormatStats} pinnedSlugs={pinnedSlugs} /></SnapshotPlans>
 
         {!label && <div className="mt-14 pt-5 pb-10 border-t border-line flex items-center gap-2 text-micro text-faint">
           <span className="font-semibold text-muted">Channel Health</span>

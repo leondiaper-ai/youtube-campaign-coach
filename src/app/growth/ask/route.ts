@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { answer } from '@/lib/ask/pay';
-import { ARTIST_BRIEF, artistFacts, namedIn, ROSTER_BRIEF, rosterFacts, type Channel } from '@/lib/ask/channels';
+import { ARTIST_BRIEF, artistFacts, namedIn, ROSTER_BRIEF, rosterFacts, SNAPSHOT_BRIEF, type Channel } from '@/lib/ask/channels';
 import { listPinned } from '@/lib/campaignStore';
 import { channelMove, rankGrids } from '@/lib/channelMove';
 import { catalogueAsUploads, readCatalogue } from '@/lib/catalogueStore';
@@ -49,7 +49,9 @@ async function people(q: URLSearchParams, slug: string | null): Promise<{ market
 export async function POST(req: NextRequest) {
   const q = req.nextUrl.searchParams, slug = q.get('artist'), refused = await labelRefused(req, { markets: q.has('team') ? [] : [q.get('market')] });
   if (refused) return refused;
-  return answer(req, async question => {
+  return answer(req, async (question, job) => {
+    // A snapshot is always about one artist.
+    if (job && !slug) return null;
     const who = await people(q, slug);
     if (!who) return null;
     const named = slug ? who.list.filter(p => p.slug === slug) : namedIn(question, [...who.list, ...who.watched]);
@@ -66,7 +68,7 @@ export async function POST(req: NextRequest) {
     const today = marketToday(who.market), detail = async (p: Person) => inDetail(today, p.slug, channels[list.indexOf(p)], moments, !slug);
     if (slug) {
       const facts = await detail(named[0]);
-      return facts && { brief: ARTIST_BRIEF, workspace: who.market, facts };
+      return facts && { brief: job ? SNAPSHOT_BRIEF : ARTIST_BRIEF, workspace: who.market, facts };
     }
     const about = (await Promise.all(named.map(detail))).flatMap(f => f ? [f] : []);
     return { brief: ROSTER_BRIEF, workspace: who.market, facts: rosterFacts(today, channels, moments, about) };

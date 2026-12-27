@@ -29,6 +29,7 @@ import { normalizeChannelData, toGrowthInput, rawDelta } from '@/lib/youtube/nor
 import CampaignStatusBoard from '@/components/CampaignStatusBoard';
 import { rankByMomentum } from '@/lib/videoMomentum';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
+import { SnapshotPlans } from '@/components/ShareSnapshot';
 import AskBar from '@/components/ask/AskBar';
 import { askOn } from '@/lib/coach/ask';
 import { CAMPAIGN_IDEAS } from '@/lib/ask/ideas';
@@ -621,7 +622,7 @@ export default async function CampaignsPage({
         {!behaviourOpen && !partner && cards.length > 0 && askOn() && <AskBar slim title="Ask about your campaigns" ideas={CAMPAIGN_IDEAS} url={`/growth/ask?market=${market.id}`} />}
 
         <Suspense fallback={null}>
-          {partner ? <PartnerLinkGuard allowedSlugs={allArtists.map(a => a.slug)}><CampaignStatusBoard market={market.id} initialCards={cards} availableArtists={available.map(a => ({ slug: a.slug, name: a.name }))} /></PartnerLinkGuard> : <CampaignStatusBoard market={market.id} initialCards={cards} availableArtists={available.map((a) => ({ slug: a.slug, name: a.name }))} />}
+          {partner ? <PartnerLinkGuard allowedSlugs={allArtists.map(a => a.slug)}><CampaignStatusBoard market={market.id} initialCards={cards} availableArtists={available.map(a => ({ slug: a.slug, name: a.name }))} /></PartnerLinkGuard> : <SnapshotPlans url={askOn() ? `/growth/ask?market=${market.id}` : null}><CampaignStatusBoard market={market.id} initialCards={cards} availableArtists={available.map((a) => ({ slug: a.slug, name: a.name }))} /></SnapshotPlans>}
         </Suspense>
       </div>
     </div>

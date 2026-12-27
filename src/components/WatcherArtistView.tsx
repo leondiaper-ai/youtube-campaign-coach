@@ -20,6 +20,7 @@ import {
 import MissedReachCard, { type MissedReachVideo, type FormatGap } from '@/components/MissedReachCard';
 import MissedReachSection from '@/components/MissedReachSection';
 import LaunchModule, { type LaunchVideo } from '@/components/LaunchModule';
+import { SnapshotPlans } from '@/components/ShareSnapshot';
 import ArtistOverview from '@/components/artist/ArtistOverview';
 import ArtistActionBar, { type ActionBarContext } from '@/components/artist/ArtistActionBar';
 import { deepDiveFor } from '@/lib/deepDiveLink';
@@ -358,6 +359,7 @@ export default async function WatcherArtistView({
         {/* ─── ACTIONS ────────────────────────────────────────────────
             Ours, unless the caller supplied its own (team boards do). */}
         {chrome ?? (
+          <SnapshotPlans url={isLive && askOn() ? askUrl : null}>
           <ArtistActionBar market={market}
             slug={slug}
             initiallyPinned={campaignPinned}
@@ -371,6 +373,7 @@ export default async function WatcherArtistView({
               campaign: namedCampaign(artist.campaign, campaignContentCount, campaignContentViews),
             }}
           />
+          </SnapshotPlans>
         )}
 
         {/* ─── THE OVERVIEW — identical on every artist page ──────────── */}

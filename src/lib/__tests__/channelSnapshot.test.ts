@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { channelSnapshot, mostWatched, namedCampaign } from '../channelSnapshot';
+import { channelSnapshot, mostWatched, namedCampaign, snapshotPlan } from '../channelSnapshot';
 
 const day = new Date('2026-12-27T12:00:00Z');
 const busy = channelSnapshot({ name: 'Test Artist', subs: 79_600, subs7: 200, views7: 329_591, uploads30: 10, shorts30: 9,
@@ -26,4 +26,10 @@ assert.equal(mostWatched([]), null);
 
 // It gets sent to people, so none of our own words for things and nothing we can't see.
 for (const uploads30 of [0, 1, 2, 5, 12]) for (const shorts30 of [0, uploads30]) assert(!/algorithm|recommend|cadence|conversion|cold|at risk|watcher|coach/i.test(channelSnapshot({ name: 'A', uploads30, shorts30 }, day)));
+// Hashtags stay on YouTube.
+assert(channelSnapshot({ name: 'A', uploads30: 1, shorts30: 1, top: { title: 'Present day me #newartist #newmusic', views: 1400, kind: 'Short', daysAgo: 13 } }, day).includes('“Present day me”, 1.4K views'));
+
+// A written plan is set out like the rest, and anything else falls back to the plain next step.
+assert.equal(snapshotPlan('What’s happening\nFans keep asking for “Song” live.\n\n**The plan**\n- This week: film it.\n- Next week: cut a Short.'), 'What’s happening\nFans keep asking for “Song” live.\n\nThe plan\n• This week: film it.\n• Next week: cut a Short.');
+assert.equal(snapshotPlan('I can’t tell you that.'), null);
 console.log('Channel snapshot: passed.');

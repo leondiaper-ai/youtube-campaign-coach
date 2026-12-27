@@ -21,6 +21,18 @@ export const ROSTER_BRIEF = askBrief(`You help a music team look after their art
 - "on_this_list_too" are the channels with no figures here. If the question is about everyone, say you looked at the busiest ones. If it's about one of these, or a name you can't place, say to open that artist's page and ask there.`);
 export const ARTIST_BRIEF = askBrief(`You help a music team run one artist's YouTube channel. You're given what we know about the channel as JSON, then a question.`, NOTES);
 
+/** The end of a snapshot somebody is about to send: what's going on, and a plan. The figures are already at the top of it. */
+export const SNAPSHOT_QUESTION = 'Write the end of the snapshot.';
+export const SNAPSHOT_BRIEF = askBrief(`You write the end of a short message about one artist's YouTube channel, for a music team to send to the artist, their manager or their label. You're given what we know about the channel as JSON.`, NOTES, `WRITING
+- Write exactly these two parts, with these two headings on their own lines, and nothing before or after:
+What’s happening
+The plan
+- "What’s happening" is one or two sentences: the most useful thing going on right now that a figure alone wouldn't tell them. Which song is moving, what fans keep saying in the comments, what a new upload has started. Name it. The totals for subscribers, views and uploads are already above, so don't repeat those.
+- "The plan" is three lines, each starting with "- ". Each is one thing to make or do: the song, the format, what's in it, and when. Start with "do_next". Then what follows from it.
+- Say when with "This week", "Next week" and so on, or the real date if it's in "releases" or "coming_up_on_youtube". Never make up a release or a date.
+- 85 words at most for everything. Plain sentences, the way you'd say it out loud. No bold, no emoji, no hashtags, no sign-off.
+- It should read well to someone who has never seen our pages, so don't mention them, our deep dive or where an idea came from. Suggest, don't tell them off, and don't list what's wrong with the channel.`);
+
 export type Channel = { name: string; snap: LiveSnap | null; history: ChannelSnapshot[]; active?: boolean; campaign?: string };
 
 const day = (iso?: string | null) => iso?.slice(0, 10) ?? '';

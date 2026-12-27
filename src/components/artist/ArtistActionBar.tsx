@@ -124,7 +124,7 @@ export default function ArtistActionBar({
   const buttons = <>
       <Link href={ctx.behaviourHref} className="btn solid">Channel behaviour</Link>
       <ChannelAuditButton slug={slug} name={snapshot.name} />
-      <ShareSnapshot snapshot={snapshot} />
+      <ShareSnapshot slug={slug} snapshot={snapshot} />
       <button type="button" className="btn" onClick={togglePin} disabled={busy} aria-pressed={pinned} title={pinned ? 'Stop following this campaign' : 'Follow this campaign'}>{pinned ? '✓ Following' : 'Follow'}</button>
       {deepDive && <Link href={deepDive.href} title={deepDive.title + (deepDive.updated ? ' · ' + deepDive.updated : '')} className="btn">Deep dive</Link>}
   </>;

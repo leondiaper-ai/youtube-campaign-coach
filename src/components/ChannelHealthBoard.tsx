@@ -1062,7 +1062,7 @@ export default function ChannelHealthBoard({
                         Channel behaviour
                       </Link>
                     )}
-                    <ShareSnapshot snapshot={rowSnapshot(r, topVideos)} />
+                    <ShareSnapshot slug={r.slug} snapshot={rowSnapshot(r, topVideos)} />
                     <ChannelAuditButton slug={r.slug} name={r.name} />
                     {pinnedChannelIds && r.channelId && (
                       <button

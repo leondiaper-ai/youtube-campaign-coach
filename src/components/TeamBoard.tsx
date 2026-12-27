@@ -28,6 +28,7 @@ import ChannelHealthBoard, { type RowData } from '@/components/ChannelHealthBoar
 import TeamCampaignCards from '@/components/TeamCampaignCards';
 import TeamBoardShell from '@/components/TeamBoardShell';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
+import { SnapshotPlans } from '@/components/ShareSnapshot';
 import AskBar from '@/components/ask/AskBar';
 import { askOn } from '@/lib/coach/ask';
 import { CHANNEL_IDEAS } from '@/lib/ask/ideas';
@@ -458,6 +459,7 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
      does on ours, rather than hanging a full-width chart underneath a
      board the reader has stopped looking at. */
   return (
+    <SnapshotPlans url={linkSuffix.startsWith('?k=') && askOn() ? `/growth/ask?team=${team.slug}&k=${linkSuffix.slice(3)}` : null}>
     <TeamBoardShell
       teamName={team.name}
       marketId={boardMarket?.id ?? "uk"}
@@ -529,5 +531,6 @@ export default async function TeamBoard({ team, linkPrefix, linkSuffix = '' }: {
         </div>
       }
     />
+    </SnapshotPlans>
   );
 }

@@ -693,7 +693,7 @@ export function DecisionCard({
 
           <div className="btns even mt-7">
             {onViewBehaviour && <button type="button" className="btn solid" onClick={() => onViewBehaviour(card.slug)}>Channel behaviour</button>}
-            <ShareSnapshot snapshot={cardSnapshot(card)} />
+            <ShareSnapshot slug={card.slug} snapshot={cardSnapshot(card)} />
             <button type="button" className="btn" aria-expanded={showDetail} onClick={() => setShowDetail(!showDetail)}>{showDetail ? 'Hide detail' : 'Show detail'}</button>
             <button type="button" className="quiet" onClick={() => onUnpin(card.slug)} aria-label={`Remove ${card.name} from followed campaigns`}>Remove</button>
           </div>
