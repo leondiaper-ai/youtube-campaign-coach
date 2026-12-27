@@ -301,7 +301,7 @@ export function deriveFromLive(live: LiveSnap, ctx: DeriveCtx = {}): Derived | n
   if (u === 0 || (last > 30) || (u < 2 && last > 14)) {
     const reason = u === 0
       ? `No uploads in 30 days`
-      : `Only ${u} upload${u === 1 ? '' : 's'} in 30 days — channel cooling off`;
+      : `Slowing down: ${u} upload${u === 1 ? '' : 's'} in 30 days, the last ${last} days ago`;
     return {
       status: 'AT RISK',
       reason,

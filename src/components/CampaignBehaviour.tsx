@@ -28,7 +28,8 @@
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback, type CSSProperties } from 'react';
-import { fmtNum } from '@/lib/artists';
+import { daysSince as daysAgo, fmtNum } from '@/lib/artists';
+import { allFull, bestFull, called, pace } from '@/lib/behaviourWords';
 import { Glow } from '@/components/ui/Glow';
 import type { CampaignLook } from '@/lib/coach/campaignLook';
 import './board.css';
@@ -291,36 +292,19 @@ function generateHeadline(data: BehaviourData): string {
   const change = earlierAvg > 100 ? (recentAvg - earlierAvg) / earlierAvg : 0;
 
   const lastUpload = uploads.length > 0 ? uploads[uploads.length - 1] : null;
-  const daysSince = lastUpload
-    ? Math.round(
-        (new Date(data.observationWindow.endDate).getTime() -
-          new Date(lastUpload.publishedAt).getTime()) /
-          86400000,
-      )
-    : null;
+  const daysSince = lastUpload ? daysAgo(lastUpload.publishedAt) : null;
 
   const sortedGaps = [...data.gaps]
     .filter((g) => g.type === 'all_content')
     .sort((a, b) => b.durationDays - a.durationDays);
   const longestGap = sortedGaps[0];
 
-  const strongest = data.formatBreakdown
-    .filter((f) => f.meta.isLongform && f.count >= 2)
-    .sort((a, b) => b.avgViews - a.avgViews)[0];
-
-  // Track upload sequence for pattern detection
-  const recentLF = longform.slice(-3);
-  const recentLFTitles = recentLF.map((u) => u.shortTitle).filter(Boolean);
+  const best = bestFull(data.formatBreakdown);
+  const lastFull = longform[longform.length - 1];
 
   // Rising + content — reference specific content
   if (change > 0.15 && longform.length >= 2) {
-    if (strongest && recentLFTitles.length > 0) {
-      return `Views are up over this period. Best format: ${strongest.meta.label.toLowerCase()}. Latest full video: ${recentLFTitles[recentLFTitles.length - 1]}.`;
-    }
-    if (strongest) {
-      return `Views are up over this period. Best format: ${strongest.meta.label.toLowerCase()}.`;
-    }
-    return 'Views are up over this period.';
+    return `Views are up over this period.${best ? ` Of the full videos, ${best.name} do best.` : ''} The latest full video is ${called(lastFull.title)}.`;
   }
 
   // Declining + gap — behaviour-focused
@@ -333,7 +317,7 @@ function generateHeadline(data: BehaviourData): string {
 
   // Declining + recent inactivity
   if (change < -0.15 && daysSince != null && daysSince > 14) {
-    const lastTitle = lastUpload?.shortTitle;
+    const lastTitle = lastUpload && called(lastUpload.title);
     if (lastTitle) {
       return `Views are down. The last upload was ${lastTitle}, ${daysSince} days ago.`;
     }
@@ -355,10 +339,7 @@ function generateHeadline(data: BehaviourData): string {
 
   // Stable + active — reference content
   if (Math.abs(change) <= 0.15 && uploads.length >= 5) {
-    if (strongest) {
-      return `Views are holding steady. Best format: ${strongest.meta.label.toLowerCase()}, at ${formatNum(strongest.avgViews)} views on average.`;
-    }
-    return 'Views are holding steady.';
+    return `Views are holding steady.${best ? ` Of the full videos, ${best.name} do best, at ${formatNum(best.avg)} views on average.` : ''}`;
   }
 
   // Very few uploads
@@ -367,15 +348,7 @@ function generateHeadline(data: BehaviourData): string {
   }
 
   // Default — mention cadence
-  const daysSinceValues = uploads
-    .map((u) => u.daysSincePrevious)
-    .filter((d): d is number => d != null);
-  if (daysSinceValues.length >= 2) {
-    const avgCadence = daysSinceValues.reduce((s, d) => s + d, 0) / daysSinceValues.length;
-    return `${uploads.length} uploads in ${data.observationWindow.days} days, about one every ${Math.max(1, Math.round(avgCadence))} day${Math.round(avgCadence) > 1 ? 's' : ''}.`;
-  }
-
-  return `${uploads.length} uploads in ${data.observationWindow.days} days.`;
+  return `${uploads.length} uploads in ${data.observationWindow.days} days. ${pace(uploads.length, data.observationWindow.days)}.`;
 }
 
 // ── Chart layout constants (V5) ────────────────────────────────────────
@@ -1079,7 +1052,7 @@ function StoryChart({
                     x={x}
                     y={labelAbove ? LF_OFFSET - size - 5 : LF_OFFSET + size + 10}
                     textAnchor="middle"
-                    fontSize={10.5} fill={FORMAT_COLORS[u.format]}
+                    fontSize={10.5} fill={SMOKE}
                     fontWeight={500}
                   >
                     {shortTitle}
@@ -1525,18 +1498,15 @@ async function exportToPNG(
   ctx.font = 'bold 11px Inter, system-ui, sans-serif';
   ctx.fillText("WHAT WE'RE LEARNING", 40, learnY);
 
-  // Strongest format
-  const strongest = data.formatBreakdown
-    .filter((f) => f.meta.isLongform && f.count >= 1)
-    .sort((a, b) => b.avgViews - a.avgViews)[0];
-  if (strongest) {
+  const best = bestFull(data.formatBreakdown), full = best ?? allFull(data.formatBreakdown);
+  if (full) {
     ctx.font = 'bold 9px Inter, system-ui, sans-serif';
     ctx.fillStyle = SMOKE;
-    ctx.fillText('STRONGEST', 40, learnY + 22);
+    ctx.fillText(best ? 'BEST FULL VIDEOS' : 'FULL VIDEOS', 40, learnY + 22);
     ctx.font = '13px Inter, system-ui, sans-serif';
     ctx.fillStyle = INK;
     ctx.fillText(
-      `${strongest.meta.label} — ${strongest.count} uploads, avg ${formatNum(strongest.avgViews)}`,
+      `${best ? `${best.name.charAt(0).toUpperCase()}${best.name.slice(1)}: ` : ''}${full.count} uploads, ${formatNum(full.avg)} views on average`,
       40,
       learnY + 38,
     );
@@ -1669,7 +1639,7 @@ const compact = fmtNum;
 function Split({ long, short, format }: { long: number; short: number; format: (n: number) => string }) {
   const total = long + short;
   return <>
-    <div className="split" aria-hidden="true"><i style={{ width: `${long / total * 100}%`, background: 'linear-gradient(90deg,var(--line),color-mix(in srgb,var(--line) 62%,var(--lift)))' }} /><i style={{ width: `${short / total * 100}%`, background: '#111' }} /></div>
+    <div className="split" aria-hidden="true">{long > 0 && <i style={{ width: `${long / total * 100}%`, background: 'linear-gradient(90deg,var(--line),color-mix(in srgb,var(--line) 62%,var(--lift)))' }} />}{short > 0 && <i style={{ width: `${short / total * 100}%`, background: '#111' }} />}</div>
     <p className="sides"><span><b className="bigtype">{splitPct(long / total)}</b>Full videos, {format(long)}</span><span><b className="bigtype">{splitPct(short / total)}</b>Shorts, {format(short)}</span></p>
   </>;
 }
@@ -1863,9 +1833,7 @@ export default function CampaignBehaviour({ slug, artistName }: Props) {
   const learningData = useMemo(() => {
     if (!data) return null;
 
-    const strongest = data.formatBreakdown
-      .filter((f) => f.meta.isLongform && f.count >= 1)
-      .sort((a, b) => b.avgViews - a.avgViews)[0] || null;
+    const best = bestFull(data.formatBreakdown), full = allFull(data.formatBreakdown);
 
     const shorts = data.formatBreakdown.find((f) => f.format === 'short') || null;
 
@@ -1901,24 +1869,14 @@ export default function CampaignBehaviour({ slug, artistName }: Props) {
       notableText = `${allGaps[0].durationDays} days with nothing posted`;
       notableDetail = `${formatDate(allGaps[0].startDate)} – ${formatDate(allGaps[0].endDate)}`;
     } else if (data.uploads.length >= 3) {
-      const daysSinceValues = data.uploads
-        .map((u) => u.daysSincePrevious)
-        .filter((d): d is number => d != null);
-      if (daysSinceValues.length >= 2) {
-        const avgCadence =
-          daysSinceValues.reduce((s, d) => s + d, 0) / daysSinceValues.length;
-        notableText = `One upload every ${avgCadence.toFixed(1)} days`;
-        notableDetail = `${data.uploads.length} uploads in this period`;
-      } else {
-        notableText = `${data.uploads.length} uploads`;
-        notableDetail = `over ${data.observationWindow.days} days`;
-      }
+      notableText = pace(data.uploads.length, data.observationWindow.days);
+      notableDetail = `${data.uploads.length} uploads over ${data.observationWindow.days} days`;
     } else {
       notableText = `${data.uploads.length} total uploads`;
       notableDetail = `over ${data.observationWindow.days} days`;
     }
 
-    return { strongest, shorts, notableText, notableDetail };
+    return { best, full, shorts, notableText, notableDetail };
   }, [data]);
 
   const handleExport = useCallback(async () => {
@@ -1938,15 +1896,15 @@ export default function CampaignBehaviour({ slug, artistName }: Props) {
     insufficient: 'Too early to say',
   };
   const lastUpload = data?.uploads.length ? data.uploads[data.uploads.length - 1] : null;
-  const daysSinceLastUpload = data && lastUpload
-    ? Math.round((new Date(data.observationWindow.endDate).getTime() - new Date(lastUpload.publishedAt).getTime()) / 86400000) : null;
+  const daysSinceLastUpload = lastUpload ? daysAgo(lastUpload.publishedAt) : null;
   const stats = data?.channelStats;
   const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   const longforms = data?.uploads.filter(u => u.formatMeta.isLongform).length ?? 0;
   const shortsOut = data?.uploads.filter(u => u.format === 'short').length ?? 0;
   const pauses = data?.gaps.filter(g => g.type === 'all_content').length ?? 0;
   const learnt = learningData && ([
-    learningData.strongest && ['Does best', learningData.strongest.meta.label, `${formatNum(learningData.strongest.avgViews)} views on average, over ${count(learningData.strongest.count, 'upload')}`],
+    learningData.best ? ['Best full videos', learningData.best.name.charAt(0).toUpperCase() + learningData.best.name.slice(1), `${formatNum(learningData.best.avg)} views on average, over ${learningData.best.count}`]
+      : learningData.full && ['Full videos', `${formatNum(learningData.full.avg)} views on average`, `Over ${count(learningData.full.count, 'upload')}`],
     learningData.shorts && learningData.shorts.count > 0 && ['Shorts', dirLabel[learningData.shorts.recentDirection] ?? '', `${formatNum(learningData.shorts.avgViews)} views on average, over ${learningData.shorts.count}`],
     learningData.notableText && ['Worth knowing', learningData.notableText, learningData.notableDetail],
   ].filter(Boolean) as [string, string, string][]);

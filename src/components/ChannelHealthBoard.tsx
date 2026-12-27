@@ -279,13 +279,13 @@ function computeTopMovers(rows: RowData[]): {
     .filter((r) => r.viewsWoW != null && r.viewsWoW > -99 && r.viewsWoW < -10 && r.confidence !== 'LOW' && r.dataStatus !== 'STALE' && r.dataStatus !== 'UNAVAILABLE' && r.viewDataFreshness !== 'stale')
     .sort((a, b) => (a.viewsWoW ?? 0) - (b.viewsWoW ?? 0))
     .slice(0, 3)
-    .map((r) => ({ name: r.name, slug: r.slug, value: fmtPct(r.viewsWoW ?? 0) + ' on last week' }));
+    .map((r) => ({ name: r.name, slug: r.slug, value: fmtPct(r.viewsWoW ?? 0) }));
 
   const cadenceRisk = [...rows]
     .filter((r) => r.uploads30d === 0 && (r.subs ?? 0) > 1000)
     .sort((a, b) => (b.subs ?? 0) - (a.subs ?? 0))
     .slice(0, 3)
-    .map((r) => ({ name: r.name, slug: r.slug, value: `${fmtNum(r.subs ?? 0)} subscribers` }));
+    .map((r) => ({ name: r.name, slug: r.slug, value: `${fmtNum(r.subs ?? 0)} subs` }));
 
   return { topViews, topSubs, biggestDecline, cadenceRisk };
 }
@@ -1212,7 +1212,7 @@ export default function ChannelHealthBoard({
           <div className="bg-surface border border-line rounded-card shadow-card p-5 grid grid-cols-2 gap-5 lg:grid-cols-4">
             <MoverColumn title="Most new views" items={topMovers.topViews} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
             <MoverColumn title="Most new subscribers" items={topMovers.topSubs} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
-            <MoverColumn title="Biggest drop in views" items={topMovers.biggestDecline} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
+            <MoverColumn title="Views down most on last week" items={topMovers.biggestDecline} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
             <MoverColumn title="Big channels gone quiet" items={topMovers.cadenceRisk} linkPrefix={linkPrefix} linkSuffix={linkSuffix} />
           </div>
         </div>
@@ -1663,7 +1663,7 @@ function MoverColumn({ title, items, linkPrefix = '/watcher', linkSuffix = '' }:
         {items.map((item, i) => (
           <div key={item.slug} className="flex items-center justify-between gap-2 text-[13px]">
             <Link href={`${linkPrefix}/${item.slug}${linkSuffix}`} className="truncate text-ink/60 hover:underline">
-              {i + 1}. {item.name}
+              {i + 1}. <bdi>{item.name}</bdi>
             </Link>
             <span className="tabular-nums font-bold text-[#5d574e] shrink-0">{item.value}</span>
           </div>
@@ -1743,7 +1743,7 @@ function VideoRow({ v, rank, linkPrefix, linkSuffix = '' }:
         </a>
         <div className="text-[13px] text-[#5d574e] mt-0.5">
           <Link href={`${linkPrefix}/${v.artistSlug}${linkSuffix}`} className="hover:underline" style={{ color: 'inherit', textDecoration: 'none' }}>
-            {v.artistName}
+            <bdi>{v.artistName}</bdi>
           </Link>
           {' · '}{v.daysAgo === 0 ? 'today' : v.daysAgo === 1 ? '1d ago' : `${v.daysAgo}d ago`}
         </div>

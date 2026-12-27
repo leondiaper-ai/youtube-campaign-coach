@@ -15,7 +15,7 @@ export default function NextMove({ move, studio = true }: { move: Move | null; /
     {video && <a className={video.short ? 'vid tall' : 'vid'} href={video.short ? `https://www.youtube.com/shorts/${video.id}` : `https://www.youtube.com/watch?v=${video.id}`} target="_blank" rel="noopener noreferrer">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`} alt="" width={320} height={180} />
-      <span>{video.title} <span aria-hidden="true">↗</span></span>
+      <span>{video.title}{'\u00a0'}<span aria-hidden="true">↗</span></span>
     </a>}
   </section>;
 }

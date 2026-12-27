@@ -19,9 +19,12 @@ export function kindsOut(uploads: RecentUpload[]) {
   return { newest: full[0], kinds: KINDS.map(([kind, name]) => { const all = full.filter(u => classifyUploadFormat(u) === kind); return { kind, name, count: all.length, newest: all[0] as RecentUpload | undefined }; }) };
 }
 
+const KIND: Record<string, UploadFormat> = { LYRIC_VIDEO: 'lyric', VISUALIZER: 'visualiser', LIVE: 'live' };
+
 export type Missing = { what: string; says: string };
-/** `whole` when we hold the channel's full history, not only its recent uploads. */
-export function whatsMissing(uploads: RecentUpload[], whole: boolean, now = Date.now()): Missing | null {
+/** `whole` when we hold the channel's full history, not only its recent uploads. `best` is the kind that does best here after the
+ *  main video: when that's the one that stopped, the line says so, or it reads as if the page disagrees with itself. */
+export function whatsMissing(uploads: RecentUpload[], whole: boolean, now = Date.now(), best?: string): Missing | null {
   const out = newestFirst(uploads.filter(u => u.live !== 'upcoming')), { newest, kinds } = kindsOut(out);
   if (out.length < 5) return null;
   const since = (u?: RecentUpload) => u ? (now - at(u)) / DAY : Infinity;
@@ -36,7 +39,7 @@ export function whatsMissing(uploads: RecentUpload[], whole: boolean, now = Date
   const songs = out.filter(u => ['omv', 'audio'].includes(classifyUploadFormat(u)));
   const stopped = kinds.filter(k => ['lyric', 'live', 'acoustic', 'visualiser'].includes(k.kind) && k.count >= 2 && since(k.newest) > 180)
     .map(k => ({ k, after: songs.filter(u => at(u) > at(k.newest!)).length })).filter(x => x.after >= 2).sort((a, b) => b.k.count - a.k.count)[0];
-  if (stopped) return { what: `${stopped.k.name.charAt(0).toUpperCase()}${stopped.k.name.slice(1)}s`, says: `${stopped.k.name.charAt(0).toUpperCase()}${stopped.k.name.slice(1)}s. The last one we can find is from ${month(stopped.k.newest!)}, and ${stopped.after} songs have come out since` };
+  if (stopped) return { what: `${stopped.k.name.charAt(0).toUpperCase()}${stopped.k.name.slice(1)}s`, says: `${stopped.k.name.charAt(0).toUpperCase()}${stopped.k.name.slice(1)}s${best && KIND[best] === stopped.k.kind ? ', which do well here' : ''}. The last one we can find is from ${month(stopped.k.newest!)}, and ${stopped.after} songs have come out since` };
   if (since(newest) <= 60 && since(shorts[0]) > 60) return { what: 'Shorts', says: shorts[0] ? `Shorts. There hasn’t been one since ${month(shorts[0])}` : `Shorts. ${whole ? 'We can’t find any' : 'There aren’t any in the uploads we can see'}` };
   return null;
 }

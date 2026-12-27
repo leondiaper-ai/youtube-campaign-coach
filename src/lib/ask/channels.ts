@@ -105,7 +105,7 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
     biggest: biggest.filter(u => !seen.has(u.id)).map(video),
     formats: formats && [formats.hero, ...formats.support].flatMap(r => r ? [`${r.label}: a typical one gets ${figure(r.median)} views (${r.count} uploads)`] : [])
       .concat(formats.shorts ? [`Shorts: a typical one gets ${figure(formats.shorts.median)} views (${formats.shorts.count} uploads)`] : []),
-    whats_missing: whatsMissing(more.everything ?? out, !!more.whole)?.says,
+    whats_missing: whatsMissing(more.everything ?? out, !!more.whole, Date.now(), formats?.support[0]?.type)?.says,
     full_videos_by_kind: kinds(more.everything ?? out),
     not_found_on_the_channel: more.gaps?.slice(0, 8),
     comments: newest.flatMap(u => u.topComments ?? []).sort((a, z) => z.likeCount - a.likeCount).slice(0, 6).map(c => c.text.replace(/\s+/g, ' ').slice(0, 160)),

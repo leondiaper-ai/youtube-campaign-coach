@@ -160,7 +160,7 @@ export default async function ArtistOverview({
   const movingSays = moving[0] ? `${called(moving[0].title)} is up ${fmtNum(moving[0].recentGain ?? 0)} views this week` : biggest ? `${called(biggest.title)} has ${fmtNum(biggest.views)} views` : 'We don’t have any videos for this channel yet';
   // The whole history where we hold it, with the newest uploads on top.
   const everything = Array.from(new Map([...perfUploads, ...uploads].map(u => [u.id, u] as const)).values());
-  const missing = whatsMissing(everything, perfUploads !== uploads);
+  const missing = whatsMissing(everything, perfUploads !== uploads, Date.now(), perf.bestSupport?.type);
   const dive = ownPage ? adviceFor(artist.name, everything) : null;
   const worksSays = leadingFormat && perf.support[0]
     ? `${leadingFormat}${closeAlternative ? ` and ${closeAlternative} do` : perf.bestSupport?.type === 'BTS' ? ' does' : ' do'} best after the main video, usually around ${fmtNum(perf.support[0].median)} views`
@@ -209,7 +209,7 @@ export default async function ArtistOverview({
             </a>
           </div>;
         })()}
-        <p className="m-0 mt-3 text-[14px] font-semibold"><span style={{ color: statusTheme.dot }}>●</span> {activityLabel.charAt(0) + activityLabel.slice(1).toLowerCase()} <span className="text-[#b9b3a6]">· {uploads30d} {uploads30d === 1 ? 'upload' : 'uploads'} in 30 days</span></p>
+        <p className="m-0 mt-3 text-[14px] font-semibold"><span style={{ color: statusTheme.dot }}>●</span> {{ ACTIVE: 'Active', OCCASIONAL: 'Now and then', INACTIVE: 'Quiet' }[activityLabel]} <span className="text-[#b9b3a6]">· {uploads30d} {uploads30d === 1 ? 'upload' : 'uploads'} in 30 days</span></p>
         {snap?.thumbnail && <Gate src={snap.thumbnail.replace(/=[^=/]*$/, '=s400')} />}
       </header>
       <NextMove move={move} studio={studio} />
@@ -286,7 +286,9 @@ export default async function ArtistOverview({
         {launchSlot}
 
         {split && <MoreRow name="Videos or Shorts" says={split.basis === 'recent'
-          ? `${sharePct(split.longformShare)} of this week’s views were on full videos, ${sharePct(split.shortsShare)} on Shorts`
+          ? split.shortsShare < 0.01 ? 'Nearly all of this week’s views were on full videos'
+            : split.longformShare < 0.01 ? 'Nearly all of this week’s views were on Shorts'
+              : `${sharePct(split.longformShare)} of this week’s views were on full videos, ${sharePct(split.shortsShare)} on Shorts`
           : `${sharePct(split.longformShare)} of all-time views we can see are on full videos`}>
           <FormatBlock
             split={split}

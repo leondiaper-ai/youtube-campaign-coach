@@ -118,7 +118,7 @@ export function Trio({ videos }: { videos: { id: string; title: string; views: n
           <a key={v.id} href={watch({ id: v.id, durationSec: short ? 1 : 999 })} {...away}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" />
-            <div className="min-w-0"><b>{v.title}</b><span>{v.by ? `${v.by}, ` : ''}{compact(v.views)} views{short ? ', Short' : ''}, {ago(v.daysAgo)}</span></div>
+            <div className="min-w-0"><b>{v.title}</b><span>{v.by ? <><bdi>{v.by}</bdi>, </> : ''}{compact(v.views)} views{short ? ', Short' : ''}, {ago(v.daysAgo)}</span></div>
           </a>
         );
       })}

@@ -16,6 +16,7 @@
    construction, which is the point of the move.
    ═══════════════════════════════════════════════════════════════════ */
 
+import { freshLine, heldBack, weekLine } from '@/lib/campaignCardWords';
 import { useState, type CSSProperties } from 'react';
 import { fmtNum, subsReadFlat, trustedViewDelta, type ChannelState } from '@/lib/artists';
 import ShareSnapshot from '@/components/ShareSnapshot';
@@ -496,30 +497,12 @@ export function DormantBlock({ cards }: { cards: CardData[] }) {
 // ─── Section-level common issue note ────────────────────────────────────
 export function SectionIssueNote({ cards }: { cards: CardData[] }) {
   if (cards.length < 3) return null;
-  // Count common blockers
-  const blockerMap: Record<string, string[]> = {};
-  for (const c of cards) {
-    const b = getGrowthRead(c).blocker.blocker;
-    if (b !== 'NONE') {
-      if (!blockerMap[b]) blockerMap[b] = [];
-      blockerMap[b].push(c.name);
-    }
-  }
-  const common = Object.entries(blockerMap).filter(([, names]) => names.length >= 2);
-  if (common.length === 0) return null;
-  const [blocker, names] = common.sort((a, b) => b[1].length - a[1].length)[0];
-  const label = blocker === 'CADENCE_GAP' ? 'Upload cadence'
-    : blocker === 'CONVERSION_GAP' ? 'Conversion'
-    : blocker === 'FORMAT_GAP' ? 'Different kinds of video'
-    : blocker === 'AUDIENCE_CONNECTION_GAP' ? 'Turning views into subscribers'
-    : blocker === 'MOMENTUM_GAP' ? 'Views have gone flat'
-    : blocker === 'ASSET_GAP' ? 'Videos that aren’t ready'
-    : blocker === 'CAMPAIGN_ALIGNMENT_GAP' ? 'Uploads that aren’t about the release'
-    : blocker.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
+  const line = heldBack(cards.map(c => ({ name: c.name, blocker: getGrowthRead(c).blocker.blocker, campaignSignal: c.campaignSignal })));
+  if (!line) return null;
 
   return (
     <div className="text-[15px] font-medium text-secondary mb-5">
-      What they have in common: {label.toLowerCase()}. {names.join(', ')}.
+      {line}
     </div>
   );
 }
@@ -649,6 +632,11 @@ export function DecisionCard({
   const longform = card.uploads30d - card.shorts30d;
   const signed = (n: number) => `${n > 0 ? '+' : ''}${fmtNum(n)}`;
   const mix = (videos: number, shorts: number) => `${videos} video${videos === 1 ? '' : 's'}, ${shorts} Short${shorts === 1 ? '' : 's'}`;
+  const facts = {
+    campaignSignal: card.campaignSignal, subs7Delta: card.subs7Delta, views7Shown: views7d != null && !(stale && views7d === 0), stale,
+    lastKnownGoodDaysAgo: card.lastKnownGoodDaysAgo, hasLastKnownGood: trustedViewDelta(card.lastKnownGoodViews7d) != null, limited: card.movementConfidence === 'limited',
+  };
+  const week = weekLine(facts), fresh = freshLine(facts);
   const plain = read.decision === 'PUSH' ? 'Keep building on what works.' : read.decision === 'HOLD' ? 'Worth a look.' : 'Needs attention.';
 
   return (
@@ -658,7 +646,7 @@ export function DecisionCard({
         <h3 className="bigtype name">{card.name}</h3>
         <p className="what">
           {card.campaign && <>{card.campaign}{cw ? `, day ${cw.campaignDay}` : ''}<br /></>}
-          <span>{plain}{card.campaignSignal !== 'NO_CAMPAIGN' && card.campaignSignalLabel ? ` ${card.campaignSignalLabel[0].toUpperCase()}${card.campaignSignalLabel.slice(1).toLowerCase()}.` : ''}
+          <span>{plain}{week && ` ${week}`}
             {card.confidence === 'LOW' ? ' We only have a little to go on.' : ''}</span>
         </p>
         <dl className="figs" style={{ '--n': 2 } as CSSProperties}>
@@ -685,11 +673,7 @@ export function DecisionCard({
             {card.subs7Delta != null && !(stale && card.subs7Delta === 0) && <div><dt>Subscribers, 7 days</dt><dd>{signed(card.subs7Delta)}</dd></div>}
             <div><dt>Uploads, 30 days{cw && <small>{mix(longform, card.shorts30d)}</small>}</dt><dd>{card.uploads30d}</dd></div>
           </dl>
-          {(stale || card.movementConfidence === 'limited') && <p className="m-0 mt-4 text-[14px] font-medium text-secondary">
-            {stale && trustedViewDelta(card.lastKnownGoodViews7d) != null
-              ? (card.lastKnownGoodDaysAgo === 0 ? 'Views last confirmed today.' : `YouTube is slow updating views. Last confirmed ${card.lastKnownGoodDaysAgo === 1 ? 'yesterday' : `${card.lastKnownGoodDaysAgo ?? 'a few'} days ago`}.`)
-              : stale ? 'YouTube is slow updating views for this channel.' : 'We’ve only just started following this channel, so weekly changes are still filling in.'}
-          </p>}
+          {fresh && <p className="m-0 mt-4 text-[14px] font-medium text-secondary">{fresh}</p>}
 
           <div className="btns even mt-7">
             {onViewBehaviour && <button type="button" className="btn solid" onClick={() => onViewBehaviour(card.slug)}>Channel behaviour</button>}

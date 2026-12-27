@@ -20,6 +20,9 @@ test('nothing but Shorts, and a kind that stopped while the songs kept coming', 
   assert.equal(says([...clips('Hello'), up('A - Song (Official Video)', 200)]), 'Full-length videos. It’s been nothing but Shorts since June 2026');
   const songs = [20, 60, 100].map((d, i) => up(`A - Song ${i} (Official Video)`, d));
   assert.equal(says([...clips('Hello'), ...songs, up('A - Old (Lyric Video)', 300), up('A - Older (Lyric Video)', 400)]), 'Lyric videos. The last one we can find is from March 2026, and 3 songs have come out since');
+  const stopped = [...clips('Hello'), ...songs, up('A - Old (Lyric Video)', 300), up('A - Older (Lyric Video)', 400)];
+  assert.match(whatsMissing(stopped, true, now, 'LYRIC_VIDEO')!.says, /^Lyric videos, which do well here\. The last one/);
+  assert.match(whatsMissing(stopped, true, now, 'LIVE')!.says, /^Lyric videos\. The last one/);
 });
 
 test('a channel with nothing obvious missing is told nothing, and so is one we barely know', () => {
