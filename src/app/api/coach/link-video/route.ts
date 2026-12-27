@@ -18,6 +18,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { labelRefused } from '@/lib/labelAccess';
 import { loadPlan, updateSavedPlan } from '@/lib/planStore';
 import type { ParsedEvent } from '@/lib/planEngine';
 
@@ -54,6 +55,8 @@ export async function POST(req: NextRequest) {
     }
 
     const saved = await loadPlan(planSlug);
+    const refused = await labelRefused(req, { markets: [saved?.market], records: [planSlug] });
+    if (refused) return refused;
     if (!saved) {
       return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
     }
@@ -127,6 +130,8 @@ export async function DELETE(req: NextRequest) {
     }
 
     const saved = await loadPlan(planSlug);
+    const refused = await labelRefused(req, { markets: [saved?.market], records: [planSlug] });
+    if (refused) return refused;
     if (!saved) {
       return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
     }
@@ -166,6 +171,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'slug query param required' }, { status: 400 });
   }
   const saved = await loadPlan(slug);
+  const refused = await labelRefused(req, { markets: [saved?.market], records: [slug] });
+  if (refused) return refused;
   if (!saved) {
     return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
   }

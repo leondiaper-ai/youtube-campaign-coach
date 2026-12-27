@@ -242,7 +242,7 @@ export function getMarket(id: string | null | undefined): MarketDef | null {
     territories: ['GB', 'IE'], timeZone: 'Europe/London', locale: 'en-GB',
     currency: { code: 'GBP', symbol: '£' },
   };
-  return MARKETS[String(id).toLowerCase()] ?? null;
+  return MARKETS[String(id).trim().toLowerCase()] ?? null;
 }
 
 /**

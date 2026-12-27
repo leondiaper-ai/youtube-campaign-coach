@@ -573,7 +573,7 @@ export default async function CampaignsPage({
   const allArtists = partner ? marketArtists.filter(a => rosterNames.has(a.name.toLowerCase().replace(/[^a-z0-9]/g, '')) || extraSlugs.includes(a.slug)) : marketArtists;
 
   const scopedPinned = partner ? pinned.filter(p => allArtists.some(a => a.slug === p.slug)) : pinned;
-  const coachPlans = await listPlans().catch(() => [] as PlanIndexEntry[]);
+  const coachPlans = await listPlans({ labels: labelWorkspace !== null }).catch(() => [] as PlanIndexEntry[]);
   const cards = (
     await Promise.all(scopedPinned.map((p) => loadCard(p, allArtists, market.id, coachPlans)))
   ).filter((c): c is StatusCardData => c !== null);

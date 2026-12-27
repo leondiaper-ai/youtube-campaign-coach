@@ -163,8 +163,8 @@ export async function getPinnedSlugsForMarket(marketId: string): Promise<Set<str
  */
 export async function getPlansForMarket(marketId: string) {
   const { listPlans } = await import('./planStore');
-  const all = await listPlans();
   const m = resolveMarket(marketId).id;
+  const all = await listPlans({ labels: getLabelWorkspace(m) !== null });
   return all.filter((p) => (p.market ?? DEFAULT_MARKET) === m);
 }
 

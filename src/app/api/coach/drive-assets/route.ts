@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { labelRefused } from '@/lib/labelAccess';
 import {
   buildLibrary,
   parseDriveFolderId,
@@ -50,6 +51,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const refused = await labelRefused(req, { records: [slug] });
+    if (refused) return refused;
     const folderId = parseDriveFolderId(folderUrl) ?? undefined;
 
     let library;
@@ -102,6 +105,8 @@ export async function GET(req: NextRequest) {
   if (!slug) {
     return NextResponse.json({ error: 'slug is required' }, { status: 400 });
   }
+  const refused = await labelRefused(req, { records: [slug] });
+  if (refused) return refused;
   const library = await loadDriveLibrary(slug);
   return NextResponse.json({ library });
 }
@@ -112,6 +117,8 @@ export async function DELETE(req: NextRequest) {
   if (!slug) {
     return NextResponse.json({ error: 'slug is required' }, { status: 400 });
   }
+  const refused = await labelRefused(req, { records: [slug] });
+  if (refused) return refused;
   await deleteDriveLibrary(slug);
   return NextResponse.json({ ok: true });
 }

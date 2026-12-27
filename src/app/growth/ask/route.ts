@@ -5,6 +5,7 @@ import { listPinned } from '@/lib/campaignStore';
 import { catalogueAsUploads, readCatalogue } from '@/lib/catalogueStore';
 import { formatPerformance } from '@/lib/formatPerformance';
 import { readAllLiveSnaps, readLiveSnap } from '@/lib/kvCache';
+import { labelRefused } from '@/lib/labelAccess';
 import { getLabelWorkspace } from '@/lib/labels';
 import { isVirginOwned } from '@/lib/artists';
 import { MARKETS, marketToday, resolveMarket } from '@/lib/market';
@@ -39,7 +40,8 @@ async function people(q: URLSearchParams, slug: string | null): Promise<{ market
 }
 
 export async function POST(req: NextRequest) {
-  const q = req.nextUrl.searchParams, slug = q.get('artist');
+  const q = req.nextUrl.searchParams, slug = q.get('artist'), refused = await labelRefused(req, { markets: q.has('team') ? [] : [q.get('market')] });
+  if (refused) return refused;
   return answer(req, async () => {
     const who = await people(q, slug);
     const list = who?.list.filter(p => !slug || p.slug === slug);

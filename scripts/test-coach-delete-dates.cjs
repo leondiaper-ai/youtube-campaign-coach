@@ -47,6 +47,11 @@ function load(file, req = require) {
   assert.equal(await loadPlan('digga-new-album'),null);
   assert.deepEqual((await listPlans()).map(p=>p.slug),['keep']);
   assert.deepEqual(await loadPlan('keep'),{slug:'keep'});
+  // A label's plans are left out of every list unless the caller asks for them.
+  data.set('plans:index', [{slug:'keep',updatedAt:'2'},{slug:'a--label-partisan',updatedAt:'1'},{slug:'b',market:'label-community',updatedAt:'0'}]);
+  assert.deepEqual((await listPlans()).map(p=>p.slug),['keep']);
+  assert.equal((await listPlans({labels:true})).length,3);
+  data.set('plans:index', [{slug:'keep'}]);
   const slug = 'test-creation';
   const initial = '2027-01-15 - Single: New Song\n19 Feb - Album release';
   const generated = generatePlan(initial, 'Test Artist');

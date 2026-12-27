@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { labelRefused } from '@/lib/labelAccess';
 import { listNotes, addNote, deleteNote } from '@/lib/campaignStore';
 
 export const dynamic = 'force-dynamic';
@@ -7,6 +8,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get('slug');
   if (!slug) return NextResponse.json({ error: 'Missing slug' }, { status: 400 });
+  const refused = await labelRefused(req, { records: [slug] });
+  if (refused) return refused;
   const notes = await listNotes(slug);
   return NextResponse.json({ notes });
 }
@@ -19,6 +22,8 @@ export async function POST(req: NextRequest) {
   if (!slug || !text) {
     return NextResponse.json({ error: 'Missing slug or text' }, { status: 400 });
   }
+  const refused = await labelRefused(req, { records: [slug] });
+  if (refused) return refused;
   const tag: string | undefined = body?.tag;
   const notes = await addNote(slug, text, tag);
   return NextResponse.json({ notes });
@@ -31,6 +36,8 @@ export async function DELETE(req: NextRequest) {
   if (!slug || !noteId) {
     return NextResponse.json({ error: 'Missing slug or noteId' }, { status: 400 });
   }
+  const refused = await labelRefused(req, { records: [slug] });
+  if (refused) return refused;
   const notes = await deleteNote(slug, noteId);
   return NextResponse.json({ notes });
 }

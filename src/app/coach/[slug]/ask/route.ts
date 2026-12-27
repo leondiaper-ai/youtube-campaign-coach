@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { answer } from '@/lib/ask/pay';
+import { labelRefused } from '@/lib/labelAccess';
 import { ASK_BRIEF, askFacts } from '@/lib/coach/ask';
 import { readCampaign } from '@/lib/coach/readCampaign';
 import { upcomingUploadDays } from '@/lib/coach/uploadSchedule';
@@ -10,7 +11,8 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
+  const { slug } = await params, refused = await labelRefused(req, { markets: [(await loadPlan(slug))?.market], records: [slug] });
+  if (refused) return refused;
   return answer(req, async () => {
     const saved = await loadPlan(slug);
     if (!saved) return null;

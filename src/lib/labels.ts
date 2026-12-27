@@ -56,7 +56,8 @@ export function labelsForDirectory(market?: GeographicMarketId) {
 }
 
 export function getLabelWorkspace(value: string | null | undefined): LabelWorkspace | null {
-  return Object.values(LABELS).find(l => l.slug === value || l.workspaceId === value || l.name === value) ?? null;
+  const name = value?.trim().toLowerCase();
+  return Object.values(LABELS).find(l => l.slug === name || l.workspaceId === name || l.name.toLowerCase() === name) ?? null;
 }
 export function normaliseLabelArtist(value: string) {
   return value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
@@ -77,4 +78,12 @@ export function labelRecordKey(label: LabelWorkspace | null, slug: string) {
 export function labelPlanSlug(label: LabelWorkspace | null, slug: string) {
   const suffix = label ? `--${label.workspaceId}` : '';
   return suffix && !slug.endsWith(suffix) ? `${slug}${suffix}` : slug;
+}
+
+const isLabelId = (market: string) => market.toLowerCase().startsWith('label-');
+/** An artist only labels work with, and no team of ours. */
+export const onlyOnLabels = (artist: { markets?: string[] }) => !!artist.markets?.length && artist.markets.every(isLabelId);
+/** The shared artist list without saying which label works with whom, for anywhere that isn't that label's own page. */
+export function withoutLabels<T extends { markets?: string[] }>(artists: T[]): T[] {
+  return artists.filter(a => !onlyOnLabels(a)).map(a => a.markets?.some(isLabelId) ? { ...a, markets: a.markets.filter(m => !isLabelId(m)) } : a);
 }

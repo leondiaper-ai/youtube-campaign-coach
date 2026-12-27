@@ -69,6 +69,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   const labelWorkspace = getLabelWorkspace(requestedMarket);
   // A label campaign must never silently fall back to an internal workspace.
   if (slug.includes('--label-') && (!labelWorkspace || !slug.endsWith(`--${labelWorkspace.workspaceId}`))) notFound();
+  if (!labelWorkspace && getLabelWorkspace(saved.market)) notFound();
   if (labelWorkspace && !labelWorkspace.roster.some(name => normaliseLabelArtist(name) === normaliseLabelArtist(saved.artist))) {
     // Dynamic label roster membership is handled separately; never treat an unknown campaign as public.
     const { getAllArtists } = await import('@/lib/marketScope');

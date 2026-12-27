@@ -18,6 +18,7 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { labelRefused } from '@/lib/labelAccess';
 import { decisionStore, decisionsKey } from '@/lib/coach/evidence';
 import { loadPlan } from '@/lib/planStore';
 import type { Decision } from '@/lib/coach/roadmap';
@@ -56,7 +57,9 @@ export async function POST(req: NextRequest) {
   }
 
   if (body?.targetDate && (!Number.isFinite(Date.parse(body.targetDate)) || new Date(body.targetDate).toISOString().slice(0,10) !== body.targetDate)) return NextResponse.json({error:'Invalid target date.'}, {status:400});
-  if (!await loadPlan(slug)) return NextResponse.json({error:'Campaign not found.'}, {status:404});
+  const saved = await loadPlan(slug), refused = await labelRefused(req, { markets: [saved?.market], records: [slug] });
+  if (refused) return refused;
+  if (!saved) return NextResponse.json({error:'Campaign not found.'}, {status:404});
   let store;
   try { store = await decisionStore(); }
   catch { return NextResponse.json({ error: 'Plan tracking storage is unavailable.' }, { status: 503 }); }

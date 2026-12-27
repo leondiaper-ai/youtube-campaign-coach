@@ -1,4 +1,5 @@
 import { getLabelWorkspace, labelPlanSlug } from '@/lib/labels';
+import { labelRefused } from '@/lib/labelAccess';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { savePlan, listPlans, generateSlug, updateSavedPlan, loadPlan, deletePlan, PlanStorageUnavailable } from '@/lib/planStore';
@@ -68,6 +69,8 @@ export async function POST(req: NextRequest) {
       market?: string | null;
     };
     const existingPlan = customSlug ? await loadPlan(customSlug) : null;
+    const refused = await labelRefused(req, { markets: [market, existingPlan?.market], records: [customSlug] });
+    if (refused) return refused;
     const marketId = resolveMarket(market ?? existingPlan?.market).id;
 
     if (!artist || !timeline) {
@@ -127,6 +130,8 @@ export async function PATCH(req: NextRequest) {
     if (!slug || (!plan && !campaignName && !timelineText)) {
       return NextResponse.json({ error: 'slug and one of plan, campaignName, or timelineText are required' }, { status: 400 });
     }
+    const refused = await labelRefused(req, { markets: [(await loadPlan(slug))?.market], records: [slug] });
+    if (refused) return refused;
     const updates: { plan?: GeneratedPlan; campaignName?: string; timelineText?: string } = {};
     if (plan) updates.plan = plan;
     if (typeof campaignName === 'string') updates.campaignName = campaignName;
@@ -158,6 +163,8 @@ export async function PATCH(req: NextRequest) {
  */
 export async function GET(req: NextRequest) {
   const marketParam = req.nextUrl.searchParams.get('market');
+  const refused = await labelRefused(req, { markets: [marketParam] });
+  if (refused) return refused;
   const plans = marketParam
     ? await getPlansForMarket(marketParam)
     : await listPlans();
@@ -172,6 +179,8 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'A valid campaign slug is required' }, { status: 400 });
     }
     const saved = await loadPlan(slug);
+    const refused = await labelRefused(req, { markets: [saved?.market], records: [slug] });
+    if (refused) return refused;
     if (!saved) return NextResponse.json({ error: 'Campaign not found' }, { status: 404 });
     await deletePlan(slug);
     await invalidateBriefingCache(saved.market ?? DEFAULT_MARKET);

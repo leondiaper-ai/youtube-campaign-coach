@@ -268,6 +268,8 @@ export async function GET(request: Request) {
         if (shouldRebuild) {
           void fetch(`${url.origin}/api/partner-briefing?refresh=1&market=${marketId}`, {
             cache: 'no-store',
+            // A label's briefing needs its sign-in for the rebuild too.
+            headers: { cookie: request.headers.get('cookie') ?? '' },
           }).catch(() => {
             // Best-effort. If it doesn't land, the lock expires and the next
             // reader retries; the stale copy keeps serving in the meantime.

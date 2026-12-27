@@ -82,6 +82,18 @@ assert.deepEqual(splitWatcherRoster(rows, watcherRosterMode('label-partisan')).m
 assert.deepEqual(splitWatcherRoster(rows, watcherRosterMode('future-region')).managedRows, rows);
 assert.equal(rows[1].isVirgin, false, 'ownership stays on the source row');
 
+// Shared lists never say which label works with whom.
+const { withoutLabels, onlyOnLabels } = load('src/lib/labels.ts');
+assert.deepEqual(withoutLabels([{ name: 'Ours' }, { name: 'Both', markets: ['uk', 'label-partisan'] }, { name: 'Theirs', markets: ['label-partisan'] }]),
+  [{ name: 'Ours' }, { name: 'Both', markets: ['uk'] }]);
+assert(!onlyOnLabels({ markets: [] }) && !onlyOnLabels({}));
+
+// Any route that can change or read one saved plan or note has to make the label check.
+for (const file of ['coach', 'coach/decisions', 'coach/link-video', 'coach/drive-assets', 'campaign-notes', 'active-campaigns', 'artists']) {
+  const source = fs.readFileSync(`src/app/api/${file}/route.ts`, 'utf8');
+  assert(source.includes('labelRefused(req'), file + ' checks for the label’s login');
+}
+
 async function checkDirectory() {
   const LabelsPage = load('src/app/labels/page.tsx').default;
   const expected = { uk: 'partisan', au: 'futureclassic', us: 'community', asia: 'universal-music-philippines' };
@@ -134,12 +146,49 @@ async function checkAccess() {
   assert.equal((await request('/growth/ask?market=Partisan&artist=idles')).status, 401);
   assert.equal((await request('/coach/song--label-partisan/ask')).status, 403);
   assert.equal((await request('/coach/song--label-partisan?market=au')).status, 403);
+  // Nothing of a label's opens without that label's login, whichever address is used and however it's written.
+  for (const url of ['/api/coach?market=label-partisan', '/api/coach?market=PARTISAN', '/api/coach?market=Partisan%20Records', '/api/coach?market=%20partisan',
+    '/api/coach/link-video?slug=song--label-partisan', '/api/coach/drive-assets?slug=song--label-partisan', '/api/campaign-notes?slug=label-partisan:idles',
+    '/api/active-campaigns?market=label-partisan', '/api/partner-briefing?market=label-partisan', '/api/channel-spotlight?market=label-partisan',
+    '/api/anything-new?market=label-futureclassic', '/api/anything-new/song--label-community', '/api/coach?market=label-made-up',
+    '/weekly-pulse/partisan/campaign-briefing', '/weekly-pulse/label-partisan/channel-spotlight', '/weekly-pulse/campaign-briefing?market=label-partisan',
+    '/campaigns?market=Partisan%20Records', '/watcher/idles?market=label-partisan', '/youtube-uk/coach/song--label-partisan']) {
+    assert.equal((await request(url)).status, 401, url);
+  }
+  for (const url of ['/coach/song%2D%2Dlabel-partisan', '/coach/song%2D%2Dlabel-partisan?share=1', '/coach/song--label-partisan?partner=youtube-uk']) {
+    assert.equal((await request(url)).status, 403, url);
+  }
+  // Everything that isn't a label's opens as it did.
+  for (const url of ['/api/coach?market=au', '/api/coach', '/api/partner-briefing?refresh=1&market=uk', '/weekly-pulse/campaign-briefing', '/weekly-pulse/au/campaign-briefing',
+    '/coach/chvrches-chvrches-campaign?share=youtube', '/growth', '/youtube-uk/coach', '/api/label-watch?label=@sumerianrecords&artist=Palaye%20Royale']) {
+    assert.equal((await request(url)).headers.get('x-middleware-next'), '1', url);
+  }
+  const { config } = load('src/middleware.ts');
+  const { pathToRegexp } = (() => { try { return require('next/dist/compiled/path-to-regexp'); } catch { return {}; } })();
+  if (pathToRegexp) for (const [url, covered] of [['/api/coach', true], ['/api/campaign-notes', true], ['/api/brand-new', true], ['/weekly-pulse/partisan/campaign-briefing', true], ['/api/deep-dive/make', false], ['/api/surf', false], ['/idles', false]]) {
+    assert.equal(config.matcher.some(m => pathToRegexp(m).test(url)), covered, url);
+  }
   const auth = 'Basic ' + Buffer.from('partisan:label-test-only').toString('base64');
   const recognised = await request('/labels/partisan', { authorization: auth });
   assert.equal(recognised.headers.get('x-middleware-next'), '1');
   const cookie = recognised.cookies.get('label_workspace');
   assert.ok(cookie.httpOnly);
   assert.equal((await request('/coach?market=label-partisan', { cookie: 'label_workspace=' + cookie.value })).headers.get('x-middleware-next'), '1');
+  // Signed in, a label reaches all of its own and none of anyone else's.
+  const as = { cookie: 'label_workspace=' + cookie.value };
+  for (const url of ['/api/coach?market=label-partisan', '/weekly-pulse/partisan/campaign-briefing', '/coach/song--label-partisan?market=label-partisan', '/api/campaign-notes?slug=label-partisan:idles'])
+    assert.equal((await request(url, as)).headers.get('x-middleware-next'), '1', url);
+  process.env.LABEL_PASSWORD_COMMUNITY = 'another-test-only';
+  for (const url of ['/api/coach?market=label-community', '/campaigns?market=label-community', '/api/campaign-notes?slug=label-community:x']) assert.equal((await request(url, as)).status, 401, url);
+
+  // The routes check again what they're sent, because an address can't show it.
+  const { labelRefused } = load('src/lib/labelAccess.ts');
+  const req = headers => new NextRequest('http://local.test/api/coach', { method: 'POST', headers });
+  assert.equal((await labelRefused(req(), { markets: ['label-partisan'] })).status, 401);
+  assert.equal((await labelRefused(req(), { markets: [undefined], records: ['song--label-partisan'] })).status, 401);
+  assert.equal((await labelRefused(req(as), { markets: ['label-partisan'], records: ['song--label-community'] })).status, 401, 'one label can’t touch another’s');
+  assert.equal(await labelRefused(req(as), { markets: ['label-partisan'], records: ['song--label-partisan'] }), null);
+  assert.equal(await labelRefused(req(), { markets: ['uk', null, undefined], records: ['chvrches-chvrches-campaign'] }), null);
 }
 
 Promise.all([checkDirectory(), checkAccess()]).then(() => {

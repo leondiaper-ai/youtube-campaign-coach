@@ -190,12 +190,18 @@ export async function loadPlan(slug: string): Promise<SavedPlan | null> {
   return saved ? repairLpAsSingle(repairPastYearlessSchedule(repairVaccinesSchedule(saved))) : null;
 }
 
-export async function listPlans(): Promise<PlanIndexEntry[]> {
+const isLabelPlan = (p: Pick<PlanIndexEntry, 'slug' | 'market'>) => !!p.market?.toLowerCase().startsWith('label-') || p.slug.includes('--label-');
+
+/**
+ * Every saved plan except the labels' own, which only their pages may show. Ask for those with `labels: true`,
+ * and only where the address has already been checked for that label's login.
+ */
+export async function listPlans({ labels = false }: { labels?: boolean } = {}): Promise<PlanIndexEntry[]> {
   const store = await kv();
   if (!store) return [];
   const index = ((await store.get(INDEX_KEY)) as PlanIndexEntry[] | null) ?? [];
   // Most recent first
-  return index.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return index.filter(p => labels || !isLabelPlan(p)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export async function updateSavedPlan(
