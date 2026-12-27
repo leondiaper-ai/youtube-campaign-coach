@@ -19,7 +19,7 @@ import type { WatcherActivity } from '@/lib/publishingActivity';
 import { color } from '@/lib/design/tokens';
 import { getLabelWorkspace } from '@/lib/labels';
 import {
-  actionAnchor, compact, exact, fullDate, PHASE_LABEL, releasePhase, shortDate, SLOT_LABEL, slotAnchor,
+  actionAnchor, compact, exact, fullDate, PHASE_LABEL, shortDate, SLOT_LABEL, slotAnchor,
   type Premiere, type LandingAction, type LandingModel, type SlotState, type TimelineItem, type UploadRef,
 } from '@/lib/coach/landingModel';
 
@@ -123,8 +123,6 @@ function SlotAction({ action, controls, compact = false }: { action: LandingActi
   );
 }
 
-const entryGroup = (entry: { format: AssetFormat; label?: string }) => entry.label ? 0
-  : ['musicVideo', 'lyric', 'visualiser', 'performance'].includes(entry.format) ? 1 : 2;
 type AssetKind = 'music' | 'lyric' | 'visualiser' | 'live';
 const ASSET_NAME: Record<AssetKind, string> = { music: 'music video', lyric: 'lyric video', visualiser: 'visualiser', live: 'live performance' };
 function assetKind(upload: UploadRef): AssetKind | null {
@@ -169,12 +167,9 @@ function ReleaseDetail({ item, controls, scenes, name, today, expected, expected
   const { checklist } = assetChecklist(item, expected, launchFormat, trackingComplete);
   const isRelease = item.kind === 'single' || item.kind === 'album';
   const short = expected && expectedGroup ? shortfall(item, expectedGroup, today) : null;
-  // Missing placeholders follow the expected-assets row, so the two always agree.
-  const dueAssets = expectedGroup?.weeks.flatMap(week => week.flatMap(day => day.date < today ? day.items : [])) ?? [];
-  const planGaps = checklist.filter(entry => !entry.label && FOLLOW_UP_FORMATS.includes(entry.format)
-    && dueAssets.filter(asset => asset.assetFormat === entry.format).length > entry.got + Number(entry.format === launchFormat))
-    .map(entry => ASSET_FORMATS[entry.format].single);
-  const ghostNames = expected ? planGaps
+  // Said once, at the top: everything that's due and isn't there.
+  const owing = short ? [...(checklist.some(entry => entry.label && entry.tone === 'missing') ? ['Release video'] : []),
+    ...short.videos.map(format => ASSET_FORMATS[format].single), ...(short.shorts ? [plural(short.shorts, 'Short')] : [])]
     : missedPhase ? missingKinds.map(kind => ASSET_NAME[kind][0].toUpperCase() + ASSET_NAME[kind].slice(1)) : [];
   const anchor = item.releaseAnchor ?? (isRelease ? item.date : undefined);
   // Nothing has happened in an upcoming phase until there's an upload or a decision in it.
@@ -187,38 +182,16 @@ function ReleaseDetail({ item, controls, scenes, name, today, expected, expected
       {item.premiere && <PremiereNote premiere={item.premiere} />}
       {item.note && <p className="m-0 mb-3 text-bodyLg text-secondary">{item.note}</p>}
       {biggest && <p className="m-0 mb-3 text-bodyLg"><strong>The biggest video so far, {compact(biggest.views ?? 0)} views.</strong>{!outside && ' Pin it, point end screens at it and cut more Shorts from it.'}</p>}
-      {checklist.length > 0 && <ul className="m-0 mb-4 flex list-none flex-wrap gap-1.5 p-0 text-meta font-semibold">
-        {[...checklist].sort((a, b) => entryGroup(a) - entryGroup(b)).map(({ format, count, got, tone, label }) => {
-          const name = ASSET_FORMATS[format][count === 1 ? 'single' : 'plural'];
-          const style = tone === 'done' ? 'bg-[#E6F2EA] text-[#1F6B3A]' : tone === 'part' ? 'bg-[#FBF0DF] text-[#814D14]'
-            : tone === 'missing' ? 'bg-[#FBE7E2] text-[#9B2C14]' : 'bg-raised text-secondary';
-          const later = !!short && !label && tone === 'missing' && format !== 'short' && !short.videos.includes(format);
-          const said = label ?? (tone === 'neutral' ? plural(count, ASSET_FORMATS[format].single.toLowerCase())
-            : later ? `${name} to come` : tone === 'missing' && format !== 'short' ? `${name} ${trackingComplete ? 'missing' : 'not found'}` : `${got} of ${count} ${ASSET_FORMATS[format].plural}`);
-          return <li key={`${format}:${label ?? ''}`} className={`rounded-full px-3 py-1 ${later ? 'bg-raised text-secondary' : style}`}>
-            {tone === 'done' && <span aria-hidden>✓ </span>}{said}
-          </li>;
-        })}
-      </ul>}
+      {!outside && <StillToPost sure={trackingComplete} names={owing} />}
       {scenes && <PlanReel scenes={scenes} name={name} />}
       {!!phases.length && (
         <div className={`stages flex flex-wrap gap-5 ${scenes ? 'mt-5' : ''}`}>
             {phases.map((phase, index) => {
-              const expectedShorts = anchor ? dueAssets.filter(asset =>
-                asset.assetFormat === 'short' && releasePhase(asset.dateISO, item.date) === phase.phase).length : 0;
-              const actualShorts = [...phase.uploads, ...(phase.channelUploads ?? [])].filter(upload => upload.shape === 'short').length;
-              const ghosts = phase.phase === 'follow-up' ? ghostNames : [];
-              const dateLabel = anchor ? phase.phase === 'warm-up' ? `Before ${shortDate(anchor)}`
-                : phase.phase === 'release' ? shortDate(anchor) : `After ${shortDate(anchor)}` : undefined;
               return (
               <section key={phase.phase + index} aria-label={phase.label ?? PHASE_LABEL[phase.phase]} className={`min-w-0 ${hasCompactSlots ? 'flex-[1_1_0%] min-w-[220px]' : 'w-full'}`}>
-                <h3 className={`m-0 font-bold text-bodyLg text-ink ${ahead ? 'mb-2' : ''}`}>{ahead && !phase.action ? 'Posted so far' : phase.label ?? PHASE_LABEL[phase.phase]}</h3>
+                <h3 className={`m-0 font-bold text-bodyLg text-ink mb-2`}>{ahead && !phase.action ? 'Posted so far' : phase.label ?? PHASE_LABEL[phase.phase]}</h3>
 
-                {dateLabel && !ahead && <p className="mb-2 mt-0 text-meta text-secondary">{dateLabel}</p>}
-                {expectedShorts > 0 && <p className={`mb-2 mt-0 text-meta ${actualShorts < expectedShorts ? 'font-semibold text-[#9B2C14]' : 'text-secondary'}`}>
-                  {actualShorts} of {expectedShorts} planned Shorts {trackingComplete ? 'posted' : 'found'}
-                </p>}
-                {anchor && !phase.uploads.length && !phase.channelUploads?.length && !ghosts.length && !phase.action &&
+                {anchor && !phase.uploads.length && !phase.channelUploads?.length && !phase.action &&
                   <p className="m-0 text-meta text-secondary">{item.state === 'upcoming' ? 'Upcoming' : 'No uploads found'}</p>}
                 {phase.note && <p className="text-meta text-secondary m-0"><Badge {...stateColors[phase.note.state]}>{SLOT_LABEL[phase.note.state]}</Badge> {phase.note.label}</p>}
                 <MediaStrip uploads={phase.uploads} limit={phase.action ? 2 : 3}
@@ -228,9 +201,7 @@ function ReleaseDetail({ item, controls, scenes, name, today, expected, expected
                   {!ahead && <p className="mb-1 mt-0 text-meta font-semibold text-secondary">Also posted around then</p>}
                   <MediaStrip uploads={phase.channelUploads} limit={3} showDate />
                 </div>}
-                <StillToPost sure={trackingComplete} names={[...ghosts, ...(expectedShorts > actualShorts ? [plural(expectedShorts - actualShorts, 'Short')] : [])]} />
                 {phase === missedPhase && phase.action && <div id={slotAnchor(phase.action.slotId)} tabIndex={-1} className={`mt-2 ${targetStyle}`}>
-                  <p className="m-0 text-meta text-secondary">Why: {leadKind ? `it only has a ${ASSET_NAME[leadKind]}. Each new format is another way for fans to discover the song.` : 'one video so far. Each new format is another way for fans to discover the song.'}</p>
                   <SlotAction action={phase.action} controls={controls} compact />
                 </div>}
                 {phase.action && phase !== missedPhase && phase.action.slotId !== leadSlot && (
