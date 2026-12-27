@@ -269,9 +269,10 @@
 
   /* ---------- intro ---------- */
   const form = $('#form'), at = $('#at'), status = $('#status');
-  // Something for everyone. Each was checked first: right channel, music plays, reads well.
-  const LUCKY = ['@gorillaz', '@arcticmonkeys', '@fontainesdc', '@oasisinetofficial', '@ezracollective', '@LittleSimz', '@officialcharlixcx', '@dualipa', '@rayeofficial', '@oliviadean',
-    '@centralcee', '@santandave', '@stormzy', '@dblockeuropetv', '@bts', '@blackpink', '@burnaboy', '@sabrinacarpenter', '@nirvana', '@amywinehousevideo', '@thevaccinesuk'];
+  // Big names with something for everyone. Each was checked on 27 December 2026: right channel, reads well, and every video on every
+  // screen plays here. Plenty of big artists' labels only let videos play on YouTube, so check a new one the same way before adding it.
+  const LUCKY = ['@gorillaz', '@officialcharlixcx', '@dualipa', '@coldplay', '@edsheeran', '@brunomars', '@kylieminogue', '@radiohead', '@blur', '@paramore',
+    '@greenday', '@redhotchilipeppers', '@centralcee', '@santandave', '@stormzy', '@fontainesdc', '@bts', '@blackpink'];
   const WAIT = ['warming up the telly', 'counting the views', 'reading the comments', 'finding the best bits', 'untangling the cables', 'nearly there'];
   const OOPS = {
     handle: 'can’t read that one. try the artist’s name.',
