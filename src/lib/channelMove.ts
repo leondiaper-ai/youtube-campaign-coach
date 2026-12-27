@@ -18,13 +18,13 @@ export async function rankGrids(uploads: RecentUpload[]): Promise<Grids> {
 }
 
 /** The channel's one next move. Its own page and every list it's on ask here, so they can't disagree. */
-export function channelMove({ name, uploads, lastUploadAt, grids, movementConfidence, views7, viewsWoW, uploads30 }: {
-  name: string; uploads: RecentUpload[]; lastUploadAt?: string | null; grids: Grids; movementConfidence?: string | null; views7?: number | null; viewsWoW?: number | null; uploads30: number;
+export function channelMove({ name, uploads, lastUploadAt, grids, views7, viewsWoW, uploads30 }: {
+  name: string; uploads: RecentUpload[]; lastUploadAt?: string | null; grids: Grids; views7?: number | null; viewsWoW?: number | null; uploads30: number;
 }): NextMove | null {
   return nextMove({
     artist: name, uploads, stack: bestFormatStack(uploads, name), views7, viewsWoW, uploads30, lastUploadDays: lastUploadAt ? daysSince(lastUploadAt) : null,
-    // Only videos with about a week of readings can say what moved this week.
-    movers: movementConfidence === 'stale' || movementConfidence === 'limited' ? [] : [...grids.longform.items, ...grids.shorts.items]
+    // Each video is measured on its own, so this holds even when YouTube is slow with the channel's totals.
+    movers: [...grids.longform.items, ...grids.shorts.items]
       .flatMap(v => v.recentGain != null && v.spanDays != null && v.spanDays >= 5 && v.spanDays <= 9 ? [{ id: v.id, title: v.title, gain: v.recentGain, publishedAt: v.publishedAt }] : []),
   });
 }
@@ -37,7 +37,7 @@ export async function leadMoves(rows: RowData[], topVideos: TopVideo[] | undefin
     const row = rows.find(r => r.slug === slug), snap = row && snapOf(row);
     if (!row || !snap || snap.error) return [];
     const uploads = snap.recentUploads ?? [], grids = await rankGrids(uploads).catch(() => null);
-    const move = grids && channelMove({ name: row.name, uploads, lastUploadAt: snap.lastUploadAt, grids, movementConfidence: row.movementConfidence, views7: row.views7Delta, viewsWoW: row.viewsWoW, uploads30: row.uploads30d });
+    const move = grids && channelMove({ name: row.name, uploads, lastUploadAt: snap.lastUploadAt, grids, views7: row.views7Delta, viewsWoW: row.viewsWoW, uploads30: row.uploads30d });
     return move ? [[slug, move] as const] : [];
   }));
   return Object.fromEntries(found.reduce<(readonly [string, NextMove])[]>((all, one) => all.concat(one), []));

@@ -419,7 +419,7 @@ export default function LaunchModule({
   const reads: [string, SignalLevel][] = [['Reach', reach], ['Reactions', eng], ['New subscribers', conv]];
 
   return (
-    <MoreRow name="Latest launch" says={summary.split(/(?<=\.) /)[0].replace(/\.$/, '')}>
+    <MoreRow name="Latest video" says={summary.split('. ')[0].replace(/\.$/, '')}>
     <div className="launch">
       <div className="lead">
         <a href={`https://www.youtube.com/watch?v=${launch.videoId}`} target="_blank" rel="noopener noreferrer" aria-label={`Watch ${launch.title}`}>

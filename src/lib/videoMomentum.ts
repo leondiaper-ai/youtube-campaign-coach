@@ -159,6 +159,10 @@ const MIN_RANKED = 3;
 /** A 7-day window accepts a 5–9 day span. Outside that it is not a week. */
 const SPAN_TOLERANCE = 2;
 
+/** Whether a video was read in the last three days. A week that ended a month ago isn't this week. */
+export const readLately = (series: VideoSeries | null | undefined, now = Date.now()) =>
+  (series?.observations ?? []).some(o => now - Date.parse(o.ts + 'T12:00:00Z') <= 3 * 86_400_000);
+
 /**
  * Views gained over roughly `windowDays`, from the newest observation
  * backwards. Returns null unless the span is within tolerance.
@@ -227,7 +231,7 @@ export async function rankByMomentum(
   const series = await readVideoSeriesMany(candidates.map(c => c.id));
 
   const scored: RankedVideo[] = candidates.map(c => {
-    const g = recentGain(series.get(c.id), windowDays);
+    const g = readLately(series.get(c.id)) ? recentGain(series.get(c.id), windowDays) : null;
     /* Compared against the FULL candidate list, not the handful that will
        be displayed — the reference set is everything of this format we
        hold for the channel, so the badge does not change meaning when the

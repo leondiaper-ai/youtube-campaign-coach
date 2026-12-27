@@ -145,7 +145,7 @@ export default async function ArtistOverview({
 
   const move = channelMove({
     name: artist.name, uploads, lastUploadAt: snap?.lastUploadAt, grids: { longform: topLongform, shorts: topShorts },
-    movementConfidence: nc.movementConfidence, views7, viewsWoW, uploads30: nc.cadence.uploads30d,
+    views7, viewsWoW, uploads30: nc.cadence.uploads30d,
   });
 
   const moving = [topLongform, topShorts].flatMap(grid => grid.basis === 'recent' ? grid.items.filter(v => (v.recentGain ?? 0) > 0) : []).sort((a, b) => (b.recentGain ?? 0) - (a.recentGain ?? 0));
@@ -209,17 +209,17 @@ export default async function ArtistOverview({
         <h2 className="sr-only">The latest figures</h2>
         <div className="grid grid-cols-3 gap-4 sm:gap-7">
           <Metric
-            value={views7 != null ? `+${fmtNum(views7)}` : '—'}
+            value={views7 != null ? `+${fmtNum(views7)}` : nc.views != null ? fmtNum(nc.views) : '—'}
             label="Views"
-            period="Last 7 days"
-            total={nc.views != null ? `${fmtNum(nc.views)} all time` : undefined}
+            period={views7 != null ? 'Last 7 days' : 'All time'}
+            total={views7 == null ? 'This week isn’t in yet' : nc.views != null ? `${fmtNum(nc.views)} all time` : undefined}
             tone={views7 != null && views7 > 0 ? GAIN : undefined}
           />
           <Metric
-            value={subs7 != null ? `${subs7 >= 0 ? '+' : ''}${fmtNum(subs7)}` : '—'}
+            value={subs7 != null ? `${subs7 >= 0 ? '+' : ''}${fmtNum(subs7)}` : nc.subs != null ? fmtNum(nc.subs) : '—'}
             label="Subscribers"
-            period="Last 7 days"
-            total={nc.subs != null ? `${fmtNum(nc.subs)} in total` : undefined}
+            period={subs7 != null ? 'Last 7 days' : 'In total'}
+            total={subs7 == null ? 'This week isn’t in yet' : nc.subs != null ? `${fmtNum(nc.subs)} in total` : undefined}
             tone={subs7 != null ? (subs7 > 0 ? GAIN : subs7 < 0 ? LOSS : undefined) : undefined}
           />
           <Metric

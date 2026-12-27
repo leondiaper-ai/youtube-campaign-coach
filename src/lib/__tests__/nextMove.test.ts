@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nextMove, shortName, type Mover, type NextMoveInput } from '../nextMove';
 import { groupWeeklyInsights } from '../weeklyInsights';
+import { readLately } from '../videoMomentum';
 import type { RecentUpload } from '../artists';
 
 const now = Date.parse('2026-12-27T12:00:00Z'), ago = (d: number) => new Date(now - d * 86_400_000).toISOString();
@@ -53,6 +54,11 @@ test('a quiet channel is told so once, and one with nothing to go on gets no blo
 
 test('it only says what the figures show, never why', () => {
   assert.match(ask([video], [moved(video, 9000)], { viewsWoW: -53 })!.why, /^Views are down 53% on last week\. It gained 9K views this week/);
+});
+
+test('a week that ended a while ago isn’t called this week', () => {
+  const series = (days: number) => ({ observations: [{ ts: ago(days).slice(0, 10), views: 1 }] }) as unknown as Parameters<typeof readLately>[0];
+  assert.equal(readLately(series(1), now), true); assert.equal(readLately(series(12), now), false); assert.equal(readLately(null, now), false);
 });
 
 test('Channel Health names each artist once and keeps the rest of what it found', () => {
