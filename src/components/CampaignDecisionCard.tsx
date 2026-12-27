@@ -16,9 +16,10 @@
    construction, which is the point of the move.
    ═══════════════════════════════════════════════════════════════════ */
 
-import { useState, useEffect, useRef, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { fmtNum, subsReadFlat, trustedViewDelta, type ChannelState } from '@/lib/artists';
-import { buildQuickUpdate, type ReportProps } from '@/components/WatcherReport';
+import ShareSnapshot from '@/components/ShareSnapshot';
+import { mostWatched, namedCampaign, type SnapshotInput } from '@/lib/channelSnapshot';
 import type { CampaignNote } from '@/lib/campaignStore';
 import type { CampaignLook } from '@/lib/coach/campaignLook';
 import './board.css';
@@ -342,106 +343,15 @@ function momentumLine(ct: CampaignTrendData): string {
     : `${curr} this week`;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════
-   THE CARD AS A REPORT
-
-   The card had two buttons, Slack and Email, that looked the same and
-   produced near-identical text — the email one was the Slack one with
-   "Hi all," on top. Two controls for one job, and neither showed you
-   what it had put on your clipboard.
-
-   They are replaced by one Report button, and the text it produces comes
-   from WatcherReport — the same generator behind the quick-report box on
-   the handover page. That generator already knows how to turn a channel
-   into the plain bullets somebody can paste into a message to YouTube,
-   and it is maintained in one place, so the board stops carrying a
-   second, weaker copy of the same idea.
-
-   What the card holds does not quite match what the generator asks for,
-   and the gaps are filled honestly rather than invented: no upload
-   history means no lastUpDays, and missedReach belongs to the artist
-   page, which has the per-format analysis this card does not.
-   ═══════════════════════════════════════════════════════════════════════ */
-
-function cardToReportProps(card: CardData): ReportProps {
-  const read = getGrowthRead(card);
-  const cw = card.campaignWindow;
-  const doNow = read.actions.doNow;
-  const recent = card.recentVideos ?? [];
-
+/** The same quick snapshot every page shares, from what this card holds. */
+function cardSnapshot(card: CardData): SnapshotInput {
+  const recent = [...(card.recentVideos ?? []), ...(card.recentShorts ?? []).map(v => ({ ...v, isShort: true }))].filter(v => v.daysAgo <= 30);
   return {
-    artistName: card.name,
-    channelState: card.channelHealth,
-    stateReason: whyCause(read, card),
-    /* 'NONE' is a real finding — nothing is blocking this channel — and
-       printing its description as a risk would turn that into a warning. */
-    riskLine: read.blocker.blocker !== 'NONE' ? read.blocker.description : null,
-    primaryMove: {
-      label: read.decision,
-      action: doNow[0] ?? read.nextCampaignMove,
-    },
-    secondaryMove: doNow[1] ? { label: 'Then', action: doNow[1] } : null,
-    /* The per-format reach analysis lives on the artist page, which holds
-       the uploads to compute it. An empty list is the truthful answer
-       here, not a missing one. */
-    missedReach: [],
-    stats: {
-      subs: card.subs ?? null,
-      views7d: trustedViewDelta(card.views7Delta),
-      subs7d: card.subs7Delta ?? null,
-      uploads30d: card.uploads30d,
-      lastUpDays: recent.length ? Math.min(...recent.map((v) => v.daysAgo)) : null,
-      shorts30d: card.shorts30d,
-      views30d: trustedViewDelta(card.views30Delta ?? null),
-      subs30d: card.subs30Delta ?? null,
-    },
-    campaign: card.campaign ?? null,
-    campaignContentViews: cw?.contentViews ?? null,
-    campaignContentCount: cw?.contentMix.uploads ?? 0,
-    campaignShortsCount: cw?.contentMix.shorts ?? 0,
-    campaignDaysSinceStart: cw?.campaignDay ?? null,
-    campaignSubsDelta: cw?.subsGained ?? null,
-    campaignViewsDelta: cw?.channelViewsDelta ?? null,
-    recentUploads: recent.map((v) => ({
-      title: v.title,
-      views: v.views,
-      kind: (v.isShort ? 'Short' : 'Video') as 'Short' | 'Video',
-      daysAgo: v.daysAgo,
-    })),
+    name: card.name, subs: card.subs, subs7: card.subs7Delta, views7: trustedViewDelta(card.views7Delta),
+    uploads30: card.uploads30d, shorts30: card.shorts30d, lastUploadDays: card.lastUploadDaysAgo,
+    top: mostWatched(recent.map(v => ({ title: v.title, views: v.views, kind: v.isShort ? 'Short' as const : 'Video' as const, daysAgo: v.daysAgo }))),
+    campaign: namedCampaign(card.campaign, card.campaignWindow?.contentMix.uploads ?? 0, card.campaignWindow?.contentViews ?? null),
   };
-}
-
-/* The three card-level text generators that used to live here —
-   generateSnapshot, generateSlackUpdate and generateEmailUpdate — are
-   gone. generateEmailUpdate was generateSlackUpdate with "Hi all," on
-   top, and all three were a second implementation of what
-   WatcherReport already does for every other surface. The Report button
-   now calls cardToReportProps and WatcherReport's own builder, so there
-   is one generator to fix when the wording is wrong. */
-
-// ─── Snapshot Modal ─────────────────────────────────────────────────────
-function SnapshotModal({ name, text, onClose }: { name: string; text: string; onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => { ref.current?.showModal(); }, []);
-
-  function handleCopy() {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }
-
-  return (
-    <dialog ref={ref} className="sheet slim" aria-label={`Report for ${name}`} onClose={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
-      <button type="button" className="shut" onClick={onClose} aria-label="Close">×</button>
-      <div className="head"><h2 className="bigtype">{name}</h2><p>The update, ready to paste.</p></div>
-      <div className="main">
-        <button type="button" className="btn solid" onClick={handleCopy}>{copied ? 'Copied' : 'Copy the update'}</button>
-        <pre className="m-0 mt-5 whitespace-pre-wrap text-[15px] leading-[1.55]" style={{ fontFamily: 'inherit' }}>{text}</pre>
-      </div>
-    </dialog>
-  );
 }
 
 // ─── Weekly YouTube Read (board-level summary) ──────────────────────────
@@ -727,7 +637,6 @@ export function DecisionCard({
 }) {
   const [showDetail, setShowDetail] = useState(false);
   const [showWeeks, setShowWeeks] = useState(false);
-  const [snapshot, setSnapshot] = useState<string | null>(null);
 
   const gs = gsFor(card.boardStatus);
   const read = getGrowthRead(card);
@@ -784,7 +693,7 @@ export function DecisionCard({
 
           <div className="btns even mt-7">
             {onViewBehaviour && <button type="button" className="btn solid" onClick={() => onViewBehaviour(card.slug)}>Channel behaviour</button>}
-            <button type="button" className="btn" onClick={() => setSnapshot(buildQuickUpdate(cardToReportProps(card)))}>Report</button>
+            <ShareSnapshot snapshot={cardSnapshot(card)} />
             <button type="button" className="btn" aria-expanded={showDetail} onClick={() => setShowDetail(!showDetail)}>{showDetail ? 'Hide detail' : 'Show detail'}</button>
             <button type="button" className="quiet" onClick={() => onUnpin(card.slug)} aria-label={`Remove ${card.name} from followed campaigns`}>Remove</button>
           </div>
@@ -979,7 +888,6 @@ export function DecisionCard({
       </aside>
       </div>
 
-      {snapshot && <SnapshotModal name={card.name} text={snapshot} onClose={() => setSnapshot(null)} />}
     </article>
   );
 }

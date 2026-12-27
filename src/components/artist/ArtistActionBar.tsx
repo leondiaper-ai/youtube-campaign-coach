@@ -23,7 +23,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import ChannelAuditButton from '@/components/ChannelAuditButton';
-import { useCopyUpdate, type ReportProps } from '@/components/WatcherReport';
+import ShareSnapshot from '@/components/ShareSnapshot';
+import type { SnapshotInput } from '@/lib/channelSnapshot';
 import type { DeepDiveLink } from '@/lib/deepDiveLink';
 
 /**
@@ -62,14 +63,14 @@ export default function ArtistActionBar({
   slug,
   initiallyPinned,
   deepDive,
-  reportProps,
+  snapshot,
   context,
   market = 'uk',
 }: {
   slug: string;
   initiallyPinned: boolean;
   deepDive: DeepDiveLink | null;
-  reportProps: ReportProps;
+  snapshot: SnapshotInput;
   context?: ActionBarContext;
   /** Market this page belongs to, so the default links stay in it. */
   market?: string;
@@ -77,7 +78,6 @@ export default function ArtistActionBar({
   const ctx = context ?? WATCHER_CONTEXT(slug, market);
   const [pinned, setPinned] = useState(initiallyPinned);
   const [busy, setBusy] = useState(false);
-  const { copied, copy } = useCopyUpdate(reportProps);
 
   /* Same contract as the old PinCampaignButton: the API route owns the
      store, this only reflects it. The optimistic flip is reverted on
@@ -123,8 +123,8 @@ export default function ArtistActionBar({
   const quiet = 'inline-flex items-center min-h-[44px] text-[15px] font-semibold text-[#f6efe0] no-underline underline-offset-4 hover:underline';
   const buttons = <>
       <Link href={ctx.behaviourHref} className="btn solid">Channel behaviour</Link>
-      <ChannelAuditButton slug={slug} name={reportProps.artistName} />
-      <button type="button" className="btn" onClick={() => copy('report')}>{copied === 'report' ? 'Copied' : 'Copy report'}</button>
+      <ChannelAuditButton slug={slug} name={snapshot.name} />
+      <ShareSnapshot snapshot={snapshot} />
       <button type="button" className="btn" onClick={togglePin} disabled={busy} aria-pressed={pinned} title={pinned ? 'Stop following this campaign' : 'Follow this campaign'}>{pinned ? '✓ Following' : 'Follow'}</button>
       {deepDive && <Link href={deepDive.href} title={deepDive.title + (deepDive.updated ? ' · ' + deepDive.updated : '')} className="btn">Deep dive</Link>}
   </>;

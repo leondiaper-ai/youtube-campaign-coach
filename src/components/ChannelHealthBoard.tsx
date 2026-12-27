@@ -10,6 +10,8 @@ import Link from 'next/link';
 import { fmtNum, subsReadFlat, subsStep, trustedViewDelta, type ChannelState, type ArtistClassification } from '@/lib/artists';
 import Sparkline from './Sparkline';
 import ChannelAuditButton from './ChannelAuditButton';
+import ShareSnapshot from './ShareSnapshot';
+import { mostWatched, type SnapshotInput } from '@/lib/channelSnapshot';
 import { SectionHead } from './ui';
 import { Gate, Sign } from './coach/CoachStage';
 import './coach/coach.css';
@@ -1201,7 +1203,7 @@ export default function ChannelHealthBoard({
                         Channel behaviour
                       </Link>
                     )}
-                    <QuickCopyButton row={r} />
+                    <ShareSnapshot snapshot={rowSnapshot(r, topVideos)} />
                     <ChannelAuditButton slug={r.slug} name={r.name} />
                     {pinnedChannelIds && r.channelId && (
                       <button
@@ -1964,104 +1966,11 @@ function buildBenchmarkRead(bench: MarketBenchmarks, rows: RowData[]): Benchmark
 }
 
 
-// ─── Quick Copy Buttons (Slack/Email from RowData) ──────────────────────────
-
-/* ONE report, not a Slack one and an email one.
-   The two differed by a two-word greeting and nothing else, so the choice
-   asked the reader to pick a destination before they had seen the content —
-   and whichever they picked, they pasted the same text. */
-function buildQuickUpdate(r: RowData): string {
-  const lines: string[] = [];
-  lines.push(`${r.name} — YouTube channel report`);
-  lines.push('');
-
-  // Gather insights — prioritised
-  type Insight = { p: number; t: string };
-  const pool: Insight[] = [];
-
-  if (r.views7Delta != null && r.views7Delta > 0) {
-    pool.push({ p: 8, t: `${fmtDelta(r.views7Delta)} channel views in the last 7 days` });
-  }
-  if (r.subs7Delta != null && r.subs7Delta > 0) {
-    pool.push({ p: 7, t: `${fmtDelta(r.subs7Delta)} subscribers in the last 7 days` });
-  }
-  if (r.views7Delta != null && r.views7Delta > 5000 && subsReadFlat(r.subs, r.subs7Delta, r.views7Delta)) {
-    pool.push({ p: 6, t: 'Views are climbing but subscribers are flat — audience is watching without committing' });
-  }
-  if (r.uploads30d >= 8) {
-    const sn = r.shorts30d > 0 ? `, including ${r.shorts30d} Shorts` : '';
-    pool.push({ p: 5, t: `Excellent publishing cadence with ${r.uploads30d} uploads in 30 days${sn}` });
-  } else if (r.uploads30d >= 4) {
-    const sn = r.shorts30d > 0 ? `, including ${r.shorts30d} Shorts` : '';
-    pool.push({ p: 5, t: `Good publishing cadence with ${r.uploads30d} uploads in 30 days${sn}` });
-  } else if (r.uploads30d <= 2 && r.uploads30d > 0) {
-    pool.push({ p: 5, t: `Only ${r.uploads30d} upload${r.uploads30d !== 1 ? 's' : ''} in 30 days — below the threshold for consistent algorithmic push` });
-  }
-  if (r.views7Delta != null && r.views7Delta > 50000 && r.uploads30d >= 4) {
-    pool.push({ p: 4, t: 'Strong view volume with consistent uploads — YouTube is likely actively recommending the channel' });
-  }
-  if (r.viewsWoW != null && r.viewsWoW > 20) {
-    pool.push({ p: 3, t: `Views up ${Math.round(r.viewsWoW)}% week-on-week — momentum is accelerating` });
-  }
-  if (r.viewsWoW != null && r.viewsWoW < -20) {
-    pool.push({ p: 3, t: `Views down ${Math.abs(Math.round(r.viewsWoW))}% week-on-week — momentum is fading` });
-  }
-  if (r.multiformat) {
-    if (r.multiformat.score === 'Strong') {
-      pool.push({ p: 2, t: `Strong multiformat strategy — ${r.multiformat.formatCount} of 6 format types active` });
-    } else if (r.multiformat.score === 'Weak' || r.multiformat.score === 'None') {
-      pool.push({ p: 2, t: `Weak multiformat coverage (${r.multiformat.formatCount}/6) — limited discovery surfaces` });
-    }
-  }
-
-  pool.sort((a, b) => b.p - a.p);
-  const bullets = pool.slice(0, 5).map(i => i.t);
-
-  // Ensure at least one bullet
-  if (bullets.length === 0) {
-    bullets.push('Channel tracking established — monitoring for movement');
-  }
-
-  for (const b of bullets) lines.push(`• ${b}`);
-  lines.push('');
-
-  // Recommendation
-  lines.push('Recommendation');
-  if (r.classification === 'GROWING' || r.status === 'HEALTHY') {
-    lines.push('Maintain the current upload rhythm and continue stacking content while momentum is positive.');
-  } else if (r.classification === 'WEAK_CONVERSION') {
-    lines.push('Views are landing but subscribers aren\'t following. Prioritise a behind-the-scenes or artist story piece that gives viewers a reason to subscribe.');
-  } else if (r.classification === 'UNDERFED') {
-    lines.push('Upload cadence is too low. Ship 2–3 Shorts this week to build consistent signal for the algorithm.');
-  } else if (r.classification === 'COLD' || r.status === 'COLD') {
-    lines.push('Channel is cold — reactivate with 2–3 catalogue Shorts to generate signal before any campaign content will distribute.');
-  } else {
-    lines.push('Increase upload frequency and prioritise Shorts alongside any long-form releases to build consistent algorithmic signal.');
-  }
-
-  return lines.join('\n');
-}
-
-function QuickCopyButton({ row }: { row: RowData }) {
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = useCallback(() => {
-    const text = buildQuickUpdate(row);
-    navigator.clipboard.writeText(text).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  }, [row]);
-
-  return (
-    <button
-      onClick={(e) => { e.stopPropagation(); handleCopy(); }}
-      className="btn"
-    >
-      {copied ? 'Copied' : 'Copy report'}
-    </button>
-  );
-}
+const rowSnapshot = (r: RowData, topVideos: TopVideo[] = []): SnapshotInput => ({
+  name: r.name, subs: r.subs, subs7: r.subs7Delta, views7: r.viewDataFreshness === 'stale' ? null : r.views7Delta,
+  uploads30: r.uploads30d, shorts30: r.shorts30d,
+  top: mostWatched(topVideos.filter(v => v.artistSlug === r.slug && v.daysAgo <= 30).map(v => ({ title: v.title, views: v.views, kind: v.isShort ? 'Short' as const : 'Video' as const, daysAgo: v.daysAgo }))),
+});
 
 /* ─── Pager pieces ─────────────────────────────────────────────────── */
 

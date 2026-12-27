@@ -9,7 +9,7 @@ import { ARTISTS, mergeArtistLists, deriveFromLive, fmtNum, daysSince, subsReadF
 import { readLiveSnapByHandle } from '@/lib/kvCache';
 import { listCustomArtists } from '@/lib/artistStore';
 import { detectOpportunities, IMPACT_RANK, type Opportunity } from '@/lib/opportunities';
-import { readHistory, channelDeltaSince, deltaOver } from '@/lib/snapshots';
+import { readHistory, deltaOver } from '@/lib/snapshots';
 import { campaignPerformanceFor } from '@/lib/intelligence/campaignWindow';
 import { normalizeChannelData, rawDelta, computeWoW, observedViewsWoW } from '@/lib/youtube/normalizeChannelData';
 import { decideWatcher } from '@/lib/watcherDecision';
@@ -26,6 +26,7 @@ import { deepDiveFor } from '@/lib/deepDiveLink';
 import { rankByMomentum } from '@/lib/videoMomentum';
 import { classifyUploadFormat } from '@/lib/formatClassifier';
 import { isPinned } from '@/lib/campaignStore';
+import { mostWatched, namedCampaign } from '@/lib/channelSnapshot';
 import AskBar from '@/components/ask/AskBar';
 import { askOn } from '@/lib/coach/ask';
 import { ARTIST_IDEAS } from '@/lib/ask/ideas';
@@ -169,8 +170,6 @@ export default async function WatcherArtistView({
 
   // Campaign-period tracking
   const campaignStart = artist.campaignStartDate ?? null;
-  const campSubs = campaignStart ? channelDeltaSince(history, campaignStart, 'subs') : null;
-  const campViews = campaignStart ? channelDeltaSince(history, campaignStart, 'views') : null;
   /* One definition, from campaignWindow.ts. The local version summed
      viewCount on its own filter and computed a Day N with no Math.max(1),
      so this page could render "Day 0". */
@@ -180,8 +179,6 @@ export default async function WatcherArtistView({
   });
   const campaignContentViews = perf?.views ?? null;
   const campaignContentCount = perf?.assets ?? 0;
-  const campaignShortsCount = perf?.shorts ?? 0;
-  const campaignDaysSinceStart = perf?.day ?? null;
 
   // ── Launch Module data — daily view deltas for chart + momentum ─────────
   const viewSeries = nc.sparklineViews30d;
@@ -380,38 +377,12 @@ export default async function WatcherArtistView({
             initiallyPinned={campaignPinned}
             deepDive={deepDive}
             context={actionContext}
-            reportProps={{
-              artistName: artist.name,
-              channelState,
-              stateReason: derived?.reason ?? decision.headline,
-              riskLine: null,
-              primaryMove: moves.primary,
-              secondaryMove: moves.secondary,
-              missedReach: [],
-              stats: {
-                subs: live?.subs ?? null,
-                views7d: rawDelta(nc.views7d),
-                subs7d: rawDelta(nc.subs7d),
-                uploads30d,
-                lastUpDays,
-                shorts30d: live?.shorts30d ?? 0,
-              },
-              campaign: artist.campaign ?? null,
-              campaignContentViews,
-              campaignContentCount,
-              campaignShortsCount,
-              campaignDaysSinceStart,
-              campaignSubsDelta: campSubs?.delta ?? null,
-              campaignViewsDelta: campViews?.delta ?? null,
-              recentUploads: (live?.recentUploads ?? []).filter(
-                (u) => (Date.now() - new Date(u.publishedAt).getTime()) / 86400000 <= 14
-              ).map((u) => ({
-                title: u.title,
-                views: u.viewCount,
-                kind: (u.durationSec <= 62 ? 'Short' : 'Video') as 'Short' | 'Video',
-                daysAgo: Math.floor((Date.now() - new Date(u.publishedAt).getTime()) / 86400000),
-              })),
-              conv7,
+            snapshot={{
+              name: artist.name, subs: live?.subs, subs7: rawDelta(nc.subs7d), views7: rawDelta(nc.views7d),
+              uploads30: uploads30d, shorts30: live?.shorts30d ?? 0, lastUploadDays: lastUpDays,
+              top: mostWatched((live?.recentUploads ?? []).filter(u => u.live !== 'upcoming' && (daysSince(u.publishedAt) ?? 99) <= 30)
+                .map(u => ({ title: u.title, views: u.viewCount, kind: u.durationSec <= 62 ? 'Short' as const : 'Video' as const, daysAgo: daysSince(u.publishedAt) ?? 0 }))),
+              campaign: namedCampaign(artist.campaign, campaignContentCount, campaignContentViews),
             }}
           />
         )}
