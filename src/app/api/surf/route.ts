@@ -285,13 +285,13 @@ export async function GET(req: NextRequest) {
     }
 
     if (!who) {
-      const { go, maybe } = await findByName(name!, async () => {
+      const { go, maybe, guess } = await findByName(name!, async () => {
         const searches = `surf:search:${quotaDay(now)}`;
         const n = await store.incr(searches);
         await store.expire(searches, 172_800);
         return n <= DAILY_SEARCHES;
       });
-      if (!go) return NextResponse.json({ error: maybe.length ? 'which' : 'missing', maybe: maybe.map(m => ({ name: m.name, handle: m.handle || m.id, subs: m.subs })) }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+      if (!go) return NextResponse.json({ error: guess ? 'close' : maybe.length ? 'which' : 'missing', maybe: maybe.map(m => ({ name: m.name, handle: m.handle || m.id, subs: m.subs })) }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
       who = { id: go.id };
       if (go.aka && nameKey(go.aka) !== nameKey(go.name)) await store.hset('surf:called', { [go.id]: go.aka });
       await store.set(nameAt!, go.id, { ex: 30 * 86_400 });

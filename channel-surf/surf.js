@@ -65,6 +65,7 @@
     const state = () => p?.getPlayerState?.() ?? -1;
     // Put away means quiet, whatever was still loading or about to start again.
     const parked = () => el.className === 'away';
+    t.near = () => t.on && !parked();
     const check = () => { clearTimeout(timer); t.nudge = false; timer = setTimeout(() => { if (t.on && !parked() && ![1, 3].includes(state())) { t.nudge = true; label(); } }, 2600); };
     const events = {
       onStateChange: e => {
@@ -178,11 +179,18 @@
 
   /* ---------- sound, all made on the spot ---------- */
   let ac, out, loud = true, justWoke = false;
+  // An iPhone that has been locked, or gone to another app, can come back with our effects silent while still calling them 'running'.
+  // Nothing wakes them after that, so start again with the next tap.
+  let heard = 0, heardAt = 0;
+  const drop = () => { const old = ac; ac = null; old?.close?.().catch(() => {}); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) drop(); });
   const wake = () => {
+    const now = performance.now();
+    if (now - heardAt > 500) { if (ac?.state === 'running' && ac.currentTime === heard) drop(); heard = ac?.currentTime ?? -1; heardAt = now; }
     if (!ac) {
       // An iPhone on silent mutes website sound unless the page says it is playing media.
-      if (navigator.audioSession) share(tv.on);
-      else if (/iP(hone|ad|od)/.test(navigator.userAgent)) hush = new Audio(silence());
+      if (navigator.audioSession) share(tv.near());
+      else if (/iP(hone|ad|od)/.test(navigator.userAgent)) hush ||= new Audio(silence());
       const A = window.AudioContext || window.webkitAudioContext;
       if (!A) return;
       ac = new A(); out = ac.createGain(); out.gain.value = .85;
@@ -191,7 +199,7 @@
       out.connect(lim).connect(ac.destination);
       ac.addEventListener('statechange', woken);
     }
-    if (hush?.paused && loud && !tv.on) { hush.loop = true; hush.play().catch(() => {}); }
+    if (hush?.paused && loud && !tv.near()) { hush.loop = true; hush.play().catch(() => {}); }
     if (ac.state !== 'running') ac.resume().then(woken).catch(() => {});
     woken();
   };
@@ -217,7 +225,7 @@
   // iPhones only allow sound from the end of a tap, so listen for that as well as the start.
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(e => addEventListener(e, wake, true));
   const ready = () => loud && ac && ac.state === 'running' && !playing;
-  const under = () => (tv.on ? .4 : 1);
+  const under = () => (tv.near() ? .4 : 1);
   const tone = (f, len = .15, type = 'square', vol = .2, at = 0, slide = 0) => {
     if (!ready()) return;
     const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
@@ -274,8 +282,19 @@
     off: 'the telly’s unplugged right now. try again later.',
     broke: 'lost the signal for a second. try again?',
   };
+  // Long names shrink to fit the glass. Never below 18px, where they start to scroll.
+  const pen = document.createElement('canvas').getContext('2d');
+  const snug = () => {
+    at.style.fontSize = '';
+    const c = getComputedStyle(at), size = parseFloat(c.fontSize);
+    pen.font = `${c.fontWeight} ${size}px ${c.fontFamily}`;
+    const wide = pen.measureText(at.value).width, room = at.clientWidth - 4;
+    if (room > 0 && wide > room) at.style.fontSize = Math.max(18, Math.floor(size * room / wide)) + 'px';
+  };
+  addEventListener('resize', snug);
   let snowing, chatter;
   const busy = on => {
+    snug();
     form.classList.toggle('busy', on); $('#tune').disabled = on; at.readOnly = on;
     clearInterval(snowing); clearInterval(chatter);
     $('#tonight').textContent = on ? 'one sec…' : 'type any singer or band.';
@@ -318,7 +337,7 @@
     if (!d) {
       sfx.nope();
       $('#intro h1').textContent = 'pick an artist';
-      status.textContent = maybe.length ? (why === 'which' ? 'ooh, which one?' : 'not quite. one of these?') : OOPS[why] || OOPS.broke;
+      status.textContent = maybe.length ? (why === 'which' ? 'ooh, which one?' : why === 'close' ? 'ooh, did you mean…' : 'not quite. one of these?') : OOPS[why] || OOPS.broke;
       $('#maybe').innerHTML = maybe.map(m => `<button class="pill" type="button" data-at="${esc(m.handle)}">${esc(m.name.toLowerCase())} <small>${short(m.subs)}</small></button>`).join('');
       $$('#maybe button').forEach(b => { b.onclick = () => { at.value = b.dataset.at; tune(b.dataset.at); }; });
       return;
@@ -351,6 +370,7 @@
   const lucky = arriving => { lastLucky = pick(LUCKY.filter(x => x !== lastLucky)); at.value = lastLucky; tune(lastLucky, true, arriving === true); };
   $('#lucky').onclick = () => { if (!pending) return lucky(); standby(null); tv.away(); at.value = ''; at.focus(); };
   at.addEventListener('input', () => {
+    snug();
     status.textContent = '';
     const a = (rand(2) ? 1 : -1) * (5 + rand(9));
     if (!calm) { $('.ear.l').style.transform = `rotate(${a}deg)`; $('.ear.r').style.transform = `rotate(${-a / 2}deg)`; }

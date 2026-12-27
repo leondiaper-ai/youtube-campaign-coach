@@ -120,8 +120,24 @@ export const nameKey = (s: string) => squash(artistName(s).normalize('NFD').repl
 
 export type Found = { id: string; name: string; handle: string; subs: number; uploads: number; music: boolean; /** The artist's name on Wikidata, when it lists this channel. */ aka?: string };
 
-/** Goes straight to a channel only when one is clearly the artist. Otherwise offers a few to choose from. */
-export function chooseChannel(typed: string, found: Found[]): { go: Found | null; maybe: Found[] } {
+/** One slip in a short name, two in a long one: a letter missed, added, swapped for another or in the wrong order. "Man Women Chainsaw", "Artic Monkeys". */
+export function nearlySame(a: string, b: string): boolean {
+  const allowed = Math.min(a.length, b.length) < 5 ? 0 : Math.min(a.length, b.length) < 9 ? 1 : 2;
+  if (Math.abs(a.length - b.length) > allowed) return false;
+  let before: number[] = [], last = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
+    }
+    before = last; last = row;
+  }
+  return last[b.length] <= allowed;
+}
+
+/** Goes straight to a channel only when one is clearly the artist. Otherwise offers a few to choose from. `guess` means none has the name as typed, so it was probably a slip. */
+export function chooseChannel(typed: string, found: Found[]): { go: Found | null; maybe: Found[]; guess?: boolean } {
   const want = nameKey(typed);
   const all = Array.from(new Map(found.filter(f => f.uploads > 0 && !/- topic$/i.test(f.name)).map(f => [f.id, f] as const)).values())
     .sort((a, b) => Number(b.music) - Number(a.music) || b.subs - a.subs);
@@ -137,6 +153,10 @@ export function chooseChannel(typed: string, found: Found[]): { go: Found | null
     if (handle?.music && known(handle)) return { go: handle, maybe: [] };
   }
   const near = all.filter(f => !named.includes(f) && f.music && want.length > 2 && nameKey(f.name).includes(want));
+  if (!same.some(known) && !near.some(known)) {
+    const close = all.filter(f => f.music && known(f) && [f.name, f.aka ?? ''].some(n => nearlySame(nameKey(n), want)));
+    if (close.length) return { go: null, maybe: close.slice(0, 3), guess: true };
+  }
   const maybe = [...same.filter(known), ...near.filter(known), ...same.filter(f => !known(f))];
   return { go: null, maybe: maybe.filter(f => f.subs >= 100 || !maybe.some(known)).slice(0, 4) };
 }
