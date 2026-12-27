@@ -196,10 +196,10 @@ export default function CoachPage({
           <ul className="m-0 list-none p-0">
             {(allPlans ? visiblePlans : visiblePlans.slice(0, 8)).map((p) => (
               <li key={p.slug} className="flex items-center gap-2 border-b border-line">
-                <Link href={`/coach/${p.slug}${q}`} className="group grid min-w-0 flex-1 items-center gap-x-6 gap-y-1 py-4 text-ink no-underline sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_auto]">
+                <Link href={`/coach/${p.slug}${q}`} className="group grid min-w-0 flex-1 items-center gap-x-6 gap-y-1 py-4 text-ink no-underline sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_11rem]">
                   <span className="bigtype text-[clamp(1.9rem,4vw,2.7rem)] leading-[.94] group-hover:underline [overflow-wrap:anywhere]">{p.artist}</span>
                   <span className="text-[15px] font-semibold">{p.campaignName && p.campaignName !== p.artist && p.campaignName !== `${p.artist} Campaign` ? p.campaignName : ''}</span>
-                  <span className="text-[13px] font-semibold text-secondary">{p.eventCount} {p.eventCount === 1 ? 'date' : 'dates'}, updated {new Date(p.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                  <span className="text-[13px] font-semibold text-secondary tabular-nums sm:text-right">{p.eventCount} {p.eventCount === 1 ? 'date' : 'dates'}, updated {new Date(p.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
                 </Link>
                 <DeleteCampaignButton slug={p.slug} name={p.campaignName} onDeleted={() => {
                   setDeletedSlugs(prev => [...prev, p.slug]); router.refresh();
