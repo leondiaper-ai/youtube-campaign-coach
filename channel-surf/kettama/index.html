@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KETTAMA: the crypt</title>
+<meta name="description" content="it's 3am. the crypt's open. what did you do?">
+<meta property="og:title" content="KETTAMA: the crypt">
+<meta property="og:description" content="it's 3am. the crypt's open. what did you do?">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://channel-surf.vercel.app/kettama">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#070405">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070405'/%3E%3Cpath d='M7 30V15Q8 6 16 2q8 4 9 13v15z' fill='%23e5121f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Pirata+One&display=swap">
+<link rel="stylesheet" href="/kettama/k.css">
+</head>
+<body data-at="door">
+<canvas id="wall" aria-hidden="true"></canvas>
+<div id="app">
+  <h1 id="name">Kettama</h1>
+  <section id="altar" aria-label="the video">
+    <svg id="arches" viewBox="0 0 360 34" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div id="screen"><div id="tvp"></div></div>
+    <a id="now" target="_blank" rel="noopener"></a>
+  </section>
+  <main id="stage" aria-live="polite"></main>
+</div>
+<div id="flood" aria-hidden="true"></div>
+<script src="/kettama/k.js" defer></script>
+</body>
+</html>
