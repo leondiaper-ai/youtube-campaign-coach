@@ -5,6 +5,8 @@
 (() => {
   const OLD = '"Pirata One","Old English Text MT",serif', LOUD = 'Anton,Impact,"Arial Narrow Bold",sans-serif', INK = '#070405', BLOOD = '#e5121f', BONE = '#ece6da';
   const clean = s => s.split('|')[0].replace(/^kettama\s*[-–,&@x]*\s*/i, '').replace(/\s*\(.*?\)/g, '').replace(/\s*#\S+/g, '').trim();
+  // Where there's only room for the name: who or where, without "live from" and the rest.
+  const brief = s => clean(s).split(/\s+[-–]\s+/)[0];
   const mins = s => { const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? `${h}h ${m}m` : `${m} min`; };
   // It's 3am when you walk in, so the length of a set is when you get home.
   const home = s => { const m = 180 + Math.round(s / 60); return `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}am`; };
@@ -72,9 +74,12 @@
     k.$$('button', list).forEach((b, i) => { b.onclick = () => {
       const [did, find, pay] = SINS[i], v = d.hits.find(x => find.test(x.title)) || [...d.hits].sort((a, c) => c.dur - a.dur)[0]; sin = { did, v };
       list.hidden = true; pen.hidden = false; h.textContent = 'your penance:'; k.sfx.bell(); el.classList.remove('boom'); void el.offsetWidth; el.classList.add('boom');
-      pen.innerHTML = `<b>${k.esc(clean(v.title))}</b><strong>${mins(v.dur)}</strong><span>${pay}</span>`;
+      pen.innerHTML = `<b>${k.esc(brief(v.title))}</b><strong>${mins(v.dur)}</strong><span>${pay}</span>`;
       say.innerHTML = `you’ll get a card of this to share. <button class="pill" type="button">i did worse</button>${k.tv.on ? '' : ` <a href="${k.watch(v.id)}" target="_blank" rel="noopener">watch it${k.OUT}</a>`}`;
       k.$('.pill', say).onclick = () => { list.hidden = false; pen.hidden = true; h.textContent = 'go on then. what else?'; say.textContent = 'we won’t tell him.'; k.sfx.pop(); };
+      // However long the name, it stays between the telly and the line underneath.
+      const name = k.$('b', pen), len = k.$('strong', pen), over = () => { const box = pen.getBoundingClientRect(); return pen.firstChild.getBoundingClientRect().top < box.top - 1 || pen.lastChild.getBoundingClientRect().bottom > box.bottom + 1; };
+      for (let a = parseFloat(getComputedStyle(name).fontSize), b = parseFloat(getComputedStyle(len).fontSize), z = .95; z > .35 && over(); z -= .05) { name.style.fontSize = a * z + 'px'; len.style.fontSize = b * z + 'px'; }
       if (k.tv.on) k.tv.play(v);
     }; });
   });
@@ -153,7 +158,7 @@
       c.lineWidth = 16; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(182, 500); c.bezierCurveTo(205, 720, 290, 930, 312, 1180); c.stroke();
       put('Kettama', 366, 660, 250, OLD, INK); put('I CONFESS', 556, 600, 58, LOUD, BONE);
       c.fillStyle = BLOOD; c.beginPath(); c.moveTo(66, 604); c.lineTo(1014, 590); c.lineTo(1022, 738); c.lineTo(58, 748); c.fill(); put(`I ${s.did}`.toUpperCase(), 706, 880, 94, LOUD, '#fff');
-      put('MY PENANCE', 832, 560, 42, LOUD, '#b9aca2'); put(s.v ? clean(s.v.title) : 'Liar.', 944, 530, 118, OLD, BONE); put(s.v ? mins(s.v.dur).toUpperCase() : 'ALL OF IT', 1048, 500, 84, LOUD, BLOOD);
+      put('MY PENANCE', 832, 560, 42, LOUD, '#b9aca2'); put(s.v ? brief(s.v.title) : 'Liar.', 944, 530, 118, OLD, BONE); put(s.v ? mins(s.v.dur).toUpperCase() : 'ALL OF IT', 1048, 500, 84, LOUD, BLOOD);
       put('WHAT DID YOU DO?', 1156, 440, 48, LOUD, BONE); put('channel-surf.vercel.app/kettama', 1210, 440, 30, LOUD, '#b9aca2');
     },
     // Sent to a friend, the pint needs something behind it: see-through pictures turn up on black or white depending on the app.
