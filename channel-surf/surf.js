@@ -676,7 +676,7 @@
     return slide('biggest videos', 'var(--gold)', 'var(--ink)', `
       <h2>${head}</h2>
       <div class="stage"><div class="city"><div class="bill"><div class="tv"></div><p></p></div><div class="row">${order.map((i, n) =>
-        `<button type="button" data-i="${i}" style="--n:${n}" aria-label="${esc(top[i].song)}, ${full(top[i].views)} views">${short(top[i].views)}<i style="--h:${(top[i].views / top[0].views * 86).toFixed(1)}%"></i></button>`).join('')}</div></div></div>
+        `<button type="button" data-i="${i}" style="--n:${n}" aria-label="${esc(top[i].song)}, ${full(top[i].views)} views">${short(top[i].views)}<i style="--h:${(top[i].views / top[0].views * 86).toFixed(1)}%;--k:${(top[i].views / top[0].views).toFixed(3)}"></i></button>`).join('')}</div></div></div>
       <p class="say">the top ${top.length} on their channel. taller means more views. ${tv.on ? 'tap one to play it.' : 'tap one, then press play.'}</p>`, el => {
       const set = i => {
         const v = top[i], box = $('.tv', el);
@@ -970,7 +970,7 @@
   }
 
   /* a glitter gel pen. ink(...) draws on one canvas and stays; hearts float off the nib on another, which only runs while there are any */
-  const HEART = 'M0 .3C0 .3-1-.32-1-.86-1-1.3-.68-1.6-.36-1.6-.16-1.6 0-1.46 0-1.26 0-1.46 .16-1.6 .36-1.6 .68-1.6 1-1.3 1-.86 1-.32 0 .3 0 .3Z';
+  const HEART = SKIN?.mark || 'M0 .3C0 .3-1-.32-1-.86-1-1.3-.68-1.6-.36-1.6-.16-1.6 0-1.46 0-1.26 0-1.46 .16-1.6 .36-1.6 .68-1.6 1-1.3 1-.86 1-.32 0 .3 0 .3Z';
   function glitter(cv, fx, pen, up) {
     const c = cv.getContext('2d'), f = fx.getContext('2d'), heart = new Path2D(HEART), k = Math.min(2, devicePixelRatio || 1);
     let bits = [], run = 0, far = 0, since = 0, fat = 7;
@@ -979,7 +979,7 @@
       f.setTransform(k, 0, 0, k, 0, 0); f.clearRect(0, 0, fx.width, fx.height);
       bits = bits.filter(b => (b.t += 1 / 60) < b.life);
       bits.forEach(b => {
-        b.x += b.vx + Math.sin(b.t * 5 + b.s) * .7; b.y += b.vy; b.vy *= .985;
+        if (SKIN?.mark) { b.x += b.vx * 1.5; b.y += b.vy; b.vy += .2; } else { b.x += b.vx + Math.sin(b.t * 5 + b.s) * .7; b.y += b.vy; b.vy *= .985; }
         const z = b.r * Math.min(1, b.t * 9) * Math.min(1, (b.life - b.t) * 3.5);
         f.save(); f.translate(b.x, b.y + up); f.rotate(Math.sin(b.t * 4 + b.s) * .3); f.scale(z, z); f.fillStyle = b.c; f.fill(heart); f.fillStyle = 'rgba(255,255,255,.75)'; f.beginPath(); f.ellipse(-.48, -1.12, .2, .13, -.7, 0, 7); f.fill(); f.restore();
       });
@@ -987,7 +987,10 @@
     };
     const g = {
       size(w, h, nib) { fat = nib; cv.width = w * k; cv.height = h * k; fx.width = fx.clientWidth * k; fx.height = fx.clientHeight * k; c.setTransform(k, 0, 0, k, 0, 0); c.lineCap = c.lineJoin = 'round'; },
-      love(x, y, n = 1) { if (calm) return; while (n--) bits.push({ x, y, vx: Math.random() * 2.2 - 1.1, vy: -1.3 - Math.random() * 1.7, r: 6 + Math.random() * 8, t: 0, life: .9 + Math.random() * .7, s: rand(6), c: pick(SKIN?.hearts || ['#ff2e93', '#ff5db1', '#ff3b2f', '#ffb81f', '#b06bff']) }); if (!run) run = requestAnimationFrame(loop); },
+      love(x, y, n = 1) {
+        // A skin's own mark lands on the paper and stays there.
+        if (SKIN?.mark && n > 1) for (let i = 0; i < 4; i++) { const z = i ? 3 + Math.random() * 5 : 13; c.save(); c.translate(x + (i ? Math.random() * 70 - 30 : 0), y + (i ? Math.random() * 36 - 18 : z * .6)); c.rotate(i ? Math.random() * 6 : 0); c.scale(z, z); c.fillStyle = SKIN.pen; c.fill(heart); c.restore(); }
+        if (calm) return; while (n--) bits.push({ x, y, vx: Math.random() * 2.2 - 1.1, vy: -1.3 - Math.random() * 1.7, r: 6 + Math.random() * 8, t: 0, life: .9 + Math.random() * .7, s: rand(6), c: pick(SKIN?.hearts || ['#ff2e93', '#ff5db1', '#ff3b2f', '#ffb81f', '#b06bff']) }); if (!run) run = requestAnimationFrame(loop); },
       move(x, y, on) { pen.style.transform = `translate(${x}px,${y}px)`; pen.classList.toggle('busy', !!on); },
       ink(x0, y0, x, y, quiet) {
         const d = Math.hypot(x - x0, y - y0); far += d; since += d;
@@ -1125,7 +1128,7 @@
         size(); if (!fresh) return;
         // The pen shows what it does: it signs a little heart by the name.
         const h = spot($('.dear', el)), z = Math.min(h.h * .3, 14), x = W - 62, y = h.y;
-        stop = g.draw(t => { const a = t * Math.PI * 2; return [x + z * Math.pow(Math.sin(a), 3) * 1.15, y - z * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 14]; }, 1100, () => setTimeout(rest, 300));
+        stop = SKIN?.sign ? g.draw(t => SKIN.sign(t, x, y, z), 1100, () => { g.love(x + z, y, 6); setTimeout(rest, 300); }) : g.draw(t => { const a = t * Math.PI * 2; return [x + z * Math.pow(Math.sin(a), 3) * 1.15, y - z * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 14]; }, 1100, () => setTimeout(rest, 300));
       };
     });
     return s;
@@ -1212,7 +1215,7 @@
     // The address is in the words and on the picture, because some apps drop a link sent beside a picture.
     const site = 'channel-surf.vercel.app', invite = SKIN ? SKIN.invite() : `${clip(c.name, 30)} got “${d.type.name}” on channel surf 📺 what will your favourite artist get? https://${site}`;
     const s = slide('share it', 'var(--lilac)', 'var(--ink)', `
-      <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name}: ${d.type.name}. ${d.type.line}`)}"></canvas>
+      <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(SKIN?.alt || `${c.name}: ${d.type.name}. ${d.type.line}`)}"></canvas>
       <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">pick another artist</button></div>
       <a class="pill join" href="${join(c.id)}" target="_blank" rel="noopener"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-84 52C-62 30-62 6-58-20C-52-60-30-80 0-80S52-60 58-20C62 6 62 30 84 52Z"/><circle cy="70" r="22"/></svg>subscribe to ${esc(clip(c.name.toLowerCase(), 18))}${OUT}</a>
       <small>public numbers from youtube, ${new Date(d.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper</small></div></div>`, el => {
@@ -1240,7 +1243,7 @@
       };
       paint();
       if (c.avatar && !SKIN) { const im = new Image(); im.onload = () => paint(im); im.src = c.avatar; }
-      const blob = () => new Promise(r => cv.toBlob(r, 'image/png'));
+      const blob = () => new Promise(r => (SKIN?.framed?.(cv) || cv).toBlob(r, 'image/png'));
       const flash = (b, t) => { const o = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = o; }, 1600); };
       const save = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = SKIN ? 'i-confess.png' : `${(c.handle || c.name).replace(/[^\w.-]/g, '')}-channel-surf.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
       $('.save', el).onclick = () => { tally('save'); save(); };

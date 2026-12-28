@@ -47,9 +47,16 @@
 .hold.on{transform:scale(.98)}
 /* which one's bigger */
 .skin .duel button{border-radius:0}.skin .duel strong{background:var(--red);color:#fff;letter-spacing:0}.skin .duel em{letter-spacing:0}
-/* towers */
-.skin .row i{background:repeating-linear-gradient(0deg,transparent 0 16px,#070405 16px 30px),repeating-linear-gradient(90deg,#070405 0 9px,#e8a13a 9px 15px,#070405 15px 24px);border-top:0;clip-path:polygon(50% 0,64% calc(min(34px,40%)),100% calc(min(46px,55%)),100% 100%,0 100%,0 calc(min(46px,55%)),36% calc(min(34px,40%)))}
-.skin .row .sel i{background:repeating-linear-gradient(0deg,transparent 0 16px,#ece6da 16px 30px),repeating-linear-gradient(90deg,#ece6da 0 9px,#070405 9px 15px,#ece6da 15px 24px)}
+/* candles: the wax is to scale, and they light one after another */
+.skin .row{gap:12px}
+.skin .row button{gap:0}.skin .row button::first-line{line-height:1}
+.skin .row i{position:relative;flex:none;height:calc((100% - 68px - 1.2em)*var(--k));margin-top:68px;border:0;border-radius:44% 30% 0 0/13px 9px 0 0;background:radial-gradient(ellipse 5px 34px at 22% 0,#fffaf0 98%,#0000),radial-gradient(ellipse 6px 58px at 74% 0,#fffaf0 98%,#0000),linear-gradient(90deg,#8d8171,#ece6da 34%,#d8cdba 58%,#7d7263)}
+.skin .row i::after{content:"";position:absolute;left:50%;bottom:100%;width:4px;height:12px;margin-left:-2px;background:#6b5c50}
+.skin .row i::before{content:"";position:absolute;left:50%;bottom:calc(100% + 6px);width:22px;height:42px;margin-left:-11px;border-radius:50% 50% 46% 46%/70% 70% 30% 30%;background:radial-gradient(circle at 50% 80%,#fff,#ffe08a 32%,#ff9a2e 62%,#e5121f);box-shadow:0 0 34px 10px #ff7a1f77,0 0 90px 26px #ff4a1f33;transform-origin:50% 100%;transform:scale(0)}
+.skin .on .row i::before{animation:lit .45s cubic-bezier(.2,1.9,.4,1) calc(var(--n)*260ms + .7s) forwards,flick .9s ease-in-out calc(var(--n)*260ms + 1.2s) infinite alternate}
+@keyframes lit{to{transform:none}}
+.skin .row .sel i{background:radial-gradient(ellipse 5px 34px at 22% 0,#ff5a62 98%,#0000),radial-gradient(ellipse 6px 58px at 74% 0,#ff5a62 98%,#0000),linear-gradient(90deg,#5c070d,#e5121f 34%,#c40f1b 58%,#4d050a)}
+.skin .row .sel i::before{width:28px;height:52px;margin-left:-14px;box-shadow:0 0 44px 16px #ff7a1faa,0 0 120px 44px #ff4a1f55}
 /* full sets */
 .nights{height:100%;display:flex;flex-direction:column;justify-content:center;gap:12px}
 .nights button{flex:0 1 112px;min-height:0;display:grid;grid-template-columns:min(35vw,190px) 1fr;align-items:center;gap:14px;text-align:left;border:4px solid var(--fg);padding:6px 14px;color:var(--fg);transition:transform .15s}
@@ -74,13 +81,13 @@
 /* the pact */
 .skin .letter{background:radial-gradient(circle at 30% 20%,#f3e6c6,#d9c190);box-shadow:none;border-radius:0;clip-path:polygon(0 1%,38% 0,72% 1.4%,100% 0,99% 48%,100% 99%,66% 100%,30% 98.6%,0 100%,1.2% 52%)}
 .skin .dear,.skin .asks span{font-family:var(--old)}.skin .asks span{font-size:min(8.2cqw,8.6cqh,46px)}.skin .dear{font-size:min(7.6cqw,8.8cqh,42px)}
-.skin .asks button{border-top-color:#a98a5255}.skin .asks button::before{background:#e5121f44}.skin .asks [aria-pressed=true] svg{fill:var(--red)}
+.skin .asks button{border-top-color:#a98a5255}.skin .asks button::before{background:#e5121f44}.skin .asks svg{fill:#a50b1455;stroke:none;height:min(7.4cqh,32px)}.skin .asks [aria-pressed=true] svg{fill:#b50d18}
 .skin .pen g path:nth-child(2){fill:#1b1518}.skin .pen g path:nth-child(1),.skin .pen g path:nth-child(3){fill:#cfc6b6}.skin .pen g:last-child path{fill:var(--red)}
 /* the summoning */
 .skin .s:has(.dream){background:radial-gradient(circle at 50% 46%,#8c0911,#1c0306 68%)}
 .skin .dream path{fill:#070405;stroke:var(--red)}.skin .reels{color:var(--cream)}.skin .reels .roll{color:#ff5a62}.skin .puffs i{background:#070405;border-color:var(--red)}
 .skin .pull{background:var(--red);color:#fff;border-radius:0;border-color:#070405;letter-spacing:.01em;font-family:var(--loud)}
 /* the card */
-.skin .end canvas{transform:rotate(-1.5deg);box-shadow:0 0 50px #e5121f77}.skin .end .join svg{fill:none}
+.skin .end canvas{transform:none;filter:drop-shadow(0 0 26px #e5121fbb)}.skin .end canvas:hover{transform:rotate(-2deg)}.skin .end .join svg{fill:none}
 @media (min-width:800px) and (min-aspect-ratio:1/1){.tunes .skin .s>:first-child:not(.stage){font-size:min(6.4vw,96px)}.penance{flex-direction:row;align-items:center;justify-content:flex-start;gap:40px}.sins{grid-template-columns:repeat(3,1fr)}.sins button{font-size:min(2.8vw,44px)}.nights b{font-size:min(4vw,64px)}.nights span{font-size:min(2.4vw,36px)}.nights button{grid-template-columns:240px 1fr}.penance b{font-size:min(9vw,130px)}.penance strong{font-size:min(10vw,150px)}.hold{width:auto;min-width:340px;align-self:flex-start}}
-@media (prefers-reduced-motion:reduce){.skin *,.skin *::after,.skin *::before{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.skin *,.skin *::after,.skin *::before{animation:none!important}.skin .row i::before{transform:none}}
