@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isOwner, isSeen, londonDay, numbers, record, toFrom, type SeenStore } from '../surfSeen';
+import { readFileSync } from 'node:fs';
+import { COOK_STARS, cookNumbers, isCook, isOwner, isSeen, londonDay, numbers, record, toFrom, type SeenStore } from '../surfSeen';
 
 function fake() {
   const n = new Map<string, number>(), h = new Map<string, Record<string, number>>(), p = new Map<string, Set<string>>(), kept = new Set<string>();
@@ -42,4 +43,25 @@ test('the counts are private, and a day is a London day', () => {
   for (const k of [null, '', 'guess', 'a'.repeat(24)]) assert.equal(isOwner(k), false);
   assert.equal(londonDay(Date.parse('2026-07-01T23:30:00Z')), '2026-07-02');
   assert.equal(londonDay(NOW), '2026-12-27');
+});
+
+test('brain cook is counted apart from channel surf', async () => {
+  const f = fake();
+  const hit = (what: string, address = '1.1.1.1', from: 'friend' | 'x' = 'x') => record(f.store, { site: 'cook', what, from, address, agent: phone }, NOW);
+  for (const w of ['open', 'start', 'role:kid', 'lvl1', 'goat:ksi', 'finish', 'share']) await hit(w);
+  for (const w of ['open', 'role:kid', 'goat:ksi', 'goat:mrbeast', 'am:kaicenat']) await hit(w, '2.2.2.2', 'friend');
+  await record(f.store, { what: 'open', from: 'none', address: '3.3.3.3', agent: phone }, NOW);
+  const { today } = await cookNumbers(f.store, NOW);
+  assert.deepEqual([today.people, today.open, today.start, today.lvl1, today.lvl2, today.finish, today.share], [2, 2, 1, 1, 0, 1, 1]);
+  assert.deepEqual([today.role, today.goat, today.am], [[{ name: 'kid', n: 2 }], [{ name: 'ksi', n: 2 }, { name: 'mrbeast', n: 1 }], [{ name: 'kaicenat', n: 1 }]]);
+  assert.deepEqual(today.from.map(x => x.name).sort(), ['friend', 'x']);
+  assert.equal((await numbers(f.store, NOW)).today.open, 1);
+  for (const k of [f.h, f.p, f.n].flatMap(m => Array.from<string>(m.keys()))) assert.ok(f.kept.has(k), k);
+});
+
+test('brain cook only counts things on the list, and the list matches the game', () => {
+  for (const x of ['open', 'role:boomer', 'goat:ksi', 'am:mrbeast']) assert.ok(isCook(x), x);
+  for (const x of ['', 'hack', 'role', 'role:', 'role:nan', 'goat:me', 'open:x', 'goat:ksi:x', '__proto__', 3, null]) assert.equal(isCook(x), false, String(x));
+  const game = readFileSync('channel-surf/cooked/cooked.js', 'utf8'), who = game.slice(game.indexOf('const WHO = {'), game.indexOf('\n  };', game.indexOf('const WHO = {')));
+  assert.deepEqual(Array.from(who.matchAll(/(\w+): \['/g), m => m[1]).sort(), [...COOK_STARS].sort());
 });
