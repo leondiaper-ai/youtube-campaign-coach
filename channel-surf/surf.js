@@ -400,24 +400,34 @@
     } catch { say('not right now, sorry'); }
   };
 
-  /* Left alone, the telly flicks to another artist every few seconds, a handful of times. Any touch and it stays where it is. */
-  // Everyone gets a turn before anyone comes round again.
+  /* Left alone, the telly keeps flicking from artist to artist. A touch holds it where it is for ten seconds, so it never changes under a finger. */
+  // Everyone gets a turn before anyone comes round again, and each is only fetched once.
   let queue = []; const deal = () => { if (!queue.length) queue = mix(LUCKY.filter(x => x !== lastLucky)); return lastLucky = queue.pop(); };
-  let idle, hops = 0, hands = false, hopping = null, pressed = false;
-  const settle = () => { hands = true; clearTimeout(idle); status.setAttribute('aria-live', 'polite'); };
-  ['pointerdown', 'keydown'].forEach(k => addEventListener(k, settle, true));
-  addEventListener('blur', settle); // a tap on YouTube's own player, or somewhere else entirely
+  let idle, held = 0, keys = false, hopping = null, pressed = false;
+  const got = new Map();
   const roam = () => {
     clearTimeout(idle);
-    if (calm || hands || !demo || !pending || hops >= 6) return;
-    const from = pending; deal();
-    const next = fetch('/api/surf?c=' + encodeURIComponent(lastLucky)).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    idle = setTimeout(async () => {
-      const d = await next;
-      if (!d || hands || pending !== from || document.hidden || tv.live()) return;
-      hops++; hopping = hop(d, from); await hopping; hopping = null;
-    }, 4200);
+    if (calm || keys || !demo || !pending || hopping) return;
+    const from = pending, who = deal();
+    if (!got.has(who)) got.set(who, fetch('/api/surf?c=' + encodeURIComponent(who)).then(r => (r.ok ? r.json() : null)).catch(() => null));
+    const turn = async () => {
+      if (keys || pending !== from || document.hidden) return;
+      const wait = held - performance.now();
+      if (wait > 0 || tv.live()) { idle = setTimeout(turn, Math.max(wait, 1000)); return; }
+      const d = await got.get(who);
+      if (!d) { got.delete(who); idle = setTimeout(roam, 4200); return; }
+      if (keys || pending !== from || held > performance.now()) return roam();
+      hopping = hop(d, from); await hopping; hopping = null;
+      if (pending === d) roam();
+    };
+    idle = setTimeout(turn, 4200);
   };
+  const hold = () => { held = performance.now() + 10000; };
+  addEventListener('pointerdown', hold, true);
+  addEventListener('blur', () => { if (document.activeElement?.tagName === 'IFRAME') hold(); }); // a tap on YouTube's own player
+  // Someone using a keyboard or a screen reader needs it to stay still.
+  addEventListener('keydown', () => { keys = true; clearTimeout(idle); status.setAttribute('aria-live', 'polite'); }, true);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) roam(); });
   const hop = async (d, from) => {
     status.setAttribute('aria-live', 'off');
     form.classList.remove('standby', 'video'); form.classList.add('busy'); fuzz(true); flick(true); tv.away();
@@ -425,7 +435,7 @@
     await Promise.all([tv.load(d), new Promise(ok => setTimeout(ok, 1100))]);
     if (pending !== from) return; // they went to pick their own
     standby(d);
-    if (pressed) { pressed = false; launch(); tv.start(); } else roam();
+    if (pressed) { pressed = false; launch(); tv.start(); }
   };
 
   let lastLucky;
