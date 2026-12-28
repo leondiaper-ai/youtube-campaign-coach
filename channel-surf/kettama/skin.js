@@ -81,7 +81,7 @@
 
   window.SKIN = {
     who: '@kettamag-town', name: 'Kettama', hello: 'it’s 3am. the crypt’s open.', enter: 'let me in',
-    face: OLD, heavy: 400, fonts: ['80px "Pirata One"', '40px Anton'],
+    face: OLD, heavy: 400, tall: 1.03, fonts: ['80px "Pirata One"', '40px Anton'],
     // Sets are named by where they were, not "full set". And a few comments have a go at the crowd: those stay on YouTube.
     tidy: d => {
       [...d.hits, d.last, d.first, ...d.trophies.map(t => t.video)].forEach(v => { if (v?.dur > 900) v.song = clean(v.title); });

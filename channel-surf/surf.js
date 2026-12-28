@@ -609,7 +609,7 @@
       const parts = str.split(/(?<=,)/);
       const draw = n => {
         const lines = Array(n).fill(''); parts.forEach((x, i) => { lines[Math.min(n - 1, Math.floor((i + (n - parts.length % n) % n) * n / (parts.length + (n - parts.length % n) % n)))] += x; });
-        box.innerHTML = lines.map(x => `<span>${x}</span>`).join(''); fit(box, $$('span', box), false, .79); return parseFloat(box.firstChild.style.fontSize);
+        box.innerHTML = lines.map(x => `<span>${x}</span>`).join(''); fit(box, $$('span', box), false, SKIN?.tall || .79); return parseFloat(box.firstChild.style.fontSize);
       };
       s.fit = () => { const tries = wide() ? [1] : parts.map((_, i) => i + 1); draw(tries.map(n => [draw(n), n]).sort((a, b) => b[0] - a[0])[0][1]); };
       s.fit();
