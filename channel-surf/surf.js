@@ -1138,7 +1138,9 @@
   function slot(d) {
     // Their most watched songs, without the "(live at...)" on the end: nobody dreams of a live version of a live version.
     const tidy = v => clip(v.song.toLowerCase().replace(/\s*[([][^)\]]*\b(live|lyrics?|video|audio|version|acoustic|unplugged|remix|mix|edit|cut|unedited)\b[^)\]]*[)\]]/g, '').replace(/\s*[([]?\b(ft|feat|featuring)\b\.?\s.*$/, '').trim() || v.song.toLowerCase(), 34);
-    const songs = [...new Set(d.hits.map(tidy))].slice(0, 7), old = [...d.hits].sort((a, b) => a.at < b.at ? -1 : 1)[0];
+    // A DJ's biggest videos are often whole sets, and nobody wants the demo of a festival. Anything over ten minutes isn't a song, unless that's all there is.
+    const short10 = d.hits.filter(v => v.dur <= 600), tunes = short10.length ? short10 : d.hits;
+    const songs = [...new Set(tunes.map(tidy))].slice(0, 7), old = [...tunes].sort((a, b) => a.at < b.at ? -1 : 1)[0];
     const S = w => () => `${w} “${pick(songs)}”`;
     // Reads as one sentence down the three boxes. Each is something YouTube's artist guide recommends, put the way a fan would dream it. The first item is how a vote is saved.
     const ideas = d.channel.past ? [
