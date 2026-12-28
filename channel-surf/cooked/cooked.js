@@ -10,6 +10,7 @@
   const clip = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+  let at = -1;
   const root = document.documentElement, stage = $('#stage');
   const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`, watch = id => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
 
@@ -20,8 +21,8 @@
     dudeperfect: ['Dude Perfect', 'lovely boys.'], markiplier: ['Markiplier', 'put the big light on.'], jacksepticeye: ['jacksepticeye', 'what’s wrong with his eye?'], dantdm: ['DanTDM', 'you LOVED him. i’m not crying.'],
     sidemen: ['Sidemen', 'how many of them ARE there.'], ksi: ['KSI', 'is he the drink one?'], caseoh_: ['CaseOh', 'turn it DOWN.'], kaicenat: ['Kai Cenat', 'live for a MONTH? who did his washing?'],
     jynxzi: ['Jynxzi', 'what’s he shouting at?'], ludwig: ['Ludwig', 'see. chess. chess is good.'], pokimane: ['Pokimane', 'she’s got a tidy desk.'], valkyrae: ['Valkyrae', 'is she the impostor?'],
-    angryginge13: ['Angry Ginge', 'i VOTED for him.'], benazelart: ['Ben Azelart', 'do NOT get ideas.'], stokestwins: ['Stokes Twins', 'who’s cleaning that up.'], unspeakable: ['Unspeakable', 'and who’s hoovering?'],
-    aphmau: ['Aphmau', 'we own the cushion.'], alanchikinchow: ['Alan’s Universe', 'it’s just eastenders.'], jordanmatter: ['Jordan Matter & Salish', 'a dad who joins in. imagine.'], likenastyaofficial: ['Like Nastya', 'not this one again.'],
+    salishmatter: ['Salish', 'her poor dad.'], moriahelizabeth: ['Moriah Elizabeth', 'we have ENOUGH squishies.'], ninja: ['Ninja', 'is that the blue hair one?'], typicalgamer: ['Typical Gamer', 'how is that a job.'], benazelart: ['Ben Azelart', 'do NOT get ideas.'], stokestwins: ['Stokes Twins', 'who’s cleaning that up.'], unspeakable: ['Unspeakable', 'and who’s hoovering?'],
+    aphmau: ['Aphmau', 'we own the cushion.'], alanchikinchow: ['Alan’s Universe', 'it’s just eastenders.'], jordanmatter: ['Jordan & Salish', 'a dad who joins in. imagine.'], likenastyaofficial: ['Like Nastya', 'not this one again.'],
     vladandniki: ['Vlad and Niki', 'see? sharing.'], kidsdianashow: ['Kids Diana Show', 'how many carriages does she need.'], ryansworld: ['Ryan’s World', 'you do NOT need another egg.'], blippi: ['Blippi', 'is that a grown man in a ball pit?'],
     msrachel: ['Ms Rachel', 'i know every word.'], cocomelon: ['CoComelon', 'if i hear that bus ONE more time.'],
   };
@@ -32,10 +33,9 @@
   const tag = (...a) => a.forEach(x => { me.t[x] = (me.t[x] || 0) + 1; });
   // Looked at one by one, because kids play this: no weapons, and nobody's looks are the joke.
   const WEIRD = ['DPZzrlFCD_I', 'GGBO7rsdllA', 'ndsaoMFz9J4', 'MujRLvZ61jE', 'I4Q3YDezqcM', 'BYVZh5kqaFg', '41tkMAUJr8k', 'lSSWH4NOdgE', 'hFZFjoX2cGg', 'MVKOkHGZjoo', 'v3mTRLpA2Rk', 'lxw3C5HJ2XU', 'Y3sj_v62dpc', 'Jg9mQl81EDs', 'DTvS9lvRxZ8', 'OetqlKApkvo', '-sdJ2JdtlGY', 'zdsdEVngg7Y'];
-  const BEST = ['zxYjTTXc-J8', 'tnTPaLOaHz8', 'erLbbextvlY', '9RhWXPcKBI8', 'bffDpzeCgAA', '5NxKNrfqUjs', 'EyapLNkauTQ', '7hL1o6flHUY', 'Q4prWJOg_9Q', 'P4gNS0Iiu0Q', 'VO2VFCEv_Fg', 'Y3sj_v62dpc', 'jxQi7525h4o', '4SNThp0YiU4', 'L3d0zGMym5c'];
   // One clean picture and video for everybody, each looked at by a person: kids play this. Never fall back to "their biggest" without looking.
   const FACE = { mrbeast: 'zxYjTTXc-J8', pewdiepie: 'DYlesHOaPkY', markrober: 'DPZzrlFCD_I', ishowspeed: 'Fiq9XMRr4jg', dudeperfect: 'P4gNS0Iiu0Q', markiplier: 'ndsaoMFz9J4', jacksepticeye: 'BJPc49z57bU', dantdm: '_BTO5-Tehgc', sidemen: '5NxKNrfqUjs', ksi: 'a-iReT6fwVI', caseoh_: 'EU54uFdJUhg', kaicenat: 'VO2VFCEv_Fg', jynxzi: 'lbkzsFyT7gA',
-    ludwig: 'bffDpzeCgAA', pokimane: '59kYZH9DPhk', angryginge13: 'Q4prWJOg_9Q', benazelart: 'jxQi7525h4o', stokestwins: '41tkMAUJr8k', unspeakable: 'Y3sj_v62dpc', jordanmatter: '1MnD8z4n63k', ryansworld: 'jjd-BeTX6U0' };
+    ludwig: 'bffDpzeCgAA', pokimane: '59kYZH9DPhk', salishmatter: 'I1R5ATGbs5o', moriahelizabeth: 'CN1wxrCBnlI', ninja: '4SL8XgDkaX8', typicalgamer: 'H33fk5Wcp20', benazelart: 'jxQi7525h4o', stokestwins: '41tkMAUJr8k', unspeakable: 'Y3sj_v62dpc', jordanmatter: '1MnD8z4n63k', ryansworld: 'jjd-BeTX6U0' };
   const TINY = ['likenastyaofficial', 'vladandniki', 'blippi', 'msrachel', 'cocomelon']; // made for toddlers, so whatever is biggest is fine
   const vid = c => c.top.find(v => v.id === FACE[c.key]) || (TINY.includes(c.key) ? c.top[0] : L.flatMap(x => x.top).find(v => v.id === FACE[c.key])), plays = c => [vid(c)].filter(v => v && v.embed !== false);
   const every = () => L.filter(c => !c.young).flatMap(c => c.top.map(v => ({ ...v, c })));
@@ -47,7 +47,7 @@
   const wake = () => {
     if (!ac) {
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-      if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch { /* older phones */ }
+      session(tv.on || at < 1 ? 'auto' : 'playback'); // 'playback' would stop the video
       ac = new A(); out = ac.createGain(); out.gain.value = .8;
       const lim = ac.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .1;
       out.connect(lim).connect(ac.destination);
@@ -96,6 +96,9 @@
     msg: () => { tone(880, .09, { type: 'sine', vol: .28 }); tone(1318, .2, { type: 'sine', vol: .28, at: .09 }); },
     good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, { vol: .12, at: i * .06 })),
     slime: () => { hiss(.7, { f: 260, to: 900, vol: .8, q: 5, type: 'lowpass' }); [0, .1, .19, .31].forEach((a, i) => tone(190 + i * 40, .16, { type: 'sine', vol: .5, at: a, to: 70, vib: [22, 40] })); },
+    squeak: (n = 0) => { tone(620 + n * 70, .13, { type: 'sine', vol: .4, to: 1500 + n * 90 }); tone(1500 + n * 90, .12, { type: 'sine', vol: .3, to: 760, at: .12 }); hiss(.1, { f: 900, vol: .25, q: 3 }); },
+    boing: () => tone(140, .5, { type: 'triangle', vol: .5, to: 420, vib: [17, 60] }),
+    quack: () => [0, .16].forEach(at => tone(330, .12, { type: 'sawtooth', vol: .24, to: 210, at, vib: [40, 60], hold: .7 })),
     riser: () => { tone(110, 1, { type: 'sawtooth', vol: .1, to: 880 }); hiss(1, { f: 400, to: 7000, vol: .3, rise: 1 }); },
   };
 
@@ -104,8 +107,11 @@
   $('#pan').innerHTML = `<svg viewBox="0 0 84 46"><path d="M52 27L81 17" stroke="#111" stroke-width="9" stroke-linecap="round"/><path d="M52 27L80 17.4" stroke="#555" stroke-width="4" stroke-linecap="round"/><path d="M4 22Q6 42 29 42T54 22Z" fill="#111" stroke="#fff" stroke-width="2.5"/><g fill="#ff9ec4" stroke="#8a1f4d" stroke-width="2.2"><path d="M13 24q-6-9 3-12q2-8 11-6q9-5 14 2q9 2 6 9q2 5-3 8Z"/><path d="M29 7q-4 6 1 9q-5 3 0 8M19 13q5 0 5 5M39 11q-4 2-3 6q5 0 7 4" fill="none"/></g></svg>`;
   const cook = n => {
     if (n > 0) n *= .6;
-    heat = clamp(heat + n, 1, 99); const h = Math.round(heat);
-    root.style.setProperty('--h', h / 100); $('.heat').classList.toggle('far', h > 58); $('#pct').textContent = `${h}%`; $('.heat').setAttribute('aria-valuenow', h);
+    heat = clamp(heat + n, 1, 99);
+  };
+  // The pan is dinner. It cooks as the story goes on, and it's ready when mum walks in.
+  const dinner = part => {
+    const h = Math.round(clamp(part, 0, 1) * 100); root.style.setProperty('--h', h / 100); $('.heat').classList.toggle('far', h > 50); $('#pct').textContent = h > 99 ? '🍝 ready!' : `🍝 ${h}%`; $('.heat').setAttribute('aria-valuenow', h);
     const p = $('#pan'); p.classList.remove('toss'); void p.offsetWidth; p.classList.add('toss');
   };
   const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -114,12 +120,12 @@
   /* ---------- bits flying about ---------- */
   const bits = $('#bits'), bx = bits.getContext('2d'); let flying = [], raf;
   const fly = () => {
-    bx.clearRect(0, 0, bits.width, bits.height); flying = flying.filter(p => p.y < innerHeight + 60 && p.life-- > 0);
+    bx.clearRect(0, 0, bits.width, bits.height); flying = flying.filter(p => p.y < bits.height + 60 && p.life-- > 0);
     for (const p of flying) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.r += p.s; bx.save(); bx.translate(p.x, p.y); bx.rotate(p.r); bx.font = `${p.z}px sans-serif`; bx.textAlign = 'center'; bx.fillText(p.e, 0, p.z / 3); bx.restore(); }
     raf = flying.length ? requestAnimationFrame(fly) : 0;
   };
-  const burst = (set, n = 22, x = innerWidth / 2, y = innerHeight * .45) => {
-    if (calm) return; if (bits.width !== innerWidth || bits.height !== innerHeight) { bits.width = innerWidth; bits.height = innerHeight; }
+  const burst = (set, n = 22, x, y) => {
+    if (calm) return; const b = bits.getBoundingClientRect(); if (bits.width !== b.width || bits.height !== b.height) { bits.width = b.width; bits.height = b.height; } x = x === undefined ? b.width / 2 : x - b.left; y = y === undefined ? b.height * .4 : y - b.top;
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = 5 + Math.random() * 11; flying.push({ e: pick(set), x, y, vx: Math.cos(a) * v * .8, vy: Math.sin(a) * v - 7, g: .42, r: a, s: (Math.random() - .5) * .3, z: 22 + rand(24), life: 150 }); }
     raf ||= requestAnimationFrame(fly);
   };
@@ -130,29 +136,45 @@
   const BEARD = '<svg class="beard" viewBox="0 0 100 90" aria-hidden="true"><path d="M6 6Q50 26 94 6Q92 48 66 58Q62 78 48 86Q46 70 34 60Q8 46 6 6Z" fill="#fff" stroke="#111" stroke-width="6" stroke-linejoin="round"/><path d="M34 26q2 18 10 26M64 26q-2 16-10 24" stroke="#111" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
   const RING = '<svg class="ring" viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M52 3C18 1 3 14 3 31S22 58 51 57S98 46 97 29S74 1 40 5" stroke-width="3.4"/></svg>';
 
-  /* ---------- the video: YouTube's own player, playing theirs ----------
-     One player for the whole page. It sits exactly over the picture on the screen that wants it, with nothing on top of it and its own controls on.
-     It only ever starts after somebody has pressed play. If a video won't play here, the picture underneath stays put and links to YouTube. */
+  /* ---------- the video: always on, always at the top ----------
+     YouTube's own player, with its controls, never covered. It waits on the first page until somebody presses play, with sound, and then keeps going.
+     Pages that are about somebody put their video on. The rest leave it running. It only stops when it's your turn to be the video.
+     An iPhone lets a video make noise only if the tap that starts it reaches the player straight away, so the player is ready before the tap, and never swapped for another. */
+  const CLEAN = [['zxYjTTXc-J8', 'mrbeast'], ['jxQi7525h4o', 'benazelart'], ['Y3sj_v62dpc', 'unspeakable'], ['P4gNS0Iiu0Q', 'markrober'], ['41tkMAUJr8k', 'stokestwins'], ['DPZzrlFCD_I', 'markrober'], ['I1R5ATGbs5o', 'salishmatter'], ['CN1wxrCBnlI', 'moriahelizabeth']].map(([id, key]) => ({ id, key }));
+  // Their videos can have swearing in, so for kids these play without the sound.
+  const SWEARY = new Set(['ishowspeed', 'pewdiepie', 'markiplier', 'jacksepticeye', 'sidemen', 'ksi', 'caseoh_', 'kaicenat', 'jynxzi', 'ludwig', 'pokimane', 'ninja']);
+  const session = type => { if (navigator.audioSession) try { navigator.audioSession.type = type; } catch { /* older phones */ } };
+  let tapped = 0; addEventListener('pointerup', () => { tapped = performance.now(); }, true);
   const tv = (() => {
-    const el = $('#tv'); let p, api, slot = null, list = [], n = 0, ok2 = false, late;
-    const getApi = () => api ||= new Promise((y, no) => { window.onYouTubeIframeAPIReady = y; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 7000); });
-    const place = () => { if (!slot?.isConnected) return hide(); const r = slot.getBoundingClientRect(); Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); };
-    const hide = () => { clearTimeout(late); el.className = ''; ok2 = false; }, show = () => { clearTimeout(late); if (slot?.isConnected && el.className === 'load') { place(); el.className = 'on'; } };
-    const t = { off: () => { slot = null; hide(); p?.pauseVideo?.(); }, mute: () => { if (p?.mute) loud && !ios ? (p.unMute(), p.setVolume(38)) : p.mute(); } };
-    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const start = () => { const v = list[n]; if (!v || !slot) return hide(); place(); el.className = 'load'; clearTimeout(late); late = setTimeout(show, 4500); p.loadVideoById({ videoId: v.id, startSeconds: v.dur > 5400 ? v.dur * .3 : v.dur > 240 ? 4 : 0 }); };
+    const el = $('#tv'), pic = $('#tvt'), t = { on: false }; let p, now = pick(CLEAN), quiet = false, muted = false, bad = 0, nudged = 0, timer, was;
+    const show = () => { pic.href = watch(now.id); $('img', pic).src = thumb(now.id); };
+    const sound = () => { const m = !loud || quiet; if (!p || m === muted) return; muted = m; m ? p.mute() : p.unMute(); };
+    const check = () => { clearTimeout(timer); el.classList.remove('poke'); timer = setTimeout(() => { if (t.on && !el.classList.contains('err') && ![1, 3].includes(p?.getPlayerState?.())) el.classList.add('poke'); }, 3200); };
+    const load = () => { sound(); p.loadVideoById(now.id); check(); };
     const ev = {
-      onStateChange: e => { if (!slot) { if (e.data === 1) p.pauseVideo(); return; } if (e.data === 1 && !ok2) { ok2 = true; show(); t.mute(); } if (e.data === 0) { p.seekTo(0); p.playVideo(); } },
-      onError: hide, onAutoplayBlocked: () => show(),
+      onStateChange: e => {
+        if (e.data === 1) { el.classList.remove('err', 'poke'); clearTimeout(timer); bad = 0; if (at === 0) { t.on = true; $('.play')?.click(); } else if (!t.on) p.pauseVideo(); }
+        if (e.data === 0 && t.on) t.play(pick(CLEAN.filter(v => v.id !== now.id)));
+        // One of our noises can cut a video off on an iPhone. If it stops right after a tap on our page, carry on, once.
+        if (e.data === 2 && t.on && !document.hidden && performance.now() - tapped < 2500 && nudged !== tapped) { nudged = tapped; setTimeout(() => { if (t.on) p.playVideo(); }, 250); }
+      },
+      onAutoplayBlocked: () => { if (t.on) el.classList.add('poke'); },
+      onError: () => { el.classList.add('err'); if (t.on && ++bad < 3) { const v = CLEAN[(CLEAN.findIndex(x => x.id === now.id) + bad) % CLEAN.length]; setTimeout(() => { if (t.on) p.loadVideoById(v.id); }, 400); } },
     };
-    t.play = async (where, videos) => {
-      slot = where; list = videos; n = 0; hide(); if (!where || !videos.length || innerWidth < 300) return;
-      try { await getApi(); if (!p) await new Promise((y, no) => { const m = new YT.Player('tvp', { host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: videos[0].id, playerVars: { playsinline: 1, rel: 0, mute: 1, origin: location.origin }, events: { ...ev, onReady: () => { p = m; y(); } } }); setTimeout(no, 7000); }); if (slot === where) start(); } catch { /* the picture is still there */ }
-    };
-    addEventListener('resize', place); document.addEventListener('visibilitychange', () => { if (slot && p) document.hidden ? p.pauseVideo() : p.playVideo(); });
-    t.place = place; return t;
+    show();
+    window.onYouTubeIframeAPIReady = () => { const m = new YT.Player('tvp', { host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: now.id, playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: { ...ev, onReady: () => { p = m; p.setVolume?.(60); el.classList.add('up'); if (t.on) load(); } } }); };
+    const api = document.createElement('script'); api.src = 'https://www.youtube.com/iframe_api'; document.head.append(api);
+    // Called straight from the tap.
+    t.start = () => { t.on = true; if (p) { p.playVideo(); check(); } };
+    t.play = (v, key = v?.key || v?.c?.key) => { if (!v || v.embed === false || (v.id === now.id && t.on)) return; now = v; quiet = me.role === 'kid' && SWEARY.has(key); bad = 0; show(); if (p && t.on) load(); };
+    t.rest = () => { t.on = false; clearTimeout(timer); root.classList.add('solo'); p?.pauseVideo?.(); session('playback'); };
+    t.back = () => { root.classList.remove('solo'); if (t.on) return; t.on = true; session('auto'); if (p) { p.playVideo(); check(); } };
+    // A video that's playing without its sound doesn't get to stay.
+    t.tidy = () => { if (quiet && t.on) t.play(pick(CLEAN.filter(v => v.id !== now.id))); };
+    t.mute = sound;
+    document.addEventListener('visibilitychange', () => { if (!p || !t.on) return; if (document.hidden) { was = p.getPlayerState() === 1; p.pauseVideo(); } else if (was) p.playVideo(); });
+    return t;
   })();
-  const screen = v => `<a class="slot" href="${watch(v.id)}" target="_blank" rel="noopener" aria-label="${esc(v.title)}, on youtube"><img src="${thumb(v.id)}" alt=""></a>`;
 
   /* ---------- share this bit ----------
      Every screen can become a picture. Only channel pictures and our own drawings go on it: YouTube's thumbnails can't be copied onto one, so those share the link instead. */
@@ -170,8 +192,9 @@
     const box = m.cv ? 510 : m.face ? 470 : 60;
     if (m.cv) { c.fillStyle = '#fff'; c.fillRect(64, y, 952, 545); c.drawImage(m.cv, 78, y + 14, 924, 520); }
     if (m.face) { const f = await pic(m.face), R = m.goat ? 175 : 215, cy = y + (m.goat ? 285 : 232); c.save(); c.beginPath(); c.arc(X, cy, R + 14, 0, 7); c.fillStyle = '#fff'; c.shadowColor = '#0006'; c.shadowBlur = 30; c.fill(); c.restore(); c.save(); c.beginPath(); c.arc(X, cy, R, 0, 7); c.clip(); if (f) c.drawImage(f, X - R, cy - R, R * 2, R * 2); c.restore(); if (m.goat) { const [h, b] = await Promise.all([svgPic(HORNS), svgPic(BEARD)]); if (h) c.drawImage(h, X - 230, cy - R - 165, 460, 199); if (b) c.drawImage(b, X - 62, cy + R - 38, 124, 112); } }
-    y += box + (m.cv ? 60 : 30); const room = (m.line ? 1015 : 1180) - y; let z = m.cv || m.face ? 210 : 330, l; do { c.font = `${z}px Anton, Impact, sans-serif`; l = wrap(c, m.big.toUpperCase(), 930); z -= 6; } while ((l.length * z * 1.16 > room || l.some(t => c.measureText(t).width > 940)) && z > 40);
+    y += box + (m.cv ? 60 : 30); const room = (m.rows ? 905 : m.line ? 1015 : 1180) - y; let z = m.cv || m.face ? 210 : 330, l; do { c.font = `${z}px Anton, Impact, sans-serif`; l = wrap(c, m.big.toUpperCase(), 930); z -= 6; } while ((l.length * z * 1.16 > room || l.some(t => c.measureText(t).width > 940)) && z > 40);
     y += (room - l.length * z * 1.16) / 2 + z; l.forEach((t, i) => { words(c, t, X, y + i * z * 1.16, z, 960, '#ffe500', -.015, 'center'); });
+    if (m.rows) { c.fillStyle = '#0b0b0c'; c.beginPath(); c.roundRect ? c.roundRect(64, 925, W - 128, 292, 26) : c.rect(64, 925, W - 128, 292); c.fill(); m.rows.forEach(([a, b], i) => { const ty = 978 + i * 53; c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 35px "DM Sans", sans-serif'; c.fillText(a, 104, ty); c.textAlign = 'right'; c.fillStyle = '#ffe500'; c.font = '800 37px "DM Sans", sans-serif'; c.fillText(b, W - 104, ty, 500); }); c.textAlign = 'center'; }
     if (m.line) { let k = 42, q; do { c.font = `700 ${k}px "DM Sans", sans-serif`; q = wrap(c, m.line, 860); k -= 2; } while (q.length * k * 1.3 > 178 && k > 24); const h = q.length * k * 1.3 + 56, t = 1212 - h; c.fillStyle = '#fff'; c.beginPath(); c.roundRect ? c.roundRect(64, t, W - 128, h, 26) : c.rect(64, t, W - 128, h); c.fill(); c.fillStyle = '#0b0b0c'; q.forEach((x, i) => c.fillText(x, X, t + 28 + k + i * k * 1.3)); }
     c.fillStyle = '#0b0b0c'; c.fillRect(0, 1246, W, 104); c.fillStyle = '#ffe500'; c.font = '46px Anton, Impact, sans-serif'; c.textAlign = 'left'; c.fillText('CHAT, AM I COOKED?', 64, 1316); c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = '700 33px "DM Sans", sans-serif'; c.fillText(HERE, W - 64, 1312); return cv;
   };
@@ -230,7 +253,7 @@
   let money = 0, paid = -1; const pounds = n => '£' + (Number.isInteger(n) ? full(n) : n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const cash = (n, quiet) => {
     n = Math.round(n * 100) / 100; if (!n) return; money = Math.max(0, Math.round((money + n) * 100) / 100); $('#cash').textContent = pounds(money); if (quiet) return;
-    const f = document.createElement('b'); f.className = `paid ${n < 0 ? 'bad' : ''}`; f.textContent = `${n < 0 ? '−' : '+'}${pounds(Math.abs(n))}`; document.body.append(f); setTimeout(() => f.remove(), 1500); if (n > 0) { setTimeout(S.till, 160); burst(['💸', '💵', '💰'], n > 99999 ? 26 : 8, innerWidth * .7, 60); }
+    const f = document.createElement('b'); f.className = `paid ${n < 0 ? 'bad' : ''}`; f.textContent = `${n < 0 ? '−' : '+'}${pounds(Math.abs(n))}`; document.body.append(f); setTimeout(() => f.remove(), 1500); if (n > 0) { setTimeout(S.till, 160); burst(['💸', '💵', '💰'], n > 99999 ? 26 : 8, bits.getBoundingClientRect().right - 90, bits.getBoundingClientRect().top + 60); }
   };
 
   /* ---------- slime ---------- */
@@ -239,48 +262,52 @@
   const gunge = () => { S.slime(); cash(-Math.ceil(money * .25)); if (calm) return; const d = document.createElement('div'); d.className = 'gunge'; d.innerHTML = `<svg viewBox="0 0 400 700" preserveAspectRatio="none" aria-hidden="true"><path d="${DRIP}" fill="#54e01b"/><path d="M24 30v300M150 20v210M262 40v330M345 10v240" stroke="#c6ff8a" stroke-width="11" stroke-linecap="round" opacity=".85"/></svg>`; document.body.append(d); setTimeout(() => d.remove(), 1500); };
 
   /* ---------- the show ---------- */
-  let at = -1, cur = null, leave = null, nextTo = null; const gone = el => cur !== el; const nextB = $('#next');
+  let cur = null, leave = null, nextTo = null; const gone = el => cur !== el; const nextB = $('#next');
   const ready = (t = 'next') => { nextB.textContent = t; nextB.hidden = false; nextB.classList.add('ready'); if (paid !== at) { paid = at; cash(pick([.37, 4.5, 1, 20, 1e3, 25e3, 1e5, 25e4, 1e6])); } };
   const go = i => {
-    leave?.(); leave = null; nextTo = null; tv.off(); moment = null; shareB.classList.remove('new', 'wig'); shareB.hidden = true; at = i;
-    const [cls, bg, moves, make] = SHOW[i], el = document.createElement('section'), old = $('.s'); cur = el; el.className = `s ${cls} ${calm ? '' : moves}`; if (bg) el.style.setProperty('--bg', bg);
-    nextB.hidden = true; nextB.classList.remove('ready'); make(el); stage.append(el); fit(el); el.after_?.(); S.whoosh(); if (moves === 'punch') setTimeout(S.boom, 90); if (i) cook(4);
+    leave?.(); leave = null; nextTo = null; moment = null; shareB.classList.remove('new', 'wig'); shareB.hidden = true; at = i;
+    const [cls, bg, moves, make] = SHOW[i]; if (cls.includes('solo')) tv.rest(); else if (i) { tv.back(); tv.tidy(); } if (i) dinner(Math.min(i, LAST + .001) >= LAST && i > LAST ? 1 : (i - 1) / LAST); const el = document.createElement('section'), old = $('.s'); cur = el; el.className = `s ${cls} ${calm ? '' : moves}`; if (bg) el.style.setProperty('--bg', bg);
+    nextB.hidden = true; nextB.classList.remove('ready'); make(el); stage.append(el); fit(el); el.after_?.(); S.whoosh(); if (moves === 'punch') setTimeout(S.boom, 90); if (i) cook(4); nag(i);
     setTimeout(() => { old?.remove(); if (!gone(el)) el.show_?.(); }, calm ? 0 : 340);
   };
   const next = () => { if (nextTo) return nextTo(); if (at < SHOW.length - 1) go(at + 1); };
-  nextB.onclick = next;
+  // Once a game, next doesn't want to.
+  let shy = false; nextB.onclick = () => { if (!shy && SHOW[at][3] === numbers) { shy = true; S.boing(); nextB.textContent = 'nope'; nextB.classList.remove('hop'); void nextB.offsetWidth; nextB.classList.add('hop'); setTimeout(() => { if (nextB.textContent === 'nope') nextB.textContent = 'ok next'; }, 700); return; } next(); };
   // Long words shrink rather than spill, and a screen that's too tall for the phone squashes up.
   const fit = el => {
     if (!el?.isConnected) return; el.classList.remove('tight', 'tighter');
-    const titles = () => $$('.t', el).forEach(t => { t.style.fontSize = ''; let s = parseFloat(getComputedStyle(t).fontSize); while (t.scrollWidth > t.clientWidth + 1 && s > 20) t.style.fontSize = (s -= 2) + 'px'; });
+    const titles = () => $$('.t,.duo b,.grid .th b', el).concat(el.classList.contains('duo') ? $$('.half b', el) : []).forEach(t => { t.style.fontSize = ''; let s = parseFloat(getComputedStyle(t).fontSize); while (t.scrollWidth > t.clientWidth + 1 && s > (t.closest('.th') ? 10 : 20)) t.style.fontSize = (s -= t.closest('.th') ? 1 : 2) + 'px'; });
     const tall = () => { const c = getComputedStyle(el), k = [...el.children].filter(x => x.offsetHeight && getComputedStyle(x).position !== 'absolute'); return k.reduce((a, x) => a + x.offsetHeight + parseFloat(getComputedStyle(x).marginTop) + parseFloat(getComputedStyle(x).marginBottom), 0) + (k.length - 1) * parseFloat(c.rowGap || 0) > el.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) + 2; };
-    titles(); if (!el.classList.contains('split')) for (const k of ['tight', 'tighter']) if (tall()) { el.classList.add(k); titles(); } tv.place();
+    titles(); if (!el.classList.contains('split')) for (const k of ['tight', 'tighter']) if (tall()) { el.classList.add(k); titles(); }
   };
   addEventListener('resize', () => fit($('.s:last-child')));
   let y0 = null, x0 = 0;
   addEventListener('pointerdown', e => { y0 = e.target.closest('[data-hold],input') ? null : e.clientY; x0 = e.clientX; });
   addEventListener('pointerup', e => { if (y0 !== null && y0 - e.clientY > 70 && Math.abs(e.clientX - x0) < 90 && !nextB.hidden) next(); y0 = null; });
   $('#snd').onclick = e => { loud = !loud; e.currentTarget.setAttribute('aria-pressed', loud); tv.mute(); if (loud) S.ding(); };
+  // Lands on their channel with YouTube asking "subscribe?" where it can.
+  const subscribe = (c, big) => `<a class="btn sub4 ${big || ''}" href="https://www.youtube.com/channel/${encodeURIComponent(c.id)}?sub_confirmation=1" target="_blank" rel="noopener"><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-84 52C-62 30-62 6-58-20C-52-60-30-80 0-80S52-60 58-20C62 6 62 30 84 52Z"/><circle cy="70" r="22"/></svg>subscribe</a>`;
   const T = t => `<h2 class="t">${t}</h2>`;
   const swap = (el, html) => { const t = $('.t', el); t.innerHTML = html; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); fit(el); };
   const tile = (v, name, i = 0) => `<button class="th pop" type="button" style="animation-delay:${i * .05}s"><img src="${thumb(v.id)}" alt="${name ? '' : 'a thumbnail'}">${name ? `<b>${esc(name)}</b>` : ''}</button>`;
 
   /* a wall of the real thing, and one button */
-  const WALL = ['0e3GPea1Tyg', 'GGBO7rsdllA', 'Fiq9XMRr4jg', '5NxKNrfqUjs', 'Y3sj_v62dpc', 'zxYjTTXc-J8', 'a-iReT6fwVI', 'DPZzrlFCD_I', '41tkMAUJr8k', '1WEAJ-DFkHE', 'jxQi7525h4o', 'L3d0zGMym5c', 'ndsaoMFz9J4', 'lSSWH4NOdgE', 'erLbbextvlY', 'VO2VFCEv_Fg', 'P4gNS0Iiu0Q', 'hFZFjoX2cGg'];
+  const WALL = ['T6IuTOAYS8k', 'CN1wxrCBnlI', '4SL8XgDkaX8', 'H33fk5Wcp20', '0e3GPea1Tyg', 'GGBO7rsdllA', 'Fiq9XMRr4jg', '5NxKNrfqUjs', 'Y3sj_v62dpc', 'zxYjTTXc-J8', 'a-iReT6fwVI', 'DPZzrlFCD_I', '41tkMAUJr8k', '1WEAJ-DFkHE', 'jxQi7525h4o', 'L3d0zGMym5c', 'ndsaoMFz9J4', 'lSSWH4NOdgE', 'erLbbextvlY', 'VO2VFCEv_Fg', 'P4gNS0Iiu0Q', 'hFZFjoX2cGg'];
   const door = el => {
-    const q = new URLSearchParams(location.search), beat = +q.get('beat'), rival = WHO[q.get('goat')]?.[0], am = WHO[q.get('am')]?.[0], w = mix(WALL), row = (a, r) => `<div class="row ${r ? 'back' : ''}"><div>${[...a, ...a].map(id => `<img src="${thumb(id)}" alt="">`).join('')}</div></div>`;
-    el.innerHTML = `${row(w.slice(0, 5))}${row(w.slice(5, 10), 1)}<div class="mid"><h1 class="t">chat, am i <em>cooked?</em></h1><button class="play" type="button" aria-label="press play"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 13l27 17-27 17z"/></svg></button><p class="sub">${am ? `your mate is ${esc(am)}. who are you?` : beat > 0 && beat < 100 ? `your mate got ${Math.round(beat)}%` : rival ? `your mate says ${esc(rival)} is the goat` : 'press play'}</p></div>${row(w.slice(10, 14))}
+    const q = new URLSearchParams(location.search), beat = +q.get('beat'), rival = WHO[q.get('goat')]?.[0], am = WHO[q.get('am')]?.[0], w = ['I1R5ATGbs5o', ...mix(WALL)], row = (a, r) => `<div class="row ${r ? 'back' : ''}"><div>${[...a, ...a].map(id => `<img src="${thumb(id)}" alt="">`).join('')}</div></div>`;
+    el.innerHTML = `${row(w.slice(0, 6))}<div class="mid"><h1 class="t">chat, am i <em>cooked?</em></h1><button class="play" type="button" aria-label="press play"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 13l27 17-27 17z"/></svg></button><p class="sub">${am ? `your mate is ${esc(am)}. who are you?` : beat > 0 && beat < 100 ? `your mate got ${Math.round(beat)}%` : rival ? `your mate says ${esc(rival)} is the goat` : 'become a streamer before dinner'}</p></div>${row(w.slice(6, 12), 1)}
       <p class="foot"><a href="https://www.youtube.com/" target="_blank" rel="noopener"><img src="https://developers.google.com/static/youtube/images/developed-with-youtube-lowercase-light.png" alt="developed with YouTube"></a><span>by leon diaper. <a href="/privacy.html">privacy</a></span></p>`;
-    const b = $('.play', el), on = () => { b.classList.add('busy'); loading.then(() => { $('#hud').hidden = false; cook(0); go(1); }).catch(() => { b.classList.remove('busy'); $('.sub', el).textContent = 'wifi’s cooked. try again'; loading = load(); loading.catch(() => {}); began = 0; }); };
-    b.onclick = () => { if (began) return; began = Date.now(); wake(); boom(); on(); };
+    const b = $('.play', el), on = () => { b.classList.add('busy'); loading.then(() => { $('#hud').hidden = false; go(1); }).catch(() => { b.classList.remove('busy'); $('.sub', el).textContent = 'wifi’s cooked. try again'; loading = load(); loading.catch(() => {}); began = 0; }); };
+    b.onclick = () => { if (began) return; began = Date.now(); tv.start(); wake(); boom(); on(); };
   };
 
   /* a screen split in two. Tap a side */
   const halves = (el, a, b) => { el.classList.add('split'); el.innerHTML = `${[a, b].map(x => `<button class="half" type="button" style="--c:${x.c}">${x.html}</button>`).join('')}<b class="vs">VS</b>`; return $$('.half', el); };
-  const team = el => {
-    const T2 = [{ c: '#ff1230', n: 'RED' }, { c: '#1238ff', n: 'BLUE' }], h = halves(el, ...T2.map(x => ({ c: x.c, html: `<span class="t">${x.n}</span>` }))); let done;
-    h.forEach((b, i) => b.onclick = () => { if (done) return; done = 1; me.team = T2[i].n; root.style.setProperty('--team', T2[i].c); b.classList.add('win'); h[1 - i].classList.add('lose'); $('.vs', el).remove(); $('.t', b).innerHTML = `TEAM<br>${T2[i].n}`; boom(); S.horn(); burst(i ? ['💙', '🔵', '🌊'] : ['❤️', '🔴', '🔥'], 28); cook(2); ready(); share({ top: 'pick a side', big: `team ${T2[i].n}`, bg: T2[i].c, text: `i’m team ${T2[i].n.toLowerCase()}. pick a side:` }); });
-  };
+  // Two real videos, one on each side.
+  const duo = (el, two, ask) => { el.className = 's'; const h = halves(el, ...two.map(([v, name], i) => ({ c: i ? '#1238ff' : '#ff1230', html: `<img src="${thumb(v.id)}" alt=""><b>${esc(name)}</b>` }))); el.classList.add('duo'); $('.vs', el).textContent = ask; fit(el); return h; };
+  // Three chapters. Each says what it's about, then gets out of the way.
+  const chapter = (n, words2) => el => { el.innerHTML = `<p class="lv pop">level ${n}</p>${T(words2)}`; S.riser(); const go2 = () => { if (!gone(el)) go(at + 1); }; const tm = setTimeout(go2, 1900); el.onclick = go2; setTimeout(() => { if (!gone(el)) boom(); }, 950); leave = () => clearTimeout(tm); };
+
   const who = el => {
     const W4 = [['kid', 'KID', '#ff9d00', 'HOMEWORK DONE?', ['🍕', '🛹', '🧃']], ['zoomer', 'ZOOMER', '#8b2bff', 'YOU’RE OLD NOW', ['💀', '🧋', '📱']], ['boomer', 'BOOMER PARENT', '#0fae3c', 'IT’S THE ON BUTTON', ['👓', '☕', '📺']], ['streamer', 'WANNABE STREAMER', '#ff2f92', 'HI CHAT', ['🎧', '🎮', '🔴']]]; el.classList.add('split', 'quad');
     el.innerHTML = `${W4.map(x => `<button class="half" type="button" style="--c:${x[2]}"><span class="t">${x[1]}</span></button>`).join('')}<b class="vs">who are you?</b>`;
@@ -305,7 +332,7 @@
   };
   // Covered in it. Wipe it off to see who's under there.
   const slime = el => {
-    const c0 = pick(['mrbeast', 'ishowspeed', 'benazelart', 'markrober', 'dudeperfect', 'stokestwins', 'unspeakable', 'sidemen'].map(k => D[k]).filter(c => c && plays(c).length)); el.innerHTML = `${T('<em>SLIMED!</em>')}${screen(plays(c0)[0])}${T(esc(nm(c0)))}<canvas class="goo" data-hold></canvas><b class="wipe">wipe it off</b>`;
+    const c0 = pick(['mrbeast', 'ishowspeed', 'benazelart', 'markrober', 'dudeperfect', 'stokestwins', 'unspeakable', 'sidemen'].map(k => D[k]).filter(c => c && plays(c).length)); el.innerHTML = `${T('<em>SLIMED!</em>')}<div class="under">${face(c0)}</div>${T(esc(nm(c0)))}<canvas class="goo" data-hold></canvas><b class="wipe">wipe it off</b>`;
     const cv = $('.goo', el), c = cv.getContext('2d'); let W, H, y = 0, raf2, full2 = false, lx, ly, done, last = 0, cols, cells = new Set(); const R = 46;
     const paint2 = () => { c.clearRect(0, 0, W, H); const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#7dff2e'); g.addColorStop(1, '#23b80c'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); cols.forEach((k, i) => { const x = i * W / (cols.length - 1), h = Math.min(H + 90, y * k); if (!i) c.lineTo(0, h); else { const px = (i - 1) * W / (cols.length - 1), ph = Math.min(H + 90, y * cols[i - 1]); c.bezierCurveTo((px + x) / 2, ph, (px + x) / 2, h, x, h); } }); c.lineTo(W, 0); c.fill(); c.fillStyle = '#d8ffb0'; for (let i = 0; i < 16; i++) { const x = Math.abs(Math.sin(i * 12.99) * 437.5 % 1) * W, by = Math.abs(Math.sin(i * 78.23) * 197.3 % 1) * H; if (by < y * .7) { c.beginPath(); c.ellipse(x, by, 7 + i % 4 * 5, 12 + i % 3 * 9, .4, 0, 7); c.fill(); } } };
     const fall = () => { y += H / 26; paint2(); if (y * .72 < H + 60) raf2 = requestAnimationFrame(fall); else { full2 = true; $('.wipe', el).classList.add('on'); } };
@@ -314,21 +341,45 @@
       if (!full2 || done || (e.pointerType === 'mouse' && !e.buttons)) return; const x = e.offsetX, y1 = e.offsetY; c.globalCompositeOperation = 'destination-out'; c.lineWidth = R * 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(lx ?? x, ly ?? y1); c.lineTo(x, y1); c.stroke(); lx = x; ly = y1; $('.wipe', el).classList.remove('on');
       for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) cells.add(`${Math.round((x + a * 28) / 30)},${Math.round((y1 + b * 28) / 30)}`); if (performance.now() - last > 130) { last = performance.now(); hiss(.12, { f: 500 + rand(500), vol: .4, q: 4 }); } if (cells.size > W * H / 900 * .42) clean();
     }); ['pointerup', 'pointerleave'].forEach(n => cv.addEventListener(n, () => { lx = ly = null; }));
-    const clean = () => { if (done) return; done = true; cv.classList.add('off'); $('.wipe', el).remove(); setTimeout(() => { if (!gone(el)) tv.play($('.slot', el), plays(c0)); }, 350); S.good(); burst(['🟢', '🧼', '✨'], 30); cook(3); ready(); share({ top: 'i un-slimed', big: nm(c0), line: 'you’re welcome.', face: c0.avatar, bg: '#2fbf14', text: `i just wiped slime off ${nm(c0)}. you’re welcome.` }); };
+    const clean = () => { if (done) return; done = true; cv.classList.add('off'); $('.wipe', el).remove(); tv.play(vid(c0), c0.key); S.good(); burst(['🟢', '🧼', '✨'], 30); cook(3); ready(); share({ top: 'i un-slimed', big: nm(c0), line: 'you’re welcome.', face: c0.avatar, bg: '#2fbf14', text: `i just wiped slime off ${nm(c0)}. you’re welcome.` }); };
     const bored = setTimeout(() => { if (!gone(el)) clean(); }, 15000); leave = () => { cancelAnimationFrame(raf2); clearTimeout(bored); };
+  };
+
+  /* a squishy. You know what's going to happen */
+  const DOUGH = '<svg viewBox="0 0 300 250" aria-hidden="true"><path d="M150 22C168 6 184 20 178 38C246 52 290 112 284 170C280 220 226 238 150 238S20 220 16 170C10 112 54 52 122 38C116 20 132 6 150 22Z" fill="var(--sq,#ffd3e6)" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="M122 38Q110 60 88 72M150 26V66M178 38Q190 60 212 72" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round" opacity=".35"/><ellipse cx="78" cy="112" rx="22" ry="12" fill="#fff" opacity=".8" transform="rotate(-35 78 112)"/><g class="eyes"><circle cx="104" cy="146" r="15" fill="#111"/><circle cx="196" cy="146" r="15" fill="#111"/><circle cx="109" cy="140" r="5" fill="#fff"/><circle cx="201" cy="140" r="5" fill="#fff"/></g><ellipse cx="72" cy="176" rx="17" ry="10" fill="#ff5f9e" opacity=".6"/><ellipse cx="228" cy="176" rx="17" ry="10" fill="#ff5f9e" opacity=".6"/><path class="gob" d="M132 168Q150 190 168 168" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/><ellipse class="aah" cx="150" cy="182" rx="17" ry="21" fill="#7a1232" stroke="#111" stroke-width="6"/></svg>';
+  const squish = el => {
+    const SAY = ['squish it', 'again', 'again', 'it likes it', 'harder', 'careful', 'CAREFUL', 'it’s your last one', 'mum said DON’T'], COL = ['#ffd3e6', '#d9c8ff', '#bfeaff', '#c9ffd2', '#fff2a8', '#ffcf9e', '#ffab9e', '#ff8a8a', '#ff5f5f']; let n = 0, done;
+    el.innerHTML = `${T('don’t <em>pop it</em>')}<button class="dough" type="button" data-hold aria-label="squish it">${DOUGH}</button><p class="big">${SAY[0]}</p>`; const b = $('.dough', el), say = $('.big', el); const c = D.moriahelizabeth || D.salishmatter; if (c) tv.play(vid(c), c.key);
+    const down = e => {
+      if (done) return; e?.preventDefault?.(); n++; b.classList.remove('up'); void b.offsetWidth; b.classList.add('dn'); S.squeak(n); navigator.vibrate?.(12); setTimeout(up, 170);
+      if (n >= SAY.length) return pop4(); say.textContent = SAY[n]; b.style.setProperty('--sq', COL[n]); b.style.setProperty('--g', 1 + n * .045);
+    };
+    const up = () => { b.classList.remove('dn'); b.classList.add('up'); };
+    const pop4 = () => { done = true; b.classList.add('gone'); S.pop(); boom(); S.slime(); burst(['💦', '🫧', '🩷', '💥'], 40); cook(5); tag('weird', 'funny'); setTimeout(() => { if (gone(el)) return; swap(el, 'you <em>popped it</em>'); say.outerHTML = '<p class="mum pop"><b>mum</b>that was TWELVE POUNDS.</p>'; paid = at; cash(-12); S.msg(); fit(el); ready(); share({ top: 'i was told not to', big: 'i popped it', line: 'that was twelve pounds.', bg: '#ff5fb0', text: 'i popped the squishy. i was told not to. you try:' }); }, 700); };
+    b.addEventListener('pointerdown', down); b.addEventListener('keydown', e => { if ([' ', 'Enter'].includes(e.key) && !e.repeat) down(e); });
+  };
+
+  /* an advert from mum. The skip button doesn't want to be pressed */
+  const advert = el => {
+    const NO = ['skip', 'nope', 'too slow', 'over here', 'lol', 'ok FINE'], [em, what] = pick([['🥦', 'broccoli'], ['🧦', 'clean socks'], ['🪥', 'brushing teeth'], ['🚿', 'having a wash']]); let n = 0, tm, left = 3;
+    el.innerHTML = `<p class="who">an advert from mum</p><div class="veg" aria-hidden="true">${em}</div>${T(`<em>${what}</em>`)}<button class="btn skip" type="button" disabled>skip in 3</button>`; const b = $('.skip', el);
+    const go3 = [2, 1, 2, 3, 1, 0]; leave = () => clearInterval(tm); tm = setInterval(() => { left = go3.shift(); S.tick(); if (left) { b.textContent = `skip in ${left}`; if (left === 3) S.nope(); return; } clearInterval(tm); b.disabled = false; b.textContent = NO[0]; b.classList.add('run'); }, 650);
+    const hop = e => { if (b.disabled || n >= NO.length - 1) return; e.preventDefault(); n++; b.textContent = NO[n]; pick([S.boing, S.quack, S.nope])(); cook(1); const w = el.clientWidth - b.offsetWidth - 28, h = el.clientHeight - b.offsetHeight - 90, last = n === NO.length - 1; b.style.left = last ? '50%' : 14 + Math.random() * w + 'px'; b.style.top = last ? '62%' : 64 + Math.random() * h + 'px'; b.classList.toggle('mid2', last); setTimeout(() => { b.dataset.ok = last ? 1 : ''; }, 200); };
+    b.addEventListener('pointerdown', hop); b.onclick = e => { if (b.dataset.ok) { S.ding(); tag('bad'); go(at + 1); } else if (!e.detail) hop(e); };
   };
 
   /* tap the bigger one */
   const biggest = el => {
     const PAIRS = [['ishowspeed', 'dudeperfect'], ['pewdiepie', 'markrober'], ['sidemen', 'unspeakable'], ['benazelart', 'ishowspeed'], ['stokestwins', 'pewdiepie'], ['kaicenat', 'caseoh_'], ['markiplier', 'jordanmatter'], ['ksi', 'msrachel'], ['ludwig', 'jynxzi'], ['cocomelon', 'mrbeast']];
-    const seen = new Set(), rounds = []; for (const p of mix(PAIRS)) if (rounds.length < 3 && p.every(k => D[k] && !seen.has(k)) && D[p[0]].subs !== D[p[1]].subs) { p.forEach(k => seen.add(k)); rounds.push(mix(p).map(k => D[k])); }
-    let r = 0, got = 0, busy; el.innerHTML = `${T('who’s <em>bigger?</em>')}<div class="two"></div>`;
+    const SAL = [['jordanmatter', 'ksi'], ['salishmatter', 'ludwig'], ['jordanmatter', 'sidemen'], ['salishmatter', 'moriahelizabeth']]; PAIRS.push(['ninja', 'kaicenat'], ['typicalgamer', 'jynxzi']);
+    const seen = new Set(), rounds = []; for (const p of [...mix(SAL).slice(0, 1), ...mix(PAIRS)]) if (rounds.length < 3 && p.every(k => D[k] && !seen.has(k)) && D[p[0]].subs !== D[p[1]].subs) { p.forEach(k => seen.add(k)); rounds.push(mix(p).map(k => D[k])); }
+    let r = 0, got = 0, busy;
     const show = () => {
-      busy = false; if (r) swap(el, 'who’s <em>bigger?</em>'); $('.two', el).innerHTML = rounds[r].map((c, i) => tile(vid(c), nm(c), i)).join(''); fit(el);
-      $$('.th', el).forEach((b, i) => b.onclick = async () => {
-        if (busy) return; busy = true; const p = rounds[r], win = p[0].subs > p[1].subs ? 0 : 1, right = i === win; got += right; tag(right ? 'clever' : 'funny');
-        $$('.th', el).forEach((x, j) => { x.classList.add(j === win ? 'yes' : 'no'); $('b', x).innerHTML = `${full(p[j].subs)}<small>subscribers</small>`; }); swap(el, right ? '<em>YES</em>' : 'nope'); right ? (S.ding(), burst(['🔥', '👏', '✨'], 14)) : (S.nope(), gunge()); cook(right ? 4 : 0);
-        await wait(1700); if (gone(el)) return; if (++r < rounds.length) return show(); const c = p[win]; boom(); swap(el, `${got} out of ${rounds.length}`); ready();
+      busy = false; const h = duo(el, rounds[r].map(c => [vid(c), nm(c)]), 'who’s bigger?');
+      h.forEach((b, i) => b.onclick = async () => {
+        if (busy) return; busy = true; const p = rounds[r], win = p[0].subs > p[1].subs ? 0 : 1, right = i === win; got += right; tag(right ? 'clever' : 'funny'); tv.play(vid(p[win]), p[win].key);
+        h.forEach((x, j) => { x.classList.add(j === win ? 'yes' : 'no'); $('b', x).innerHTML = `${short(p[j].subs)}<small>subscribers</small>`; }); $('.vs', el).textContent = right ? 'YES!' : 'nope'; right ? (S.ding(), burst(['🔥', '👏', '✨'], 14)) : (S.nope(), gunge()); cook(right ? 4 : 0);
+        await wait(2100); if (gone(el)) return; if (++r < rounds.length) return show(); const c = p[win]; boom(); el.className = 's vsy'; el.innerHTML = T(`<em>${got}</em> out of ${rounds.length}`); fit(el); if (got === rounds.length) S.horn(); ready();
         share({ top: 'who’s bigger on youtube?', big: `${got} out of ${rounds.length}`, face: c.avatar, bg: '#0a5cff', text: `i got ${got} out of ${rounds.length} on who’s bigger on youtube. bet you can’t.` });
       });
     };
@@ -337,41 +388,41 @@
 
   /* numbers that don't fit */
   const numbers = el => {
-    const list = ['mrbeast', 'cocomelon', 'ishowspeed', 'benazelart', 'likenastyaofficial', 'sidemen', 'jordanmatter', 'vladandniki', 'markrober', 'pewdiepie'].map(k => D[k]).filter(Boolean); let i = 0, tm;
+    const list = ['mrbeast', 'jordanmatter', 'cocomelon', 'ishowspeed', 'benazelart', 'likenastyaofficial', 'sidemen', 'vladandniki', 'markrober', 'pewdiepie'].map(k => D[k]).filter(Boolean); let i = 0, tm;
     // Our own sums on their real figures. World: 8.3 billion (UN). UK: 69 million (ONS).
     const fact = c => { const w = c.views / 8.3e9; return w >= 1.5 ? `${full(w)} each. for everyone alive.` : `${full(Math.max(1, c.views / 69e6))} each. for the whole uk.`; };
-    const show = first => {
-      const c = list[i], v = plays(c)[0] || vid(c); el.innerHTML = `${screen(v)}<p class="who">${esc(nm(c))}</p><h2 class="huge" aria-label="${full(c.views)} views"></h2><p class="big">${fact(c)}</p><button class="btn big" type="button">another</button>`;
+    const show = () => {
+      const c = list[i]; tv.play(vid(c), c.key); el.innerHTML = `<p class="who">${esc(nm(c))}</p><h2 class="huge" aria-label="${full(c.views)} views"></h2><p class="big">${fact(c)}</p><button class="btn big" type="button">another</button>`;
       const h = $('.huge', el), b = full(c.views).split(','), rows = []; for (let k = b.length; k > 0; k -= 2) rows.unshift(b.slice(Math.max(0, k - 2), k)); clearInterval(tm); let k = 0;
       const draw = () => { h.innerHTML = rows.map((r, a) => `<span>${r.map((x, j) => (calm || k > 9 + a * 6 ? x : [...x].map(() => rand(10)).join('')) + (a < rows.length - 1 || j < r.length - 1 ? ',' : '')).join('')}</span>`).join('') + '<i>views</i>'; };
       draw(); fit(el); tm = setInterval(() => { k++; draw(); S.tick(); if (calm || k > 10 + rows.length * 6) { clearInterval(tm); S.boom(); } }, 45);
-      $('.btn', el).onclick = () => { S.scratch(); cook(2); i = (i + 1) % list.length; show(); }; ready(); if (!first) tv.play($('.slot', el), plays(c));
+      $('.btn', el).onclick = () => { S.scratch(); cook(2); i = (i + 1) % list.length; show(); }; ready();
       share({ top: `${nm(c)} on youtube`, big: `${full(c.views)} views`, line: fact(c), face: c.avatar, bg: '#ff0033', text: `${nm(c)} has ${full(c.views)} views on youtube. ${fact(c)}` });
     };
-    show(1); el.show_ = () => tv.play($('.slot', el), plays(list[i])); leave = () => clearInterval(tm);
+    show(); leave = () => clearInterval(tm);
   };
 
   /* the goat */
   const goat = el => {
-    let deck = [], stars = ['mrbeast', 'ishowspeed', 'ksi', 'kaicenat', 'benazelart', 'sidemen', 'pewdiepie', 'markiplier', 'caseoh_', 'jynxzi', 'markrober', 'dantdm', 'angryginge13', 'stokestwins', 'unspeakable', 'jacksepticeye', 'dudeperfect', 'ludwig', 'pokimane'].map(k => D[k]).filter(Boolean);
+    let deck = [], stars = ['mrbeast', 'ishowspeed', 'ksi', 'kaicenat', 'benazelart', 'sidemen', 'pewdiepie', 'markiplier', 'caseoh_', 'jynxzi', 'markrober', 'dantdm', 'ninja', 'typicalgamer', 'moriahelizabeth', 'jordanmatter', 'stokestwins', 'unspeakable', 'jacksepticeye', 'dudeperfect', 'ludwig', 'pokimane'].map(k => D[k]).filter(Boolean);
     el.innerHTML = `${T('tap the <em>goat</em>')}<div class="grid"></div><button class="btn big" type="button">who?</button>`;
-    const deal = () => { if (deck.length < 6) deck = mix(stars); const six = deck.splice(0, 6); $('.grid', el).innerHTML = six.map((c, i) => tile(vid(c), nm(c), i)).join(''); $$('.th', el).forEach((b, i) => b.onclick = () => crown(six[i])); fit(el); };
+    const deal = () => { if (deck.length < 4) { deck = mix(stars); const j = deck.findIndex(c => c.key === 'jordanmatter'); if (j > 3) [deck[1], deck[j]] = [deck[j], deck[1]]; } const six = deck.splice(0, 4); $('.grid', el).innerHTML = six.map((c, i) => tile(vid(c), nm(c), i)).join(''); $$('.th', el).forEach((b, i) => b.onclick = () => crown(six[i])); fit(el); };
     const crown = c => {
-      me.goat = c; el.className = 's rays'; el.style.setProperty('--r1', '#ffe500'); el.style.setProperty('--r2', '#ff9d00'); el.innerHTML = `<div class="goat pop">${face(c)}${HORNS}${BEARD}</div>${T(esc(nm(c)))}${screen(plays(c)[0] || vid(c))}`; fit(el);
-      S.horn(); setTimeout(S.goat, 950); burst(['🐐', '🏆', '👑'], 28); cook(4); ready(); tv.play($('.slot', el), plays(c)); share({ top: 'the goat. official.', big: nm(c), face: c.avatar, goat: 1, bg: '#ff9d00', q: `goat=${c.key}`, text: `${nm(c)} is the goat 🐐 argue with me.` });
+      me.goat = c; el.className = 's rays'; el.style.setProperty('--r1', '#ffe500'); el.style.setProperty('--r2', '#ff9d00'); el.innerHTML = `<div class="goat pop">${face(c)}${HORNS}${BEARD}</div>${T(esc(nm(c)))}${subscribe(c)}`; fit(el);
+      S.horn(); setTimeout(S.goat, 950); burst(['🐐', '🏆', '👑'], 28); cook(4); ready(); tv.play(vid(c), c.key); share({ top: 'the goat. official.', big: nm(c), face: c.avatar, goat: 1, bg: '#ff9d00', q: `goat=${c.key}`, text: `${nm(c)} is the goat 🐐 argue with me.` });
     };
     $('.btn', el).onclick = () => { S.scratch(); deal(); }; deal();
   };
 
   /* would mum allow it */
   const mum = el => {
-    const list = mix(['ishowspeed', 'caseoh_', 'jynxzi', 'cocomelon', 'benazelart', 'kaicenat', 'unspeakable', 'ksi', 'sidemen', 'jordanmatter', 'ryansworld', 'blippi', 'angryginge13', 'markiplier', 'stokestwins'].map(k => D[k]).filter(c => c && plays(c).length)).slice(0, 3); let i = 0, yes = 0, busy;
-    const show = first => { busy = false; const c = list[i]; el.innerHTML = `${T('would mum <em>allow it?</em>')}${screen(plays(c)[0])}<p class="who">${esc(nm(c))}</p><div class="yn"><button class="no" type="button">NO</button><button class="ye" type="button">YES</button></div>`; fit(el); $('.no', el).onclick = () => vote(0); $('.ye', el).onclick = () => vote(1); if (!first) tv.play($('.slot', el), plays(c)); };
+    const list = [pick(['salishmatter', 'jordanmatter', 'moriahelizabeth']), ...mix(['ishowspeed', 'caseoh_', 'jynxzi', 'cocomelon', 'benazelart', 'kaicenat', 'unspeakable', 'ksi', 'sidemen', 'ryansworld', 'blippi', 'ninja', 'typicalgamer', 'markiplier', 'stokestwins'])].map(k => D[k]).filter(c => c && plays(c).length).slice(0, 3); let i = 0, yes = 0, busy;
+    const show = () => { busy = false; const c = list[i]; tv.play(vid(c), c.key); el.innerHTML = `${T('would mum <em>allow it?</em>')}<p class="who">${esc(nm(c))}</p><div class="yn"><button class="no" type="button">NO</button><button class="ye" type="button">YES</button></div>`; fit(el); $('.no', el).onclick = () => vote(0); $('.ye', el).onclick = () => vote(1); };
     const vote = async on => {
       if (busy) return; busy = true; const c = list[i]; yes += on; tag(on ? 'good' : 'bad'); on ? S.ding() : S.scratch(); cook(2); $('.yn', el).outerHTML = `<p class="mum pop"><b>mum</b>${esc(WHO[c.key][1])}</p>`; S.msg(); fit(el); await wait(2100); if (gone(el)) return; if (++i < list.length) return show();
       swap(el, `mum said yes to <em>${yes}</em>`); yes ? S.good() : S.womp(); ready(); share({ top: `mum on ${nm(c)}`, big: WHO[c.key][1], face: c.avatar, bg: '#ff7a1a', text: `mum on ${nm(c)}: “${WHO[c.key][1]}”` });
     };
-    show(1); el.show_ = () => tv.play($('.slot', el), plays(list[i]));
+    show();
   };
 
   /* the weirdest thumbnail */
@@ -379,7 +430,7 @@
     const a = every(); let pool = mix(WEIRD.map(id => a.find(v => v.id === id)).filter(Boolean)); if (pool.length < 4) pool = mix(a); const set = pool.slice(0, 4);
     el.innerHTML = `${T('tap the <em>weirdest</em>')}<div class="grid">${set.map((v, i) => tile(v, '', i)).join('')}</div>`; let done;
     $$('.th', el).forEach((b, i) => b.onclick = () => {
-      if (done) return; done = 1; const v = set[i]; b.insertAdjacentHTML('beforeend', RING); boom(); burst(['😳', '💀', '😂'], 18); cook(4); setTimeout(() => { if (gone(el)) return; el.innerHTML = `${T(`${short(v.views)} <em>views</em>`)}${screen(v)}<p class="big">why.</p>`; fit(el); S.womp(); tv.play($('.slot', el), [v]); ready(); }, 1000);
+      if (done) return; done = 1; const v = set[i]; tv.play(v, v.c.key); b.insertAdjacentHTML('beforeend', RING); boom(); burst(['😳', '💀', '😂'], 18); cook(4); setTimeout(() => { if (gone(el)) return; el.innerHTML = `${T(`${short(v.views)} <em>views</em>`)}<p class="big">why.</p>`; fit(el); S.womp(); ready(); }, 1000);
       share({ top: 'weirdest on youtube', big: clip(v.title, 60), line: `${short(v.views)} views. why.`, face: v.c.avatar, bg: '#ff4b2e', text: `weirdest thing on youtube? ${watch(v.id)} pick yours:` });
     });
   };
@@ -387,46 +438,36 @@
   /* security. The video is a real one: Ben Azelart sneaking past people's security */
   const GUARD = { id: 'zZsI5nIlEdo', title: 'I Broke Into Famous YouTuber Houses!', dur: 1500 };
   const grass = el => {
-    el.innerHTML = `${T('touch <em>grass!</em>')}${screen(GUARD)}<p class="big">you’ve been on here ${clock(secs)}</p><div class="lawn" data-hold><canvas></canvas><b>rub it</b></div>`;
+    tv.play(GUARD, 'benazelart');
+    el.innerHTML = `${T('touch <em>grass!</em>')}<p class="big">you’ve been on here ${clock(secs)}</p><div class="lawn" data-hold><canvas></canvas><b>rub it</b></div>`;
     const cv = $('canvas', el), c = cv.getContext('2d'); let blades = [], raf2, rubbed = 0, lx = null, done, H = 0, W = 0, last = 0;
     const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); blades = Array.from({ length: Math.round(W / 1.9) }, () => ({ x: Math.random() * W, b: Math.random(), h: 44 + Math.random() * 66, l: 0, w: 6 + Math.random() * 6, c: `hsl(${112 + rand(26)} 78% ${27 + rand(20)}%)` })).sort((a, b) => a.b - b.b); };
     const draw = t => { c.clearRect(0, 0, W, H); c.fillStyle = '#0c8a35'; c.fillRect(0, 70, W, H); for (const g of blades) { g.l *= .94; const y = 82 + g.b * (H - 60), a = Math.sin(t / 700 + g.x / 40) * 5 + g.l; c.fillStyle = g.c; c.beginPath(); c.moveTo(g.x - g.w / 2, y); c.quadraticCurveTo(g.x + a * .3, y - g.h * .6, g.x + a, y - g.h + Math.abs(a) * .4); c.quadraticCurveTo(g.x + g.w / 2 + a * .3, y - g.h * .5, g.x + g.w / 2, y); c.fill(); } raf2 = requestAnimationFrame(draw); };
-    el.after_ = () => { size(); raf2 = requestAnimationFrame(draw); }; el.show_ = () => { size(); S.nope(); tv.play($('.slot', el), [GUARD]); };
+    el.after_ = () => { size(); raf2 = requestAnimationFrame(draw); }; el.show_ = () => { size(); S.nope(); };
     const lawn = $('.lawn', el);
     lawn.addEventListener('pointermove', e => {
       if (e.pointerType === 'mouse' && !e.buttons) return; const x = e.clientX - cv.getBoundingClientRect().left, d = lx === null ? 0 : x - lx; lx = x; for (const g of blades) if (Math.abs(g.x - x) < 50) g.l = clamp(g.l + d * 1.4, -50, 50);
       rubbed += Math.abs(d); if (performance.now() - last > 75 && Math.abs(d) > 2) { last = performance.now(); S.rustle(); } if (rubbed > 900) end(1);
     }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(n => lawn.addEventListener(n, () => { lx = null; }));
-    const end = yes => { if (done) return; done = true; tag(...(yes ? ['chill', 'good'] : ['bad', 'game'])); $('.lawn b', el).textContent = yes ? 'aah' : 'fine'; if (yes) { S.good(); cook(-10); burst(['🌱', '🦋', '☀️', '🐛'], 24, innerWidth / 2, innerHeight * .8); swap(el, 'grass <em>touched</em>'); } ready(); share({ top: 'security made me', big: yes ? 'touch grass' : 'i refused to touch grass', line: 'on my phone. still counts.', bg: '#0fb344', text: 'i touched grass today. on my phone. it counts.' }); };
+    const end = yes => { if (done) return; done = true; tag(...(yes ? ['chill', 'good'] : ['bad', 'game'])); $('.lawn b', el).textContent = yes ? 'aah' : 'fine'; if (yes) { S.good(); cook(-10); burst(['🌱', '🦋', '☀️', '🐛'], 24, bits.getBoundingClientRect().left + bits.clientWidth / 2, innerHeight * .8); swap(el, 'grass <em>touched</em>'); } ready(); share({ top: 'security made me', big: yes ? 'touch grass' : 'i refused to touch grass', line: 'on my phone. still counts.', bg: '#0fb344', text: 'i touched grass today. on my phone. it counts.' }); };
     const bored = setTimeout(() => { if (el.isConnected) end(0); }, 12000); leave = () => { cancelAnimationFrame(raf2); clearTimeout(bored); };
   };
 
-  /* best challenge: winner stays on */
-  const best = el => {
-    const a = every(); let pool = mix(BEST.map(id => a.find(v => v.id === id)).filter(Boolean)); if (pool.length < 4) pool = mix(a); pool = pool.slice(0, 4); let n = 2, pair = pool.slice(0, 2), busy; el.innerHTML = `${T('best <em>challenge?</em>')}<div class="two"></div>`;
-    const show = (keep = -1) => { busy = false; $('.two', el).innerHTML = pair.map((v, i) => tile(v, nm(v.c), i)).join(''); if (keep >= 0) $$('.th', el)[keep].classList.remove('pop'); fit(el);
-      $$('.th', el).forEach((b, i) => b.onclick = async () => {
-        if (busy) return; busy = true; S.whoosh(); $$('.th', el)[1 - i].classList.add('out'); cook(2); await wait(300); if (gone(el)) return; if (n < pool.length) { pair[1 - i] = pool[n++]; S.pop(); return show(i); }
-        const v = pair[i]; me.best = v; el.innerHTML = `${T('the <em>winner</em>')}${screen(v)}<p class="big">${short(v.views)} views</p>`; fit(el); S.horn(); burst(['🏆', '💰', '🔥'], 26); tv.play($('.slot', el), [v]); ready(); share({ top: 'best youtube challenge', big: clip(v.title, 60), line: `${nm(v.c)}. ${short(v.views)} views.`, face: v.c.avatar, bg: '#1446ff', text: `best youtube challenge ever: ${watch(v.id)} fight me:` });
-      }); };
-    show();
-  };
-
-  /* streamer bestie. Luck, not romance, and only grown-up creators are in it. */
+  /* streamer bestie. Luck, not romance. It's only ever a bestie for kids, and a crush has grown-up creators and nobody else. */
   const bestie = el => {
     const word = me.role === 'kid' ? 'bestie' : 'crush';
-    const P = mix(['mrbeast', 'ishowspeed', 'markrober', 'markiplier', 'jacksepticeye', 'dantdm', 'ksi', 'caseoh_', 'kaicenat', 'jynxzi', 'ludwig', 'pokimane', 'valkyrae', 'angryginge13', 'pewdiepie', 'benazelart', 'unspeakable'].map(k => D[k]).filter(Boolean)); let i = 0, done;
-    el.innerHTML = `${T('your streamer <em>${word}</em>')}<div class="spin">${face(P[0])}</div><button class="btn mega" type="button">stop!</button>`; const im = $('.spin img', el), tm = setInterval(() => { i = (i + 1) % P.length; im.src = P[i].avatar; S.tick(); }, 90); leave = () => clearInterval(tm);
+    const P = mix(['mrbeast', 'ishowspeed', 'markrober', 'markiplier', 'jacksepticeye', 'dantdm', 'ksi', 'caseoh_', 'kaicenat', 'jynxzi', 'ludwig', 'pokimane', 'valkyrae', 'ninja', 'typicalgamer', 'moriahelizabeth', 'pewdiepie', 'benazelart', 'unspeakable', ...(me.role === 'kid' ? ['salishmatter', 'jordanmatter'] : [])].map(k => D[k]).filter(Boolean)); let i = 0, done;
+    el.innerHTML = `${T(`your streamer <em>${word}</em>`)}<div class="spin">${face(P[0])}</div><button class="btn mega" type="button">stop!</button>`; const im = $('.spin img', el), tm = setInterval(() => { i = (i + 1) % P.length; im.src = P[i].avatar; S.tick(); }, 90); leave = () => clearInterval(tm);
     $('.btn', el).onclick = async () => {
       if (done) return; done = 1; clearInterval(tm); for (const w of [130, 190, 270, 380]) { i = (i + 1) % P.length; im.src = P[i].avatar; S.tick(); await wait(w); } if (gone(el)) return; const c = P[i]; me.crush = c;
-      el.innerHTML = `<div class="spin sm pop">${face(c)}</div>${T(`<em>${esc(nm(c))}</em>`)}${screen(plays(c)[0] || vid(c))}<p class="big">they don’t know yet</p>`; fit(el); S.cheer(); S.ding(); burst(['💖', '🤝', '✨'], 28); cook(4); tv.play($('.slot', el), plays(c)); ready(); share({ top: `my streamer ${word}`, big: nm(c), line: 'they don’t know yet.', face: c.avatar, bg: '#ff4fa3', text: `my streamer ${word} is ${nm(c)}. they don’t know yet. who’s yours?` });
+      el.innerHTML = `<div class="spin sm pop">${face(c)}</div>${T(`<em>${esc(nm(c))}</em>`)}<p class="big">they don’t know yet</p>${subscribe(c)}`; fit(el); S.cheer(); S.ding(); burst(['💖', '🤝', '✨'], 28); cook(4); tv.play(vid(c), c.key); ready(); share({ top: `my streamer ${word}`, big: nm(c), line: 'they don’t know yet.', face: c.avatar, bg: '#ff4fa3', text: `my streamer ${word} is ${nm(c)}. they don’t know yet. who’s yours?` });
     };
   };
 
   /* your challenge */
   const PLACES = ['ikea', 'the big tesco', 'nan’s house', 'the school run', 'a bouncy castle', 'the downstairs loo', 'the car wash', 'a bath of beans', 'double maths', 'the trampoline'], PRIZES = ['£4.50', 'a meal deal', 'half a car', 'nothing', 'a nugget', 'the aux'];
   const dare = el => {
-    el.innerHTML = `${T('your turn')}<p class="reel"><small>last to leave</small><b>?</b><small>wins</small><b>?</b></p><button class="btn mega" type="button">spin</button>`; const [p, z] = $$('.reel b', el), b = $('.btn', el); let busy, tm; leave = () => clearInterval(tm);
+    el.innerHTML = `${T('what’s the <em>video?</em>')}<p class="reel"><small>last to leave</small><b>?</b><small>wins</small><b>?</b></p><button class="btn mega" type="button">spin</button>`; const [p, z] = $$('.reel b', el), b = $('.btn', el); let busy, tm; leave = () => clearInterval(tm);
     b.onclick = async () => { if (busy) return; busy = true; S.pop(); let a, c; tm = setInterval(() => { p.textContent = a || pick(PLACES); z.textContent = c || pick(PRIZES); S.tick(); }, 75); await wait(900); a = pick(PLACES); boom(); await wait(700); c = pick(PRIZES); clearInterval(tm); if (gone(el)) return; p.textContent = a; z.textContent = c; me.dare = { place: a, prize: c }; boom(); cook(3); busy = false; b.textContent = 'again'; b.className = 'btn big'; ready('film it'); fit(el); share({ top: 'my next video', big: `last to leave ${a} wins ${c}`, bg: '#ff9d00', text: `last to leave ${a} wins ${c}. who’s in?` }); };
   };
 
@@ -469,27 +510,54 @@
     el.innerHTML = `<p class="n"><i></i><span>1 watching</span></p><div class="scr"><canvas class="mine" role="img" aria-label="your stream"></canvas></div><div class="log" aria-hidden="true"></div><div class="pads">${[['boom', 'BOOM'], ['horn', 'HORN'], ['pipe', 'PIPE'], ['goat', 'GOAT']].map(([k, t]) => `<button type="button" data-s="${k}">${t}</button>`).join('')}</div>`;
     const cv = $('.mine', el); cv.width = 1280; cv.height = 720; cv.getContext('2d').drawImage(card, 0, 0); const log = $('.log', el), add = (t, who = pick(NAMES)) => { log.insertAdjacentHTML('beforeend', `<div><b style="color:${INKS[who.length % 6]}">${who}</b>${t}</div>`); while (log.children.length > 9) log.firstChild.remove(); };
     const seen = v => { n = v; peak = Math.max(peak, n); $('.n span', el).textContent = `${full(n)} watching`; }, RE = { boom: ['BOOM', 'i felt that'], horn: ['MY EARS', 'again'], pipe: ['who dropped that', 'PIPE'], goat: ['GOAT', '🐐🐐🐐'] };
-    $$('[data-s]', el).forEach(b => b.onclick = () => { if (over) return; hits++; S[b.dataset.s](); if (b.dataset.s === 'boom') boom(); burst(['😂', '💀', '🔥', '😭'], 7, innerWidth * (.2 + Math.random() * .6), innerHeight * .5); add(pick(RE[b.dataset.s])); seen(n + 1 + rand(3 + hits)); cook(1); if (hits === 10) end(); });
+    $$('[data-s]', el).forEach(b => b.onclick = () => { if (over) return; hits++; S[b.dataset.s](); if (b.dataset.s === 'boom') boom(); burst(['😂', '💀', '🔥', '😭'], 7, undefined, innerHeight * .5); add(pick(RE[b.dataset.s])); seen(n + 1 + rand(3 + hits)); cook(1); if (hits === 10) end(); });
     ['first', 'who is this', 'LETS GO'].forEach((t, i) => later(400 + i * 900, () => add(t))); later(3200, () => { add('hi love', 'mum'); seen(n + 1); }); later(6500, () => add('how do i turn it down', 'mum')); later(10000, () => add('are you wearing a coat', 'mum')); later(14500, () => end());
-    const end = async () => { if (over) return; over = true; if (hits > 9) tag('loud', 'loud', 'game'); S.knock(); await wait(900); if (!el.isConnected) return; S.scratch(); el.insertAdjacentHTML('beforeend', `<div class="door pop"><h2 class="t">${me.role === 'boomer' ? 'mum <em>STOP</em>' : 'dinner’s <em>ready</em>'}</h2><p class="big">${me.role === 'boomer' ? 'your kids have joined' : 'mum has joined'}</p></div>`); fit(el); boom(); setTimeout(S.womp, 500); me.peak = peak; share({ top: 'i went live', big: `${full(peak)} viewers`, line: 'then mum walked in.', cv: card, bg: '#ff1838', text: `i went live. ${full(peak)} viewers. then mum walked in.` }); ready('who am i?'); }; leave = () => { over = true; timers.forEach(clearTimeout); };
+    const end = async () => { if (over) return; over = true; dinner(1); if (hits > 9) tag('loud', 'loud', 'game'); S.knock(); await wait(900); if (!el.isConnected) return; S.scratch(); el.insertAdjacentHTML('beforeend', `<div class="door pop"><h2 class="t">${me.role === 'boomer' ? 'mum <em>STOP</em>' : 'dinner’s <em>ready</em>'}</h2><p class="big">${me.role === 'boomer' ? 'your kids have joined' : 'mum has joined'}</p></div>`); fit(el); boom(); setTimeout(S.womp, 500); me.peak = peak; share({ top: 'i went live', big: `${full(peak)} viewers`, line: 'then mum walked in.', cv: card, bg: '#ff1838', text: `i went live. ${full(peak)} viewers. then mum walked in.` }); ready('who am i?'); }; leave = () => { over = true; timers.forEach(clearTimeout); };
   };
 
   /* the verdict */
   const ARE = { ishowspeed: ['loud bad loud', 'zero chill'], mrbeast: ['money money good', 'gives it all away'], markrober: ['clever good clever', 'secret genius'], kaicenat: ['loud funny money', 'never logs off'], ksi: ['funny loud funny', 'laughs at own jokes'], caseoh_: ['game loud funny', 'one more game'], jynxzi: ['loud game bad', 'shouts at nothing'],
-    pokimane: ['good clever chill', 'has their life together'], markiplier: ['weird funny bad', 'scared of the dark'], pewdiepie: ['chill weird funny', 'retired. sort of'], benazelart: ['money weird bad', 'lives in a wall'], angryginge13: ['good funny good', 'mum’s favourite'], dantdm: ['chill good game', 'been here forever'], ludwig: ['clever weird clever', 'overthinks it'], valkyrae: ['bad clever game', 'definitely the impostor'], unspeakable: ['weird money weird', 'needs a hoover'] };
+    pokimane: ['good clever chill', 'has their life together'], markiplier: ['weird funny bad', 'scared of the dark'], pewdiepie: ['chill weird funny', 'retired. sort of'], benazelart: ['money weird bad', 'lives in a wall'], moriahelizabeth: ['weird good good', 'owns too many squishies'], ninja: ['game loud money', 'blue hair energy'], typicalgamer: ['game chill game', 'just one more round'], dantdm: ['chill good game', 'been here forever'], ludwig: ['clever weird clever', 'overthinks it'], valkyrae: ['bad clever game', 'definitely the impostor'], unspeakable: ['weird money weird', 'needs a hoover'] };
   const verdict = el => {
     const h = Math.round(heat); el.innerHTML = T('which streamer <em>are you?</em>'); S.riser(); setTimeout(S.roll, 500); paint(card, Math.max(level, 1));
     const key = mix(Object.keys(ARE).filter(k => D[k] && plays(D[k]).length)).map(k => [k, ARE[k][0].split(' ').reduce((a, t) => a + Math.min(3, me.t[t] || 0), 0) + Math.random() * 1.5]).sort((a, b) => b[1] - a[1])[0][0], c = D[key], why = ARE[key][1];
+    me.am = c; me.why = why; me.key = key;
     setTimeout(() => {
       if (gone(el)) return; el.className = 's rays'; el.style.setProperty('--r1', '#ffe500'); el.style.setProperty('--r2', '#ff9d00');
-      el.innerHTML = `${T(`you’re <em>${esc(nm(c))}</em>`)}${screen(plays(c)[0])}<p class="big">${why}. ${h}% cooked</p><button class="btn mega long" type="button">tell your fans</button><div class="lil"><button type="button">go again</button></div>`; fit(el); boom(); S.horn(); S.cheer(); burst(['👑', '🔥', '🎉', '💸'], 40); tv.play($('.slot', el), plays(c));
-      share({ top: 'which streamer am i?', big: `i’m ${nm(c)}`, line: `${why}. ${h}% cooked. ${pounds(money)} (not real).`, cv: card, bg: '#ff9d00', q: `am=${key}&beat=${h}`, text: `i’m ${nm(c)}. ${why}. ${h}% cooked. which streamer are you?` }); shareB.hidden = true; const m = moment; poster(m).then(x => { m.card = x; });
-      $('.mega', el).onclick = () => send(m); $('.lil button', el).onclick = () => { me = { t: {} }; heat = 4; level = 0; money = 0; paid = -1; $('#cash').textContent = '£0'; go(1); };
+      el.innerHTML = `${T(`you’re <em>${esc(nm(c))}</em>`)}<p class="big">${why}</p>${subscribe(c)}`; fit(el); boom(); S.horn(); S.cheer(); burst(['👑', '🔥', '🎉', '💸'], 40); tv.play(vid(c), key); ready('the end'); share(final(h));
     }, calm ? 100 : 1900);
   };
+  const final = h => ({ top: 'which streamer am i?', big: `i’m ${nm(me.am)}`, cv: card, bg: '#ff9d00', q: `am=${me.key}&beat=${h}`, text: `i’m ${nm(me.am)}. ${me.why}. which streamer are you?`,
+    rows: [['cooked', `${h}%`], ['won (not real)', pounds(money)], ['my goat', me.goat ? nm(me.goat) : 'too many'], ['my ' + (me.role === 'kid' ? 'bestie' : 'crush'), me.crush ? nm(me.crush) : 'a secret'], ['peak viewers', `${full(me.peak || 1)}, mostly mum`]] });
+  /* the end: a card to show off, and the three things to do next */
+  const end4 = el => {
+    if (!me.am) { me.am = D.mrbeast || L[0]; me.why = 'gives it all away'; me.key = me.am.key; paint(card, Math.max(level, 1)); }
+    const m = final(Math.round(heat)); nextB.hidden = true; $('#hud').hidden = true; leave = () => { $('#hud').hidden = false; };
+    el.innerHTML = `<div class="hold"></div><button class="btn mega long" type="button">tell your fans</button><div class="btns2"><button class="btn w" type="button" data-a="save">save</button><button class="btn w" type="button" data-a="again">again</button></div>${subscribe(me.am, 'wide')}<p class="tiny">real numbers from youtube, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper. <a href="/privacy.html">privacy</a></p>`;
+    $('.sub4', el).lastChild.textContent = `subscribe to ${nm(me.am)}`; S.cheer(); burst(['👑', '🎉', '💸', '🍝'], 36);
+    const made = poster(m).then(x => { m.card = x; if (gone(el)) return x; x.className = 'res pop'; x.setAttribute('role', 'img'); x.setAttribute('aria-label', `${m.big}. ${m.rows.map(q => q.join(': ')).join('. ')}`); $('.hold', el).append(x); fit(el); boom(); S.horn(); return x; });
+    $('.mega', el).onclick = () => send(m); $('[data-a=save]', el).onclick = async e => { const x = await made, b = e.target; S.snap(); if (matchMedia('(pointer:coarse)').matches) return send(m); const a = document.createElement('a'); a.href = x.toDataURL('image/png'); a.download = 'am-i-cooked.png'; a.click(); b.textContent = 'saved!'; };
+    $('[data-a=again]', el).onclick = () => { me = { t: {} }; nagged = 0; shy = false; heat = 4; level = 0; money = 0; paid = -1; $('#cash').textContent = '£0'; go(1); };
+  };
 
-  const SHOW = [['land', '#0b0b0c', '', door], ['', '', 'punch', who], ['', '', 'whip', team], ['vsy', '#0a5cff', 'slide', biggest], ['', '#ff0033', 'punch', numbers], ['', '', 'whip', goodbad], ['set', '', 'slide', goat], ['', '#ffb800', 'whip', mum], ['', '', 'punch', mash], ['', '#ff9d00', 'slide', slime], ['', '#ff4b2e', 'whip', weird], ['rays', '', 'punch', grab], ['', '#58b9ff', 'punch', grass], ['vsy', '#8b5cff', 'slide', best], ['', '#ff5fb0', 'whip', bestie],
-    ['', '#ffd000', 'slide', dare], ['set', '', 'punch', booth], ['stream', '#16161a', 'slide', live], ['set', '', 'punch', verdict]];
+  /* The story: become a streamer before dinner. Who you are, meet the streamers, beat the challenges, go outside for a second, then it's your turn until mum walks in. */
+  const SHOW = [['land', '#0b0b0c', '', door], ['', '', 'punch', who], ['', '', 'whip', goodbad],
+    ['lvl', '#ff0033', 'punch', chapter(1, 'meet the <em>streamers</em>')], ['', '', 'slide', biggest], ['', '#ff0033', 'punch', numbers], ['', '#ff4b2e', 'whip', weird], ['set', '', 'slide', goat], ['', '#ff5fb0', 'whip', bestie], ['', '#ffb800', 'slide', mum],
+    ['lvl', '#1238ff', 'punch', chapter(2, 'beat the <em>challenges</em>')], ['', '#8fd8ff', 'whip', squish], ['', '#ff9d00', 'slide', slime], ['', '', 'punch', mash], ['', '#fff', 'whip', advert], ['rays', '', 'punch', grab], ['', '#58b9ff', 'whip', grass],
+    ['lvl', '#0fae3c', 'punch', chapter(3, 'your <em>turn</em>')], ['', '#ffd000', 'slide', dare], ['set solo', '', 'punch', booth], ['stream solo', '#16161a', 'slide', live], ['set', '', 'punch', verdict], ['set solo end', '', 'whip', end4]];
+  /* mum, all the way through. She can't be blocked, only told "2 mins" */
+  const NAG = ['dinner soon', 'who are you talking to', 'is that your homework', 'DINNER', 'i can HEAR you tapping', 'it’s going cold', 'NOW.', 'i’m coming up']; let nagged = 0, nagT;
+  const hush = () => { clearTimeout(nagT); $$('.nag').forEach(x => x.remove()); };
+  const nag = i => {
+    hush(); if (nagged >= NAG.length || !NAGS.has(SHOW[i][3])) return;
+    const drop = () => { const b = document.createElement('button'), k = $$('.nag').length; b.type = 'button'; b.className = 'nag'; b.style.setProperty('--k2', k); b.innerHTML = `<b>mum</b>${NAG[nagged++]}`; b.setAttribute('aria-label', 'answer mum'); document.body.append(b); S.msg(); navigator.vibrate?.([30, 40, 30]);
+      b.onclick = e => { e.stopPropagation(); b.innerHTML = '<b>you</b>2 mins'; b.classList.add('me2'); S.whoosh(); cook(1); setTimeout(() => b.remove(), 650); }; if (k < 1 && nagged < NAG.length) nagT = setTimeout(drop, 3800); };
+    nagT = setTimeout(drop, 2400);
+  };
+  // Tapping nothing in particular still does something.
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('button,a,input,canvas,[data-hold]') || !began) return; pick([S.pop, S.quack, S.boing, S.squeak])(); burst([pick(['💀', '🧠', '🍳', '🐐', '🦆', '🚽', '🥔', '🤡'])], 3, e.clientX, e.clientY); });
+  const NAGS = new Set([weird, bestie, mash, grass, dare]);
+  const LAST = SHOW.findIndex(x => x[3] === live);
   // For checking one screen at a time: /cooked?s=5
   const jump = +new URLSearchParams(location.search).get('s'); go(0);
   if (jump > 0 && jump < SHOW.length) loading.then(() => { began = Date.now(); $('#hud').hidden = false; go(jump); }).catch(() => {});

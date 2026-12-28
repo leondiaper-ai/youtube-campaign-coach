@@ -4,11 +4,11 @@
  */
 const SOURCE = 'https://youtube-campaign-coach.vercel.app/api/surf';
 const WHO = ['mrbeast', 'pewdiepie', 'markrober', 'ishowspeed', 'dudeperfect', 'markiplier', 'jacksepticeye', 'dantdm', 'sidemen',
-  'ksi', 'caseoh_', 'kaicenat', 'jynxzi', 'ludwig', 'pokimane', 'valkyrae', 'angryginge13',
-  'benazelart', 'stokestwins', 'unspeakable', 'aphmau', 'alanchikinchow', 'jordanmatter',
+  'ksi', 'caseoh_', 'kaicenat', 'jynxzi', 'ludwig', 'pokimane', 'valkyrae', 'ninja', 'typicalgamer',
+  'benazelart', 'stokestwins', 'unspeakable', 'aphmau', 'alanchikinchow', 'jordanmatter', 'salishmatter', 'moriahelizabeth',
   'likenastyaofficial', 'vladandniki', 'kidsdianashow', 'ryansworld', 'blippi', 'msrachel', 'cocomelon'];
 // Channels with children in them, or made for little ones. Their numbers and their own videos, nothing else: no comments, no jokes about their thumbnails, no matching.
-const YOUNG = new Set(['alanchikinchow', 'jordanmatter', 'likenastyaofficial', 'vladandniki', 'kidsdianashow', 'ryansworld', 'blippi', 'msrachel', 'cocomelon']);
+const YOUNG = new Set(['alanchikinchow', 'jordanmatter', 'salishmatter', 'likenastyaofficial', 'vladandniki', 'kidsdianashow', 'ryansworld', 'blippi', 'msrachel', 'cocomelon']);
 
 // Kids play this with their parents, so titles and comments are held to that.
 const RUDE = /\b(b[i*]tch\w*|a[s$]s|asses|sh[i*]t\w*|f[u*]ck\w*|damn|hell|sex\w*|daddy|tinder|women|girls?|girlfriends?|dating|naked|kiss\w*|18\+|inappropriate|drunk|drink\w*|beer|weed|slurs?|blood|dead(ly)?|kill\w*|murder\w*|suicid\w*|guns?|prison|jail|perish|disstrack|african?|asian|only ?fans|start an of|cuddler|hood|corpse|slaves?|toe)\b/i;
