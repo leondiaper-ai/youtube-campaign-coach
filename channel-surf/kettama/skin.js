@@ -73,7 +73,7 @@
       const [did, find, pay] = SINS[i], v = d.hits.find(x => find.test(x.title)) || [...d.hits].sort((a, c) => c.dur - a.dur)[0]; sin = { did, v };
       list.hidden = true; pen.hidden = false; h.textContent = 'your penance:'; k.sfx.bell(); el.classList.remove('boom'); void el.offsetWidth; el.classList.add('boom');
       pen.innerHTML = `<b>${k.esc(clean(v.title))}</b><strong>${mins(v.dur)}</strong><span>${pay}</span>`;
-      say.innerHTML = `it’s going on your pint. <button class="pill" type="button">i did worse</button>${k.tv.on ? '' : ` <a href="${k.watch(v.id)}" target="_blank" rel="noopener">watch it${k.OUT}</a>`}`;
+      say.innerHTML = `you’ll get a card of this to share. <button class="pill" type="button">i did worse</button>${k.tv.on ? '' : ` <a href="${k.watch(v.id)}" target="_blank" rel="noopener">watch it${k.OUT}</a>`}`;
       k.$('.pill', say).onclick = () => { list.hidden = false; pen.hidden = true; h.textContent = 'go on then. what else?'; say.textContent = 'we won’t tell him.'; k.sfx.pop(); };
       if (k.tv.on) k.tv.play(v);
     }; });
