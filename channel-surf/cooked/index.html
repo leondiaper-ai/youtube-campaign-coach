@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>chat, am i cooked?</title>
-<meta name="description" content="become a streamer before dinner. which one are you?">
+<meta name="description" content="get your own channel before dinner. which one are you?">
 <meta property="og:title" content="chat, am i cooked?">
-<meta property="og:description" content="become a streamer before dinner. which one are you?">
+<meta property="og:description" content="get your own channel before dinner. which one are you?">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://channel-surf.vercel.app/cooked">
 <meta property="og:image" content="https://channel-surf.vercel.app/cooked/share.jpg">
@@ -26,10 +26,13 @@
 <header id="hud" hidden>
   <div class="heat" role="meter" aria-label="how close dinner is" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><span id="pan" aria-hidden="true"></span><b id="pct">🍝 0%</b></div>
   <b id="cash" aria-label="pretend money">£0</b>
-  <button id="snd" type="button" aria-pressed="true" aria-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5.5 6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="mute" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 </header>
 <main id="stage"></main>
-<aside id="tv" aria-label="the video"><a id="tvt" target="_blank" rel="noopener" aria-label="watch on youtube"><img alt=""></a><div id="tvw"><div id="tvp"></div></div></aside>
+<aside id="tv" aria-label="the video"><a id="tvt" target="_blank" rel="noopener" aria-label="watch on youtube"><img alt=""></a><div id="tvw"><div id="tvp"></div></div>
+  <svg id="aerial" viewBox="0 0 120 60" aria-hidden="true"><path d="M60 58L22 6M60 58L98 6"/><circle cx="22" cy="6" r="5"/><circle cx="98" cy="6" r="5"/></svg>
+  <div id="chin"><b id="led" class="led" aria-hidden="true">01</b><a id="by" class="by" target="_blank" rel="noopener"><b></b><small></small></a>
+  <button id="snd" type="button" aria-pressed="true" aria-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5.5 6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="mute" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <button id="flip" type="button" aria-label="next channel">CH<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 15H3z" fill="currentColor"/></svg></button></div></aside>
 <b id="poke">tap the video</b>
 <footer id="bar">
   <button id="share" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 7.5L12 2.8l5 4.7M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>share</span></button>

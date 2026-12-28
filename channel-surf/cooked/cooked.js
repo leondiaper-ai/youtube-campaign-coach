@@ -96,6 +96,7 @@
     msg: () => { tone(880, .09, { type: 'sine', vol: .28 }); tone(1318, .2, { type: 'sine', vol: .28, at: .09 }); },
     good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, { vol: .12, at: i * .06 })),
     slime: () => { hiss(.7, { f: 260, to: 900, vol: .8, q: 5, type: 'lowpass' }); [0, .1, .19, .31].forEach((a, i) => tone(190 + i * 40, .16, { type: 'sine', vol: .5, at: a, to: 70, vib: [22, 40] })); },
+    zap: () => { hiss(.17, { f: 2400, vol: .3, q: .6 }); tone(1250, .05, { vol: .07, at: .15 }); },
     squeak: (n = 0) => { tone(620 + n * 70, .13, { type: 'sine', vol: .4, to: 1500 + n * 90 }); tone(1500 + n * 90, .12, { type: 'sine', vol: .3, to: 760, at: .12 }); hiss(.1, { f: 900, vol: .25, q: 3 }); },
     boing: () => tone(140, .5, { type: 'triangle', vol: .5, to: 420, vib: [17, 60] }),
     quack: () => [0, .16].forEach(at => tone(330, .12, { type: 'sawtooth', vol: .24, to: 210, at, vib: [40, 60], hold: .7 })),
@@ -145,33 +146,52 @@
   const SWEARY = new Set(['ishowspeed', 'pewdiepie', 'markiplier', 'jacksepticeye', 'sidemen', 'ksi', 'caseoh_', 'kaicenat', 'jynxzi', 'ludwig', 'pokimane', 'ninja']);
   const session = type => { if (navigator.audioSession) try { navigator.audioSession.type = type; } catch { /* older phones */ } };
   let tapped = 0; addEventListener('pointerup', () => { tapped = performance.now(); }, true);
+  // It's a telly: everybody has a channel number, and it flips to somebody new on every page, every few seconds, and whenever you press the button.
+  const NUM = Object.keys(WHO), YOURS = String(NUM.length + 1).padStart(2, '0'), CASES = ['#ff5a36', '#ffc21a', '#35c8ff', '#ff6fb5', '#9b6bff', '#2ad16a'];
   const tv = (() => {
-    const el = $('#tv'), pic = $('#tvt'), t = { on: false }; let p, now = pick(CLEAN), quiet = false, muted = false, bad = 0, nudged = 0, timer, was;
-    const show = () => { pic.href = watch(now.id); $('img', pic).src = thumb(now.id); };
+    const el = $('#tv'), pic = $('#tvt'), led = $('#led'), by = $('#by'), t = { on: false, moved: false, flips: 0 }; let p, now = pick(CLEAN), quiet = false, muted = false, bad = 0, nudged = 0, timer, hop, was, deck = [], lit, hue = rand(6), auto = !calm;
+    const label = noisy => {
+      const c = D[now.key], n = String(NUM.indexOf(now.key) + 1).padStart(2, '0'); pic.href = watch(now.id); $('img', pic).src = thumb(now.id);
+      $('b', by).textContent = WHO[now.key]?.[0] || ''; $('small', by).textContent = c ? `${short(c.subs)} subs` : 'on youtube'; by.href = c ? `https://www.youtube.com/channel/${encodeURIComponent(c.id)}?sub_confirmation=1` : watch(now.id);
+      clearInterval(lit); if (!noisy) { led.textContent = n; return; }
+      hue = (hue + 1 + rand(4)) % 6; root.style.setProperty('--case', CASES[hue]); let k = 0; el.classList.remove('zap'); void el.offsetWidth; el.classList.add('zap'); lit = setInterval(() => { led.textContent = ++k > 6 ? n : String(rand(90) + 10); if (k > 6) clearInterval(lit); }, 45);
+    };
     const sound = () => { const m = !loud || quiet; if (!p || m === muted) return; muted = m; m ? p.mute() : p.unMute(); };
     const check = () => { clearTimeout(timer); el.classList.remove('poke'); timer = setTimeout(() => { if (t.on && !el.classList.contains('err') && ![1, 3].includes(p?.getPlayerState?.())) el.classList.add('poke'); }, 3200); };
     const load = () => { sound(); p.loadVideoById(now.id); check(); };
+    const tune = (v, key) => { now = { id: v.id, key }; quiet = me.role === 'kid' && SWEARY.has(key); bad = 0; label(true); S.zap(); if (p && t.on) load(); };
+    // Every so often it changes by itself. Not while somebody's paused it, and never again if the phone says no.
+    const later = () => { clearTimeout(hop); if (auto) hop = setTimeout(() => { if (t.on && !document.hidden && p?.getPlayerState?.() === 1) t.next(); else later(); }, 12000); };
     const ev = {
       onStateChange: e => {
         if (e.data === 1) { el.classList.remove('err', 'poke'); clearTimeout(timer); bad = 0; if (at === 0) { t.on = true; $('.play')?.click(); } else if (!t.on) p.pauseVideo(); }
-        if (e.data === 0 && t.on) t.play(pick(CLEAN.filter(v => v.id !== now.id)));
+        if (e.data === 0 && t.on) t.next();
         // One of our noises can cut a video off on an iPhone. If it stops right after a tap on our page, carry on, once.
         if (e.data === 2 && t.on && !document.hidden && performance.now() - tapped < 2500 && nudged !== tapped) { nudged = tapped; setTimeout(() => { if (t.on) p.playVideo(); }, 250); }
       },
-      onAutoplayBlocked: () => { if (t.on) el.classList.add('poke'); },
-      onError: () => { el.classList.add('err'); if (t.on && ++bad < 3) { const v = CLEAN[(CLEAN.findIndex(x => x.id === now.id) + bad) % CLEAN.length]; setTimeout(() => { if (t.on) p.loadVideoById(v.id); }, 400); } },
+      onAutoplayBlocked: () => { auto = false; clearTimeout(hop); if (t.on) el.classList.add('poke'); },
+      onError: () => { el.classList.add('err'); if (t.on && ++bad < 3) { const v = CLEAN[(CLEAN.findIndex(x => x.id === now.id) + bad) % CLEAN.length]; setTimeout(() => { if (t.on) { now = v; quiet = false; label(true); sound(); p.loadVideoById(v.id); } }, 400); } },
     };
-    show();
+    label();
     window.onYouTubeIframeAPIReady = () => { const m = new YT.Player('tvp', { host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%', videoId: now.id, playerVars: { playsinline: 1, rel: 0, origin: location.origin }, events: { ...ev, onReady: () => { p = m; p.setVolume?.(60); el.classList.add('up'); if (t.on) load(); } } }); };
     const api = document.createElement('script'); api.src = 'https://www.youtube.com/iframe_api'; document.head.append(api);
     // Called straight from the tap.
     t.start = () => { t.on = true; if (p) { p.playVideo(); check(); } };
-    t.play = (v, key = v?.key || v?.c?.key) => { if (!v || v.embed === false || (v.id === now.id && t.on)) return; now = v; quiet = me.role === 'kid' && SWEARY.has(key); bad = 0; show(); if (p && t.on) load(); };
-    t.rest = () => { t.on = false; clearTimeout(timer); root.classList.add('solo'); p?.pauseVideo?.(); session('playback'); };
+    // A page that's about somebody puts their channel on, and it stays there.
+    t.play = (v, key = v?.key || v?.c?.key) => { if (!v || v.embed === false) return; t.moved = true; clearTimeout(hop); if (v.id !== now.id || !t.on) tune(v, key); };
+    // Otherwise, whoever's next. Everybody gets a go before anybody comes round again, and kids aren't flipped to anyone who'd have to be muted.
+    t.next = () => {
+      if (!L.length) return; if (!deck.length) deck = mix(L.filter(c => plays(c).length && !(me.role === 'kid' && SWEARY.has(c.key)))); const k = deck.findIndex(c => c.key !== now.key), c = deck.splice(Math.max(0, k), 1)[0]; if (c) tune(vid(c), c.key); later();
+    };
+    t.fresh = () => { deck = []; t.flips = 0; label(); };
+    t.label = label;
+    t.rest = () => { t.on = false; clearTimeout(timer); clearTimeout(hop); root.classList.add('solo'); p?.pauseVideo?.(); session('playback'); };
     t.back = () => { root.classList.remove('solo'); if (t.on) return; t.on = true; session('auto'); if (p) { p.playVideo(); check(); } };
-    // A video that's playing without its sound doesn't get to stay.
-    t.tidy = () => { if (quiet && t.on) t.play(pick(CLEAN.filter(v => v.id !== now.id))); };
     t.mute = sound;
+    // Mum said turn it down. It does go down. Then it sort of comes back up.
+    let vol = 0; const knob = n => { p?.setVolume?.(n * 6); if (out) out.gain.value = .08 * n; led.textContent = n > 9 ? 'MAX' : n; $('b', by).textContent = 'volume'; $('small', by).textContent = '▮'.repeat(n) + '▯'.repeat(10 - n); };
+    t.hush = () => { clearInterval(lit); clearInterval(vol); let n = 1; knob(1); setTimeout(() => { vol = setInterval(() => { knob(Math.min(10, ++n)); S.tick(); if (n > 10) { clearInterval(vol); label(); } }, 420); }, 2600); };
+    $('#flip').onclick = () => { if (at === 0) return $('.play')?.click(); t.flips++; cook(1); t.next(); if (t.flips === 12) burst(['📺', '👍', '📡'], 24); };
     document.addEventListener('visibilitychange', () => { if (!p || !t.on) return; if (document.hidden) { was = p.getPlayerState() === 1; p.pauseVideo(); } else if (was) p.playVideo(); });
     return t;
   })();
@@ -194,7 +214,7 @@
     if (m.face) { const f = await pic(m.face), R = m.goat ? 175 : 215, cy = y + (m.goat ? 285 : 232); c.save(); c.beginPath(); c.arc(X, cy, R + 14, 0, 7); c.fillStyle = '#fff'; c.shadowColor = '#0006'; c.shadowBlur = 30; c.fill(); c.restore(); c.save(); c.beginPath(); c.arc(X, cy, R, 0, 7); c.clip(); if (f) c.drawImage(f, X - R, cy - R, R * 2, R * 2); c.restore(); if (m.goat) { const [h, b] = await Promise.all([svgPic(HORNS), svgPic(BEARD)]); if (h) c.drawImage(h, X - 230, cy - R - 165, 460, 199); if (b) c.drawImage(b, X - 62, cy + R - 38, 124, 112); } }
     y += box + (m.cv ? 60 : 30); const room = (m.rows ? 905 : m.line ? 1015 : 1180) - y; let z = m.cv || m.face ? 210 : 330, l; do { c.font = `${z}px Anton, Impact, sans-serif`; l = wrap(c, m.big.toUpperCase(), 930); z -= 6; } while ((l.length * z * 1.16 > room || l.some(t => c.measureText(t).width > 940)) && z > 40);
     y += (room - l.length * z * 1.16) / 2 + z; l.forEach((t, i) => { words(c, t, X, y + i * z * 1.16, z, 960, '#ffe500', -.015, 'center'); });
-    if (m.rows) { c.fillStyle = '#0b0b0c'; c.beginPath(); c.roundRect ? c.roundRect(64, 925, W - 128, 292, 26) : c.rect(64, 925, W - 128, 292); c.fill(); m.rows.forEach(([a, b], i) => { const ty = 978 + i * 53; c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 35px "DM Sans", sans-serif'; c.fillText(a, 104, ty); c.textAlign = 'right'; c.fillStyle = '#ffe500'; c.font = '800 37px "DM Sans", sans-serif'; c.fillText(b, W - 104, ty, 500); }); c.textAlign = 'center'; }
+    if (m.rows) { c.fillStyle = '#0b0b0c'; c.beginPath(); c.roundRect ? c.roundRect(64, 925, W - 128, 292, 26) : c.rect(64, 925, W - 128, 292); c.fill(); m.rows.forEach(([a, b], i) => { const ty = 971 + i * 46; c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '700 33px "DM Sans", sans-serif'; c.fillText(a, 104, ty); c.textAlign = 'right'; c.fillStyle = '#ffe500'; c.font = '800 34px "DM Sans", sans-serif'; c.fillText(b, W - 104, ty, 500); }); c.textAlign = 'center'; }
     if (m.line) { let k = 42, q; do { c.font = `700 ${k}px "DM Sans", sans-serif`; q = wrap(c, m.line, 860); k -= 2; } while (q.length * k * 1.3 > 178 && k > 24); const h = q.length * k * 1.3 + 56, t = 1212 - h; c.fillStyle = '#fff'; c.beginPath(); c.roundRect ? c.roundRect(64, t, W - 128, h, 26) : c.rect(64, t, W - 128, h); c.fill(); c.fillStyle = '#0b0b0c'; q.forEach((x, i) => c.fillText(x, X, t + 28 + k + i * k * 1.3)); }
     c.fillStyle = '#0b0b0c'; c.fillRect(0, 1246, W, 104); c.fillStyle = '#ffe500'; c.font = '46px Anton, Impact, sans-serif'; c.textAlign = 'left'; c.fillText('CHAT, AM I COOKED?', 64, 1316); c.textAlign = 'right'; c.fillStyle = '#fff'; c.font = '700 33px "DM Sans", sans-serif'; c.fillText(HERE, W - 64, 1312); return cv;
   };
@@ -266,8 +286,8 @@
   const ready = (t = 'next') => { nextB.textContent = t; nextB.hidden = false; nextB.classList.add('ready'); if (paid !== at) { paid = at; cash(pick([.37, 4.5, 1, 20, 1e3, 25e3, 1e5, 25e4, 1e6])); } };
   const go = i => {
     leave?.(); leave = null; nextTo = null; moment = null; shareB.classList.remove('new', 'wig'); shareB.hidden = true; at = i;
-    const [cls, bg, moves, make] = SHOW[i]; if (cls.includes('solo')) tv.rest(); else if (i) { tv.back(); tv.tidy(); } if (i) dinner(Math.min(i, LAST + .001) >= LAST && i > LAST ? 1 : (i - 1) / LAST); const el = document.createElement('section'), old = $('.s'); cur = el; el.className = `s ${cls} ${calm ? '' : moves}`; if (bg) el.style.setProperty('--bg', bg);
-    nextB.hidden = true; nextB.classList.remove('ready'); make(el); stage.append(el); fit(el); el.after_?.(); S.whoosh(); if (moves === 'punch') setTimeout(S.boom, 90); if (i) cook(4); nag(i);
+    const [cls, bg, moves, make] = SHOW[i]; if (cls.includes('solo')) tv.rest(); else if (i) { tv.back(); tv.moved = i < 2; } if (i) dinner(Math.min(i, LAST + .001) >= LAST && i > LAST ? 1 : (i - 1) / LAST); const el = document.createElement('section'), old = $('.s'); cur = el; el.className = `s ${cls} ${calm ? '' : moves}`; if (bg) el.style.setProperty('--bg', bg);
+    nextB.hidden = true; nextB.classList.remove('ready'); make(el); if (i && !cls.includes('solo') && !tv.moved) tv.next(); stage.append(el); fit(el); el.after_?.(); S.whoosh(); if (moves === 'punch') setTimeout(S.boom, 90); if (i) cook(4); nag(i); warn(i);
     setTimeout(() => { old?.remove(); if (!gone(el)) el.show_?.(); }, calm ? 0 : 340);
   };
   const next = () => { if (nextTo) return nextTo(); if (at < SHOW.length - 1) go(at + 1); };
@@ -295,9 +315,9 @@
   const WALL = ['T6IuTOAYS8k', 'CN1wxrCBnlI', '4SL8XgDkaX8', 'H33fk5Wcp20', '0e3GPea1Tyg', 'GGBO7rsdllA', 'Fiq9XMRr4jg', '5NxKNrfqUjs', 'Y3sj_v62dpc', 'zxYjTTXc-J8', 'a-iReT6fwVI', 'DPZzrlFCD_I', '41tkMAUJr8k', '1WEAJ-DFkHE', 'jxQi7525h4o', 'L3d0zGMym5c', 'ndsaoMFz9J4', 'lSSWH4NOdgE', 'erLbbextvlY', 'VO2VFCEv_Fg', 'P4gNS0Iiu0Q', 'hFZFjoX2cGg'];
   const door = el => {
     const q = new URLSearchParams(location.search), beat = +q.get('beat'), rival = WHO[q.get('goat')]?.[0], am = WHO[q.get('am')]?.[0], w = ['I1R5ATGbs5o', ...mix(WALL)], row = (a, r) => `<div class="row ${r ? 'back' : ''}"><div>${[...a, ...a].map(id => `<img src="${thumb(id)}" alt="">`).join('')}</div></div>`;
-    el.innerHTML = `${row(w.slice(0, 6))}<div class="mid"><h1 class="t">chat, am i <em>cooked?</em></h1><button class="play" type="button" aria-label="press play"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 13l27 17-27 17z"/></svg></button><p class="sub">${am ? `your mate is ${esc(am)}. who are you?` : beat > 0 && beat < 100 ? `your mate got ${Math.round(beat)}%` : rival ? `your mate says ${esc(rival)} is the goat` : 'become a streamer before dinner'}</p></div>${row(w.slice(6, 12), 1)}
+    el.innerHTML = `${row(w.slice(0, 6))}<div class="mid"><h1 class="t">chat, am i <em>cooked?</em></h1><button class="play" type="button" aria-label="press play"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 13l27 17-27 17z"/></svg></button><p class="sub">${am ? `your mate is ${esc(am)}. who are you?` : beat > 0 && beat < 100 ? `your mate got ${Math.round(beat)}%` : rival ? `your mate says ${esc(rival)} is the goat` : 'get your own channel before dinner'}</p></div>${row(w.slice(6, 12), 1)}
       <p class="foot"><a href="https://www.youtube.com/" target="_blank" rel="noopener"><img src="https://developers.google.com/static/youtube/images/developed-with-youtube-lowercase-light.png" alt="developed with YouTube"></a><span>by leon diaper. <a href="/privacy.html">privacy</a></span></p>`;
-    const b = $('.play', el), on = () => { b.classList.add('busy'); loading.then(() => { $('#hud').hidden = false; go(1); }).catch(() => { b.classList.remove('busy'); $('.sub', el).textContent = 'wifi’s cooked. try again'; loading = load(); loading.catch(() => {}); began = 0; }); };
+    const b = $('.play', el), on = () => { b.classList.add('busy'); loading.then(() => { $('#hud').hidden = false; tv.label(); go(1); }).catch(() => { b.classList.remove('busy'); $('.sub', el).textContent = 'wifi’s cooked. try again'; loading = load(); loading.catch(() => {}); began = 0; }); };
     b.onclick = () => { if (began) return; began = Date.now(); tv.start(); wake(); boom(); on(); };
   };
 
@@ -507,7 +527,7 @@
   const NAMES = ['toastlord', 'gary', 'nanswifi', 'beans', 'wetsock', 'big_kev', 'mildcheddar'], INKS = ['#ff7ac0', '#ffe500', '#46f08a', '#6fc3ff', '#ff9a4d', '#c9a2ff'];
   const live = el => {
     let n = 1, peak = 1, hits = 0, over; const timers = [], later = (ms, f) => timers.push(setTimeout(() => { if (!over) f(); }, ms)); if (!mug) mug = egg(); paint(card, Math.max(level, 1));
-    el.innerHTML = `<p class="n"><i></i><span>1 watching</span></p><div class="scr"><canvas class="mine" role="img" aria-label="your stream"></canvas></div><div class="log" aria-hidden="true"></div><div class="pads">${[['boom', 'BOOM'], ['horn', 'HORN'], ['pipe', 'PIPE'], ['goat', 'GOAT']].map(([k, t]) => `<button type="button" data-s="${k}">${t}</button>`).join('')}</div>`;
+    el.innerHTML = `<div class="mytv"><canvas class="mine" role="img" aria-label="your stream"></canvas><p><b class="led">${YOURS}</b><span class="by"><b>you</b><small>your own channel</small></span><span class="n"><i></i><span>1 watching</span></span></p></div><div class="log" aria-hidden="true"></div><div class="pads">${[['boom', 'BOOM'], ['horn', 'HORN'], ['pipe', 'PIPE'], ['goat', 'GOAT']].map(([k, t]) => `<button type="button" data-s="${k}">${t}</button>`).join('')}</div>`;
     const cv = $('.mine', el); cv.width = 1280; cv.height = 720; cv.getContext('2d').drawImage(card, 0, 0); const log = $('.log', el), add = (t, who = pick(NAMES)) => { log.insertAdjacentHTML('beforeend', `<div><b style="color:${INKS[who.length % 6]}">${who}</b>${t}</div>`); while (log.children.length > 9) log.firstChild.remove(); };
     const seen = v => { n = v; peak = Math.max(peak, n); $('.n span', el).textContent = `${full(n)} watching`; }, RE = { boom: ['BOOM', 'i felt that'], horn: ['MY EARS', 'again'], pipe: ['who dropped that', 'PIPE'], goat: ['GOAT', '🐐🐐🐐'] };
     $$('[data-s]', el).forEach(b => b.onclick = () => { if (over) return; hits++; S[b.dataset.s](); if (b.dataset.s === 'boom') boom(); burst(['😂', '💀', '🔥', '😭'], 7, undefined, innerHeight * .5); add(pick(RE[b.dataset.s])); seen(n + 1 + rand(3 + hits)); cook(1); if (hits === 10) end(); });
@@ -528,7 +548,7 @@
     }, calm ? 100 : 1900);
   };
   const final = h => ({ top: 'which streamer am i?', big: `i’m ${nm(me.am)}`, cv: card, bg: '#ff9d00', q: `am=${me.key}&beat=${h}`, text: `i’m ${nm(me.am)}. ${me.why}. which streamer are you?`,
-    rows: [['cooked', `${h}%`], ['won (not real)', pounds(money)], ['my goat', me.goat ? nm(me.goat) : 'too many'], ['my ' + (me.role === 'kid' ? 'bestie' : 'crush'), me.crush ? nm(me.crush) : 'a secret'], ['peak viewers', `${full(me.peak || 1)}, mostly mum`]] });
+    rows: [['cooked', `${h}%`], ['screen time', clock(secs)], ['won (not real)', pounds(money)], ['my goat', me.goat ? nm(me.goat) : 'too many'], ['my ' + (me.role === 'kid' ? 'bestie' : 'crush'), me.crush ? nm(me.crush) : 'a secret'], ['peak viewers', `${full(me.peak || 1)}, mostly mum`]] });
   /* the end: a card to show off, and the three things to do next */
   const end4 = el => {
     if (!me.am) { me.am = D.mrbeast || L[0]; me.why = 'gives it all away'; me.key = me.am.key; paint(card, Math.max(level, 1)); }
@@ -537,26 +557,36 @@
     $('.sub4', el).lastChild.textContent = `subscribe to ${nm(me.am)}`; S.cheer(); burst(['👑', '🎉', '💸', '🍝'], 36);
     const made = poster(m).then(x => { m.card = x; if (gone(el)) return x; x.className = 'res pop'; x.setAttribute('role', 'img'); x.setAttribute('aria-label', `${m.big}. ${m.rows.map(q => q.join(': ')).join('. ')}`); $('.hold', el).append(x); fit(el); boom(); S.horn(); return x; });
     $('.mega', el).onclick = () => send(m); $('[data-a=save]', el).onclick = async e => { const x = await made, b = e.target; S.snap(); if (matchMedia('(pointer:coarse)').matches) return send(m); const a = document.createElement('a'); a.href = x.toDataURL('image/png'); a.download = 'am-i-cooked.png'; a.click(); b.textContent = 'saved!'; };
-    $('[data-a=again]', el).onclick = () => { me = { t: {} }; nagged = 0; shy = false; heat = 4; level = 0; money = 0; paid = -1; $('#cash').textContent = '£0'; go(1); };
+    $('[data-a=again]', el).onclick = () => { me = { t: {} }; tv.fresh(); nagged = 0; warned = 0; secs = 0; shy = false; heat = 4; level = 0; money = 0; paid = -1; $('#cash').textContent = '£0'; go(1); };
   };
 
-  /* The story: become a streamer before dinner. Who you are, meet the streamers, beat the challenges, go outside for a second, then it's your turn until mum walks in. */
+  /* The story: get your own channel before dinner. Who you are, meet the streamers, beat the challenges, go outside for a second, then it's your turn until mum walks in. */
   const SHOW = [['land', '#0b0b0c', '', door], ['', '', 'punch', who], ['', '', 'whip', goodbad],
     ['lvl', '#ff0033', 'punch', chapter(1, 'meet the <em>streamers</em>')], ['', '', 'slide', biggest], ['', '#ff0033', 'punch', numbers], ['', '#ff4b2e', 'whip', weird], ['set', '', 'slide', goat], ['', '#ff5fb0', 'whip', bestie], ['', '#ffb800', 'slide', mum],
     ['lvl', '#1238ff', 'punch', chapter(2, 'beat the <em>challenges</em>')], ['', '#8fd8ff', 'whip', squish], ['', '#ff9d00', 'slide', slime], ['', '', 'punch', mash], ['', '#fff', 'whip', advert], ['rays', '', 'punch', grab], ['', '#58b9ff', 'whip', grass],
-    ['lvl', '#0fae3c', 'punch', chapter(3, 'your <em>turn</em>')], ['', '#ffd000', 'slide', dare], ['set solo', '', 'punch', booth], ['stream solo', '#16161a', 'slide', live], ['set', '', 'punch', verdict], ['set solo end', '', 'whip', end4]];
+    ['lvl', '#0fae3c', 'punch', chapter(3, 'channel <em>you</em>')], ['', '#ffd000', 'slide', dare], ['set solo', '', 'punch', booth], ['stream solo', '#16161a', 'slide', live], ['set', '', 'punch', verdict], ['set solo end', '', 'whip', end4]];
   /* mum, all the way through. She can't be blocked, only told "2 mins" */
-  const NAG = ['dinner soon', 'who are you talking to', 'is that your homework', 'DINNER', 'i can HEAR you tapping', 'it’s going cold', 'NOW.', 'i’m coming up']; let nagged = 0, nagT;
+  const NAG = ['dinner soon', 'turn it DOWN', 'who are you talking to', 'DINNER', 'i said DOWN', 'i can HEAR you tapping', 'it’s going cold', 'i’m coming up']; let nagged = 0, nagT;
   const hush = () => { clearTimeout(nagT); $$('.nag').forEach(x => x.remove()); };
   const nag = i => {
     hush(); if (nagged >= NAG.length || !NAGS.has(SHOW[i][3])) return;
-    const drop = () => { const b = document.createElement('button'), k = $$('.nag').length; b.type = 'button'; b.className = 'nag'; b.style.setProperty('--k2', k); b.innerHTML = `<b>mum</b>${NAG[nagged++]}`; b.setAttribute('aria-label', 'answer mum'); document.body.append(b); S.msg(); navigator.vibrate?.([30, 40, 30]);
-      b.onclick = e => { e.stopPropagation(); b.innerHTML = '<b>you</b>2 mins'; b.classList.add('me2'); S.whoosh(); cook(1); setTimeout(() => b.remove(), 650); }; if (k < 1 && nagged < NAG.length) nagT = setTimeout(drop, 3800); };
+    const drop = () => { const b = document.createElement('button'), k = $$('.nag').length; b.type = 'button'; b.className = 'nag'; b.style.setProperty('--k2', k); const says = NAG[nagged++], down = says.includes('DOWN'); b.innerHTML = `<b>mum</b>${says}`; b.setAttribute('aria-label', 'answer mum'); document.body.append(b); S.msg(); navigator.vibrate?.([30, 40, 30]);
+      b.onclick = e => { e.stopPropagation(); b.innerHTML = `<b>you</b>${down ? 'i AM' : '2 mins'}`; b.classList.add('me2'); S.whoosh(); if (down) tv.hush(); cook(1); setTimeout(() => b.remove(), 650); }; if (k < 1 && nagged < NAG.length) nagT = setTimeout(drop, 3800); };
     nagT = setTimeout(drop, 2400);
+  };
+  /* screen time. The time on it is real */
+  const TIMES = [['⏳', 'that’s a whole bath'], ['🥴', 'you could have learnt the recorder'], ['👀', 'your eyes have gone square']]; let warned = 0, warnT;
+  const warn = i => {
+    clearTimeout(warnT); $('.warn')?.remove(); if (warned >= TIMES.length || !WARNS.has(SHOW[i][3])) return;
+    warnT = setTimeout(() => {
+      const [e, why] = TIMES[warned++], d = document.createElement('div'); d.className = 'warn'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'screen time');
+      d.innerHTML = `<div class="pop"><span aria-hidden="true">${e}</span><h2>screen time</h2><b>${clock(secs)}</b><p>${me.role === 'boomer' && warned === 1 ? 'you told THEM two minutes' : why}</p><button class="btn mega" type="button">5 more mins</button></div>`; document.body.append(d); S.nope(); setTimeout(S.nope, 260); navigator.vibrate?.([60, 50, 60]);
+      const n = setInterval(() => { if (!d.isConnected) return clearInterval(n); $('b', d).textContent = clock(secs); }, 500); $('.btn', d).onclick = b => { b.currentTarget.textContent = 'FINE.'; S.boing(); cook(3); d.classList.add('off'); setTimeout(() => d.remove(), 380); };
+    }, 900);
   };
   // Tapping nothing in particular still does something.
   stage.addEventListener('pointerdown', e => { if (e.target.closest('button,a,input,canvas,[data-hold]') || !began) return; pick([S.pop, S.quack, S.boing, S.squeak])(); burst([pick(['💀', '🧠', '🍳', '🐐', '🦆', '🚽', '🥔', '🤡'])], 3, e.clientX, e.clientY); });
-  const NAGS = new Set([weird, bestie, mash, grass, dare]);
+  const NAGS = new Set([weird, bestie, mum, mash, grass]), WARNS = new Set([goat, squish, dare]);
   const LAST = SHOW.findIndex(x => x[3] === live);
   // For checking one screen at a time: /cooked?s=5
   const jump = +new URLSearchParams(location.search).get('s'); go(0);
