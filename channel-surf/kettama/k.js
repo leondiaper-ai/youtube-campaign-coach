@@ -71,7 +71,8 @@
     return t;
   })();
 
-  const bank = (ask, wish) => fetch('/api/wish', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: D.channel.id, ask, wish }) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  // Only the real address counts votes: a draft shown to somebody doesn't.
+  const HOME = 'channel-surf.vercel.app', bank = (ask, wish) => location.host !== HOME ? null : fetch('/api/wish', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: D.channel.id, ask, wish }) }).then(r => r.ok ? r.json() : null).catch(() => null);
   const slam = () => { wall(); if (calm) return; const f = $('#flood'), a = $('#app'); f.classList.remove('go1'); a.classList.remove('quake'); void a.offsetWidth; f.classList.add('go1'); a.classList.add('quake'); };
   const show = (name, html) => { body.dataset.at = name; stage.innerHTML = html; };
   const next = (go, label = 'next') => { const b = document.createElement('button'); b.className = 'go'; b.type = 'button'; b.textContent = label; b.onclick = () => { S.kick(); wall(); go(); }; stage.append(b); return b; };
@@ -139,14 +140,14 @@
     put('Kettama', 440, 800, 280, '"Pirata One",serif', '#ece6da'); put('I CONFESS', 560, 700, 62, 'Anton,Impact,sans-serif', '#ece6da');
     c.fillStyle = '#e5121f'; c.beginPath(); c.moveTo(96, 612); c.lineTo(984, 600); c.lineTo(990, 744); c.lineTo(90, 752); c.fill(); put(`I ${sin.did}`.toUpperCase(), 712, 820, 92, 'Anton,Impact,sans-serif', '#fff');
     put('MY PENANCE', 846, 700, 44, 'Anton,Impact,sans-serif', '#b9aca2'); put(tune(sin.v), 960, 850, 128, '"Pirata One",serif', '#ece6da'); put(mins(sin.v.dur).toUpperCase(), 1066, 800, 84, 'Anton,Impact,sans-serif', '#e5121f');
-    put('WHAT DID YOU DO?', 1190, 800, 52, 'Anton,Impact,sans-serif', '#ece6da'); put(`${location.host}/kettama`, 1246, 800, 34, 'Anton,Impact,sans-serif', '#b9aca2');
+    put('WHAT DID YOU DO?', 1190, 800, 52, 'Anton,Impact,sans-serif', '#ece6da'); put(`${HOME}/kettama`, 1246, 800, 34, 'Anton,Impact,sans-serif', '#b9aca2');
     return cv;
   };
   const end = async () => {
     show('end', `<div class="last"><canvas id="card" role="img" aria-label="I confess: I ${esc(sin.did)}. My penance: ${esc(tune(sin.v))}."></canvas><div><button id="send" class="go" type="button">make a mate confess</button><a class="go pale" id="sub" target="_blank" rel="noopener" href="https://www.youtube.com/channel/${encodeURIComponent(D.channel.id)}?sub_confirmation=1">subscribe</a><button id="again" class="go pale" type="button">sin again</button></div></div>`);
     const cv = await paint(), c = $('#card'); if (!c) return; c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     $('#send').onclick = async () => {
-      S.kick(); const link = `${location.origin}/kettama`, file = new File([blob], 'i-confess.png', { type: 'image/png' }), text = `I ${sin.did}. what did you do? ${link}`;
+      S.kick(); const link = `https://${HOME}/kettama`, file = new File([blob], 'i-confess.png', { type: 'image/png' }), text = `I ${sin.did}. what did you do? ${link}`;
       if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text }); } catch { /* changed their mind */ } return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); try { await navigator.clipboard.writeText(text); $('#send').textContent = 'saved. link copied'; } catch { $('#send').textContent = 'saved'; }
     };
