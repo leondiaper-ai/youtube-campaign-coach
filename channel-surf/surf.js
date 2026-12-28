@@ -171,6 +171,7 @@
     t.dock = () => { share(true); el.hidden = false; root.classList.add('tunes'); el.className = 'dock'; spot(null); };
     t.away = () => { root.classList.remove('tunes'); el.className = 'away'; spot(null); share(false); clearTimeout(timer); p?.pauseVideo?.(); };
     t.off = () => { t.on = false; share(false); t.away(); el.hidden = true; slides.forEach(s => s.fit?.()); if (pending) standby(pending); label(); };
+    t.live = () => t.on && [1, 3].includes(state());
     t.start = () => { if (t.on) { p.playVideo(); check(); } };
     // tell: how this screen breaks the news that a video will not play, if not with a cartoon.
     t.play = (v, tell) => {
@@ -288,8 +289,13 @@
   const form = $('#form'), at = $('#at'), status = $('#status');
   // Big names with something for everyone. Each was checked on 27 December 2026: right channel, reads well, and every video on every
   // screen plays here. Plenty of big artists' labels only let videos play on YouTube, so check a new one the same way before adding it.
-  const LUCKY = ['@gorillaz', '@officialcharlixcx', '@dualipa', '@coldplay', '@edsheeran', '@brunomars', '@kylieminogue', '@radiohead', '@blur', '@paramore',
-    '@greenday', '@redhotchilipeppers', '@centralcee', '@santandave', '@stormzy', '@fontainesdc', '@bts', '@blackpink'];
+  const STARS = {
+    '@gorillaz': 'gorillaz', '@officialcharlixcx': 'charli xcx', '@dualipa': 'dua lipa', '@coldplay': 'coldplay', '@edsheeran': 'ed sheeran',
+    '@brunomars': 'bruno mars', '@kylieminogue': 'kylie minogue', '@radiohead': 'radiohead', '@blur': 'blur', '@paramore': 'paramore',
+    '@greenday': 'green day', '@redhotchilipeppers': 'red hot chili peppers', '@centralcee': 'central cee', '@santandave': 'dave', '@stormzy': 'stormzy',
+    '@fontainesdc': 'fontaines d.c.', '@bts': 'bts', '@blackpink': 'blackpink',
+  };
+  const LUCKY = Object.keys(STARS);
   const WAIT = ['warming up the telly', 'counting the views', 'reading the comments', 'finding the best bits', 'untangling the cables', 'nearly there'];
   const OOPS = {
     handle: 'can’t read that one. try the artist’s name.',
@@ -310,21 +316,28 @@
     if (room > 0 && wide > room) at.style.fontSize = Math.max(18, Math.floor(size * room / wide)) + 'px';
   };
   addEventListener('resize', snug);
-  let snowing, chatter;
-  const busy = on => {
-    snug();
+  let snowing, chatter, blips;
+  const fuzz = on => { clearInterval(snowing); if (on) { snow($('#snow'), 246); if (!calm) snowing = setInterval(() => snow($('#snow'), 246), 70); } };
+  // Someone flicking through the channels: one name after another on the glass.
+  const flick = on => {
+    clearInterval(blips); form.classList.toggle('flick', on); if (!on) return;
+    let last; const next = () => { last = pick(LUCKY.filter(x => x !== last)); status.textContent = STARS[last]; sfx.tick(); };
+    next(); blips = setInterval(next, 130);
+  };
+  const busy = (on, stars = false) => {
+    snug(); flick(false);
     form.classList.toggle('busy', on); $('#tune').disabled = on; at.readOnly = on;
-    clearInterval(snowing); clearInterval(chatter);
-    $('#tonight').textContent = on ? 'one sec…' : 'type any singer or band.';
+    fuzz(on); clearInterval(chatter);
+    $('#tonight').textContent = !on ? 'type any singer or band.' : stars ? 'let’s see what’s on…' : 'one sec…';
     if (!on) return;
-    snow($('#snow'), 246);
-    if (!calm) snowing = setInterval(() => snow($('#snow'), 246), 70);
+    if (stars && !calm) return flick(true);
     let i = 0; status.textContent = WAIT[0];
     chatter = setInterval(() => { status.textContent = WAIT[++i % WAIT.length]; sfx.tick(); }, 1500);
   };
   let demo = false, pending = null;
   // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
   const standby = d => {
+    if (form.classList.contains('flick')) { flick(false); fuzz(false); form.classList.remove('busy'); }
     pending = d; form.classList.toggle('standby', !!d); form.classList.toggle('video', !!d && tv.on);
     $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'ready when you are.' : 'type any singer or band.';
     $('#tonight').style.setProperty('--n', $('#tonight').textContent.length || 1);
@@ -341,13 +354,14 @@
     who = who.trim();
     if (!who) { status.textContent = 'pop a name in first'; at.focus(); return; }
     if (form.classList.contains('busy')) return;
-    busy(true); sfx.zap(); $('#maybe').innerHTML = '';
+    busy(true, isDemo); sfx.zap(); $('#maybe').innerHTML = '';
     let d, maybe = [], why = 'broke';
     try {
       const r = await fetch('/api/surf?c=' + encodeURIComponent(who));
       const j = await r.json();
       if (r.ok) d = j; else { why = j.error; maybe = j.maybe || []; }
     } catch { /* offline: the message below covers it */ }
+    await hopping;
     const music = !!d && await tv.load(d);
     busy(false);
     // A random artist is only the welcome. If it will not load, go straight to the question.
@@ -366,12 +380,13 @@
     history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
     if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('38px "Gochi Hand"')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
     // The first video needs a tap on it. After that the same player can carry on by itself.
-    if (music ? !tv.unlocked : arriving && !awake) standby(d);
+    if (music ? !tv.unlocked : arriving && !awake) { standby(d); roam(); }
     else { show(d); if (music) tv.play(tv.now); }
   };
   form.addEventListener('submit', e => {
     e.preventDefault(); at.blur();
     if (!pending) return tune(at.value);
+    if (form.classList.contains('flick')) { pressed = true; return; } // between channels: play the next one as soon as it lands
     launch(); tv.start();
   });
   $('.glass').onclick = () => { if (pending) form.requestSubmit(); };
@@ -385,8 +400,36 @@
     } catch { say('not right now, sorry'); }
   };
 
+  /* Left alone, the telly flicks to another artist every few seconds, a handful of times. Any touch and it stays where it is. */
+  // Everyone gets a turn before anyone comes round again.
+  let queue = []; const deal = () => { if (!queue.length) queue = mix(LUCKY.filter(x => x !== lastLucky)); return lastLucky = queue.pop(); };
+  let idle, hops = 0, hands = false, hopping = null, pressed = false;
+  const settle = () => { hands = true; clearTimeout(idle); status.setAttribute('aria-live', 'polite'); };
+  ['pointerdown', 'keydown'].forEach(k => addEventListener(k, settle, true));
+  addEventListener('blur', settle); // a tap on YouTube's own player, or somewhere else entirely
+  const roam = () => {
+    clearTimeout(idle);
+    if (calm || hands || !demo || !pending || hops >= 6) return;
+    const from = pending; deal();
+    const next = fetch('/api/surf?c=' + encodeURIComponent(lastLucky)).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    idle = setTimeout(async () => {
+      const d = await next;
+      if (!d || hands || pending !== from || document.hidden || tv.live()) return;
+      hops++; hopping = hop(d, from); await hopping; hopping = null;
+    }, 4200);
+  };
+  const hop = async (d, from) => {
+    status.setAttribute('aria-live', 'off');
+    form.classList.remove('standby', 'video'); form.classList.add('busy'); fuzz(true); flick(true); tv.away();
+    $('#tonight').textContent = 'what else is on…'; $('#tonight').style.setProperty('--n', 1);
+    await Promise.all([tv.load(d), new Promise(ok => setTimeout(ok, 1100))]);
+    if (pending !== from) return; // they went to pick their own
+    standby(d);
+    if (pressed) { pressed = false; launch(); tv.start(); } else roam();
+  };
+
   let lastLucky;
-  const lucky = arriving => { lastLucky = pick(LUCKY.filter(x => x !== lastLucky)); at.value = lastLucky; tune(lastLucky, true, arriving === true); };
+  const lucky = arriving => { deal(); at.value = lastLucky; tune(lastLucky, true, arriving === true); };
   $('#lucky').onclick = () => { if (!pending) return lucky(); standby(null); tv.away(); at.value = ''; at.focus(); };
   at.addEventListener('input', () => {
     snug();
