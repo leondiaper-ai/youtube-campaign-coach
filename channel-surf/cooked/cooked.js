@@ -349,7 +349,8 @@
 
   /* 6 the weirdest thumbnail */
   const all = () => L.filter(c => !c.young).flatMap(c => [...c.top].map(v => ({ ...v, c })));
-  const WEIRD = ['DPZzrlFCD_I', 'GGBO7rsdllA', 'kD8f0ixy4u4', '7Vj5M0qKh8g', 'ndsaoMFz9J4', 'MujRLvZ61jE', 'I4Q3YDezqcM', 'BYVZh5kqaFg', '41tkMAUJr8k', '0hzcYyR9k9U', 'lSSWH4NOdgE', 'hFZFjoX2cGg', 'UtsfUAHkyWQ', 'MVKOkHGZjoo', 'v3mTRLpA2Rk', 'lxw3C5HJ2XU', 'PqK3_x1JqNM', 'N9K2p54k9GA', 'xsI0KiVQOAw', 'Y3sj_v62dpc', 'Jg9mQl81EDs', 'DTvS9lvRxZ8', 'OetqlKApkvo', '-sdJ2JdtlGY', 'zdsdEVngg7Y', 'ggR_SPwP6cw', '_BTO5-Tehgc'];
+  // Looked at one by one, because kids play this: no weapons, and nobody's looks are the joke.
+  const WEIRD = ['DPZzrlFCD_I', 'GGBO7rsdllA', 'kD8f0ixy4u4', 'ndsaoMFz9J4', 'MujRLvZ61jE', 'I4Q3YDezqcM', 'BYVZh5kqaFg', '41tkMAUJr8k', 'lSSWH4NOdgE', 'hFZFjoX2cGg', 'UtsfUAHkyWQ', 'MVKOkHGZjoo', 'v3mTRLpA2Rk', 'lxw3C5HJ2XU', 'Y3sj_v62dpc', 'Jg9mQl81EDs', 'DTvS9lvRxZ8', 'OetqlKApkvo', '-sdJ2JdtlGY', 'zdsdEVngg7Y', 'ggR_SPwP6cw', '_BTO5-Tehgc'];
   const weird = el => {
     const a = all(); let pool = mix(WEIRD.map(id => a.find(v => v.id === id)).filter(Boolean)); if (pool.length < 4) pool = mix(a);
     let k = 0;
