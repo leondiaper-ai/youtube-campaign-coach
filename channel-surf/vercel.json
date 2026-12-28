@@ -2,5 +2,5 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- .",
-  "functions": { "api/surf.js": { "maxDuration": 60 } }
+  "functions": { "api/surf.js": { "maxDuration": 60 }, "api/streamers.js": { "maxDuration": 60 } }
 }
