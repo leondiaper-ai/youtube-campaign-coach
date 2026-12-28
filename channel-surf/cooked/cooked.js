@@ -33,12 +33,13 @@
   // Looked at one by one, because kids play this: no weapons, and nobody's looks are the joke.
   const WEIRD = ['DPZzrlFCD_I', 'GGBO7rsdllA', 'ndsaoMFz9J4', 'MujRLvZ61jE', 'I4Q3YDezqcM', 'BYVZh5kqaFg', '41tkMAUJr8k', 'lSSWH4NOdgE', 'hFZFjoX2cGg', 'MVKOkHGZjoo', 'v3mTRLpA2Rk', 'lxw3C5HJ2XU', 'Y3sj_v62dpc', 'Jg9mQl81EDs', 'DTvS9lvRxZ8', 'OetqlKApkvo', '-sdJ2JdtlGY', 'zdsdEVngg7Y'];
   const BEST = ['zxYjTTXc-J8', 'tnTPaLOaHz8', 'erLbbextvlY', '9RhWXPcKBI8', 'bffDpzeCgAA', '5NxKNrfqUjs', 'EyapLNkauTQ', '7hL1o6flHUY', 'Q4prWJOg_9Q', 'P4gNS0Iiu0Q', 'VO2VFCEv_Fg', 'Y3sj_v62dpc', 'jxQi7525h4o', '4SNThp0YiU4', 'L3d0zGMym5c'];
-  // The picture that says who someone is, where their biggest video doesn't (songs, long streams).
-  const FACE = { mrbeast: 'zxYjTTXc-J8', ishowspeed: 'Fiq9XMRr4jg', markrober: 'DPZzrlFCD_I', benazelart: 'GGBO7rsdllA', kaicenat: 'IthMg3hNpPk', angryginge13: 'L3d0zGMym5c', pewdiepie: 'DYlesHOaPkY', valkyrae: 'JtT5lRLuOg8', ludwig: 'zdsdEVngg7Y', jynxzi: '2PcjqCkeMMQ', caseoh_: 'EU54uFdJUhg', sidemen: '5NxKNrfqUjs', jacksepticeye: 'c3wKkZULCHg', markiplier: 'ndsaoMFz9J4', stokestwins: '41tkMAUJr8k', unspeakable: 'Y3sj_v62dpc' };
-  const vids = c => [...c.top].sort((a, b) => (b.id === FACE[c.key]) - (a.id === FACE[c.key]) || /official.*video|lyric|gta/i.test(a.title) - /official.*video|lyric|gta/i.test(b.title));
-  const vid = c => vids(c)[0], plays = c => vids(c).filter(v => v.embed !== false);
+  // One clean picture and video for everybody, each looked at by a person: kids play this. Never fall back to "their biggest" without looking.
+  const FACE = { mrbeast: 'zxYjTTXc-J8', pewdiepie: 'DYlesHOaPkY', markrober: 'DPZzrlFCD_I', ishowspeed: 'Fiq9XMRr4jg', dudeperfect: 'P4gNS0Iiu0Q', markiplier: 'ndsaoMFz9J4', jacksepticeye: 'BJPc49z57bU', dantdm: '_BTO5-Tehgc', sidemen: '5NxKNrfqUjs', ksi: 'a-iReT6fwVI', caseoh_: 'EU54uFdJUhg', kaicenat: 'VO2VFCEv_Fg', jynxzi: 'lbkzsFyT7gA',
+    ludwig: 'bffDpzeCgAA', pokimane: '59kYZH9DPhk', angryginge13: 'Q4prWJOg_9Q', benazelart: 'jxQi7525h4o', stokestwins: '41tkMAUJr8k', unspeakable: 'Y3sj_v62dpc', jordanmatter: '1MnD8z4n63k', ryansworld: 'jjd-BeTX6U0' };
+  const TINY = ['likenastyaofficial', 'vladandniki', 'blippi', 'msrachel', 'cocomelon']; // made for toddlers, so whatever is biggest is fine
+  const vid = c => c.top.find(v => v.id === FACE[c.key]) || (TINY.includes(c.key) ? c.top[0] : L.flatMap(x => x.top).find(v => v.id === FACE[c.key])), plays = c => [vid(c)].filter(v => v && v.embed !== false);
   const every = () => L.filter(c => !c.young).flatMap(c => c.top.map(v => ({ ...v, c })));
-  const load = () => fetch('/api/streamers').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { L = j.list.filter(c => c.avatar && c.top.length); D = Object.fromEntries(L.map(c => [c.key, c])); if (L.length < 8) throw 0; });
+  const load = () => fetch('/api/streamers').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { L = j.list.filter(c => c.avatar && c.top.length); L = L.filter(vid); D = Object.fromEntries(L.map(c => [c.key, c])); if (L.length < 8) throw 0; });
   let loading = load(); loading.catch(() => {});
 
   /* ---------- the sounds every edit uses, all made from scratch here ---------- */
@@ -133,16 +134,16 @@
      One player for the whole page. It sits exactly over the picture on the screen that wants it, with nothing on top of it and its own controls on.
      It only ever starts after somebody has pressed play. If a video won't play here, the picture underneath stays put and links to YouTube. */
   const tv = (() => {
-    const el = $('#tv'); let p, api, slot = null, list = [], n = 0, ok2 = false;
+    const el = $('#tv'); let p, api, slot = null, list = [], n = 0, ok2 = false, late;
     const getApi = () => api ||= new Promise((y, no) => { window.onYouTubeIframeAPIReady = y; const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = no; document.head.append(s); setTimeout(no, 7000); });
     const place = () => { if (!slot?.isConnected) return hide(); const r = slot.getBoundingClientRect(); Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); };
-    const hide = () => { el.className = ''; ok2 = false; };
+    const hide = () => { clearTimeout(late); el.className = ''; ok2 = false; }, show = () => { clearTimeout(late); if (slot?.isConnected && el.className === 'load') { place(); el.className = 'on'; } };
     const t = { off: () => { slot = null; hide(); p?.pauseVideo?.(); }, mute: () => { if (p?.mute) loud && !ios ? (p.unMute(), p.setVolume(38)) : p.mute(); } };
     const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const start = () => { const v = list[n]; if (!v || !slot) return hide(); p.loadVideoById({ videoId: v.id, startSeconds: v.dur > 5400 ? v.dur * .3 : v.dur > 240 ? 4 : 0 }); };
+    const start = () => { const v = list[n]; if (!v || !slot) return hide(); place(); el.className = 'load'; clearTimeout(late); late = setTimeout(show, 4500); p.loadVideoById({ videoId: v.id, startSeconds: v.dur > 5400 ? v.dur * .3 : v.dur > 240 ? 4 : 0 }); };
     const ev = {
-      onStateChange: e => { if (!slot) { if (e.data === 1) p.pauseVideo(); return; } if (e.data === 1 && !ok2) { ok2 = true; place(); el.className = 'on'; t.mute(); } if (e.data === 0) { p.seekTo(0); p.playVideo(); } },
-      onError: () => { hide(); n++; if (n < Math.min(list.length, 4)) { const v = list[n], im = slot && $('img', slot); if (im) { im.src = thumb(v.id); slot.href = watch(v.id); } start(); } },
+      onStateChange: e => { if (!slot) { if (e.data === 1) p.pauseVideo(); return; } if (e.data === 1 && !ok2) { ok2 = true; show(); t.mute(); } if (e.data === 0) { p.seekTo(0); p.playVideo(); } },
+      onError: hide, onAutoplayBlocked: () => show(),
     };
     t.play = async (where, videos) => {
       slot = where; list = videos; n = 0; hide(); if (!where || !videos.length || innerWidth < 300) return;
@@ -265,7 +266,7 @@
   const tile = (v, name, i = 0) => `<button class="th pop" type="button" style="animation-delay:${i * .05}s"><img src="${thumb(v.id)}" alt="${name ? '' : 'a thumbnail'}">${name ? `<b>${esc(name)}</b>` : ''}</button>`;
 
   /* a wall of the real thing, and one button */
-  const WALL = ['0e3GPea1Tyg', 'GGBO7rsdllA', 'Fiq9XMRr4jg', '5NxKNrfqUjs', 'Y3sj_v62dpc', 'zxYjTTXc-J8', 'IthMg3hNpPk', 'DPZzrlFCD_I', '41tkMAUJr8k', '1WEAJ-DFkHE', 'jxQi7525h4o', 'L3d0zGMym5c', 'ndsaoMFz9J4', 'lSSWH4NOdgE', 'erLbbextvlY', 'VO2VFCEv_Fg', 'P4gNS0Iiu0Q', 'hFZFjoX2cGg'];
+  const WALL = ['0e3GPea1Tyg', 'GGBO7rsdllA', 'Fiq9XMRr4jg', '5NxKNrfqUjs', 'Y3sj_v62dpc', 'zxYjTTXc-J8', 'a-iReT6fwVI', 'DPZzrlFCD_I', '41tkMAUJr8k', '1WEAJ-DFkHE', 'jxQi7525h4o', 'L3d0zGMym5c', 'ndsaoMFz9J4', 'lSSWH4NOdgE', 'erLbbextvlY', 'VO2VFCEv_Fg', 'P4gNS0Iiu0Q', 'hFZFjoX2cGg'];
   const door = el => {
     const q = new URLSearchParams(location.search), beat = +q.get('beat'), rival = WHO[q.get('goat')]?.[0], am = WHO[q.get('am')]?.[0], w = mix(WALL), row = (a, r) => `<div class="row ${r ? 'back' : ''}"><div>${[...a, ...a].map(id => `<img src="${thumb(id)}" alt="">`).join('')}</div></div>`;
     el.innerHTML = `${row(w.slice(0, 5))}${row(w.slice(5, 10), 1)}<div class="mid"><h1 class="t">chat, am i <em>cooked?</em></h1><button class="play" type="button" aria-label="press play"><svg viewBox="0 0 60 60" aria-hidden="true"><path d="M20 13l27 17-27 17z"/></svg></button><p class="sub">${am ? `your mate is ${esc(am)}. who are you?` : beat > 0 && beat < 100 ? `your mate got ${Math.round(beat)}%` : rival ? `your mate says ${esc(rival)} is the goat` : 'press play'}</p></div>${row(w.slice(10, 14))}
@@ -352,7 +353,7 @@
 
   /* the goat */
   const goat = el => {
-    let deck = [], stars = ['mrbeast', 'ishowspeed', 'ksi', 'kaicenat', 'benazelart', 'sidemen', 'pewdiepie', 'markiplier', 'caseoh_', 'jynxzi', 'markrober', 'dantdm', 'angryginge13', 'stokestwins', 'unspeakable', 'jacksepticeye', 'dudeperfect', 'ludwig', 'pokimane', 'valkyrae'].map(k => D[k]).filter(Boolean);
+    let deck = [], stars = ['mrbeast', 'ishowspeed', 'ksi', 'kaicenat', 'benazelart', 'sidemen', 'pewdiepie', 'markiplier', 'caseoh_', 'jynxzi', 'markrober', 'dantdm', 'angryginge13', 'stokestwins', 'unspeakable', 'jacksepticeye', 'dudeperfect', 'ludwig', 'pokimane'].map(k => D[k]).filter(Boolean);
     el.innerHTML = `${T('tap the <em>goat</em>')}<div class="grid"></div><button class="btn big" type="button">who?</button>`;
     const deal = () => { if (deck.length < 6) deck = mix(stars); const six = deck.splice(0, 6); $('.grid', el).innerHTML = six.map((c, i) => tile(vid(c), nm(c), i)).join(''); $$('.th', el).forEach((b, i) => b.onclick = () => crown(six[i])); fit(el); };
     const crown = c => {
@@ -378,7 +379,7 @@
     const a = every(); let pool = mix(WEIRD.map(id => a.find(v => v.id === id)).filter(Boolean)); if (pool.length < 4) pool = mix(a); const set = pool.slice(0, 4);
     el.innerHTML = `${T('tap the <em>weirdest</em>')}<div class="grid">${set.map((v, i) => tile(v, '', i)).join('')}</div>`; let done;
     $$('.th', el).forEach((b, i) => b.onclick = () => {
-      if (done) return; done = 1; const v = set[i]; b.insertAdjacentHTML('beforeend', RING); boom(); burst(['😳', '💀', '😂'], 18); cook(4); setTimeout(() => { if (gone(el)) return; el.innerHTML = `${T(`${short(v.views)} <em>views</em>`)}${screen(v)}<p class="big">why.</p>`; fit(el); S.womp(); tv.play($('.slot', el), [v, ...plays(v.c)]); ready(); }, 1000);
+      if (done) return; done = 1; const v = set[i]; b.insertAdjacentHTML('beforeend', RING); boom(); burst(['😳', '💀', '😂'], 18); cook(4); setTimeout(() => { if (gone(el)) return; el.innerHTML = `${T(`${short(v.views)} <em>views</em>`)}${screen(v)}<p class="big">why.</p>`; fit(el); S.womp(); tv.play($('.slot', el), [v]); ready(); }, 1000);
       share({ top: 'weirdest on youtube', big: clip(v.title, 60), line: `${short(v.views)} views. why.`, face: v.c.avatar, bg: '#ff4b2e', text: `weirdest thing on youtube? ${watch(v.id)} pick yours:` });
     });
   };
@@ -390,7 +391,7 @@
     const cv = $('canvas', el), c = cv.getContext('2d'); let blades = [], raf2, rubbed = 0, lx = null, done, H = 0, W = 0, last = 0;
     const size = () => { const d = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0); blades = Array.from({ length: Math.round(W / 1.9) }, () => ({ x: Math.random() * W, b: Math.random(), h: 44 + Math.random() * 66, l: 0, w: 6 + Math.random() * 6, c: `hsl(${112 + rand(26)} 78% ${27 + rand(20)}%)` })).sort((a, b) => a.b - b.b); };
     const draw = t => { c.clearRect(0, 0, W, H); c.fillStyle = '#0c8a35'; c.fillRect(0, 70, W, H); for (const g of blades) { g.l *= .94; const y = 82 + g.b * (H - 60), a = Math.sin(t / 700 + g.x / 40) * 5 + g.l; c.fillStyle = g.c; c.beginPath(); c.moveTo(g.x - g.w / 2, y); c.quadraticCurveTo(g.x + a * .3, y - g.h * .6, g.x + a, y - g.h + Math.abs(a) * .4); c.quadraticCurveTo(g.x + g.w / 2 + a * .3, y - g.h * .5, g.x + g.w / 2, y); c.fill(); } raf2 = requestAnimationFrame(draw); };
-    el.after_ = () => { size(); raf2 = requestAnimationFrame(draw); }; el.show_ = () => { size(); S.nope(); tv.play($('.slot', el), [GUARD, ...(D.benazelart ? plays(D.benazelart) : [])]); };
+    el.after_ = () => { size(); raf2 = requestAnimationFrame(draw); }; el.show_ = () => { size(); S.nope(); tv.play($('.slot', el), [GUARD]); };
     const lawn = $('.lawn', el);
     lawn.addEventListener('pointermove', e => {
       if (e.pointerType === 'mouse' && !e.buttons) return; const x = e.clientX - cv.getBoundingClientRect().left, d = lx === null ? 0 : x - lx; lx = x; for (const g of blades) if (Math.abs(g.x - x) < 50) g.l = clamp(g.l + d * 1.4, -50, 50);
@@ -406,7 +407,7 @@
     const show = (keep = -1) => { busy = false; $('.two', el).innerHTML = pair.map((v, i) => tile(v, nm(v.c), i)).join(''); if (keep >= 0) $$('.th', el)[keep].classList.remove('pop'); fit(el);
       $$('.th', el).forEach((b, i) => b.onclick = async () => {
         if (busy) return; busy = true; S.whoosh(); $$('.th', el)[1 - i].classList.add('out'); cook(2); await wait(300); if (gone(el)) return; if (n < pool.length) { pair[1 - i] = pool[n++]; S.pop(); return show(i); }
-        const v = pair[i]; me.best = v; el.innerHTML = `${T('the <em>winner</em>')}${screen(v)}<p class="big">${short(v.views)} views</p>`; fit(el); S.horn(); burst(['🏆', '💰', '🔥'], 26); tv.play($('.slot', el), [v, ...plays(v.c)]); ready(); share({ top: 'best youtube challenge', big: clip(v.title, 60), line: `${nm(v.c)}. ${short(v.views)} views.`, face: v.c.avatar, bg: '#1446ff', text: `best youtube challenge ever: ${watch(v.id)} fight me:` });
+        const v = pair[i]; me.best = v; el.innerHTML = `${T('the <em>winner</em>')}${screen(v)}<p class="big">${short(v.views)} views</p>`; fit(el); S.horn(); burst(['🏆', '💰', '🔥'], 26); tv.play($('.slot', el), [v]); ready(); share({ top: 'best youtube challenge', big: clip(v.title, 60), line: `${nm(v.c)}. ${short(v.views)} views.`, face: v.c.avatar, bg: '#1446ff', text: `best youtube challenge ever: ${watch(v.id)} fight me:` });
       }); };
     show();
   };
