@@ -283,7 +283,7 @@
   /* ---------- telly static ---------- */
   const snow = (cv, light) => {
     const c = cv.getContext('2d'), im = c.createImageData(cv.width, cv.height), px = new Uint32Array(im.data.buffer);
-    for (let i = 0; i < px.length; i++) { const v = Math.random() < .5 ? 17 : light; px[i] = 0xff000000 | v << 16 | v << 8 | v; }
+    for (let i = 0; i < px.length; i++) { const v = Math.random() < .5 ? 17 : light; px[i] = SKIN?.snow ? SKIN.snow[+(v > 17)] : 0xff000000 | v << 16 | v << 8 | v; }
     c.putImageData(im, 0, 0);
   };
   const zap = () => {

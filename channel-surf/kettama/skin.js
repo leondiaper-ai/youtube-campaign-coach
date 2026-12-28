@@ -81,6 +81,8 @@
 
   window.SKIN = {
     who: '@kettamag-town', name: 'Kettama', hello: 'it’s 3am. the crypt’s open.', enter: 'let me in',
+    // Static, dark and light, written backwards (alpha, blue, green, red) because that's how a canvas stores it.
+    snow: [0xff050407, 0xff1f12e5],
     face: OLD, heavy: 400, tall: 1.03, fonts: ['80px "Pirata One"', '40px Anton'],
     // Sets are named by where they were, not "full set". And a few comments have a go at the crowd: those stay on YouTube.
     tidy: d => {
@@ -151,7 +153,7 @@
       c.lineWidth = 16; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.moveTo(182, 500); c.bezierCurveTo(205, 720, 290, 930, 312, 1180); c.stroke();
       put('Kettama', 366, 660, 250, OLD, INK); put('I CONFESS', 556, 600, 58, LOUD, BONE);
       c.fillStyle = BLOOD; c.beginPath(); c.moveTo(66, 604); c.lineTo(1014, 590); c.lineTo(1022, 738); c.lineTo(58, 748); c.fill(); put(`I ${s.did}`.toUpperCase(), 706, 880, 94, LOUD, '#fff');
-      put('MY PENANCE', 832, 560, 42, LOUD, '#b9aca2'); put(s.v ? clean(s.v.title) : 'Liar.', 944, 570, 118, OLD, BONE); put(s.v ? mins(s.v.dur).toUpperCase() : 'ALL OF IT', 1048, 500, 84, LOUD, BLOOD);
+      put('MY PENANCE', 832, 560, 42, LOUD, '#b9aca2'); put(s.v ? clean(s.v.title) : 'Liar.', 944, 530, 118, OLD, BONE); put(s.v ? mins(s.v.dur).toUpperCase() : 'ALL OF IT', 1048, 500, 84, LOUD, BLOOD);
       put('WHAT DID YOU DO?', 1156, 440, 48, LOUD, BONE); put('channel-surf.vercel.app/kettama', 1210, 440, 30, LOUD, '#b9aca2');
     },
     // Sent to a friend, the pint needs something behind it: see-through pictures turn up on black or white depending on the app.

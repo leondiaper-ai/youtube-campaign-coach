@@ -41,8 +41,7 @@
 /* his name */
 .skin .name div{line-height:.8}.skin .disc{border-radius:0;animation:none;clip-path:polygon(0 100%,0 34%,12% 14%,50% 0,88% 14%,100% 34%,100% 100%)}.skin .disc img{border-radius:0}
 /* the drop */
-.skin .big{letter-spacing:-.01em;line-height:1.02;overflow:visible}
-.skin #zap{filter:sepia(1) saturate(9) hue-rotate(-52deg) brightness(.62)}.skin .s:has(.hold) h2 em{color:var(--cream)}
+.skin .big{letter-spacing:-.01em;line-height:1.02;overflow:visible}.skin .s:has(.hold) h2 em{color:var(--cream)}
 .hold{position:relative;align-self:stretch;width:100%;min-height:78px;background:linear-gradient(90deg,var(--cream) calc(var(--p,0)*100%),var(--red) 0);color:#fff;mix-blend-mode:normal;font-size:min(10vw,44px)!important;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;text-shadow:0 2px 0 #070405,0 0 8px #07040588;clip-path:polygon(0 8%,30% 2%,58% 0,100% 6%,98.6% 50%,100% 95%,52% 98%,0 93%,1.6% 50%)}
 .hold.on{transform:scale(.98)}
 /* which one's bigger */
