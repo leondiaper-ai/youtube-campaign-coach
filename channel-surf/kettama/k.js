@@ -157,5 +157,7 @@
   door();
   fetch(`/api/surf?c=${encodeURIComponent(WHO)}`).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
     const newest = d.hits.filter(v => v.dur < 420 && v.embed !== false).sort((a, b) => b.at.localeCompare(a.at))[0] || d.hits[0]; D = d; tv.ready(newest);
+    // For checking one screen: /kettama?s=graves, confess, penance, candles or end.
+    const go = { graves, confess, penance, candles, end }[new URLSearchParams(location.search).get('s')]; if (go) { sin = { ...SINS[0], v: d.hits.find(x => SINS[0].find.test(x.title)) || d.hits[0] }; go(); }
   }).catch(() => { stage.innerHTML = '<h2>The crypt’s <em>shut.</em></h2><button class="go" type="button" onclick="location.reload()">knock again</button>'; });
 })();
