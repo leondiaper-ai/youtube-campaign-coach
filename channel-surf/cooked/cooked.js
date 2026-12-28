@@ -42,6 +42,28 @@
   const load = () => fetch('/api/streamers').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { L = j.list.filter(c => c.avatar && c.top.length); L = L.filter(vid); D = Object.fromEntries(L.map(c => [c.key, c])); if (L.length < 8) throw 0; });
   let loading = load(); loading.catch(() => {});
 
+  /* ---------- counting ----------
+     How many people play, how far they get and what gets picked. Each thing is counted once a visit, with nothing about who. See api/seen.js. */
+  const cameFrom = (() => {
+    const ref = document.referrer, ua = navigator.userAgent;
+    if (/[?&](beat|goat|am)=/.test(location.search)) return 'friend'; // somebody sent them their result
+    if (/LinkedInApp/i.test(ua) || /linkedin\.|lnkd\.in/i.test(ref)) return 'linkedin';
+    if (/Twitter/i.test(ua) || /\/\/(t\.co|([\w-]+\.)?(x|twitter)\.com|com\.twitter\.android)(\/|$)/i.test(ref)) return 'x';
+    if (/musical_ly|bytedance|tiktok/i.test(ua) || /tiktok\./i.test(ref)) return 'tiktok';
+    if (/instagram/i.test(ua) || /instagram\./i.test(ref)) return 'instagram';
+    if (/whatsapp/i.test(ref)) return 'whatsapp';
+    if (/\/\/([\w-]+\.)*(google|bing|duckduckgo|ecosia)\./i.test(ref)) return 'search';
+    return ref && !ref.startsWith(location.origin) ? 'other' : 'none';
+  })();
+  // Whoever made it can leave their own phone out, by opening /cooked?notme once.
+  const mine = (() => { try { if (/[?&]notme\b/.test(location.search)) localStorage.setItem('notme', '1'); return !!localStorage.getItem('notme'); } catch { return false; } })();
+  const counted = new Set();
+  const tally = what => {
+    const kind = what.split(':')[0]; if (mine || counted.has(kind) || navigator.webdriver || /[?&]s=\d/.test(location.search)) return;
+    counted.add(kind); fetch('/api/seen', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ site: 'cook', what, from: cameFrom }) }).catch(() => {});
+  };
+  tally('open'); document.addEventListener('click', e => { if (e.target.closest?.('.sub4,#by')) tally('sub'); });
+
   /* ---------- who's texting you ----------
      It depends who you said you were. Each text is who it's from, what they say, and what you say back. One with a 1 on the end turns the telly down. */
   const CAST = {
@@ -211,7 +233,7 @@
     // Mum said turn it down. It does go down. Then it sort of comes back up.
     let vol = 0; const knob = n => { p?.setVolume?.(n * 6); if (out) out.gain.value = .08 * n; led.textContent = n > 9 ? 'MAX' : n; $('b', by).textContent = 'volume'; $('small', by).textContent = '▮'.repeat(n) + '▯'.repeat(10 - n); };
     t.hush = () => { clearInterval(lit); clearInterval(vol); let n = 1; knob(1); setTimeout(() => { vol = setInterval(() => { knob(Math.min(10, ++n)); S.tick(); if (n > 10) { clearInterval(vol); label(); } }, 420); }, 2600); };
-    $('#flip').onclick = () => { if (at === 0) return $('.play')?.click(); t.flips++; cook(1); t.next(); if (t.flips === 12) burst(['📺', '👍', '📡'], 24); };
+    $('#flip').onclick = () => { if (at === 0) return $('.play')?.click(); t.flips++; tally('flip'); cook(1); t.next(); if (t.flips === 12) burst(['📺', '👍', '📡'], 24); };
     document.addEventListener('visibilitychange', () => { if (!p || !(t.on || t.tease)) return; if (document.hidden) { was = p.getPlayerState() === 1; p.pauseVideo(); } else if (was) p.playVideo(); });
     return t;
   })();
@@ -241,7 +263,7 @@
   // The link remembers a score or a goat, from fixed lists, so whoever opens it gets heckled about it.
   const link = m => `https://${HERE}/${m.q ? '?' + m.q : ''}`;
   const send = async m => { S.snap();; if (await give(m.card || await poster(m), 'brain-cook.png', `${m.text} ${link(m)}`) === 'saved') { try { await navigator.clipboard.writeText(link(m)); told('saved!'); } catch { told('saved!'); } } };
-  shareB.onclick = () => moment && send(moment);
+  shareB.onclick = () => { if (moment) { tally('share'); send(moment); } };
 
   const told = t => { const l = $('span', shareB), w = l.textContent; l.textContent = t; setTimeout(() => { l.textContent = w; }, 2200); };
 
@@ -308,6 +330,7 @@
     leave?.(); leave = null; nextTo = null; moment = null; shareB.classList.remove('new', 'wig'); shareB.hidden = true; at = i;
     const [cls, bg, moves, make] = SHOW[i]; if (cls.includes('solo')) tv.rest(); else if (i) { tv.back(); tv.moved = i < 2; } if (i) dinner(Math.min(i, LAST + .001) >= LAST && i > LAST ? 1 : (i - 1) / LAST); const el = document.createElement('section'), old = $('.s'); cur = el; el.className = `s ${cls} ${calm ? '' : moves}`; if (bg) el.style.setProperty('--bg', bg);
     nextB.hidden = true; nextB.classList.remove('ready'); make(el); if (i && !cls.includes('solo') && !tv.moved) tv.next(); stage.append(el); fit(el); el.after_?.(); S.whoosh(); if (moves === 'punch') setTimeout(S.boom, 90); if (i) cook(4); nag(i); warn(i);
+    if (cls === 'lvl') tally(`lvl${SHOW.slice(0, i + 1).filter(x => x[0] === 'lvl').length}`); else if (make === live) tally('live'); else if (make === end4) tally('finish');
     setTimeout(() => { old?.remove(); if (!gone(el)) el.show_?.(); }, calm ? 0 : 340);
   };
   const next = () => { if (nextTo) return nextTo(); if (at < SHOW.length - 1) go(at + 1); };
@@ -339,7 +362,7 @@
       <p class="foot"><a href="https://www.youtube.com/" target="_blank" rel="noopener"><img src="https://developers.google.com/static/youtube/images/developed-with-youtube-lowercase-light.png" alt="developed with YouTube"></a><span>by leon diaper. <a href="/privacy.html">privacy</a></span></p>`;
     const b = $('.play', el), on = () => { b.classList.add('busy'); loading.then(() => { $('#hud').hidden = false; tv.label(); go(1); }).catch(() => { b.classList.remove('busy'); $('.sub', el).textContent = 'wifi’s cooked. try again'; loading = load(); loading.catch(() => {}); began = 0; }); };
     el.onclick = e => { if (!e.target.closest('a,.play')) b.click(); }; // a tap anywhere will do
-    b.onclick = () => { if (began) return; began = Date.now(); tv.start(); wake(); boom(); on(); };
+    b.onclick = () => { if (began) return; began = Date.now(); tally('start'); tv.start(); wake(); boom(); on(); };
   };
 
   /* a screen split in two. Tap a side */
@@ -352,7 +375,7 @@
   const who = el => {
     const W4 = [['kid', 'KID', '#ff9d00', 'HOMEWORK DONE?', ['🍕', '🛹', '🧃']], ['zoomer', 'ZOOMER', '#8b2bff', 'YOU’RE OLD NOW', ['💀', '🧋', '📱']], ['boomer', 'BOOMER PARENT', '#0fae3c', 'IT’S THE ON BUTTON', ['👓', '☕', '📺']], ['streamer', 'WANNABE STREAMER', '#ff2f92', 'HI CHAT', ['🎧', '🎮', '🔴']]]; el.classList.add('split', 'quad');
     el.innerHTML = `${W4.map(x => `<button class="half" type="button" style="--c:${x[2]}"><span class="t">${x[1]}</span></button>`).join('')}<b class="vs">who are you?</b>`;
-    $$('.half', el).forEach((b, i) => b.onclick = () => { const x = W4[i]; if (me.role) return; me.role = x[0]; tag(...[['funny', 'weird'], ['loud', 'bad'], ['chill', 'good'], ['loud', 'money']][i]); el.classList.remove('quad'); el.innerHTML = `<div class="half pop" style="--c:${x[2]}"><span class="t">${x[3]}</span></div>`; fit(el); boom(); burst(x[4], 30); cook(2); ready(); share({ top: 'who are you?', big: x[1], line: x[3].toLowerCase(), bg: x[2], text: `apparently i’m a ${x[1].toLowerCase()}. what are you?` }); });
+    $$('.half', el).forEach((b, i) => b.onclick = () => { const x = W4[i]; if (me.role) return; me.role = x[0]; tally(`role:${x[0]}`); tag(...[['funny', 'weird'], ['loud', 'bad'], ['chill', 'good'], ['loud', 'money']][i]); el.classList.remove('quad'); el.innerHTML = `<div class="half pop" style="--c:${x[2]}"><span class="t">${x[3]}</span></div>`; fit(el); boom(); burst(x[4], 30); cook(2); ready(); share({ top: 'who are you?', big: x[1], line: x[3].toLowerCase(), bg: x[2], text: `apparently i’m a ${x[1].toLowerCase()}. what are you?` }); });
   };
   // Money falls. Grab it.
   const grab = el => {
@@ -449,7 +472,7 @@
     el.innerHTML = `${T('tap the <em>goat</em>')}<div class="grid"></div><button class="btn big" type="button">who?</button>`;
     const deal = () => { if (deck.length < 4) { deck = mix(stars); const j = deck.findIndex(c => c.key === 'jordanmatter'); if (j > 3) [deck[1], deck[j]] = [deck[j], deck[1]]; } const six = deck.splice(0, 4); $('.grid', el).innerHTML = six.map((c, i) => tile(vid(c), nm(c), i)).join(''); $$('.th', el).forEach((b, i) => b.onclick = () => crown(six[i])); fit(el); };
     const crown = c => {
-      me.goat = c; el.className = 's rays'; el.style.setProperty('--r1', '#ffe500'); el.style.setProperty('--r2', '#ff9d00'); el.innerHTML = `<div class="goat pop">${face(c)}${HORNS}${BEARD}</div>${T(esc(nm(c)))}${subscribe(c)}`; fit(el);
+      me.goat = c; tally(`goat:${c.key}`); el.className = 's rays'; el.style.setProperty('--r1', '#ffe500'); el.style.setProperty('--r2', '#ff9d00'); el.innerHTML = `<div class="goat pop">${face(c)}${HORNS}${BEARD}</div>${T(esc(nm(c)))}${subscribe(c)}`; fit(el);
       S.horn(); setTimeout(S.goat, 950); burst(['🐐', '🏆', '👑'], 28); cook(4); ready(); tv.play(vid(c), c.key); share({ top: 'the goat. official.', big: nm(c), face: c.avatar, goat: 1, bg: '#ff9d00', q: `goat=${c.key}`, text: `${nm(c)} is the goat 🐐 argue with me.` });
     };
     $('.btn', el).onclick = () => { S.scratch(); deal(); }; deal();
@@ -562,7 +585,7 @@
   const verdict = el => {
     const h = Math.round(heat); el.innerHTML = T('which streamer <em>are you?</em>'); S.riser(); setTimeout(S.roll, 500); paint(card, Math.max(level, 1));
     const key = mix(Object.keys(ARE).filter(k => D[k] && plays(D[k]).length)).map(k => [k, ARE[k][0].split(' ').reduce((a, t) => a + Math.min(3, me.t[t] || 0), 0) + Math.random() * 1.5]).sort((a, b) => b[1] - a[1])[0][0], c = D[key], why = ARE[key][1];
-    me.am = c; me.why = why; me.key = key;
+    me.am = c; me.why = why; me.key = key; tally(`am:${key}`);
     setTimeout(() => {
       if (gone(el)) return; el.className = 's rays'; el.style.setProperty('--r1', '#ffe500'); el.style.setProperty('--r2', '#ff9d00');
       el.innerHTML = `${T(`you’re <em>${esc(nm(c))}</em>`)}<p class="big">${why}</p>${subscribe(c)}`; fit(el); boom(); S.horn(); S.cheer(); burst(['👑', '🔥', '🎉', '💸'], 40); tv.play(vid(c), key); ready('the end'); share(final(h));
@@ -577,8 +600,8 @@
     el.innerHTML = `<div class="hold"></div><button class="btn mega long" type="button">tell your fans</button><div class="btns2"><button class="btn w" type="button" data-a="save">save</button><button class="btn w" type="button" data-a="again">again</button></div>${subscribe(me.am, 'wide')}<p class="tiny">real numbers from youtube, ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. made by leon diaper. <a href="/privacy.html">privacy</a></p>`;
     $('.sub4', el).lastChild.textContent = `subscribe to ${nm(me.am)}`; S.cheer(); burst(['👑', '🎉', '💸', '🍝'], 36);
     const made = poster(m).then(x => { m.card = x; if (gone(el)) return x; x.className = 'res pop'; x.setAttribute('role', 'img'); x.setAttribute('aria-label', `${m.big}. ${m.rows.map(q => q.join(': ')).join('. ')}`); $('.hold', el).append(x); fit(el); boom(); S.horn(); return x; });
-    $('.mega', el).onclick = () => send(m); $('[data-a=save]', el).onclick = async e => { const x = await made, b = e.target; S.snap(); if (matchMedia('(pointer:coarse)').matches) return send(m); const a = document.createElement('a'); a.href = x.toDataURL('image/png'); a.download = 'brain-cook.png'; a.click(); b.textContent = 'saved!'; };
-    $('[data-a=again]', el).onclick = () => { me = { t: {} }; tv.fresh(); nagged = 0; warned = 0; secs = 0; shy = false; heat = 4; level = 0; money = 0; paid = -1; $('#cash').textContent = '£0'; go(1); };
+    $('.mega', el).onclick = () => { tally('share'); send(m); }; $('[data-a=save]', el).onclick = async e => { const x = await made, b = e.target; tally('save'); S.snap(); if (matchMedia('(pointer:coarse)').matches) return send(m); const a = document.createElement('a'); a.href = x.toDataURL('image/png'); a.download = 'brain-cook.png'; a.click(); b.textContent = 'saved!'; };
+    $('[data-a=again]', el).onclick = () => { tally('again'); me = { t: {} }; tv.fresh(); nagged = 0; warned = 0; secs = 0; shy = false; heat = 4; level = 0; money = 0; paid = -1; $('#cash').textContent = '£0'; go(1); };
   };
 
   /* The story: get your own channel before dinner. Who you are, meet the streamers, beat the challenges, go outside for a second, then it's your turn until mum walks in. */

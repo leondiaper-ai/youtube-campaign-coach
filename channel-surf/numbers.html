@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>channel surf: who’s watching</title>
+<title>who’s watching</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#111111">
@@ -21,7 +21,9 @@ button[aria-pressed=true]{background:#c9f53a;border-color:#c9f53a;color:#111}
 .big b{display:block;font-size:68px;line-height:.95;letter-spacing:-.045em}
 ul{list-style:none;padding:0}
 li{display:flex;justify-content:space-between;gap:16px;border-top:3px solid #333;padding:11px 0 13px}
-li b{color:#c9f53a}
+li b{color:#c9f53a;white-space:nowrap}
+li i{font-style:normal;color:#a9a294;display:inline-block;min-width:52px;text-align:right}
+.tabs+.tabs{margin-top:-8px}
 p{margin-top:24px;font-weight:600;font-size:17px;line-height:1.3;color:#a9a294}
 a{color:inherit}
 </style>
@@ -32,7 +34,7 @@ a{color:inherit}
 <script>
 (async () => {
   const out = document.querySelector('#out');
-  const NAMES = { linkedin: 'linkedin', x: 'x', whatsapp: 'whatsapp', search: 'google and other searches', other: 'another site or app', none: 'no label (whatsapp, texts, typed in)' };
+  const NAMES = { friend: 'a friend’s result', tiktok: 'tiktok', instagram: 'instagram', linkedin: 'linkedin', x: 'x', whatsapp: 'whatsapp', search: 'google and other searches', other: 'another site or app', none: 'no label (whatsapp, texts, typed in)' };
   const n = x => Number(x || 0).toLocaleString('en-GB');
   const key = location.hash.slice(1);
   let d;
@@ -44,18 +46,31 @@ a{color:inherit}
   } catch { out.innerHTML = '<p>couldn’t get the numbers. try again in a minute.</p>'; return; }
   // This phone is remembered now, so the private part can leave the address bar.
   history.replaceState(null, '', location.pathname);
-  const show = k => {
-    const p = d[k];
-    out.innerHTML = `<div class="tabs">${[['today', 'today'], ['week', '7 days'], ['month', '30 days']].map(([id, t]) => `<button type="button" data-k="${id}" aria-pressed="${id === k}">${t}</button>`).join('')}</div>
-      <div class="big">${[['people', 'people', '#c9f53a'], ['open', 'visits', '#ff9fce'], ['finish', 'got to the end', '#ffb81f'], ['share', 'tapped share', '#b9a0ff']].map(([f, t, c]) => `<div style="background:${c}"><b>${n(p[f])}</b>${t}</div>`).join('')}</div>
-      <h2>what they did</h2>
-      <ul>${[['start', 'switched the telly on'], ['own', 'picked their own artist'], ['save', 'saved the card']].map(([f, t]) => `<li>${t}<b>${n(p[f])}</b></li>`).join('')}</ul>
-      <h2>where they came from</h2>
-      <ul>${p.from.map(f => `<li>${NAMES[f.name] || f.name}<b>${n(f.people)}</b></li>`).join('') || '<li>nobody yet</li>'}</ul>
+  const STARS = { mrbeast: 'MrBeast', pewdiepie: 'PewDiePie', markrober: 'Mark Rober', ishowspeed: 'IShowSpeed', dudeperfect: 'Dude Perfect', dantdm: 'DanTDM', ksi: 'KSI', caseoh_: 'CaseOh', kaicenat: 'Kai Cenat', salishmatter: 'Salish', moriahelizabeth: 'Moriah Elizabeth', typicalgamer: 'Typical Gamer', benazelart: 'Ben Azelart', stokestwins: 'Stokes Twins', alanchikinchow: 'Alan’s Universe', jordanmatter: 'Jordan & Salish' };
+  const star = k => STARS[k] || k[0].toUpperCase() + k.slice(1), ROLES = { kid: 'kid', zoomer: 'zoomer', boomer: 'boomer parent', streamer: 'wannabe streamer' };
+  const pc = (x, of) => (of ? ` <i>${Math.min(100, Math.round(x / of * 100))}%</i>` : '');
+  const list = rows => `<ul>${rows.map(([t, v, of]) => `<li>${t}<b>${n(v)}${pc(v, of)}</b></li>`).join('') || '<li>nobody yet</li>'}</ul>`;
+  const boxes = (p, end) => `<div class="big">${[['people', 'people', '#c9f53a'], ['open', 'visits', '#ff9fce'], ['finish', end, '#ffb81f'], ['share', 'tapped share', '#b9a0ff']].map(([f, t, c]) => `<div style="background:${c}"><b>${n(p[f])}</b>${t}</div>`).join('')}</div>`;
+  const from = p => `<h2>where they came from</h2>${list(p.from.map(f => [NAMES[f.name] || f.name, f.people]))}`;
+  const tabs = (rows, on, what) => `<div class="tabs">${rows.map(([id, t]) => `<button type="button" data-${what}="${id}" aria-pressed="${id === on}">${t}</button>`).join('')}</div>`;
+  let site = location.search === '?surf' || !d.cook ? 'surf' : 'cook', k = 'today';
+  const surf = p => `${boxes(p, 'got to the end')}<h2>what they did</h2>${list([['switched the telly on', p.start], ['picked their own artist', p.own], ['saved the card', p.save]])}${from(p)}
       <p>people is a close guess, not exact. counting started on 27 december 2026. this phone isn’t counted. <a href="/">open channel surf</a></p>`;
-    out.querySelectorAll('button').forEach(b => { b.onclick = () => show(b.dataset.k); });
+  const cook = p => {
+    const vote = rows => { const all = rows.reduce((a, x) => a + x.n, 0); return rows.map(x => [star(x.name), x.n, all]); }, roles = p.role.reduce((a, x) => a + x.n, 0);
+    return `${boxes(p, 'got to the end')}
+      <h2>how far they get</h2>${list([['turned it up', p.start, p.open], ['level 1, streamers', p.lvl1, p.open], ['level 2, challenges', p.lvl2, p.open], ['level 3, their turn', p.lvl3, p.open], ['went live', p.live, p.open], ['the end card', p.finish, p.open]])}
+      <h2>who’s playing</h2>${list(p.role.map(x => [ROLES[x.name], x.n, roles]))}
+      <h2>the goat vote</h2>${list(vote(p.goat).slice(0, 8))}
+      <h2>who they turned out to be</h2>${list(vote(p.am).slice(0, 8))}
+      <h2>what they tapped</h2>${list([['changed channel', p.flip], ['subscribe, or a name on the telly', p.sub], ['saved their card', p.save], ['played again', p.again]])}${from(p)}
+      <p>people is a close guess, not exact. each thing is counted once a visit. counting started on 28 december 2026. on your own phone, <a href="https://braincook.vercel.app/cooked?notme">tap here once so you’re not counted</a>.</p>`;
   };
-  show('today');
+  const show = () => {
+    out.innerHTML = (d.cook ? tabs([['cook', 'brain cook'], ['surf', 'channel surf']], site, 's') : '') + tabs([['today', 'today'], ['week', '7 days'], ['month', '30 days']], k, 'k') + (site === 'cook' ? cook(d.cook[k]) : surf(d[k]));
+    out.querySelectorAll('button').forEach(b => { b.onclick = () => { if (b.dataset.s) site = b.dataset.s; else k = b.dataset.k; show(); }; });
+  };
+  show();
 })();
 </script>
 </body>
