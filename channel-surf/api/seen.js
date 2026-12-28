@@ -13,14 +13,14 @@ module.exports = async (req, res) => {
   // Test copies of the site are not visits.
   if (post && process.env.VERCEL_ENV !== 'production') return res.status(200).json({ counted: false });
   try {
-    const { what, from } = (post && req.body) || {};
+    const { site, what, from } = (post && req.body) || {};
     const r = await fetch(SOURCE, {
       method: post ? 'POST' : 'GET', signal: AbortSignal.timeout(15000),
       headers: {
         'content-type': 'application/json', 'x-surf-key': key, 'x-surf-agent': String(req.headers['user-agent'] || '').replace(/[^\x20-\x7e]/g, '').slice(0, 300),
         'x-surf-visitor': String(req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim(),
       },
-      ...(post && { body: JSON.stringify({ what: String(what || '').slice(0, 12), from: String(from || '').slice(0, 12) }) }),
+      ...(post && { body: JSON.stringify({ site: site === 'cook' ? 'cook' : 'surf', what: String(what || '').slice(0, 30), from: String(from || '').slice(0, 12) }) }),
     });
     const body = await r.json();
     if (!post && r.ok) res.setHeader('Set-Cookie', `surf_owner=${key}; Path=/; Max-Age=34560000; HttpOnly; Secure; SameSite=Lax`);
