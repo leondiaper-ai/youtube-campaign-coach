@@ -7,14 +7,14 @@ const WHO = ['mrbeast', 'pewdiepie', 'markrober', 'ishowspeed', 'dudeperfect', '
   'ksi', 'caseoh_', 'kaicenat', 'jynxzi', 'ludwig', 'pokimane', 'valkyrae', 'angryginge13',
   'benazelart', 'stokestwins', 'unspeakable', 'aphmau', 'alanchikinchow', 'jordanmatter',
   'likenastyaofficial', 'vladandniki', 'kidsdianashow', 'ryansworld', 'blippi', 'msrachel', 'cocomelon'];
-// Channels with children in them, or made for little ones. We show the big numbers and leave it there: no comments and no picking on their thumbnails.
+// Channels with children in them, or made for little ones. Their numbers and their own videos, nothing else: no comments, no jokes about their thumbnails, no matching.
 const YOUNG = new Set(['alanchikinchow', 'jordanmatter', 'likenastyaofficial', 'vladandniki', 'kidsdianashow', 'ryansworld', 'blippi', 'msrachel', 'cocomelon']);
 
 // Kids play this with their parents, so titles and comments are held to that.
 const RUDE = /\b(b[i*]tch\w*|a[s$]s|asses|sh[i*]t\w*|f[u*]ck\w*|damn|hell|sex\w*|daddy|tinder|women|girls?|girlfriends?|dating|naked|kiss\w*|18\+|inappropriate|drunk|drink\w*|beer|weed|slurs?|blood|dead(ly)?|kill\w*|murder\w*|suicid\w*|guns?|prison|jail|perish|disstrack|african?|asian|only ?fans|start an of|cuddler|hood|corpse|slaves?|toe)\b/i;
 const UNKIND = /\b(hung|hang(ed|ing)?|heart (failure|attack)|blood pressure|pimp\w*|black|white|asian|chinese|japanese|swedish|italian|loud|short(er)?|height|tall(er)?|fat\w*|big back|chair|weight|age|old|3\d|girl|swear\w*|gunshots?|malware|country|countries|wars?|ill|adin|butt|motion|tweaking|retirement)\b/i;
 
-const tidy = v => ({ id: v.id, title: v.title.replace(/[\u200b-\u200f\ufeff]/g, '').replace(/\s*[|│]\s*(Dude Perfect|Pokimane|@?CoComelon.*|Alan.s Univ.*)\s*$/i, '').trim(), views: v.views, dur: v.dur, year: +v.at.slice(0, 4) });
+const tidy = v => ({ id: v.id, title: v.title.replace(/[\u200b-\u200f\ufeff]/g, '').replace(/\s*[|│]\s*(Dude Perfect|Pokimane|@?CoComelon.*|Alan.s Univ.*)\s*$/i, '').trim(), views: v.views, dur: v.dur, embed: v.embed !== false, year: +v.at.slice(0, 4) });
 const slim = d => {
   const seen = new Set(), fine = v => v && !RUDE.test(v.title) && !seen.has(v.id) && seen.add(v.id);
   const key = d.channel.handle.replace('@', '').toLowerCase(), young = YOUNG.has(key);

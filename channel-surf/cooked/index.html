@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>chat, am i cooked?</title>
-<meta name="description" content="a brain rot test about the biggest people on youtube. dave on the door will see you now.">
+<meta name="description" content="the biggest people on youtube. one very daft game. how cooked are you?">
 <meta property="og:title" content="chat, am i cooked?">
-<meta property="og:description" content="a brain rot test about the biggest people on youtube. dave on the door will see you now.">
+<meta property="og:description" content="the biggest people on youtube. one very daft game. how cooked are you?">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://channel-surf.vercel.app/cooked">
 <meta property="og:image" content="https://channel-surf.vercel.app/cooked/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="dave, a very large security guard, under the words chat, am i cooked?">
+<meta property="og:image:alt" content="a brain frying in a pan, under the words chat, am i cooked?">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0fd850">
@@ -24,18 +24,15 @@
 </head>
 <body>
 <header id="hud" hidden>
-  <div class="row">
-    <span class="live"><i></i>live <b id="clock">0:00</b></span>
-    <button id="cc" type="button" aria-pressed="false">subtitles for parents</button>
-    <button id="snd" type="button" aria-pressed="true" aria-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5.5 6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="mute" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-  </div>
   <div class="heat" role="meter" aria-label="how cooked you are" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><span id="pan" aria-hidden="true"></span><b id="pct">0% cooked</b></div>
+  <b id="cash" aria-label="pretend money">£0</b>
+  <button id="snd" type="button" aria-pressed="true" aria-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z" fill="currentColor"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5.5 6 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="mute" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
 </header>
 <main id="stage"></main>
-<footer id="bar" hidden>
-  <p id="chat" aria-hidden="true"></p>
-  <button id="share" type="button" aria-label="share this bit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 7.5L12 2.8l5 4.7M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>share</button>
-  <button id="next" type="button">next</button>
+<div id="tv"><div id="tvp"></div></div>
+<footer id="bar">
+  <button id="share" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 7.5L12 2.8l5 4.7M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>share</span></button>
+  <button id="next" type="button" hidden>next</button>
 </footer>
 <canvas id="bits" aria-hidden="true"></canvas>
 <script src="/cooked/cooked.js" defer></script>
