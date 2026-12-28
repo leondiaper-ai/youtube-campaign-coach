@@ -19,21 +19,42 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070405'/%3E%3Cpath d='M7 30V15Q8 6 16 2q8 4 9 13v15z' fill='%23e5121f'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Pirata+One&display=swap">
-<link rel="stylesheet" href="/kettama/k.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Gochi+Hand&family=Pirata+One&display=swap">
+<link rel="stylesheet" href="/surf.css">
+<link rel="stylesheet" href="/kettama/skin.css">
 </head>
-<body data-at="door">
-<canvas id="wall" aria-hidden="true"></canvas>
-<div id="app">
-  <h1 id="name">Kettama</h1>
-  <section id="altar" aria-label="the video">
-    <svg id="arches" viewBox="0 0 360 34" preserveAspectRatio="none" aria-hidden="true"></svg>
-    <div id="screen"><div id="tvp"></div></div>
-    <a id="now" target="_blank" rel="noopener"></a>
-  </section>
-  <main id="stage" aria-live="polite"></main>
-</div>
-<div id="flood" aria-hidden="true"></div>
-<script src="/kettama/k.js" defer></script>
+<body class="skin">
+<main id="intro" class="intro">
+  <h1>Kettama</h1>
+  <p id="tonight">one sec…</p>
+  <form id="form" class="telly" autocomplete="off">
+    <svg class="ears" viewBox="0 0 360 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 41V26Q3 9 20 0Q37 9 40 26V41z" fill="#070405"/><path d="M7 41V29Q9 16 20 8Q31 16 33 29V41z" fill="#e5121f"/><path d="M40 41V26Q43 9 60 0Q77 9 80 26V41z" fill="#070405"/><path d="M47 41V29Q49 16 60 8Q71 16 73 29V41z" fill="#e5121f"/><path d="M80 41V26Q83 9 100 0Q117 9 120 26V41z" fill="#070405"/><path d="M87 41V29Q89 16 100 8Q111 16 113 29V41z" fill="#e5121f"/><path d="M120 41V26Q123 9 140 0Q157 9 160 26V41z" fill="#070405"/><path d="M127 41V29Q129 16 140 8Q151 16 153 29V41z" fill="#e5121f"/><path d="M160 41V26Q163 9 180 0Q197 9 200 26V41z" fill="#070405"/><path d="M167 41V29Q169 16 180 8Q191 16 193 29V41z" fill="#e5121f"/><path d="M200 41V26Q203 9 220 0Q237 9 240 26V41z" fill="#070405"/><path d="M207 41V29Q209 16 220 8Q231 16 233 29V41z" fill="#e5121f"/><path d="M240 41V26Q243 9 260 0Q277 9 280 26V41z" fill="#070405"/><path d="M247 41V29Q249 16 260 8Q271 16 273 29V41z" fill="#e5121f"/><path d="M280 41V26Q283 9 300 0Q317 9 320 26V41z" fill="#070405"/><path d="M287 41V29Q289 16 300 8Q311 16 313 29V41z" fill="#e5121f"/><path d="M320 41V26Q323 9 340 0Q357 9 360 26V41z" fill="#070405"/><path d="M327 41V29Q329 16 340 8Q351 16 353 29V41z" fill="#e5121f"/></svg><i class="ear l" hidden></i><i class="ear r" hidden></i>
+    <div class="set">
+      <div class="glass">
+        <canvas id="snow" width="120" height="84" aria-hidden="true"></canvas>
+        <label id="ask" for="at" class="sr">KETTAMA</label>
+        <input id="at" name="c" type="text" inputmode="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="" readonly maxlength="200">
+        <p id="status" role="status" aria-live="polite"></p>
+      </div>
+      <button id="tune" type="submit"><i aria-hidden="true"></i><span>go</span></button>
+    </div>
+    <div class="feet" aria-hidden="true"><b></b><b></b></div>
+  </form>
+  <div id="maybe" class="acts"></div>
+  <button id="lucky" type="button" hidden></button>
+  <p class="by">a concept, not an official KETTAMA site. there’s sound.<br><span>made by leon diaper. </span><button id="hi" type="button" aria-live="polite">say hi</button> <a href="/privacy.html">privacy</a></p>
+  <!-- YouTube's own file, untouched. Their rules: it links to YouTube, the word is at least 20px tall, and it is never the biggest thing on the page. developers.google.com/youtube/terms/branding-guidelines -->
+  <a class="ytd" href="https://www.youtube.com/" target="_blank" rel="noopener"><img src="https://developers.google.com/static/youtube/images/developed-with-youtube-lowercase-light.png" width="280" height="100" alt="developed with YouTube"></a>
+</main>
+<main id="feed" class="feed" hidden tabindex="-1" aria-label="the channel, one screen at a time"></main>
+<nav id="bar" class="bar" hidden aria-label="remote control">
+  <button id="sound" type="button" aria-pressed="true" aria-label="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9z"/><path class="wave" d="M16 8.5q3 3.5 0 7M18.5 6q5.5 6 0 12"/></svg></button>
+  <button id="chan" type="button"></button>
+  <button id="next" type="button"><span>next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+</nav>
+<aside id="tv" aria-label="the telly" hidden><svg class="aerial" viewBox="0 0 214 26" aria-hidden="true"><path d="M0.0 27V17Q2.0 6 13.4 0Q24.7 6 26.8 17V27z"/><path d="M26.8 27V17Q28.8 6 40.1 0Q51.5 6 53.5 17V27z"/><path d="M53.5 27V17Q55.5 6 66.9 0Q78.2 6 80.2 17V27z"/><path d="M80.2 27V17Q82.2 6 93.7 0Q105.0 6 107.0 17V27z"/><path d="M107.0 27V17Q109.0 6 120.4 0Q131.7 6 133.8 17V27z"/><path d="M133.8 27V17Q135.8 6 147.2 0Q158.4 6 160.5 17V27z"/><path d="M160.5 27V17Q162.5 6 173.9 0Q185.2 6 187.2 17V27z"/><path d="M187.2 27V17Q189.2 6 200.7 0Q211.9 6 214.0 17V27z"/></svg><i class="case" aria-hidden="true"></i><div id="tvp"></div><span class="chin" aria-hidden="true"><b></b><b></b><u></u></span></aside>
+<canvas id="zap" width="72" height="128" aria-hidden="true"></canvas>
+<script src="/kettama/skin.js" defer></script>
+<script src="/surf.js" defer></script>
 </body>
 </html>

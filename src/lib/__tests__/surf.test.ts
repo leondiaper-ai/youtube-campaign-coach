@@ -94,6 +94,22 @@ test('the request line only takes wishes from the list, and the site offers exac
   for (const key of ideas[0].concat(ideas[1], loved)) assert.equal(isTap('idea', key), true, key);
 });
 
+test('an artist’s own version only offers votes the counter takes', () => {
+  const skins = fs.readdirSync('channel-surf').filter(f => fs.existsSync(`channel-surf/${f}/skin.js`));
+  assert.ok(skins.includes('kettama'));
+  for (const skin of skins) {
+    const code = fs.readFileSync(`channel-surf/${skin}/skin.js`, 'utf8');
+    const wishes = Array.from((code.match(/\n    wishes: \{([\s\S]*?)\n    \},/)?.[1] ?? '').matchAll(/(\w+): \['/g), m => m[1]);
+    const ideas = Array.from((code.match(/\n    ideas: S => \[([\s\S]*?)\n    \],/)?.[1] ?? '').matchAll(/\['([a-z]+)', '/g), m => m[1]);
+    assert.ok(wishes.length && ideas.length > 5, skin);
+    for (const key of wishes) assert.equal(isWish(key), true, `${skin}: ${key}`);
+    for (const key of ideas) assert.equal(isTap('idea', key), true, `${skin}: ${key}`);
+    // Not official until somebody's team says so: it says what it is, and stays out of search.
+    const page = fs.readFileSync(`channel-surf/${skin}/index.html`, 'utf8');
+    if (/a concept/.test(page)) assert.match(page, /noindex/);
+  }
+});
+
 test('only banks taps from the known lists', () => {
   assert.equal(isTap('wish', 'live'), true);
   assert.equal(isTap('idea', 'demo'), true);

@@ -4,6 +4,12 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /* One artist's own version is this same site in different clothes: a folder with a page, a skin.css and a skin.js that sets window.SKIN.
+     It can change the words, the colours, the lettering and the noises, and add or swap rooms. With no skin, nothing here does anything. */
+  const SKIN = window.SKIN || null, FACE = SKIN?.face || '"Bricolage Grotesque","Arial Narrow",Arial,sans-serif', HEAVY = SKIN?.heavy || 800;
+  // Somebody looking at a draft isn't a fan voting.
+  const DRAFT = !!SKIN && location.host !== 'channel-surf.vercel.app';
+  const worded = html => (SKIN?.words || []).reduce((h, [a, b]) => h.replace(a, b), html);
   const rand = n => Math.floor(Math.random() * n);
   const pick = a => a[rand(a.length)];
   const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -25,7 +31,7 @@
   })();
   const counted = new Set();
   const tally = what => {
-    if (counted.has(what) || navigator.webdriver) return;
+    if (SKIN || counted.has(what) || navigator.webdriver) return;
     counted.add(what);
     fetch('/api/seen', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ what, from: cameFrom }) }).catch(() => {});
   };
@@ -261,7 +267,7 @@
     g.gain.setValueAtTime(vol * under(), t); g.gain.exponentialRampToValueAtTime(.001, t + len);
     n.connect(f).connect(g).connect(out); n.start(t, Math.random() * .5, len + .02);
   };
-  const scale = [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
+  const scale = SKIN?.scale || [262, 294, 330, 392, 440, 523, 587, 659, 784, 880];
   const sfx = {
     on: () => { hiss(.35, 900, .3); tone(180, .5, 'triangle', .35, 0, 900); tone(1047, .3, 'square', .1, .42); },
     tick: () => tone(700, .05, 'square', .08),
@@ -271,6 +277,8 @@
     stamp: () => { tone(170, .13, 'sine', .9, 0, 60); hiss(.05, 1200, .35, 0, 'bandpass'); },
     pop: () => tone(260, .09, 'sine', .4, 0, 760),
   };
+
+  if (SKIN?.noises) Object.assign(sfx, SKIN.noises(tone, hiss));
 
   /* ---------- telly static ---------- */
   const snow = (cv, light) => {
@@ -328,7 +336,7 @@
     snug(); flick(false);
     form.classList.toggle('busy', on); $('#tune').disabled = on; at.readOnly = on;
     fuzz(on); clearInterval(chatter);
-    $('#tonight').textContent = !on ? 'type any singer or band.' : stars ? 'let’s see what’s on…' : 'one sec…';
+    $('#tonight').textContent = SKIN ? 'one sec…' : !on ? 'type any singer or band.' : stars ? 'let’s see what’s on…' : 'one sec…';
     if (!on) return;
     if (stars && !calm) return flick(true);
     let i = 0; status.textContent = WAIT[0];
@@ -339,11 +347,11 @@
   const standby = d => {
     if (form.classList.contains('flick')) { flick(false); fuzz(false); form.classList.remove('busy'); }
     pending = d; form.classList.toggle('standby', !!d); form.classList.toggle('video', !!d && tv.on);
-    $('#tonight').textContent = d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'ready when you are.' : 'type any singer or band.';
+    $('#tonight').textContent = d && SKIN ? SKIN.hello : d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'ready when you are.' : 'type any singer or band.';
     $('#tonight').style.setProperty('--n', $('#tonight').textContent.length || 1);
-    $('#tune span').textContent = d ? 'switch on' : 'go';
+    $('#tune span').textContent = d ? SKIN?.enter || 'switch on' : 'go';
     $('#lucky').textContent = d ? 'or pick your own artist' : 'no idea? surprise me';
-    $('#intro h1').textContent = d ? 'channel surf' : 'pick an artist';
+    $('#intro h1').textContent = SKIN?.name || (d ? 'channel surf' : 'pick an artist');
     status.style.setProperty('--n', d ? Math.max(7, ...clip(d.channel.name, 30).split(/\s+/).map(w => w.length)) : 7);
     status.innerHTML = d ? `<span><small>tonight</small>${esc(clip(d.channel.name.toLowerCase(), 30))}</span>` : '';
     if (d && tv.on) tv.inGlass();
@@ -359,7 +367,7 @@
     try {
       const r = await fetch('/api/surf?c=' + encodeURIComponent(who));
       const j = await r.json();
-      if (r.ok) d = j; else { why = j.error; maybe = j.maybe || []; }
+      if (r.ok) d = SKIN?.tidy ? SKIN.tidy(j) : j; else { why = j.error; maybe = j.maybe || []; }
     } catch { /* offline: the message below covers it */ }
     await hopping;
     const music = !!d && await tv.load(d);
@@ -377,8 +385,8 @@
     status.textContent = '';
     demo = isDemo;
     if (!isDemo && !arriving) tally('own');
-    history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
-    if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('38px "Gochi Hand"')]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
+    if (!SKIN) history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
+    if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('38px "Gochi Hand"'), ...(SKIN?.fonts || []).map(f => document.fonts.load(f))]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
     // The first video needs a tap on it. After that the same player can carry on by itself.
     if (music ? !tv.unlocked : arriving && !awake) { standby(d); roam(); }
     else { show(d); if (music) tv.play(tv.now); }
@@ -452,11 +460,12 @@
   /* ---------- the feed ---------- */
   let D, slides = [], cur = -1;
   const feed = $('#feed'), bar = $('#bar');
-  const slide = (name, bg, fg, html, setup) => ({ name, bg, fg, html, setup });
+  const slide = (name, bg, fg, html, setup) => { const [b, f] = SKIN?.look?.[name] || [bg, fg]; return { name: SKIN?.called?.[name] || name, bg: b, fg: f, html: worded(html), setup }; };
 
   function show(d) {
     D = d; stopVideo(); cur = -1;
-    slides = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.first && machine, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean).map(f => f(d));
+    const line = [title, number, d.hits.length >= 3 && duel, d.hits.length >= 3 && skyline, demo && yours, d.trophies.length >= 2 && awards, d.first && machine, d.love?.rows.length > 1 && clapometer, d.shorts && washing, d.last && dust, d.comments.length && talk, requests, slot, card].filter(Boolean);
+    slides = (SKIN?.rooms ? SKIN.rooms(line, { $, $$, esc, slide, short, full, clip, tv, tone, hiss, sfx, pick, calm, confetti, watch, OUT, number }) : line).map(f => f(d));
     feed.innerHTML = slides.map((s, i) => `<section class="s wait" data-i="${i}" aria-label="${esc(s.name)}" style="--bg:${s.bg};--fg:${s.fg}">${s.html}</section>`).join('');
     if (tv.on) tv.dock();
     $('#intro').hidden = true; feed.hidden = false; bar.hidden = false; feed.scrollTop = 0; tally('start');
@@ -532,11 +541,11 @@
   const theNamed = d => named(d).replace(/^(the )?/, 'the ');
 
   /** Counts a tap towards what fans want from this artist. Nothing on screen waits for it. */
-  const bank = (ask, wish) => { fetch('/api/wish', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: D.channel.id, ask, wish }) }).catch(() => {}); };
+  const bank = (ask, wish) => { if (DRAFT) return; fetch('/api/wish', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: D.channel.id, ask, wish }) }).catch(() => {}); };
 
   /* 1. name in lights */
   function title(d) {
-    const c = d.channel, words = c.name.toLowerCase().split(/\s+/).filter(Boolean);
+    const c = d.channel, words = (SKIN?.name || c.name.toLowerCase()).split(/\s+/).filter(Boolean);
     while (words.length > 4) { let k = 0; for (let i = 1; i < words.length - 1; i++) if ((words[i] + words[i + 1]).length < (words[k] + words[k + 1]).length) k = i; words.splice(k, 2, words[k] + ' ' + words[k + 1]); }
     const letters = w => (window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(w)].map(x => x.segment) : [...w]).map(l => `<b>${l === ' ' ? '&nbsp;' : esc(l)}</b>`).join('');
     const s = slide('tonight', 'var(--red)', 'var(--ink)', `
@@ -744,7 +753,7 @@
   sfx.applause = secs => { for (let k = 0; k < secs * 26; k++) sfx.clapSoft(Math.random() * secs); };
   function confetti(cv, n) {
     if (calm) return;
-    const W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight, c = cv.getContext('2d'), cols = ['#ffb81f', '#ff3b2f', '#c9f53a', '#ff9fce', '#7fd0ff', '#f6efe0'];
+    const W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight, c = cv.getContext('2d'), cols = SKIN?.bits || ['#ffb81f', '#ff3b2f', '#c9f53a', '#ff9fce', '#7fd0ff', '#f6efe0'];
     const bits = Array.from({ length: n }, () => ({ x: W / 2, y: H * .45, vx: (Math.random() - .5) * W / 34, vy: -Math.random() * H / 26 - 2, s: 5 + rand(7), r: Math.random() * 6, c: pick(cols) }));
     const t0 = performance.now(); let last = t0;
     const go = t => {
@@ -863,7 +872,7 @@
   function dot(c, x, y, r, fill, line = 1) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = fill; c.fill(); if (line) c.stroke(); }
   function machine(d) {
     const v = d.first, year = +v.at.slice(0, 4), today = +d.at.slice(0, 4), n = today - year, days = Math.floor((Date.parse(d.at) - Date.parse(v.at)) / 864e5);
-    const NEON = ['#c9f53a', '#ff5db1', '#ffb81f', '#59c7ff', '#ff6a4d'];
+    const NEON = SKIN?.neon || ['#c9f53a', '#ff5db1', '#ffb81f', '#59c7ff', '#ff6a4d'], [wall, wall2] = SKIN?.tunnel || ['#4b2bb0', '#3b2092'], PROPS = SKIN?.props?.(rr, dot) || RELICS;
     const s = slide('time machine', '#4b2bb0', 'var(--cream)', `
       <h2>fancy a trip back in time?</h2>
       <div class="stage"><canvas class="warp" aria-hidden="true"></canvas><div class="when"><div class="year" role="img" aria-label="${today}"></div><button class="pull" type="button">take me back</button></div></div>
@@ -885,7 +894,7 @@
         for (let i = 17; i >= 0; i--) {
           const r = 9 * step ** (i + part); if (r > far * 2.4) continue;
           const id = i - lap; c.save(); c.rotate(turn + (i + part) * (.05 + heat * .1)); rr(c, -r, -r * .84, r * 2, r * 1.68, r * .42);
-          c.fillStyle = id & 1 ? '#4b2bb0' : '#3b2092'; c.fill();
+          c.fillStyle = id & 1 ? wall : wall2; c.fill();
           if (heat > .02) { c.globalAlpha = Math.min(1, heat * 1.3) * Math.min(1, i / 5); c.strokeStyle = NEON[((id % 5) + 5) % 5]; c.lineWidth = Math.max(1, r * .035); c.stroke(); c.globalAlpha = 1; }
           c.restore();
         }
@@ -897,8 +906,8 @@
         if ('fontStretch' in c) c.fontStretch = 'condensed'; if ('letterSpacing' in c) c.letterSpacing = '-3px'; c.textAlign = 'center'; c.textBaseline = 'middle';
         for (let i = Math.min(n, Math.ceil(at + 3)); i >= Math.max(0, Math.floor(at - 1)); i--) {
           const a = at - i, z = 3.1 ** a * (i === n ? 1 + pop * .35 : 1), alpha = a > 0 ? 1 - a / .95 : Math.min(1, (a + 3) / 1.2); if (alpha <= 0 || (!trip && Math.abs(a) > .01)) continue;
-          c.globalAlpha = alpha; c.save(); c.scale(z, z); c.font = `800 ${big}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`; c.lineWidth = big * .13; c.strokeStyle = '#111'; c.strokeText(today - i, 0, 0);
-          c.fillStyle = i === 0 || i === n ? '#c9f53a' : NEON[i % 5]; c.fillText(today - i, 0, 0); c.restore();
+          c.globalAlpha = alpha; c.save(); c.scale(z, z); c.font = `${HEAVY} ${big}px ${FACE}`; c.lineWidth = big * .13; c.strokeStyle = '#111'; c.strokeText(today - i, 0, 0);
+          c.fillStyle = i === 0 || i === n ? NEON[0] : NEON[i % 5]; c.fillText(today - i, 0, 0); c.restore();
         }
         c.restore(); c.globalAlpha = 1;
         if (flash > .01) { c.globalAlpha = flash; c.fillStyle = '#fff6dc'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
@@ -919,7 +928,7 @@
         }
         roll += dt * (.3 + heat * 5); turn += dt * (.05 + heat * .5); flash *= Math.exp(-dt * 6); pop *= Math.exp(-dt * 9);
         stars.forEach(q => { q.r += dt * (.05 + heat * .9); if (q.r > 1) { q.r -= 1; q.a = Math.random() * 6.283; } });
-        owed += dt * (.4 + heat * 9); if (owed > 1) { owed = 0; bits.push({ t: 0, a: Math.random() * 6.283, s: Math.random() - .5, draw: pick(RELICS) }); }
+        owed += dt * (.4 + heat * 9); if (owed > 1) { owed = 0; bits.push({ t: 0, a: Math.random() * 6.283, s: Math.random() - .5, draw: pick(PROPS) }); }
         bits = bits.filter(b => (b.t += dt * (.11 + heat * .9)) < 1.15);
         paint(heat); raf = requestAnimationFrame(tick);
       };
@@ -940,7 +949,7 @@
 
   /* 8. comments */
   function talk(d) {
-    const cols = ['#ff9fce', '#c9f53a', '#ffb81f', '#f6efe0', '#b9a0ff'];
+    const cols = SKIN?.bubbles || ['#ff9fce', '#c9f53a', '#ffb81f', '#f6efe0', '#b9a0ff'];
     return slide('fan comments', 'var(--blue)', '#fff', `
       <h2>what the fans say.</h2>
       <div class="stage"><button class="talk" type="button" aria-live="polite"></button></div>
@@ -965,7 +974,7 @@
   function glitter(cv, fx, pen, up) {
     const c = cv.getContext('2d'), f = fx.getContext('2d'), heart = new Path2D(HEART), k = Math.min(2, devicePixelRatio || 1);
     let bits = [], run = 0, far = 0, since = 0, fat = 7;
-    const dot = () => { c.fillStyle = pick(['#fff', '#fff', '#ffe27a', '#ffc3ec', '#dcc8ff']); };
+    const dot = () => { c.fillStyle = pick(SKIN?.glitter || ['#fff', '#fff', '#ffe27a', '#ffc3ec', '#dcc8ff']); };
     const loop = () => {
       f.setTransform(k, 0, 0, k, 0, 0); f.clearRect(0, 0, fx.width, fx.height);
       bits = bits.filter(b => (b.t += 1 / 60) < b.life);
@@ -978,16 +987,16 @@
     };
     const g = {
       size(w, h, nib) { fat = nib; cv.width = w * k; cv.height = h * k; fx.width = fx.clientWidth * k; fx.height = fx.clientHeight * k; c.setTransform(k, 0, 0, k, 0, 0); c.lineCap = c.lineJoin = 'round'; },
-      love(x, y, n = 1) { if (calm) return; while (n--) bits.push({ x, y, vx: Math.random() * 2.2 - 1.1, vy: -1.3 - Math.random() * 1.7, r: 6 + Math.random() * 8, t: 0, life: .9 + Math.random() * .7, s: rand(6), c: pick(['#ff2e93', '#ff5db1', '#ff3b2f', '#ffb81f', '#b06bff']) }); if (!run) run = requestAnimationFrame(loop); },
+      love(x, y, n = 1) { if (calm) return; while (n--) bits.push({ x, y, vx: Math.random() * 2.2 - 1.1, vy: -1.3 - Math.random() * 1.7, r: 6 + Math.random() * 8, t: 0, life: .9 + Math.random() * .7, s: rand(6), c: pick(SKIN?.hearts || ['#ff2e93', '#ff5db1', '#ff3b2f', '#ffb81f', '#b06bff']) }); if (!run) run = requestAnimationFrame(loop); },
       move(x, y, on) { pen.style.transform = `translate(${x}px,${y}px)`; pen.classList.toggle('busy', !!on); },
       ink(x0, y0, x, y, quiet) {
         const d = Math.hypot(x - x0, y - y0); far += d; since += d;
-        c.strokeStyle = `hsl(${318 + Math.sin(far / 70) * 26} 100% 58%)`; c.lineWidth = fat; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x, y); c.stroke();
+        c.strokeStyle = SKIN?.pen || `hsl(${318 + Math.sin(far / 70) * 26} 100% 58%)`; c.lineWidth = fat; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x, y); c.stroke();
         c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0 - 1.4, y0 - 1.6); c.lineTo(x - 1.4, y - 1.6); c.stroke();
         for (let i = 0; i < d * 1.1; i++) {
           const t = Math.random(), a = x0 + (x - x0) * t + Math.random() * 10 - 5, b = y0 + (y - y0) * t + (Math.random() - .5) * fat * 1.4; dot();
           if (rand(16)) { const z = .7 + Math.random() * 1.5; c.fillRect(a, b, z, z); }
-          else { const z = 2.5 + Math.random() * 3; c.fillStyle = pick(['#fff', '#ffd23e']); c.beginPath(); for (let q = 0; q < 8; q++) { const w = q * Math.PI / 4, m = q % 2 ? z * .28 : z; c.lineTo(a + Math.cos(w) * m, b + Math.sin(w) * m); } c.fill(); }
+          else { const z = 2.5 + Math.random() * 3; c.fillStyle = pick(SKIN?.glitter || ['#fff', '#ffd23e']); c.beginPath(); for (let q = 0; q < 8; q++) { const w = q * Math.PI / 4, m = q % 2 ? z * .28 : z; c.lineTo(a + Math.cos(w) * m, b + Math.sin(w) * m); } c.fill(); }
         }
         if (since > 24 && !quiet) { since = 0; g.love(x, y); tone(pick([1047, 1175, 1319, 1568, 1760, 2093]), .2, 'sine', .07); }
       },
@@ -1030,6 +1039,8 @@
       ['shorts', 'more shorts', 'more shorts'],
       ['wait', 'can’t wait for what’s next', 'can’t wait for what’s next'],
     ];
+    // A skin can put them its own way. The keys, and so the counts, stay the same.
+    WISHES.forEach((w, i) => { if (SKIN?.wishes?.[w[0]]) WISHES[i] = [w[0], ...SKIN.wishes[w[0]]]; });
     // The latest video that takes comments is where a message is most likely to be seen.
     const post = [d.last, ...d.hits].find(v => v && v.comments !== null) || d.hits[0], picked = new Set();
     const s = slide('vote', 'var(--red)', 'var(--ink)', `
@@ -1063,7 +1074,7 @@
         box.classList.add('voted'); tellBtn.hidden = false;
         say.textContent = sum > 1 ? `you voted! ${plural(sum, 'vote')} so far.` : 'you voted! and you’re the first.';
       };
-      const call = async opts => { const r = await fetch('/api/wish', opts); if (!r.ok) throw new Error(); return (await r.json()).wishes; };
+      const call = async opts => { const r = await (DRAFT ? fetch(`/api/wish?id=${encodeURIComponent(d.channel.id)}`) : fetch('/api/wish', opts)); if (!r.ok) throw new Error(); return (await r.json()).wishes; };
       const choose = b => {
         if (picked.has(b.dataset.k)) return;
         picked.add(b.dataset.k); b.setAttribute('aria-pressed', 'true');
@@ -1147,6 +1158,7 @@
       ['party', 'a watch party', () => 'for the next video', 'with them in the chat'],
       ['making', 'the story', S('of'), 'from first idea to finished'],
     ];
+    if (SKIN?.ideas) ideas.splice(0, ideas.length, ...SKIN.ideas(S));
     // What this artist's fans already like most, turned into something new. These come first.
     const more = {
       live: [['live', 'a live version', S('of'), 'in one take'], ['live', 'a tiny gig', () => 'in a fan’s kitchen', 'neighbours invited']],
@@ -1179,15 +1191,15 @@
       btn.onclick = () => {
         if (rolling) return; rolling = true; btn.classList.add('used');
         if (!bag.length) bag = [...best, ...mix(ideas.filter(x => !best.some(y => y[1] === x[1])))];
-        const [key, a, b, c, because] = bag.shift(), final = [a, b(), c]; why.textContent = because || 'dreaming…'; $('.fruit', el).classList.add('asleep');
+        const [key, a, b, c, because] = bag.shift(), final = [a, b(), c]; why.textContent = because || worded('dreaming…'); $('.fruit', el).classList.add('asleep');
         const spin = rs.map((r, i) => { if (calm) return 0; r.classList.add('roll'); return setInterval(() => { const x = pick(ideas); r.textContent = [x[1], x[2](), x[3]][i]; if (!i) tone(pick(scale) * 2, .3, 'sine', .13); }, 90); });
         rs.forEach((r, i) => setTimeout(() => {
           clearInterval(spin[i]); r.classList.remove('roll'); r.textContent = final[i]; tone(scale[i * 2 + 2], .5, 'sine', .4); tone(scale[i * 2 + 2] * 2, .6, 'sine', .15, .06);
           if (i < 2) return;
           $('.fruit', el).classList.remove('asleep');
           why.innerHTML = '<span>would you watch it?</span><button class="pill" type="button">yes! vote for it</button>';
-          $('button', why).onclick = () => { bank('idea', key); sfx.stamp(); sfx.good(); why.textContent = 'you voted! dream up another?'; };
-          btn.textContent = 'dream up another'; rolling = false; sfx.good();
+          $('button', why).onclick = () => { bank('idea', key); sfx.stamp(); sfx.good(); why.textContent = worded('you voted! dream up another?'); };
+          btn.textContent = worded('dream up another'); rolling = false; sfx.good();
         }, calm ? 0 : (because ? 1000 : 600) + i * 450));
       };
     });
@@ -1198,7 +1210,7 @@
     const c = d.channel;
     // What gets shared is the site, not this artist: the picture shows who they surfed, the words invite a friend to pick their own.
     // The address is in the words and on the picture, because some apps drop a link sent beside a picture.
-    const site = 'channel-surf.vercel.app', invite = `${clip(c.name, 30)} got “${d.type.name}” on channel surf 📺 what will your favourite artist get? https://${site}`;
+    const site = 'channel-surf.vercel.app', invite = SKIN ? SKIN.invite() : `${clip(c.name, 30)} got “${d.type.name}” on channel surf 📺 what will your favourite artist get? https://${site}`;
     const s = slide('share it', 'var(--lilac)', 'var(--ink)', `
       <div class="stage"><div class="end"><canvas width="1080" height="1350" role="img" aria-label="${esc(`${c.name}: ${d.type.name}. ${d.type.line}`)}"></canvas>
       <div class="acts"><button class="pill share" type="button">share it</button><button class="pill save" type="button">save it</button><button class="pill more" type="button">pick another artist</button></div>
@@ -1208,6 +1220,7 @@
       const font = n => `800 ${n}px "Bricolage Grotesque","Arial Narrow",Arial,sans-serif`;
       const text = (t, X, Y, max, big, small = 30) => { let n = big; do { x.font = font(n); n -= 2; } while (n > small && x.measureText(t).width > max); x.fillText(t, X, Y); return n; };
       const paint = img => {
+        if (SKIN) return SKIN.card(x, d, short);
         if ('fontStretch' in x) x.fontStretch = 'condensed';
         if ('letterSpacing' in x) x.letterSpacing = '-1px';
         x.fillStyle = '#111'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, 1080, 1350, 70) : x.rect(0, 0, 1080, 1350); x.fill();
@@ -1226,15 +1239,15 @@
         x.fillStyle = '#f6efe0'; text(`biggest song: ${d.hits[0].song.toLowerCase()}`, 64, 1244, 950, 50, 34); x.fillStyle = '#c9f53a'; text(`pick yours at ${site}`, 64, 1306, 950, 44);
       };
       paint();
-      if (c.avatar) { const im = new Image(); im.onload = () => paint(im); im.src = c.avatar; }
+      if (c.avatar && !SKIN) { const im = new Image(); im.onload = () => paint(im); im.src = c.avatar; }
       const blob = () => new Promise(r => cv.toBlob(r, 'image/png'));
       const flash = (b, t) => { const o = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = o; }, 1600); };
-      const save = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = `${(c.handle || c.name).replace(/[^\w.-]/g, '')}-channel-surf.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+      const save = async () => { const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = SKIN ? 'i-confess.png' : `${(c.handle || c.name).replace(/[^\w.-]/g, '')}-channel-surf.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
       $('.save', el).onclick = () => { tally('save'); save(); };
       $('.join', el).onclick = () => bank('go', 'subscribe');
       $('.share', el).onclick = async e => {
         tally('share');
-        const b = e.currentTarget, file = new File([await blob()], 'channel-surf.png', { type: 'image/png' });
+        const b = e.currentTarget, file = new File([await blob()], SKIN ? 'i-confess.png' : 'channel-surf.png', { type: 'image/png' });
         const data = { text: invite };
         try {
           if (navigator.canShare?.({ files: [file] })) await navigator.share({ ...data, files: [file] });
@@ -1243,13 +1256,13 @@
         } catch (err) { if (err.name !== 'AbortError') flash(b, 'try save instead'); }
       };
       $('.more', el).onclick = () => { home(); at.value = ''; history.replaceState(null, '', location.pathname); at.focus(); };
-      return fresh => { if (fresh) sfx.good(); };
+      return fresh => { if (SKIN) paint(); if (fresh) sfx.good(); };
     });
     return s;
   }
 
   tally('open');
-  const start = new URLSearchParams(location.search).get('c');
-  $('#intro h1').textContent = 'channel surf';
+  const start = SKIN?.who || new URLSearchParams(location.search).get('c');
+  $('#intro h1').textContent = SKIN?.name || 'channel surf';
   if (start) { at.value = start; tune(start, false, true); } else lucky(true);
 })();
