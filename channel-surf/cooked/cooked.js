@@ -42,6 +42,24 @@
   const load = () => fetch('/api/streamers').then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => { L = j.list.filter(c => c.avatar && c.top.length); L = L.filter(vid); D = Object.fromEntries(L.map(c => [c.key, c])); if (L.length < 8) throw 0; });
   let loading = load(); loading.catch(() => {});
 
+  /* ---------- who's texting you ----------
+     It depends who you said you were. Each text is who it's from, what they say, and what you say back. One with a 1 on the end turns the telly down. */
+  const CAST = {
+    kid: { by: 'mum', texts: [['mum', 'dinner soon', '2 mins'], ['dad', 'turn it DOWN', 'i AM', 1], ['mum', 'have you done your homework', 'basically'], ['your sister', 'i’m telling mum', 'DON’T'], ['mum', 'DINNER', '2 mins'], ['dad', 'i said DOWN', 'it IS', 1], ['nan', 'what’s a skibidi', 'nan no'], ['mum', 'i’m coming up', 'uh oh']],
+      time: ['that’s a whole bath', 'you could have learnt the recorder', 'your eyes have gone square'], more: '5 more mins', pop: ['mum', 'that was TWELVE POUNDS.'], ads: [['🥦', 'broccoli'], ['🧦', 'clean socks'], ['🪥', 'brushing teeth'], ['🚿', 'having a wash']],
+      live: ['mum', 'hi love', 'how do i turn it down', 'are you wearing a coat'], end: ['dinner’s <em>ready</em>', 'mum has joined', 'then mum walked in.', 'mum'] },
+    zoomer: { by: 'your landlord', texts: [['work', 'are you online?', 'no'], ['your flatmate', 'turn it DOWN', 'you turn it down', 1], ['the group chat', 'bro where ARE you', 'nearly there'], ['your bank', '£9.99. again?', 'worth it'], ['mum', 'are you eating', 'crisps count'], ['your flatmate', 'i can hear it through the WALL', 'it’s off', 1], ['work', 'quick call?', 'my wifi died'], ['the group chat', 'we left without you', 'fair']],
+      time: ['you said one video', 'you could have replied to that text', 'your plants are dead'], more: 'one more video', pop: ['your flatmate', 'that was MINE.'], ads: [['💸', 'the rent'], ['🧽', 'cleaning the oven'], ['🗑️', 'bin day']],
+      live: ['your boss', 'is this you?', 'you said you were ill', 'see you monday'], end: ['work <em>saw it</em>', 'your boss has joined', 'then my boss joined.', 'my boss'] },
+    boomer: { by: 'your kids', texts: [['your kid', 'why are you on this', 'research'], ['your kid', 'turn it DOWN you’re in public', 'which button', 1], ['your sister', 'is this you??', 'no'], ['your kid', 'that’s not how you say rizz', 'it is now'], ['the school', 'pick-up was 10 mins ago', 'OH NO'], ['your kid', 'it’s still LOUD', 'WHAT?', 1], ['your kid', 'please don’t do the dance', 'doing it'], ['your kid', 'i’m blocking you', 'ok love x']],
+      time: ['you told THEM two minutes', 'your tea’s gone cold', 'your glasses are on your head'], more: 'how do i close this', pop: ['your kid', 'you owe me TWELVE POUNDS.'], ads: [['📱', 'a new phone'], ['🐶', 'a dog'], ['🍗', 'nuggets. again']],
+      live: ['your kid', 'omg', 'turn it OFF', 'my friends can SEE you'], end: ['please <em>STOP</em>', 'your kids have joined', 'then my kids found out.', 'my kids'] },
+    streamer: { by: 'your sponsor', texts: [['your mod', 'chat is dead', 'it’s just quiet'], ['your one viewer', 'too LOUD turn it DOWN', 'sorry king', 1], ['a sponsor', 'we can pay you in crisps', 'deal'], ['nan', 'i subscribed. what now', 'ring the bell nan'], ['your mod', 'you’ve been on mute for an hour', 'WHAT'], ['your one viewer', 'still LOUD', 'it’s called energy', 1], ['the algorithm', 'no', 'please'], ['mum', 'get a job', 'this IS the job']],
+      time: ['that’s 0 new followers', 'you could have uploaded by now', 'the algorithm forgot you'], more: 'it’s content', pop: ['your mod', 'CLIP IT. CLIP IT.'], ads: [['🥔', 'a potato'], ['🧦', 'one sock'], ['🪑', 'a chair. just a chair']],
+      live: ['nan', 'hello dear', 'how do i turn it down', 'are you wearing a coat'], end: ['wifi’s <em>gone</em>', 'mum unplugged it', 'then mum unplugged it.', 'nan'] },
+  };
+  const cast = () => CAST[me.role] || CAST.kid;
+
   /* ---------- the sounds every edit uses, all made from scratch here ---------- */
   let ac, out, wet, loud = true, nb;
   const wake = () => {
@@ -188,7 +206,7 @@
     t.fresh = () => { deck = []; t.flips = 0; label(); };
     t.label = label;
     t.rest = () => { t.on = false; clearTimeout(timer); clearTimeout(hop); root.classList.add('solo'); p?.pauseVideo?.(); session('playback'); };
-    t.back = () => { root.classList.remove('solo'); if (t.on) return; t.on = true; session('auto'); $('#snd').setAttribute('aria-pressed', loud); if (p) { p.playVideo(); check(); } };
+    t.back = () => { root.classList.remove('solo'); if (t.on) return; t.on = true; t.tease = false; session('auto'); $('#snd').setAttribute('aria-pressed', loud); if (p) { p.playVideo(); check(); } };
     t.mute = sound;
     // Mum said turn it down. It does go down. Then it sort of comes back up.
     let vol = 0; const knob = n => { p?.setVolume?.(n * 6); if (out) out.gain.value = .08 * n; led.textContent = n > 9 ? 'MAX' : n; $('b', by).textContent = 'volume'; $('small', by).textContent = '▮'.repeat(n) + '▯'.repeat(10 - n); };
@@ -371,21 +389,21 @@
   /* a squishy. You know what's going to happen */
   const DOUGH = '<svg viewBox="0 0 300 250" aria-hidden="true"><path d="M150 22C168 6 184 20 178 38C246 52 290 112 284 170C280 220 226 238 150 238S20 220 16 170C10 112 54 52 122 38C116 20 132 6 150 22Z" fill="var(--sq,#ffd3e6)" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="M122 38Q110 60 88 72M150 26V66M178 38Q190 60 212 72" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round" opacity=".35"/><ellipse cx="78" cy="112" rx="22" ry="12" fill="#fff" opacity=".8" transform="rotate(-35 78 112)"/><g class="eyes"><circle cx="104" cy="146" r="15" fill="#111"/><circle cx="196" cy="146" r="15" fill="#111"/><circle cx="109" cy="140" r="5" fill="#fff"/><circle cx="201" cy="140" r="5" fill="#fff"/></g><ellipse cx="72" cy="176" rx="17" ry="10" fill="#ff5f9e" opacity=".6"/><ellipse cx="228" cy="176" rx="17" ry="10" fill="#ff5f9e" opacity=".6"/><path class="gob" d="M132 168Q150 190 168 168" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/><ellipse class="aah" cx="150" cy="182" rx="17" ry="21" fill="#7a1232" stroke="#111" stroke-width="6"/></svg>';
   const squish = el => {
-    const SAY = ['squish it', 'again', 'again', 'it likes it', 'harder', 'careful', 'CAREFUL', 'it’s your last one', 'mum said DON’T'], COL = ['#ffd3e6', '#d9c8ff', '#bfeaff', '#c9ffd2', '#fff2a8', '#ffcf9e', '#ffab9e', '#ff8a8a', '#ff5f5f']; let n = 0, done;
+    const SAY = ['squish it', 'again', 'again', 'it likes it', 'harder', 'careful', 'CAREFUL', 'it’s your last one', `${cast().pop[0]} said DON’T`], COL = ['#ffd3e6', '#d9c8ff', '#bfeaff', '#c9ffd2', '#fff2a8', '#ffcf9e', '#ffab9e', '#ff8a8a', '#ff5f5f']; let n = 0, done;
     el.innerHTML = `${T('don’t <em>pop it</em>')}<button class="dough" type="button" data-hold aria-label="squish it">${DOUGH}</button><p class="big">${SAY[0]}</p>`; const b = $('.dough', el), say = $('.big', el); const c = D.moriahelizabeth || D.salishmatter; if (c) tv.play(vid(c), c.key);
     const down = e => {
       if (done) return; e?.preventDefault?.(); n++; b.classList.remove('up'); void b.offsetWidth; b.classList.add('dn'); S.squeak(n); navigator.vibrate?.(12); setTimeout(up, 170);
       if (n >= SAY.length) return pop4(); say.textContent = SAY[n]; b.style.setProperty('--sq', COL[n]); b.style.setProperty('--g', 1 + n * .045);
     };
     const up = () => { b.classList.remove('dn'); b.classList.add('up'); };
-    const pop4 = () => { done = true; b.classList.add('gone'); S.pop(); boom(); S.slime(); burst(['💦', '🫧', '🩷', '💥'], 40); cook(5); tag('weird', 'funny'); setTimeout(() => { if (gone(el)) return; swap(el, 'you <em>popped it</em>'); say.outerHTML = '<p class="mum pop"><b>mum</b>that was TWELVE POUNDS.</p>'; paid = at; cash(-12); S.msg(); fit(el); ready(); share({ top: 'i was told not to', big: 'i popped it', line: 'that was twelve pounds.', bg: '#ff5fb0', text: 'i popped the squishy. i was told not to. you try:' }); }, 700); };
+    const pop4 = () => { done = true; b.classList.add('gone'); S.pop(); boom(); S.slime(); burst(['💦', '🫧', '🩷', '💥'], 40); cook(5); tag('weird', 'funny'); setTimeout(() => { if (gone(el)) return; swap(el, 'you <em>popped it</em>'); const [from, says] = cast().pop; say.outerHTML = `<p class="mum pop"><b>${from}</b>${says}</p>`; paid = at; cash(-12); S.msg(); fit(el); ready(); share({ top: 'i was told not to', big: 'i popped it', line: 'that was twelve pounds.', bg: '#ff5fb0', text: 'i popped the squishy. i was told not to. you try:' }); }, 700); };
     b.addEventListener('pointerdown', down); b.addEventListener('keydown', e => { if ([' ', 'Enter'].includes(e.key) && !e.repeat) down(e); });
   };
 
-  /* an advert from mum. The skip button doesn't want to be pressed */
+  /* an advert, from mum or whoever's paying. The skip button doesn't want to be pressed */
   const advert = el => {
-    const NO = ['skip', 'nope', 'too slow', 'over here', 'lol', 'ok FINE'], [em, what] = pick([['🥦', 'broccoli'], ['🧦', 'clean socks'], ['🪥', 'brushing teeth'], ['🚿', 'having a wash']]); let n = 0, tm, left = 3;
-    el.innerHTML = `<p class="who">an advert from mum</p><div class="veg" aria-hidden="true">${em}</div>${T(`<em>${what}</em>`)}<button class="btn skip" type="button" disabled>skip in 3</button>`; const b = $('.skip', el);
+    const NO = ['skip', 'nope', 'too slow', 'over here', 'lol', 'ok FINE'], [em, what] = pick(cast().ads); let n = 0, tm, left = 3;
+    el.innerHTML = `<p class="who">an advert from ${cast().by}</p><div class="veg" aria-hidden="true">${em}</div>${T(`<em>${what}</em>`)}<button class="btn skip" type="button" disabled>skip in 3</button>`; const b = $('.skip', el);
     const go3 = [2, 1, 2, 3, 1, 0]; leave = () => clearInterval(tm); tm = setInterval(() => { left = go3.shift(); S.tick(); if (left) { b.textContent = `skip in ${left}`; if (left === 3) S.nope(); return; } clearInterval(tm); b.disabled = false; b.textContent = NO[0]; b.classList.add('run'); }, 650);
     const hop = e => { if (b.disabled || n >= NO.length - 1) return; e.preventDefault(); n++; b.textContent = NO[n]; pick([S.boing, S.quack, S.nope])(); cook(1); const w = el.clientWidth - b.offsetWidth - 28, h = el.clientHeight - b.offsetHeight - 90, last = n === NO.length - 1; b.style.left = last ? '50%' : 14 + Math.random() * w + 'px'; b.style.top = last ? '62%' : 64 + Math.random() * h + 'px'; b.classList.toggle('mid2', last); setTimeout(() => { b.dataset.ok = last ? 1 : ''; }, 200); };
     b.addEventListener('pointerdown', hop); b.onclick = e => { if (b.dataset.ok) { S.ding(); tag('bad'); go(at + 1); } else if (!e.detail) hop(e); };
@@ -440,10 +458,10 @@
   /* would mum allow it */
   const mum = el => {
     const list = [pick(['salishmatter', 'jordanmatter', 'moriahelizabeth']), ...mix(['ishowspeed', 'caseoh_', 'jynxzi', 'cocomelon', 'benazelart', 'kaicenat', 'unspeakable', 'ksi', 'sidemen', 'ryansworld', 'blippi', 'ninja', 'typicalgamer', 'markiplier', 'stokestwins'])].map(k => D[k]).filter(c => c && plays(c).length).slice(0, 3); let i = 0, yes = 0, busy;
-    const show = () => { busy = false; const c = list[i]; tv.play(vid(c), c.key); el.innerHTML = `${T('would mum <em>allow it?</em>')}<p class="who">${esc(nm(c))}</p><div class="yn"><button class="no" type="button">NO</button><button class="ye" type="button">YES</button></div>`; fit(el); $('.no', el).onclick = () => vote(0); $('.ye', el).onclick = () => vote(1); };
+    const show = () => { busy = false; const c = list[i]; tv.play(vid(c), c.key); el.innerHTML = `${T(`would ${me.role === 'boomer' ? 'you' : 'mum'} <em>allow it?</em>`)}<p class="who">${esc(nm(c))}</p><div class="yn"><button class="no" type="button">NO</button><button class="ye" type="button">YES</button></div>`; fit(el); $('.no', el).onclick = () => vote(0); $('.ye', el).onclick = () => vote(1); };
     const vote = async on => {
-      if (busy) return; busy = true; const c = list[i]; yes += on; tag(on ? 'good' : 'bad'); on ? S.ding() : S.scratch(); cook(2); $('.yn', el).outerHTML = `<p class="mum pop"><b>mum</b>${esc(WHO[c.key][1])}</p>`; S.msg(); fit(el); await wait(2100); if (gone(el)) return; if (++i < list.length) return show();
-      swap(el, `mum said yes to <em>${yes}</em>`); yes ? S.good() : S.womp(); ready(); share({ top: `mum on ${nm(c)}`, big: WHO[c.key][1], face: c.avatar, bg: '#ff7a1a', text: `mum on ${nm(c)}: “${WHO[c.key][1]}”` });
+      if (busy) return; busy = true; const c = list[i]; yes += on; tag(on ? 'good' : 'bad'); on ? S.ding() : S.scratch(); cook(2); $('.yn', el).outerHTML = `<p class="mum pop"><b>${me.role === 'boomer' ? 'you' : 'mum'}</b>${esc(WHO[c.key][1])}</p>`; S.msg(); fit(el); await wait(2100); if (gone(el)) return; if (++i < list.length) return show();
+      swap(el, `${me.role === 'boomer' ? 'you' : 'mum'} said yes to <em>${yes}</em>`); yes ? S.good() : S.womp(); ready(); share({ top: `${me.role === 'boomer' ? 'me' : 'mum'} on ${nm(c)}`, big: WHO[c.key][1], face: c.avatar, bg: '#ff7a1a', text: `${me.role === 'boomer' ? 'me' : 'mum'} on ${nm(c)}: “${WHO[c.key][1]}”` });
     };
     show();
   };
@@ -534,8 +552,8 @@
     const cv = $('.mine', el); cv.width = 1280; cv.height = 720; cv.getContext('2d').drawImage(card, 0, 0); const log = $('.log', el), add = (t, who = pick(NAMES)) => { log.insertAdjacentHTML('beforeend', `<div><b style="color:${INKS[who.length % 6]}">${who}</b>${t}</div>`); while (log.children.length > 9) log.firstChild.remove(); };
     const seen = v => { n = v; peak = Math.max(peak, n); $('.n span', el).textContent = `${full(n)} watching`; }, RE = { boom: ['BOOM', 'i felt that'], horn: ['MY EARS', 'again'], pipe: ['who dropped that', 'PIPE'], goat: ['GOAT', '🐐🐐🐐'] };
     $$('[data-s]', el).forEach(b => b.onclick = () => { if (over) return; hits++; S[b.dataset.s](); if (b.dataset.s === 'boom') boom(); burst(['😂', '💀', '🔥', '😭'], 7, undefined, innerHeight * .5); add(pick(RE[b.dataset.s])); seen(n + 1 + rand(3 + hits)); cook(1); if (hits === 10) end(); });
-    ['first', 'who is this', 'LETS GO'].forEach((t, i) => later(400 + i * 900, () => add(t))); later(3200, () => { add('hi love', 'mum'); seen(n + 1); }); later(6500, () => add('how do i turn it down', 'mum')); later(10000, () => add('are you wearing a coat', 'mum')); later(14500, () => end());
-    const end = async () => { if (over) return; over = true; dinner(1); if (hits > 9) tag('loud', 'loud', 'game'); S.knock(); await wait(900); if (!el.isConnected) return; S.scratch(); el.insertAdjacentHTML('beforeend', `<div class="door pop"><h2 class="t">${me.role === 'boomer' ? 'mum <em>STOP</em>' : 'dinner’s <em>ready</em>'}</h2><p class="big">${me.role === 'boomer' ? 'your kids have joined' : 'mum has joined'}</p></div>`); fit(el); boom(); setTimeout(S.womp, 500); me.peak = peak; share({ top: 'i went live', big: `${full(peak)} viewers`, line: 'then mum walked in.', cv: card, bg: '#ff1838', text: `i went live. ${full(peak)} viewers. then mum walked in.` }); ready('who am i?'); }; leave = () => { over = true; timers.forEach(clearTimeout); };
+    ['first', 'who is this', 'LETS GO'].forEach((t, i) => later(400 + i * 900, () => add(t))); const [them, ...say] = cast().live; later(3200, () => { add(say[0], them); seen(n + 1); }); later(6500, () => add(say[1], them)); later(10000, () => add(say[2], them)); later(14500, () => end());
+    const end = async () => { if (over) return; over = true; dinner(1); if (hits > 9) tag('loud', 'loud', 'game'); S.knock(); await wait(900); if (!el.isConnected) return; S.scratch(); el.insertAdjacentHTML('beforeend', `<div class="door pop"><h2 class="t">${cast().end[0]}</h2><p class="big">${cast().end[1]}</p></div>`); fit(el); boom(); setTimeout(S.womp, 500); me.peak = peak; share({ top: 'i went live', big: `${full(peak)} viewers`, line: cast().end[2], cv: card, bg: '#ff1838', text: `i went live. ${full(peak)} viewers. ${cast().end[2]}` }); ready('who am i?'); }; leave = () => { over = true; timers.forEach(clearTimeout); };
   };
 
   /* the verdict */
@@ -551,7 +569,7 @@
     }, calm ? 100 : 1900);
   };
   const final = h => ({ top: 'which streamer am i?', big: `i’m ${nm(me.am)}`, cv: card, bg: '#ff9d00', q: `am=${me.key}&beat=${h}`, text: `i’m ${nm(me.am)}. ${me.why}. which streamer are you?`,
-    rows: [['brain cooked', `${h}%`], ['screen time', clock(secs)], ['won (not real)', pounds(money)], ['my goat', me.goat ? nm(me.goat) : 'too many'], ['my ' + (me.role === 'kid' ? 'bestie' : 'crush'), me.crush ? nm(me.crush) : 'a secret'], ['peak viewers', `${full(me.peak || 1)}, mostly mum`]] });
+    rows: [['brain cooked', `${h}%`], ['screen time', clock(secs)], ['won (not real)', pounds(money)], ['my goat', me.goat ? nm(me.goat) : 'too many'], ['my ' + (me.role === 'kid' ? 'bestie' : 'crush'), me.crush ? nm(me.crush) : 'a secret'], ['peak viewers', `${full(me.peak || 1)}, mostly ${cast().end[3]}`]] });
   /* the end: a card to show off, and the three things to do next */
   const end4 = el => {
     if (!me.am) { me.am = D.mrbeast || L[0]; me.why = 'gives it all away'; me.key = me.am.key; paint(card, Math.max(level, 1)); }
@@ -568,22 +586,22 @@
     ['lvl', '#ff0033', 'punch', chapter(1, 'meet the <em>streamers</em>')], ['', '', 'slide', biggest], ['', '#ff0033', 'punch', numbers], ['', '#ff4b2e', 'whip', weird], ['set', '', 'slide', goat], ['', '#ff5fb0', 'whip', bestie], ['', '#ffb800', 'slide', mum],
     ['lvl', '#1238ff', 'punch', chapter(2, 'beat the <em>challenges</em>')], ['', '#8fd8ff', 'whip', squish], ['', '#ff9d00', 'slide', slime], ['', '', 'punch', mash], ['', '#fff', 'whip', advert], ['rays', '', 'punch', grab], ['', '#58b9ff', 'whip', grass],
     ['lvl', '#0fae3c', 'punch', chapter(3, 'channel <em>you</em>')], ['', '#ffd000', 'slide', dare], ['set solo', '', 'punch', booth], ['stream solo', '#16161a', 'slide', live], ['set', '', 'punch', verdict], ['set solo end', '', 'whip', end4]];
-  /* mum, all the way through. She can't be blocked, only told "2 mins" */
-  const NAG = ['dinner soon', 'turn it DOWN', 'who are you talking to', 'DINNER', 'i said DOWN', 'i can HEAR you tapping', 'it’s going cold', 'i’m coming up']; let nagged = 0, nagT;
+  /* somebody texts you all the way through. They can't be blocked, only answered */
+  let nagged = 0, nagT;
   const hush = () => { clearTimeout(nagT); $$('.nag').forEach(x => x.remove()); };
   const nag = i => {
-    hush(); if (nagged >= NAG.length || !NAGS.has(SHOW[i][3])) return;
-    const drop = () => { const b = document.createElement('button'), k = $$('.nag').length; b.type = 'button'; b.className = 'nag'; b.style.setProperty('--k2', k); const says = NAG[nagged++], down = says.includes('DOWN'); b.innerHTML = `<b>mum</b>${says}`; b.setAttribute('aria-label', 'answer mum'); document.body.append(b); S.msg(); navigator.vibrate?.([30, 40, 30]);
-      b.onclick = e => { e.stopPropagation(); b.innerHTML = `<b>you</b>${down ? 'i AM' : '2 mins'}`; b.classList.add('me2'); S.whoosh(); if (down) tv.hush(); cook(1); setTimeout(() => b.remove(), 650); }; if (k < 1 && nagged < NAG.length) nagT = setTimeout(drop, 3800); };
+    hush(); if (nagged >= cast().texts.length || !NAGS.has(SHOW[i][3])) return;
+    const drop = () => { const b = document.createElement('button'), k = $$('.nag').length; b.type = 'button'; b.className = 'nag'; b.style.setProperty('--k2', k); const [from, says, back, down] = cast().texts[nagged++]; b.innerHTML = `<b>${from}</b>${says}`; b.setAttribute('aria-label', `${from}: ${says}. answer`); document.body.append(b); S.msg(); navigator.vibrate?.([30, 40, 30]);
+      b.onclick = e => { e.stopPropagation(); b.innerHTML = `<b>you</b>${back}`; b.classList.add('me2'); S.whoosh(); if (down) tv.hush(); cook(1); setTimeout(() => b.remove(), 1000); }; if (k < 1 && nagged < cast().texts.length) nagT = setTimeout(drop, 3800); };
     nagT = setTimeout(drop, 2400);
   };
   /* screen time. The time on it is real */
-  const TIMES = [['⏳', 'that’s a whole bath'], ['🥴', 'you could have learnt the recorder'], ['👀', 'your eyes have gone square']]; let warned = 0, warnT;
+  const TIMES = ['⏳', '🥴', '👀']; let warned = 0, warnT;
   const warn = i => {
     clearTimeout(warnT); $('.warn')?.remove(); if (warned >= TIMES.length || !WARNS.has(SHOW[i][3])) return;
     warnT = setTimeout(() => {
-      const [e, why] = TIMES[warned++], d = document.createElement('div'); d.className = 'warn'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'screen time');
-      d.innerHTML = `<div class="pop"><span aria-hidden="true">${e}</span><h2>screen time</h2><b>${clock(secs)}</b><p>${me.role === 'boomer' && warned === 1 ? 'you told THEM two minutes' : why}</p><button class="btn mega" type="button">5 more mins</button></div>`; document.body.append(d); S.nope(); setTimeout(S.nope, 260); navigator.vibrate?.([60, 50, 60]);
+      const e = TIMES[warned], why = cast().time[warned++], d = document.createElement('div'); d.className = 'warn'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'screen time');
+      d.innerHTML = `<div class="pop"><span aria-hidden="true">${e}</span><h2>screen time</h2><b>${clock(secs)}</b><p>${why}</p><button class="btn mega" type="button">${cast().more}</button></div>`; document.body.append(d); S.nope(); setTimeout(S.nope, 260); navigator.vibrate?.([60, 50, 60]);
       const n = setInterval(() => { if (!d.isConnected) return clearInterval(n); $('b', d).textContent = clock(secs); }, 500); $('.btn', d).onclick = b => { b.currentTarget.textContent = 'FINE.'; S.boing(); cook(3); d.classList.add('off'); setTimeout(() => d.remove(), 380); };
     }, 900);
   };
