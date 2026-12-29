@@ -284,3 +284,18 @@ test('copes with a channel that has been away for years', () => {
   assert.equal(r.quiet, 900);
   assert.equal(r.type.name, 'left us on read');
 });
+
+test('a link to one artist previews as that artist, and anything odd falls back safely', () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { slim } = require('../../../channel-surf/api/_artist.js'), { dress } = require('../../../channel-surf/api/page.js');
+  const html = require('node:fs').readFileSync(require('node:path').join(process.cwd(), 'channel-surf/index.html'), 'utf8');
+  const channel = { id: 'UC1', name: 'A$AP "Q" <b>', handle: '@a&b', avatar: '' };
+  const out: string = dress(html, slim({ channel, first: { at: '2011-04-12T00:00:00Z' } }), 'channel-surf.vercel.app');
+  assert.ok(out.includes('<meta property="og:title" content="A$AP &quot;Q&quot; &lt;b&gt; on channel surf">'));
+  assert.ok(out.includes('<meta property="og:image" content="https://channel-surf.vercel.app/api/card?c=%40a%26b">'));
+  assert.ok(out.includes('all the way back to 2011'));
+  assert.ok(!out.includes('share.jpg'));
+  // Lettering we do not have uses the @, and with neither there is no card.
+  assert.equal(slim({ channel: { ...channel, name: '방탄소년단' }, first: null }).show, '@a&b');
+  assert.equal(slim({ channel: { ...channel, name: '방탄소년단', handle: '' }, first: null }), null);
+});
