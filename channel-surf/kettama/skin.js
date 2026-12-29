@@ -102,6 +102,7 @@
     },
     called: { 'time machine': 'back to the start', 'fan comments': 'the scriptures', vote: 'signed in blood', 'dream video': 'the summoning', 'share it': 'your round' },
     words: [
+      [' made by leon diaper', ''],
       ['tonight’s artist', 'tonight, till late'], ['they make noises', 'they bite'], [/their (\d+) biggest videos\./, 'his $1 biggest.'], ['the top 5 on their channel. taller means more views.', 'tallest candle, most views.'],
       ['which has more views?', 'which one’s bigger?'], ['fancy a trip back in time?', 'back to the very start?'], ['take me back', 'dig it up'], ['to the oldest video on their channel.', 'the first video on his channel.'],
       [/their top (\d+) shorts\./, 'his top $1 shorts.'], ['what the fans say.', 'what the faithful say.'], ['dream up another', 'summon another'], ['dreaming…', 'chanting…'], ['real youtube comments. tap for another.', 'real youtube comments. tap for more, amen.'],
