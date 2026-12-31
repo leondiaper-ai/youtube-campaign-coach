@@ -358,9 +358,28 @@
     for (let i = 0; i < px.length; i++) { const v = Math.random() < .5 ? 17 : light; px[i] = SKIN?.snow ? SKIN.snow[+(v > 17)] : 0xff000000 | v << 16 | v << 8 | v; }
     c.putImageData(im, 0, 0);
   };
+  // Between screens: a burst of the same static, over in a third of a second. It sits under the little telly, so the video stays clear.
+  // Drawn off screen and copied over: with the bar on top of it, a WebGL canvas can lose a strip along its top edge.
+  const blank = vcr && document.createElement('canvas'), mist = vcr && document.createElement('canvas'), fog = vcr && tape(mist);
+  if (fog) { blank.width = blank.height = 2; blank.fresh = true; $('#zap').classList.add('real'); }
+  let burst = 0;
   const zap = () => {
     if (calm) return;
-    const z = $('#zap'); let n = 0;
+    const z = $('#zap');
+    if (fog) {
+      cancelAnimationFrame(burst);
+      const w = innerWidth, h = innerHeight; if (z.width !== w || z.height !== h) { z.width = mist.width = w; z.height = mist.height = h; }
+      let from = 0, drawn = 0;
+      const go = ms => {
+        from ||= ms; const a = (ms - from) / 340;
+        if (a >= 1) { z.style.opacity = 0; return; }
+        if (ms - drawn >= 30) { drawn = ms; fog(blank, ms, { snow: 1, roll: 0, curve: 0, lines: Math.max(120, Math.round(h / 3)) }); z.getContext('2d').drawImage(mist, 0, 0); }
+        z.style.opacity = a < .35 ? .94 : .94 * (1 - (a - .35) / .65) ** 1.4;
+        burst = requestAnimationFrame(go);
+      };
+      burst = requestAnimationFrame(go); return;
+    }
+    let n = 0;
     const go = () => { snow(z, 246); z.style.opacity = n < 5 ? .75 : 0; if (n++ < 5) setTimeout(go, 28); };
     go();
   };
@@ -414,6 +433,15 @@
     let i = 0; status.textContent = WAIT[0]; deck.put('wait', WAIT[0]);
     chatter = setInterval(() => { status.textContent = WAIT[++i % WAIT.length]; deck.put('wait', status.textContent); sfx.tick(); }, 1500);
   };
+  // The picture wobbles, then locks on to a name, before the video takes over. The video itself is never touched.
+  let hurry = null;
+  const landOn = async d => {
+    if (!vcr || calm) return;
+    if (document.fonts) await Promise.race([document.fonts.load('800 80px "Bricolage Grotesque"'), new Promise(ok => setTimeout(ok, 600))]).catch(() => {});
+    clearInterval(blips);
+    const name = clip(d.channel.name.toLowerCase(), 30); status.textContent = name; deck.put('card', name, 'tonight:');
+    await new Promise(ok => { hurry = ok; setTimeout(ok, 1300); }); hurry = null;
+  };
   let demo = false, pending = null;
   // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
   const standby = d => {
@@ -428,6 +456,8 @@
     status.innerHTML = d ? `<span><small>tonight</small>${esc(clip(d.channel.name.toLowerCase(), 30))}</span>` : '';
     deck.put(d && !tv.on ? 'card' : '', d ? clip(d.channel.name.toLowerCase(), 30) : '', 'tonight:'); // with music, the glass holds the real player instead
     if (d && tv.on) tv.inGlass();
+    // Only the red case moves, and only once the player has been placed, so it always sits square in the glass.
+    if (vcr) { form.classList.remove('jolt'); if (d) { void form.offsetWidth; form.classList.add('jolt'); } }
   };
   const launch = () => { const d = pending; standby(null); show(d); zap(); };
   const home = () => { stopVideo(); tv.away(); feed.hidden = true; bar.hidden = true; $('#intro').hidden = false; $('#intro h1').textContent = 'pick an artist'; };
@@ -444,6 +474,7 @@
     } catch { /* offline: the message below covers it */ }
     await hopping;
     const music = !!d && await tv.load(d);
+    if (d && isDemo) await landOn(d);
     busy(false);
     // A random artist is only the welcome. If it will not load, go straight to the question.
     if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'pick an artist'; return; }
@@ -467,7 +498,7 @@
   form.addEventListener('submit', e => {
     e.preventDefault(); at.blur();
     if (!pending) return tune(at.value);
-    if (form.classList.contains('flick')) { pressed = true; return; } // between channels: play the next one as soon as it lands
+    if (form.classList.contains('flick')) { pressed = true; hurry?.(); return; } // between channels: play the next one as soon as it lands
     launch(); tv.start();
   });
   $('.glass').onclick = () => { if (pending) form.requestSubmit(); };
@@ -514,8 +545,10 @@
     status.setAttribute('aria-live', 'off');
     form.classList.remove('standby', 'video'); form.classList.add('busy'); fuzz(true); flick(true); tv.away();
     $('#tonight').textContent = 'what else is on…'; $('#tonight').style.setProperty('--n', 1);
-    await Promise.all([tv.load(d), new Promise(ok => setTimeout(ok, 1100))]);
+    await Promise.all([tv.load(d), new Promise(ok => setTimeout(ok, vcr && !calm ? 2000 : 1100))]);
     if (pending !== from) return; // they went to pick their own
+    if (!pressed) await landOn(d);
+    if (pending !== from) return;
     standby(d);
     if (pressed) { pressed = false; launch(); tv.start(); }
   };

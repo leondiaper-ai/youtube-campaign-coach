@@ -25,6 +25,12 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .busy .glass canvas{opacity:.28}
 /* the glass playing tape: the words are drawn on it, and stay on the page for screen readers */
 .glass #tape{opacity:0;image-rendering:auto;z-index:1;pointer-events:none}.taped .glass #tape{opacity:1}.taped .glass{background:#070808}.taped #status{opacity:0}
+/* its light on the wall behind, and a small jolt as the video comes through. Both stay off the player */
+.telly{position:relative}.telly::before{content:"";position:absolute;inset:-22% -34%;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(closest-side,#a9c4d6 20%,transparent);transition:opacity .5s}
+.taped.telly::before{opacity:.2;animation:tube .9s steps(1) infinite}.jolt.telly::before{opacity:.1;animation:tubeon .55s steps(1)}
+@keyframes tube{0%,100%{opacity:.2}14%{opacity:.16}31%{opacity:.23}47%{opacity:.18}63%{opacity:.24}82%{opacity:.17}}@keyframes tubeon{0%{opacity:.3}25%{opacity:.14}50%{opacity:.24}75%{opacity:.12}}
+.jolt .set{animation:jolt .34s ease-out}.jolt .ears{animation:twang .6s ease-out;transform-origin:50% 100%}
+@keyframes jolt{0%{transform:translate(-2px,1px)}25%{transform:translate(2px,-1px)}55%{transform:translate(-1px,1px)}100%{transform:none}}@keyframes twang{0%{transform:rotate(-3deg)}35%{transform:rotate(2.2deg)}70%{transform:rotate(-1deg)}100%{transform:none}}
 .glass input{position:relative;width:88%;text-align:center;font-size:clamp(26px,8vw,54px);letter-spacing:-.026em;outline:0;caret-color:var(--red)}
 .glass input::placeholder{color:#111;opacity:.32}
 .busy .glass input{opacity:0}
@@ -114,6 +120,7 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 @keyframes peek{0%,100%{transform:none}22%,78%{transform:translateY(calc(-92px - var(--bar) - env(safe-area-inset-bottom)))}50%{transform:translateY(calc(-104px - var(--bar) - env(safe-area-inset-bottom)))}}
 #next:focus-visible,#sound:focus-visible{outline-offset:-7px}
 #zap{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;opacity:0;z-index:4}
+#zap.real{image-rendering:auto}
 
 /* 1 name */
 .name{height:100%;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
