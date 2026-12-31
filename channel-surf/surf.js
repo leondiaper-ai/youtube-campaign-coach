@@ -281,6 +281,78 @@
   if (SKIN?.noises) Object.assign(sfx, SKIN.noises(tone, hiss));
 
   /* ---------- telly static ---------- */
+  /* Tape: takes a flat picture and plays it back like a worn VHS on curved glass. Colour smears and lags, lines wobble, a dark bar rolls down.
+     Only ever for our own static and title cards. Never put it over a video: YouTube's rules say nothing goes on top of their player. */
+  /* eslint-disable */
+  function tape(c){var g=c.getContext('webgl',{alpha:false,antialias:false});if(!g)return null;
+  var F='precision highp float;uniform sampler2D m;uniform vec2 r;uniform float t,f,snow,roll,cv,ln;varying vec2 u;'+
+  'float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}'+
+  'float n1(float x){float i=floor(x);float k=x-i;k=k*k*(3.-2.*k);return mix(h(vec2(i,7.)),h(vec2(i+1.,7.)),k);}'+
+  'float hx(float x,float l){float i=floor(x),k=x-i;k=k*k*(3.-2.*k);return mix(h(vec2(i,l)),h(vec2(i+1.,l)),k);}'+
+  'vec3 yc(vec3 c){return vec3(dot(c,vec3(.299,.587,.114)),dot(c,vec3(.596,-.274,-.322)),dot(c,vec3(.211,-.523,.312)));}'+
+  'vec3 rg(vec3 c){return vec3(c.x+.956*c.y+.621*c.z,c.x-.272*c.y-.647*c.z,c.x-1.106*c.y+1.703*c.z);}'+
+  'void main(){vec2 p=u*2.-1.;p*=1.+cv*vec2(p.y*p.y,p.x*p.x)*vec2(.75,1.);vec2 q=p*.5+.5;'+
+  'vec2 e=abs(p);float ed=pow(pow(e.x,9.)+pow(e.y,9.),1./9.);float gl=cv>0.?smoothstep(1.,1.-5./r.y,ed):1.;'+
+  'float L=floor(q.y*ln),fr=mod(f,997.);'+
+  /* sideways: every line a hair out, a slow bend, a tear that travels, and the ragged bottom edge */
+  'float y=fract(q.y+roll),x=q.x;x+=(h(vec2(L,fr))-.5)*(.0035+.03*snow);x+=sin(q.y*5.+t*1.1)*.0022+sin(q.y*23.-t*2.3)*.0008;'+
+  'float tp=fract(t*.055)*1.5-.25,tr=exp(-pow((q.y-tp)*26.,2.));x+=tr*(.005+.012*h(vec2(L,fr+3.)));float hs=smoothstep(.955,1.,q.y);x+=hs*(.03+.07*h(vec2(floor(L*.5),fr)));'+
+  /* sharp-ish brightness with a ghost edge, colour that is wide, soft and late */
+  'float a=.0032;vec3 c0=yc(texture2D(m,vec2(x,y)).rgb);float Y=c0.x*.4+yc(texture2D(m,vec2(x-a,y)).rgb).x*.3+yc(texture2D(m,vec2(x+a,y)).rgb).x*.3;Y+=.28*(Y-yc(texture2D(m,vec2(x-.014,y)).rgb).x);'+
+  'vec2 C=vec2(0.);for(int i=0;i<7;i++){C+=yc(texture2D(m,vec2(x-.010-float(i-3)*.0075,y+.004)).rgb).yz;}C/=7.;C*=1.08;'+
+  'float gr=hx(q.x*ln*1.7,L+fr*1.7)-.5,gs=h(vec2(floor(q.x*ln*.3),L*1.3+fr*2.1))-.5;Y+=gr*.12+gs*.04;C+=vec2(h(vec2(floor(q.x*22.),floor(L*.25)+fr))-.5,h(vec2(floor(q.x*22.)+9.,floor(L*.25)+fr))-.5)*.05;'+
+  'Y+=tr*.10*h(vec2(floor(q.x*60.),L+fr))+hs*.45*h(vec2(floor(q.x*40.),L+fr));float dk=h(vec2(L*1.9,fr+11.));if(dk>.9965){float s0=h(vec2(L,fr+5.));Y+=.7*smoothstep(s0+.16,s0,q.x)*step(s0,q.x);}'+
+  /* no signal */
+  'float s1=hx(q.x*ln*1.9,L+fr*3.1),s2=hx(q.x*ln*.55+.5,L+fr*5.3),S=mix(s1,s2,.36);S=smoothstep(.20,.86,S);S*=.82+.36*n1(q.y*4.+t*5.);vec3 no=vec3(S*.70,(s2-.5)*.09-.015,(s1-.5)*.07);'+
+  'float k=clamp(snow*(1.+.5*(n1(q.y*7.-t*9.)-.5)),0.,1.);vec3 o=mix(vec3(Y,C),no,k);o=rg(o);'+
+  /* the glass */
+  'o=o*.90+vec3(.030,.040,.038);float bar=fract(q.y-t*.085);o*=1.-.24*smoothstep(.0,.10,bar)*smoothstep(.34,.12,bar);'+
+  'float sc=.5+.5*cos(q.y*ln*6.28318);o*=mix(1.,.62+.50*sc,.62);float tri=mod(gl_FragCoord.x,3.);o*=vec3(tri<1.?1.06:.96,tri>=1.&&tri<2.?1.06:.96,tri>=2.?1.06:.96);'+
+  'o*=1.+(h(vec2(fr,1.))-.5)*.05+.018*sin(t*47.);o*=1.-.34*pow(length(p*vec2(.72,.78)),3.2)*step(.001,cv);o+=cv*.32*smoothstep(.75,.0,length((p-vec2(-.55,-.72))*vec2(.9,1.7)))*vec3(.9,1.,1.);'+
+  'gl_FragColor=vec4(clamp(o,0.,1.)*gl+vec3(.022)*(1.-gl),1.);}';
+  function sh(k,s){var o=g.createShader(k);g.shaderSource(o,s);g.compileShader(o);return o}
+  var P=g.createProgram();g.attachShader(P,sh(g.VERTEX_SHADER,'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x,-p.y)*.5+.5;gl_Position=vec4(p,0.,1.);}'));g.attachShader(P,sh(g.FRAGMENT_SHADER,F));g.linkProgram(P);if(!g.getProgramParameter(P,g.LINK_STATUS))return null;g.useProgram(P);
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);var l=g.getAttribLocation(P,'p');g.enableVertexAttribArray(l);g.vertexAttribPointer(l,2,g.FLOAT,false,0,0);
+  g.bindTexture(g.TEXTURE_2D,g.createTexture());[[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]].forEach(function(q){g.texParameteri(g.TEXTURE_2D,q[0],q[1])});
+  var u={};['r','t','f','snow','roll','cv','ln'].forEach(function(n){u[n]=g.getUniformLocation(P,n)});var fr=0;
+  return function(src,ms,o){if(g.isContextLost())return;if(src.fresh){src.fresh=false;g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,src)}g.viewport(0,0,c.width,c.height);g.uniform2f(u.r,c.width,c.height);g.uniform1f(u.t,ms/1000%600);g.uniform1f(u.f,fr++%997);g.uniform1f(u.snow,o.snow);g.uniform1f(u.roll,o.roll);g.uniform1f(u.cv,o.curve);g.uniform1f(u.ln,o.lines);g.drawArrays(g.TRIANGLES,0,3)}}
+  function nameCard(c,bg,ink,big,small){var x=c.getContext('2d'),W=c.width,H=c.height,G='"Bricolage Grotesque","Arial Narrow",Arial,sans-serif',w=big.split(' '),best=null;x.fillStyle=bg;x.fillRect(0,0,W,H);x.fillStyle=ink;x.textAlign='center';x.textBaseline='alphabetic';
+  for(var m=0;m<1<<Math.min(w.length-1,4);m++){var L=[w[0]];for(var i=1;i<w.length;i++){if(m>>(i-1)&1)L.push(w[i]);else L[L.length-1]+=' '+w[i]}x.font='condensed 800 100px '+G;var mw=Math.max.apply(0,L.map(function(s){return x.measureText(s).width})),z=Math.min(W*.80/mw*100,H*(small?.60:.74)/(L.length*.86),H*.34);if(!best||z>best[0]+1)best=[z,L]}
+  var z=best[0],L=best[1],sm=small?H*.085:0,h=L.length*z*.86+(small?sm*1.7:0),y=(H-h)/2;if(small){x.font='condensed 800 '+sm+'px '+G;x.fillText(small,W/2,y+sm*.8);y+=sm*1.7}x.font='condensed 800 '+z+'px '+G;L.forEach(function(s,i){x.fillText(s,W/2,y+z*.70+i*z*.86)});c.fresh=true}
+  /* eslint-enable */
+  // A skin keeps its own static. So does any phone without WebGL.
+  const reel = SKIN ? null : document.createElement('canvas'), glass = reel && document.createElement('canvas'), vcr = reel && tape(glass);
+  const CURVE = .085, INKS = ['#c9f53a', '#b9a0ff', '#ffb81f', '#ff9fce'];
+  if (vcr) { reel.width = 480; reel.height = 384; glass.id = 'tape'; glass.setAttribute('aria-hidden', 'true'); $('.glass').prepend(glass); }
+  // 'flick' is between channels, 'wait' is looking for one, 'card' is the name it lands on, '' is off.
+  const deck = {
+    mode: '', at: 0, raf: 0, last: 0, n: 0,
+    put(mode, big = '', small = '') {
+      if (!vcr) return;
+      if (mode !== this.mode) this.at = performance.now();
+      this.mode = mode; $('#form').classList.toggle('taped', !!mode);
+      if (!mode) return;
+      nameCard(reel, '#111', mode === 'flick' ? INKS[this.n++ % 4] : mode === 'wait' ? '#f6efe0' : '#c9f53a', big, small);
+      if (calm) this.draw(0); else if (!this.raf) this.raf = requestAnimationFrame(t => this.run(t));
+    },
+    run(ms) {
+      this.raf = 0;
+      if (!this.mode || $('#intro').hidden) return;
+      this.raf = requestAnimationFrame(t => this.run(t));
+      if (ms - this.last >= 38) { this.last = ms; this.draw(ms); }
+    },
+    draw(ms) {
+      const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(glass.clientWidth * d), h = Math.round(glass.clientHeight * d);
+      if (!w) return;
+      if (glass.width !== w || glass.height !== h) { glass.width = w; glass.height = h; reel.fresh = true; }
+      const a = (ms - this.at) / 1000, card = this.mode === 'card';
+      vcr(reel, ms, {
+        snow: calm ? 0 : card ? .72 * Math.exp(-a * 5.5) : this.mode === 'flick' ? .8 : .3,
+        roll: calm || this.mode === 'wait' ? 0 : card ? .16 * Math.exp(-a * 7) * Math.cos(a * 15) : (ms / 1000 * 2.1) % 1,
+        curve: CURVE, lines: Math.max(96, Math.min(170, Math.round(h / d / 2.1))),
+      });
+    },
+  };
   const snow = (cv, light) => {
     const c = cv.getContext('2d'), im = c.createImageData(cv.width, cv.height), px = new Uint32Array(im.data.buffer);
     for (let i = 0; i < px.length; i++) { const v = Math.random() < .5 ? 17 : light; px[i] = SKIN?.snow ? SKIN.snow[+(v > 17)] : 0xff000000 | v << 16 | v << 8 | v; }
@@ -325,11 +397,11 @@
   };
   addEventListener('resize', snug);
   let snowing, chatter, blips;
-  const fuzz = on => { clearInterval(snowing); if (on) { snow($('#snow'), 246); if (!calm) snowing = setInterval(() => snow($('#snow'), 246), 70); } };
+  const fuzz = on => { clearInterval(snowing); if (vcr) { if (!on) deck.put(''); return; } if (on) { snow($('#snow'), 246); if (!calm) snowing = setInterval(() => snow($('#snow'), 246), 70); } };
   // Someone flicking through the channels: one name after another on the glass.
   const flick = on => {
     clearInterval(blips); form.classList.toggle('flick', on); if (!on) return;
-    let last; const next = () => { last = pick(LUCKY.filter(x => x !== last)); status.textContent = STARS[last]; sfx.tick(); };
+    let last; const next = () => { last = pick(LUCKY.filter(x => x !== last)); status.textContent = STARS[last]; deck.put('flick', STARS[last]); sfx.tick(); };
     next(); blips = setInterval(next, 130);
   };
   const busy = (on, stars = false) => {
@@ -339,8 +411,8 @@
     $('#tonight').textContent = SKIN ? 'one sec…' : !on ? 'type any singer or band.' : stars ? 'let’s see what’s on…' : 'one sec…';
     if (!on) return;
     if (stars && !calm) return flick(true);
-    let i = 0; status.textContent = WAIT[0];
-    chatter = setInterval(() => { status.textContent = WAIT[++i % WAIT.length]; sfx.tick(); }, 1500);
+    let i = 0; status.textContent = WAIT[0]; deck.put('wait', WAIT[0]);
+    chatter = setInterval(() => { status.textContent = WAIT[++i % WAIT.length]; deck.put('wait', status.textContent); sfx.tick(); }, 1500);
   };
   let demo = false, pending = null;
   // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
@@ -354,6 +426,7 @@
     $('#intro h1').textContent = SKIN?.name || (d ? 'channel surf' : 'pick an artist');
     status.style.setProperty('--n', d ? Math.max(7, ...clip(d.channel.name, 30).split(/\s+/).map(w => w.length)) : 7);
     status.innerHTML = d ? `<span><small>tonight</small>${esc(clip(d.channel.name.toLowerCase(), 30))}</span>` : '';
+    deck.put(d && !tv.on ? 'card' : '', d ? clip(d.channel.name.toLowerCase(), 30) : '', 'tonight:'); // with music, the glass holds the real player instead
     if (d && tv.on) tv.inGlass();
   };
   const launch = () => { const d = pending; standby(null); show(d); zap(); };

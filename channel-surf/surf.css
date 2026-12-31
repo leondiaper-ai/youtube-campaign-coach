@@ -23,6 +23,8 @@ img{display:block;width:100%;height:100%;object-fit:cover}
 .glass{position:relative;aspect-ratio:10/8;border-radius:22px;background:var(--cream);color:var(--ink);overflow:hidden;display:grid;place-items:center}
 .glass canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:0}
 .busy .glass canvas{opacity:.28}
+/* the glass playing tape: the words are drawn on it, and stay on the page for screen readers */
+.glass #tape{opacity:0;image-rendering:auto;z-index:1;pointer-events:none}.taped .glass #tape{opacity:1}.taped .glass{background:#070808}.taped #status{opacity:0}
 .glass input{position:relative;width:88%;text-align:center;font-size:clamp(26px,8vw,54px);letter-spacing:-.026em;outline:0;caret-color:var(--red)}
 .glass input::placeholder{color:#111;opacity:.32}
 .busy .glass input{opacity:0}
