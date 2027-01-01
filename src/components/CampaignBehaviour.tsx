@@ -428,7 +428,7 @@ const compact = fmtNum;
 function Split({ long, short, format }: { long: number; short: number; format: (n: number) => string }) {
   const total = long + short;
   return <>
-    <div className="split" aria-hidden="true">{long > 0 && <i style={{ width: `${long / total * 100}%`, background: color.longform,var(--line),color-mix(in srgb,var(--line) 62%,var(--lift)))' }} />}{short > 0 && <i style={{ width: `${short / total * 100}%`, background: color.shorts}} />}</div>
+    <div className="split" aria-hidden="true">{long > 0 && <i style={{ width: `${long / total * 100}%`, background: color.longform }} />}{short > 0 && <i style={{ width: `${short / total * 100}%`, background: color.shorts }} />}</div>
     <p className="sides"><span><b className="bigtype">{splitPct(long / total)}</b>Full videos, {format(long)}</span><span><b className="bigtype">{splitPct(short / total)}</b>Shorts, {format(short)}</span></p>
   </>;
 }
