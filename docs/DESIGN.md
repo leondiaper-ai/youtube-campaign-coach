@@ -10,6 +10,7 @@ Quiet and quick to read. The data is the interest.
 - **Orange (`signal`)** is rationed: the active menu item and one main action per screen.
 - **Green means up and red means down.** Never use them as decoration.
 - **Long-form is blue and Shorts are amber**, on every page.
+- **The behaviour graph** (`BehaviourGraph.tsx`) is one line and two rows: views a day, full videos, Shorts. It fits the width it's given, so nothing scrolls sideways on a phone. Names go on the most watched, once each, and only where there's room. The line never shows a zero YouTube didn't give us: `dailyViews.ts` spreads a late jump over the days it covers and stops the line where the figures stop.
 - **Text people need to read** is 13px or larger, and no lighter than `muted`.
 - **Depth** comes from thin lines and surface changes. Only cards have a soft shadow.
 

@@ -15,6 +15,7 @@
  */
 
 import { campaignLook, type CampaignLook } from '@/lib/coach/campaignLook';
+import { dailyViews, gained, weekly, type Day } from '@/lib/dailyViews';
 import { readable } from '@/lib/deepdive/look';
 import { sized } from '@/lib/deepdive/youtube';
 import { NextRequest, NextResponse } from 'next/server';
@@ -110,14 +111,6 @@ type Learning = {
   confidence: 'observation' | 'pattern' | 'strong';
 };
 
-type Baseline = {
-  period: { start: string; end: string; days: number };
-  avgDailyViews: number | null;
-  avgDailySubs: number | null;
-  weeklyViews: number | null;
-  weeklySubs: number | null;
-};
-
 type AvailableWindow = {
   days: number;
   label: string;
@@ -137,7 +130,6 @@ type CampaignBehaviourResponse = {
   picture: string | null;
   look: (CampaignLook & { line: string }) | null;
   observationWindow: { startDate: string; endDate: string; days: number; label: string };
-  projectedEndDate: string | null; // extends chart into future for planning windows
   viewVelocity: VelocityPoint[];
   subscriberGains: SubsPoint[];
   uploads: ClassifiedUpload[];
@@ -146,150 +138,17 @@ type CampaignBehaviourResponse = {
   formatBreakdown: FormatBreakdown[];
   learnings: Learning[];
   uploadObservation: UploadObservation | null;
-  baseline: Baseline | null;
   availableWindows: AvailableWindow[];
   lastUpdated: string;
 };
 
 // ── Helpers ──────────────────────────────────────────────────────────────
 
-function computeVelocity(
-  history: ChannelSnapshot[],
-  startDate: string,
-  totalSubs: number | null = null,
-): VelocityPoint[] {
-  const startTs = new Date(startDate).getTime();
-  const filtered = history.filter(
-    (h) => new Date(h.ts).getTime() >= startTs && h.views != null
-  );
-
-  if (filtered.length < 2) return [];
-
-  // Compute daily gains — time-aware: divide by actual days between snapshots
-  // so multi-day gaps from LOW-priority scheduling don't create spikes.
-  const dailyGains: VelocityPoint[] = [];
-  for (let i = 1; i < filtered.length; i++) {
-    const prev = filtered[i - 1];
-    const curr = filtered[i];
-    if (prev.views == null || curr.views == null) {
-      dailyGains.push({ date: curr.ts, dailyViewGain: null, rollingAvg7d: null });
-      continue;
-    }
-    const totalGain = curr.views - prev.views;
-    // Guard against negative gains (can happen if YouTube adjusts view counts)
-    if (totalGain < 0) {
-      dailyGains.push({ date: curr.ts, dailyViewGain: null, rollingAvg7d: null });
-      continue;
-    }
-
-    // Calculate actual days between snapshots (may be >1 for LOW-priority channels)
-    const daysBetween = Math.max(
-      1,
-      Math.round(
-        (new Date(curr.ts).getTime() - new Date(prev.ts).getTime()) / 86400000
-      )
-    );
-
-    // Distribute the gain evenly across the actual number of days
-    const dailyRate = Math.round(totalGain / daysBetween);
-    dailyGains.push({
-      date: curr.ts,
-      dailyViewGain: dailyRate,
-      rollingAvg7d: null,
-    });
-  }
-
-  // Compute 7-day rolling average
-  for (let i = 0; i < dailyGains.length; i++) {
-    const windowStart = Math.max(0, i - 6);
-    const window = dailyGains.slice(windowStart, i + 1);
-    const validGains = window
-      .map((p) => p.dailyViewGain)
-      .filter((g): g is number => g != null);
-    if (validGains.length >= 3) {
-      dailyGains[i].rollingAvg7d = Math.round(
-        validGains.reduce((sum, g) => sum + g, 0) / validGains.length
-      );
-    }
-  }
-
-  // Interpolate null gaps in rollingAvg7d so the velocity line stays continuous.
-  // For each null run, linearly interpolate between the nearest valid values
-  // on each side. Leading/trailing nulls carry forward/backward the nearest value.
-  const interpolated = dailyGains.map((p) => ({ ...p }));
-  let i = 0;
-  while (i < interpolated.length) {
-    if (interpolated[i].rollingAvg7d == null) {
-      // Find the start of the null gap
-      const gapStart = i;
-      while (i < interpolated.length && interpolated[i].rollingAvg7d == null) i++;
-      const gapEnd = i; // first non-null after gap (or length)
-
-      const leftVal = gapStart > 0 ? interpolated[gapStart - 1].rollingAvg7d : null;
-      const rightVal = gapEnd < interpolated.length ? interpolated[gapEnd].rollingAvg7d : null;
-
-      for (let j = gapStart; j < gapEnd; j++) {
-        if (leftVal != null && rightVal != null) {
-          // Linear interpolation
-          const t = (j - gapStart + 1) / (gapEnd - gapStart + 1);
-          interpolated[j].rollingAvg7d = Math.round(leftVal + t * (rightVal - leftVal));
-        } else if (leftVal != null) {
-          // Trailing gap — carry forward
-          interpolated[j].rollingAvg7d = leftVal;
-        } else if (rightVal != null) {
-          // Leading gap — carry backward
-          interpolated[j].rollingAvg7d = rightVal;
-        }
-        // If both null, leave as null (no data at all)
-      }
-    } else {
-      i++;
-    }
-  }
-
-  // Second smoothing pass: 3-point weighted average to soften remaining spikes.
-  // This produces a Spotify-style smooth line while preserving overall shape.
-  // Weights: [0.2, 0.6, 0.2] — center-heavy to keep shape but gentle transitions.
-  const smoothed = interpolated.map((p) => ({ ...p }));
-  for (let j = 1; j < smoothed.length - 1; j++) {
-    const prev = interpolated[j - 1].rollingAvg7d;
-    const curr = interpolated[j].rollingAvg7d;
-    const next = interpolated[j + 1].rollingAvg7d;
-    if (prev != null && curr != null && next != null) {
-      smoothed[j].rollingAvg7d = Math.round(prev * 0.2 + curr * 0.6 + next * 0.2);
-    }
-  }
-
-  // ── Velocity floor for significant channels ──
-  // YouTube's API can return stale/cached viewCounts, producing 0-gain periods
-  // that drop the line to the floor. For channels with real audience (>50K subs
-  // or >1M total views), this is almost never genuine — they're always getting
-  // some passive views. Instead of nulling the data (which loses shape), we
-  // apply a soft floor: the line can go low but never hits absolute zero.
-  // Floor = 5% of the median non-zero velocity in the window.
-  const lastViews = filtered[filtered.length - 1].views ?? 0;
-  const isSignificant =
-    (totalSubs != null && totalSubs > 50_000) || lastViews > 1_000_000;
-
-  if (isSignificant) {
-    const nonZeroVals = smoothed
-      .map((p) => p.rollingAvg7d)
-      .filter((v): v is number => v != null && v > 0)
-      .sort((a, b) => a - b);
-
-    if (nonZeroVals.length > 0) {
-      const median = nonZeroVals[Math.floor(nonZeroVals.length / 2)];
-      const floor = Math.max(1, Math.round(median * 0.05));
-
-      for (const pt of smoothed) {
-        if (pt.rollingAvg7d != null && pt.rollingAvg7d < floor) {
-          pt.rollingAvg7d = floor;
-        }
-      }
-    }
-  }
-
-  return smoothed;
+/** Views a day from the first to the last time YouTube moved the total, worked out over the whole history and then cut to the period. */
+function computeVelocity(days: Day[], startDate: string): VelocityPoint[] {
+  return weekly(days).filter(d => d.date >= startDate.slice(0, 10)).map(d => ({
+    date: d.date, dailyViewGain: d.views == null ? null : Math.round(d.views), rollingAvg7d: d.week == null ? null : Math.round(d.week),
+  }));
 }
 
 function computeSubsGains(history: ChannelSnapshot[], startDate: string): SubsPoint[] {
@@ -484,6 +343,7 @@ function computeUploadObservation(
   uploadId: string,
   uploads: ClassifiedUpload[],
   history: ChannelSnapshot[],
+  days: Day[],
 ): UploadObservation | null {
   const upload = uploads.find((u) => u.id === uploadId);
   if (!upload) return null;
@@ -492,53 +352,9 @@ function computeUploadObservation(
   const uploadDate = upload.publishedAt.slice(0, 10);
   const dayMs = 86400000;
 
-  // ── Before window (7 days) ──
-  const before7Start = uploadTs - 7 * dayMs;
-  const snapsBeforeWindow = history.filter((h) => {
-    const ts = new Date(h.ts).getTime();
-    return ts >= before7Start && ts < uploadTs && h.views != null;
-  });
-
-  // ── After windows (7 days and 14 days) ──
-  const after7End = uploadTs + 7 * dayMs;
-  const after14End = uploadTs + 14 * dayMs;
-  const snapsAfter7 = history.filter((h) => {
-    const ts = new Date(h.ts).getTime();
-    return ts > uploadTs && ts <= after7End && h.views != null;
-  });
-  const snapsAfter14 = history.filter((h) => {
-    const ts = new Date(h.ts).getTime();
-    return ts > uploadTs && ts <= after14End && h.views != null;
-  });
-
-  // Views gained in 7 days before
-  let viewsBefore7d: number | null = null;
-  if (snapsBeforeWindow.length >= 2) {
-    const first = snapsBeforeWindow[0];
-    const last = snapsBeforeWindow[snapsBeforeWindow.length - 1];
-    if (first.views != null && last.views != null) {
-      viewsBefore7d = last.views - first.views;
-    }
-  }
-
-  // Views gained in 7 days after
-  let viewsAfter7d: number | null = null;
-  const uploadDaySnap = history.find((h) => h.ts === uploadDate && h.views != null);
-  if (uploadDaySnap && snapsAfter7.length >= 1) {
-    const lastAfter = snapsAfter7[snapsAfter7.length - 1];
-    if (uploadDaySnap.views != null && lastAfter.views != null) {
-      viewsAfter7d = lastAfter.views - uploadDaySnap.views;
-    }
-  }
-
-  // Views gained in 14 days after (only if the full 14-day window has elapsed)
-  let viewsAfter14d: number | null = null;
-  if (after14End <= Date.now() && uploadDaySnap && snapsAfter14.length >= 1) {
-    const lastAfter = snapsAfter14[snapsAfter14.length - 1];
-    if (uploadDaySnap.views != null && lastAfter.views != null) {
-      viewsAfter14d = lastAfter.views - uploadDaySnap.views;
-    }
-  }
+  const before7Start = uploadTs - 7 * dayMs, after7End = uploadTs + 7 * dayMs, after14End = uploadTs + 14 * dayMs;
+  const viewsBefore7d = gained(days, new Date(Date.parse(uploadDate) - 7 * dayMs).toISOString().slice(0, 10), 7);
+  const viewsAfter7d = gained(days, uploadDate, 7), viewsAfter14d = gained(days, uploadDate, 14);
 
   // Subscribers — before
   const subsBefore = history.filter((h) => {
@@ -632,21 +448,8 @@ function computeUploadObservation(
     const lfCount = followUploads.filter((u) => u.isLongform).length;
     const shCount = followUploads.filter((u) => !u.isLongform).length;
 
-    // Build summary text
-    let summary = '';
-    if (followUploads.length === 0) {
-      summary = 'No content published in the Day 7–14 follow-up window.';
-    } else {
-      const parts: string[] = [];
-      if (lfCount > 0) {
-        const lfItems = followUploads.filter((u) => u.isLongform);
-        parts.push(lfItems.map((u) => `${getFormatMeta(u.format).label} · Day +${u.daysAfter}`).join(', '));
-      }
-      if (shCount > 0) {
-        parts.push(`${shCount} supporting Short${shCount !== 1 ? 's' : ''}`);
-      }
-      summary = parts.join(', ');
-    }
+    const list = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+    const summary = followUploads.length ? `${[lfCount && list(lfCount, 'full video'), shCount && list(shCount, 'Short')].filter(Boolean).join(' and ')} went up.` : 'nothing went up.';
 
     followUpWindow = {
       uploads: followUploads,
@@ -699,37 +502,10 @@ function generateObservationText(
   subsBefore: number | null,
   subsAfter: number | null,
 ): string {
-  const parts: string[] = [];
-
-  if (viewsBefore != null && viewsAfter != null) {
-    if (viewsAfter > viewsBefore * 1.2) {
-      parts.push(
-        `Channel view velocity increased in the 7 days following this ${upload.formatMeta.label.toLowerCase()} compared with the prior 7-day baseline.`
-      );
-    } else if (viewsAfter < viewsBefore * 0.8) {
-      parts.push(
-        `Channel view velocity declined in the 7 days following this ${upload.formatMeta.label.toLowerCase()} compared with the prior 7-day baseline.`
-      );
-    } else {
-      parts.push(
-        `Channel view velocity remained stable around this ${upload.formatMeta.label.toLowerCase()}.`
-      );
-    }
-  }
-
-  if (subsBefore != null && subsAfter != null) {
-    if (subsAfter > subsBefore * 1.2) {
-      parts.push('Subscriber growth also strengthened during this period.');
-    } else if (subsAfter < subsBefore * 0.8) {
-      parts.push('Subscriber growth slowed during this period.');
-    }
-  }
-
-  if (parts.length === 0) {
-    return 'Not enough historical data is available before this upload for a reliable comparison.';
-  }
-
-  return parts.join(' ');
+  if (viewsBefore == null || viewsAfter == null) return 'We don’t have every day either side of this one, so we can’t compare them yet.';
+  const change = viewsAfter > viewsBefore * 1.2 ? 'went up' : viewsAfter < viewsBefore * 0.8 ? 'went down' : 'stayed about the same';
+  const fans = subsBefore != null && subsAfter != null && subsAfter !== subsBefore ? subsAfter > subsBefore * 1.2 ? ' More people subscribed, too.' : subsAfter < subsBefore * 0.8 ? ' Fewer people subscribed.' : '' : '';
+  return `Views on the whole channel ${change} the week after.${fans}`;
 }
 
 function generateLearnings(
@@ -855,62 +631,6 @@ function generateLearnings(
   return learnings.slice(0, 3);
 }
 
-function computeBaseline(
-  history: ChannelSnapshot[],
-  uploads: ClassifiedUpload[],
-  windowStart: string,
-): Baseline | null {
-  // Find the first upload in the window
-  if (uploads.length === 0) return null;
-  const firstUploadDate = uploads[0].publishedAt.slice(0, 10);
-  const firstUploadTs = new Date(firstUploadDate).getTime();
-
-  // Get snapshots before the first upload (within our window)
-  const windowStartTs = new Date(windowStart).getTime();
-  const preCampaignSnaps = history.filter((h) => {
-    const ts = new Date(h.ts).getTime();
-    return ts >= windowStartTs && ts < firstUploadTs;
-  });
-
-  if (preCampaignSnaps.length < 7) return null;
-
-  // Compute daily view gains in the pre-campaign period
-  const viewGains: number[] = [];
-  const subGains: number[] = [];
-  for (let i = 1; i < preCampaignSnaps.length; i++) {
-    const prev = preCampaignSnaps[i - 1];
-    const curr = preCampaignSnaps[i];
-    if (prev.views != null && curr.views != null) {
-      const gain = curr.views - prev.views;
-      if (gain >= 0) viewGains.push(gain);
-    }
-    if (prev.subs != null && curr.subs != null) {
-      subGains.push(curr.subs - prev.subs);
-    }
-  }
-
-  const avgDailyViews = viewGains.length >= 3
-    ? Math.round(viewGains.reduce((s, g) => s + g, 0) / viewGains.length)
-    : null;
-  const avgDailySubs = subGains.length >= 3
-    ? Math.round(subGains.reduce((s, g) => s + g, 0) / subGains.length)
-    : null;
-
-  const periodStart = preCampaignSnaps[0].ts;
-  const periodEnd = preCampaignSnaps[preCampaignSnaps.length - 1].ts;
-  const periodDays = Math.round(
-    (new Date(periodEnd).getTime() - new Date(periodStart).getTime()) / 86400000
-  );
-
-  return {
-    period: { start: periodStart, end: periodEnd, days: periodDays },
-    avgDailyViews,
-    avgDailySubs,
-    weeklyViews: avgDailyViews != null ? avgDailyViews * 7 : null,
-    weeklySubs: avgDailySubs != null ? avgDailySubs * 7 : null,
-  };
-}
-
 function formatNumber(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
@@ -996,7 +716,8 @@ export async function GET(
   ];
 
   // ── Compute series ──
-  const viewVelocity = computeVelocity(history, actualStartDate, liveSnap.subs ?? null);
+  const days = dailyViews(history.map(h => ({ ts: h.ts, views: h.views ?? null })));
+  const viewVelocity = computeVelocity(days, actualStartDate);
   const subscriberGains = computeSubsGains(history, actualStartDate);
 
   // ── Classify uploads ──
@@ -1017,43 +738,16 @@ export async function GET(
     uploads, viewVelocity, subscriberGains, gaps, formatBreakdown
   );
 
-  // ── Baseline (pre-activity) ──
-  const baseline = computeBaseline(history, uploads, actualStartDate);
-
   // ── Upload observation (optional) ──
   let uploadObservation: UploadObservation | null = null;
   if (uploadIdParam) {
     // Use 14-day after window for long-form, 7-day for shorts
-    uploadObservation = computeUploadObservation(uploadIdParam, uploads, history);
+    uploadObservation = computeUploadObservation(uploadIdParam, uploads, history, days);
   }
 
   // ── Derive current channel state for display ──
   const { deriveFromLive } = await import('@/lib/artists');
   const derived = deriveFromLive(liveSnap);
-
-  // ── Project chart end date into future for planning windows ──
-  // If the most recent long-form upload is within 14 days of the chart end,
-  // extend the timeline so the full Day 7–14 follow-up window is visible.
-  // ALWAYS guarantee at least 7 days of future space for planning purposes,
-  // even when no recent long-form upload exists.
-  let projectedEndDate: string | null = null;
-  const longformUploads = uploads.filter((u) => u.formatMeta.isLongform);
-  const latestDateTs = new Date(latestDate).getTime();
-  if (longformUploads.length > 0) {
-    const mostRecentLF = longformUploads.reduce((a, b) =>
-      new Date(a.publishedAt) > new Date(b.publishedAt) ? a : b
-    );
-    const lfPublishTs = new Date(mostRecentLF.publishedAt).getTime();
-    const day14End = lfPublishTs + 14 * 86400000;
-    // Only project if the 14-day window extends beyond our data end
-    if (day14End > latestDateTs) {
-      projectedEndDate = new Date(day14End).toISOString().slice(0, 10);
-    }
-  }
-  // Guarantee a minimum 7-day planning window for ALL channels
-  if (!projectedEndDate) {
-    projectedEndDate = new Date(latestDateTs + 7 * 86400000).toISOString().slice(0, 10);
-  }
 
   // ── Channel stats for headline bar ──
   const totalSubs = liveSnap.subs ?? null;
@@ -1101,7 +795,6 @@ export async function GET(
       days: actualDays,
       label: windowLabel,
     },
-    projectedEndDate,
     viewVelocity,
     subscriberGains,
     uploads,
@@ -1110,7 +803,6 @@ export async function GET(
     formatBreakdown,
     learnings,
     uploadObservation,
-    baseline,
     availableWindows,
     lastUpdated: (liveSnap as any).cachedAt ?? new Date().toISOString(),
   };
