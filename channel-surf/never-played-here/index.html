@@ -438,9 +438,9 @@ const FOV=58;function screenBox(w){if(BIG()&&(mode==='fly'||view==='earth')){con
 let big2=null,yp=null,ypr=null;
 function warm(){if(!LIVE||ypr)return ypr;const first=(SONGS[demo.a]||SONGS[NAMES[0]])[0][0];$('live').innerHTML='<div id="lvp"></div><canvas id="tc"></canvas>';
  return ypr=ytApi().then(()=>new Promise((ok,no)=>{new YT.Player('lvp',{videoId:first,width:'100%',height:'100%',playerVars:{autoplay:0,playsinline:1,rel:0},events:{onReady:e=>{yp=e.target;ok()},onAutoplayBlocked:()=>quiet(),
-  onStateChange:e=>{const me=big2;if(!me)return;me.on=e.data===1;if(e.data===1){hush();hum(0);me.tries=0;me.went=1;if(mode==='gig')jump=performance.now()}if(e.data===0)onward();lipUI()},
+  onStateChange:e=>{const me=big2;if(!me)return;me.on=e.data===1;if(e.data===1){hush();hum(0);me.tries=0;me.went=1;if(mode==='gig')jump=performance.now()}if(e.data===2&&mode==='fly'&&!me.nud&&performance.now()-me.lt<6000){me.nud=1;setTimeout(()=>{try{big2===me&&yp.playVideo()}catch(x){}},250);setTimeout(()=>{let q=1;try{q=yp.getPlayerState()}catch(x){}if(big2===me&&q!==1&&q!==3){me.went=0;quiet()}},1500)}if(e.data===0)onward();lipUI()},
   onError:()=>{const me=big2;if(!me)return;if(++me.tries<Math.min(5,tracks().length))turn(1,true);else $('lip').children[1].textContent='these only play on youtube'}}});setTimeout(no,9000)})).catch(()=>{ypr=null})}
-function load(id){const me=big2;if(!me||!yp)return;me.went=0;try{mute?yp.mute():yp.unMute();yp.loadVideoById(id)}catch(e){}clearTimeout(me.wd);me.wd=setTimeout(()=>{if(big2!==me||me.went||me.quiet)return;let q=-1;try{q=yp.getPlayerState()}catch(e){}if(q!==1&&q!==3)quiet()},3200)}
+function load(id){const me=big2;if(!me||!yp)return;me.went=0;me.nud=0;me.lt=performance.now();try{mute?yp.mute():yp.unMute();yp.loadVideoById(id)}catch(e){}clearTimeout(me.wd);me.wd=setTimeout(()=>{if(big2!==me||me.went||me.quiet)return;let q=-1;try{q=yp.getPlayerState()}catch(e){}if(q!==1&&q!==3)quiet()},3200)}
 /* the phone wouldn't let it start with sound, so start it silent and let any tap turn it up */
 function quiet(){const me=big2;if(!me||me.quiet||me.went)return;me.quiet=1;try{yp.mute();yp.playVideo()}catch(e){}lipUI()}
 addEventListener('click',()=>{const me=big2;if(!me||!me.quiet||mute)return;me.quiet=0;try{yp.unMute();yp.playVideo()}catch(e){}lipUI()},true);
