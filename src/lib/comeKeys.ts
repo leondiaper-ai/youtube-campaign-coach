@@ -59,6 +59,9 @@ export const DREAM_ACTS: Record<string, string> = {
   'UCMnHk6_QgQT1KQkbUlxhTYw': 'Joy Division',
   'UCLPo8s1MY3FOzzSwWZP0ZvQ': 'Run-DMC',
   'UC3lBXcrKFnFAFkfVk5WuKcQ': 'Kendrick Lamar',
+  'UCZwMj-i4JMwzkPMGqD8sZrw': 'Bob Dylan',
+  'UCp_8NqIsZVAaGiVi3im7A8Q': 'Johnny Cash',
+  'UCiSx_RyMYooNKnxTl80983w': 'Fela Kuti',
 };
 /** The eight on the front page. */
 export const FRONT: Record<string, string> = {
@@ -68,6 +71,8 @@ export const FRONT: Record<string, string> = {
 
 /** How an act's own channel names footage of the real gig in "time travel". */
 export const WAS_THERE: Record<string, RegExp> = {
+  'UCZwMj-i4JMwzkPMGqD8sZrw': /newport folk festival,? 1965/i,
+  'UCp_8NqIsZVAaGiVi3im7A8Q': /live at san quentin, 1969/i,
   'UCc4K7bAqpdBP8jh1j9XZAww': /rooftop|don't let me down.*live|get back.*live/i,
   'UCiMhD4jzUqG-IgPzUmmytRQ': /live aid(?!.*episode)/i,
   'UCEqrtYLjy1o4hvaUI0J530w': /live at woodstock \(part|woodstock.*(star.spangled|purple haze|voodoo|hey joe)|(star.spangled|purple haze|voodoo|hey joe).*woodstock/i,
