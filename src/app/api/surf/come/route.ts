@@ -3,9 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 /**
  * GET /api/surf/come?c=@handle (or a channel id)
  *
- * For "never played here": what fans across a whole channel say when they ask an artist to come to them.
- * YouTube searches the comments on a video for a phrase, at 1 unit each. Ten videos and seven phrases is about 70 units
- * of the daily allowance shared with the channel sync. (Searching a whole channel at once fails on YouTube's side.)
+ * For "never played here": what fans across a whole channel say when they ask an artist to come to them, and where they say they are.
+ * YouTube searches every comment on the channel for a word, newest first, at 1 unit a search. One artist is about 110 units
+ * of the daily allowance shared with the channel sync. (Searching with the best-ranked first fails on YouTube's side.)
  *
  * Returns the words, likes, date and video. Never who wrote it.
  */
@@ -14,10 +14,10 @@ export const dynamic = 'force-dynamic';
 
 const KEY = process.env.YOUTUBE_API_KEY;
 const API = 'https://www.googleapis.com/youtube/v3/';
-/** A fixed list, so nobody can use this to search comments for anything else. */
-const ASKS = ['come to', 'please come', 'concert in', 'tour in', 'vengan a', 'venham', 'konser'];
-
-const ASKING = /\b(come|coming|comes|came|tour|touring|concert|gig|play(ing)?|live|love|greetings|hello|listening|here) (back )?(to|in|from)\b|\b(ven(gan)?|vuelvan|regresen|saludos|amor) (a|al|de|desde)\b|\b(venham?|vem|voltem) (pro|para|ao|a|pra)\b|\b(konser|datang) (di|ke)\b|приезжайте|venez|türkiye/i;
+/** Fixed lists, so nobody can use this to search comments for anything else. */
+const ASKS = ['come to', 'please come', 'tour in', 'concert in', 'never comes', 'vengan a', 'venham', 'konser'];
+/** Places tours tend to miss. */
+const PLACES = ['Uzbekistan', 'Kazakhstan', 'Kyrgyzstan', 'Tajikistan', 'Turkmenistan', 'Mongolia', 'Nepal', 'Bhutan', 'Bangladesh', 'Sri Lanka', 'Maldives', 'Myanmar', 'Laos', 'Cambodia', 'Brunei', 'Papua New Guinea', 'Fiji', 'Samoa', 'Tonga', 'Guam', 'Tasmania', 'Greenland', 'Iceland', 'Faroe', 'Svalbard', 'Siberia', 'Vladivostok', 'Yakutsk', 'Georgia Tbilisi', 'Armenia', 'Azerbaijan', 'Iraq', 'Kurdistan', 'Jordan Amman', 'Lebanon', 'Oman', 'Yemen', 'Egypt', 'Libya', 'Tunisia', 'Algeria', 'Morocco', 'Mauritania', 'Senegal', 'Ghana', 'Nigeria', 'Cameroon', 'Ethiopia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania', 'Zambia', 'Zimbabwe', 'Botswana', 'Namibia', 'Madagascar', 'Mauritius', 'Albania', 'Kosovo', 'North Macedonia', 'Montenegro', 'Moldova', 'Malta', 'Cyprus', 'Bolivia', 'Paraguay', 'Ecuador', 'Honduras', 'Nicaragua', 'El Salvador', 'Guatemala', 'Belize', 'Cuba', 'Jamaica', 'Trinidad', 'Suriname', 'Guyana', 'Patagonia', 'Alaska', 'Hawaii', 'Pakistan'];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function yt(path: string, params: Record<string, string>): Promise<any> {
@@ -39,38 +39,27 @@ export async function GET(req: NextRequest) {
   try {
     const ch = (await yt('channels', { part: 'snippet,statistics', ...(id ? { id: c } : { forHandle: c }) })).items?.[0];
     if (!ch) return reply({ error: 'not found' }, 404);
-    const seen = new Map<string, unknown>(), counts: Record<string, number> = {}, errors: Record<string, number> = {};
-    const keep = (items: any[]) => { for (const t of items) {
-      const s = t.snippet.topLevelComment.snippet;
-      if (s.authorChannelId?.value !== ch.id) seen.set(t.id, { text: String(s.textDisplay).slice(0, 400), likes: Number(s.likeCount ?? 0), at: String(s.publishedAt).slice(0, 10), video: t.snippet.videoId ?? null, id: t.id });
-    } };
-    // YouTube's own list of the channel's most popular videos.
-    const videos = ((await yt('playlistItems', { part: 'contentDetails', maxResults: '10', playlistId: 'UULP' + ch.id.slice(2) })).items ?? []).map((x: any) => x.contentDetails.videoId as string);
-    const attempt = async (label: string, params: Record<string, string>) => {
-      try {
-        const j = await yt('commentThreads', { part: 'snippet', maxResults: '100', textFormat: 'plainText', ...params });
-        counts[label] = (counts[label] ?? 0) + (j.items?.length ?? 0);
-        return j;
-      } catch (e) { const m = `${label}: ${(e as Error).message}`; errors[m] = (errors[m] ?? 0) + 1; return null; }
+    const seen = new Map<string, { text: string; likes: number; at: string; video: string | null; id: string; places: string[] }>(), counts: Record<string, number> = {}, errors: Record<string, number> = {};
+    const look = async (searchTerms: string, pages: number, place: boolean) => {
+      let pageToken = '';
+      for (let i = 0; i < pages; i++) {
+        try {
+          const j = await yt('commentThreads', { part: 'snippet', allThreadsRelatedToChannelId: ch.id, searchTerms, order: 'time', maxResults: '100', textFormat: 'plainText', ...(pageToken && { pageToken }) });
+          counts[searchTerms] = (counts[searchTerms] ?? 0) + (j.items?.length ?? 0);
+          for (const t of j.items ?? []) {
+            const s = t.snippet.topLevelComment.snippet;
+            if (s.authorChannelId?.value === ch.id) continue;
+            const had = seen.get(t.id) ?? { text: String(s.textDisplay).slice(0, 400), likes: Number(s.likeCount ?? 0), at: String(s.publishedAt).slice(0, 10), video: t.snippet.videoId ?? null, id: t.id, places: [] };
+            if (place) had.places.push(searchTerms);
+            seen.set(t.id, had);
+          }
+          pageToken = j.nextPageToken ?? '';
+          if (!pageToken) return;
+        } catch (e) { const m = String((e as Error).message); errors[m] = (errors[m] ?? 0) + 1; return; }
+      }
     };
-    const how = req.nextUrl.searchParams.get('how');
-    if (how === 'channel') {
-      await Promise.all(ASKS.map(async searchTerms => keep((await attempt(searchTerms, { allThreadsRelatedToChannelId: ch.id, searchTerms, order: 'time' }))?.items ?? [])));
-    } else if (how === 'search') {
-      for (const videoId of videos) await Promise.all(ASKS.map(async searchTerms => keep((await attempt(searchTerms, { videoId, searchTerms, order: 'time' }))?.items ?? [])));
-    } else {
-      // No search: read the comments YouTube ranks highest and keep the ones that ask.
-      const pages = Math.min(10, Number(req.nextUrl.searchParams.get('pages')) || 5);
-      await Promise.all(videos.map(async (videoId: string) => {
-        let pageToken = '';
-        for (let i = 0; i < pages; i++) {
-          const j = await attempt('read', { videoId, order: 'relevance', ...(pageToken && { pageToken }) });
-          keep((j?.items ?? []).filter((t: any) => ASKING.test(t.snippet.topLevelComment.snippet.textDisplay)));
-          pageToken = j?.nextPageToken ?? '';
-          if (!pageToken) break;
-        }
-      }));
-    }
-    return reply({ name: ch.snippet.title, channel: ch.id, subscribers: Number(ch.statistics.subscriberCount ?? 0), readAt: new Date().toISOString(), counts, errors, videos: videos.length, comments: Array.from(seen.values()) });
+    const jobs = [...ASKS.map(a => [a, 3, false] as const), ...PLACES.map(p => [p, 1, true] as const)];
+    for (let i = 0; i < jobs.length; i += 12) await Promise.all(jobs.slice(i, i + 12).map(j => look(j[0], j[1], j[2])));
+    return reply({ name: ch.snippet.title, channel: ch.id, subscribers: Number(ch.statistics.subscriberCount ?? 0), readAt: new Date().toISOString(), counts, errors, comments: Array.from(seen.values()) });
   } catch (e) { return reply({ error: String((e as Error).message) }, 502); }
 }
