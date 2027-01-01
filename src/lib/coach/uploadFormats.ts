@@ -26,6 +26,7 @@ const namedFormats: [VideoFormat, RegExp][] = [
   ['musicVideo', /\b(?:official (?:music )?video|music video)\b/i],
   ['performance', /\b(?:live (?:session|performance|video)|acoustic (?:performance|version|video)|performance video)\b/i],
   ['audio', /\bofficial audio\b/i],
+  ['trailer', /\btrailer\b/i],
 ];
 
 export function explicitVideoFormat(title: string): VideoFormat | undefined {

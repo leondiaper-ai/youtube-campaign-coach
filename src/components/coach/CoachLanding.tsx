@@ -26,7 +26,7 @@ import {
 
 const linkStyle = 'font-semibold text-ink underline decoration-ink/40 underline-offset-4 hover:decoration-ink';
 const targetStyle = 'scroll-mt-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-electric target:ring-2 target:ring-electric target:ring-offset-2';
-const headlineAssetFormats = new Set<AssetFormat>(['musicVideo', 'lyric', 'visualiser', 'performance', 'short', 'community']);
+const headlineAssetFormats = new Set<AssetFormat>(['musicVideo', 'lyric', 'visualiser', 'performance', 'trailer', 'short', 'community']);
 const videoHref = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 const stateColors: Record<SlotState, { fg: string; bg: string }> = {
@@ -507,7 +507,7 @@ export default function CoachLanding({ model, slug, timelineEditor, timelineUplo
             {scheduleScope?.start && scheduleScope.end && <p>{shortDate(scheduleScope.start)} to {fullDate(scheduleScope.end)}</p>}
             {brief && <button type="button" aria-expanded={allFormats} onClick={() => setAllFormats(!allFormats)}>{brief}<span aria-hidden="true">{allFormats ? '−' : '+'}</span></button>}
             <dl>{topAssets.map(({ format, count }) => <div key={format}>
-              <dt>{ASSET_FORMATS[format][count === 1 ? 'single' : 'plural']}{format === 'short' && scheduleScope ? <small>{scheduleScope.shortsPerWeek} a week</small> : null}</dt><dd>{exact(count)}</dd>
+              <dt>{ASSET_FORMATS[format][count === 1 ? 'single' : 'plural']}{format === 'short' && scheduleScope ? <small>{scheduleScope.shortsPerWeek} a week{scheduleScope.albumWeekShorts && scheduleScope.albumWeekShorts > scheduleScope.shortsPerWeek ? `, ${scheduleScope.albumWeekShorts} in album week` : ''}</small> : null}</dt><dd>{exact(count)}</dd>
             </div>)}</dl>
           </section>}
         </div>
