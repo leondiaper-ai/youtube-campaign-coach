@@ -89,5 +89,7 @@ const seen = lookFor('Tove Lo\'s live song is flying; try CHVRCHES next\nAmong t
 assert.deepEqual(seen.artists.map(a => a.name), ['Tove Lo', 'CHVRCHES']);
 assert.deepEqual(seen.videos.map(v => v.id), ['live1'], 'the live one they meant, and nothing for a song that isn’t out');
 assert.deepEqual(lookFor('KayMuni and Vaccines are both close.', places).artists.map(a => a.name), ['KayMuni Official', 'The Vaccines']);
+const cardiff = { videos: [{ artist: 'The Vaccines', uploads: [up('r18', 'The Vaccines - I Always Knew (Live from Reading Festival, 2018)', 900, 11_000), up('cdf', 'I Always Knew live from Cardiff', 20, 4_000, 30)] }] };
+assert.equal(lookFor('Ask for all of "I Always Knew" live from Cardiff.', cardiff).videos[0].id, 'cdf', 'the clip they’re talking about, not an older one');
 assert.deepEqual(lookFor('Make a Short from "Evil".', { videos: [places.videos[1]] }).videos.map(v => v.id), ['ch1']);
 console.log('Ask: channel lists and artists passed.');

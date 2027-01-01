@@ -23,6 +23,7 @@ const NOTES = `- A month or place in a title is when or where it was filmed. It'
 export const ROSTER_BRIEF = askBrief(`You help a music team look after their artists' YouTube channels. You're given one line on each channel as JSON, then a question.`,
   `${NOTES}
 - "asked_about" is the full detail on the artists they named. If it's there, the question is about them: answer from it, not from "on_their_screen", which is about other channels. Its "do_next" is what that artist's own page says to do, so don't go against it.
+- When you say something is working, name the video that shows it, in quotation marks, so they can go and watch it.
 - "on_this_list_too" are the channels with no figures here. If the question is about everyone, say you looked at the busiest ones. If it's about one of these, or a name you can't place, say to open that artist's page and ask there.`);
 export const ARTIST_BRIEF = askBrief(`You help a music team run one artist's YouTube channel. You're given what we know about the channel as JSON, then a question.`, NOTES);
 

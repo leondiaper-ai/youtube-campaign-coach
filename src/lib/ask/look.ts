@@ -33,7 +33,7 @@ export function lookFor(answer: string, { artists = [], videos }: LookIn): Look 
     if (song.length < 5) continue;
     const best = from.filter(({ u }) => plain(u.title).includes(song)).map(f => {
       const short = f.u.durationSec <= 62, extra = Array.from(new Set(plain(f.u.title).replace(song, ' ').trim().split(' '))).filter(w => w.length > 2 && said.has(w)).length;
-      return { ...f, short, fit: extra * 2 - (short && !wantsShort ? 3 : 0) };
+      return { ...f, short, fit: extra * 2 - (short && !wantsShort ? 1 : 0) };
     }).sort((a, b) => b.fit - a.fit || b.u.viewCount - a.u.viewCount)[0];
     if (best && !found.some(v => v.id === best.u.id)) found.push({ id: best.u.id, title: best.u.title, views: best.u.viewCount, short: best.short, artist: videos.length === 1 ? undefined : best.artist });
   }
