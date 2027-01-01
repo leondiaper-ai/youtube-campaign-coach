@@ -8,6 +8,7 @@ import { ARTIST_IDEAS, WORDS_IDEA } from '../ideas';
 import { lastReleases, rhythm, songList } from '../intel';
 import { lessons, ownDive } from '../know';
 import { LEAD_MAX, tidyLead } from '../lead';
+import { lookFor } from '../look';
 
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const up = (id: string, title: string, days: number, viewCount: number, durationSec = 200, extra: Partial<RecentUpload> = {}) =>
@@ -80,4 +81,13 @@ const [top] = songList('Busy Act', past, [{ title: 'Busy Act - Old Flame (Offici
 assert(top.startsWith('Old Flame: 990K views in all') && top.includes('+3K views this week') && top.includes('We can’t find: lyric video, acoustic version, Short'));
 const beat = rhythm(past); assert.equal(beat.posting_by_month!.length, 6); assert(beat.longest_gap!.includes('days with nothing new'));
 assert.deepEqual(rhythm(past.slice(0, 4)), {}, 'a channel we haven’t got six months of isn’t called quiet');
+
+// What an answer names can be opened, and only if it's really there.
+const live = up('live1', 'Tove Lo - Blood In Your Eyes (Live in Stockholm 2026)', 20, 2_600_000), teaser = up('sh1', 'BLOOD IN YOUR EYES OUT NOW', 30, 9_000_000, 20), other = up('omv1', 'Tove Lo - Blood In Your Eyes (Official Video)', 60, 5_000_000);
+const places = { artists: ['Tove Lo', 'CHVRCHES', 'bed', 'KayMuni Official', 'The Vaccines'].map(name => ({ name, href: `/watcher/${name}` })), videos: [{ artist: 'Tove Lo', uploads: [teaser, other, live] }, { artist: 'CHVRCHES', uploads: [up('ch1', 'CHVRCHES - Evil (Official Music Video)', 40, 445_000)] }, { artist: 'bed', uploads: [up('bed1', 'bed - Royal Blue', 9, 5)] }] };
+const seen = lookFor('Tove Lo\'s live song is flying; try CHVRCHES next\nAmong the busiest channels, "Blood In Your Eyes" live in Stockholm stands out, with 2.6M views.\n- Check footage: look for a CHVRCHES performance of "Royal Blue" before bed.', places);
+assert.deepEqual(seen.artists.map(a => a.name), ['Tove Lo', 'CHVRCHES']);
+assert.deepEqual(seen.videos.map(v => v.id), ['live1'], 'the live one they meant, and nothing for a song that isn’t out');
+assert.deepEqual(lookFor('KayMuni and Vaccines are both close.', places).artists.map(a => a.name), ['KayMuni Official', 'The Vaccines']);
+assert.deepEqual(lookFor('Make a Short from "Evil".', { videos: [places.videos[1]] }).videos.map(v => v.id), ['ch1']);
 console.log('Ask: channel lists and artists passed.');

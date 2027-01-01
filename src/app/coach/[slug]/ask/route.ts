@@ -18,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     if (!saved) return null;
     const { model, evidence, channelActivity, uploadSchedule, tracks } = await readCampaign(saved);
     return {
-      brief: ASK_BRIEF, workspace: saved.market ?? 'uk',
+      brief: ASK_BRIEF, workspace: saved.market ?? 'uk', look: { videos: [{ artist: model.artist, uploads: evidence.uploads }] },
       facts: askFacts(model, evidence.uploads, channelActivity && { lastUploadDaysAgo: channelActivity.lastUploadDaysAgo, uploads30d: channelActivity.uploads30d },
         model.completed ? [] : upcomingUploadDays(uploadSchedule.days, tracks, model.today)),
     };

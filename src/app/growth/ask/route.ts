@@ -70,13 +70,15 @@ export async function POST(req: NextRequest) {
     const angle = job ? undefined : angleOf(question);
     // A release is a run of dates, and Coach turns dates into a plan. Territory teams plan elsewhere, so they aren't sent there.
     const coach = angle?.key === 'release' && named.length === 1 && !who.market.startsWith('team-') ? coachLink(who.market, named[0], moments) : undefined;
+    const theirs = (i: number) => ({ artist: list[i].name, uploads: [...(snaps[i]?.recentUploads ?? []), ...(snaps[i]?.topEverVideos ?? [])] });
+    const team = getTeam(q.get('team')), pageOf = (s: string) => team ? `/team/${team.slug}/${encodeURIComponent(s)}?k=${encodeURIComponent(q.get('k') ?? '')}` : `/watcher/${encodeURIComponent(s)}${who.market === 'uk' ? '' : `?market=${encodeURIComponent(who.market)}`}`;
     if (slug) {
       const facts = await detail(named[0]);
-      return facts && { brief: job ? SNAPSHOT_BRIEF : withAngle(ARTIST_BRIEF, angle), workspace: who.market, facts, link: coach };
+      return facts && { brief: job ? SNAPSHOT_BRIEF : withAngle(ARTIST_BRIEF, angle), workspace: who.market, facts, link: coach, look: { videos: [theirs(0)] } };
     }
     const about = (await Promise.all(named.map(detail))).flatMap(f => f ? [f] : []);
     // These jobs are about one channel. Across a list, only when one was named.
-    return { brief: about.length === 1 ? withAngle(ROSTER_BRIEF, angle) : ROSTER_BRIEF, workspace: who.market, facts: rosterFacts(today, channels, moments, about), link: coach };
+    return { brief: about.length === 1 ? withAngle(ROSTER_BRIEF, angle) : ROSTER_BRIEF, workspace: who.market, facts: rosterFacts(today, channels, moments, about), link: coach, look: { artists: list.map(p => ({ name: p.name, href: pageOf(p.slug) })), videos: list.map((_, i) => theirs(i)) } };
   }, 'We don’t have figures for that yet.');
 }
 
