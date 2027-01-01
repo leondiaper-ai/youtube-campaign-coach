@@ -7,8 +7,13 @@ import { FRONT } from './comeKeys';
  */
 export const POOL_KEY = 'surf:come:pool:v1';
 export type PoolAct = { c: string; a: string; at: string; fans: number; asks: number; songs: [string, string][]; face: string; h: string };
-/** Read first, so there's a wide spread from day one. These get read again when their three weeks are up. */
-export const SEEDS = ['@tameimpala', '@billieeilish', '@burnaboy', '@fredagainagainagainagainagain', '@tylerthecreator', '@lanadelrey', '@deftones', '@rosalia', '@khruangbin', '@bjork'];
+/**
+ * Chosen by us, each handle checked on YouTube as the artist's own. A visit brings in one that's missing, or whose three weeks are up.
+ * At most once a day each, and only while plenty of the day's new readings are left for visitors.
+ */
+export const SEEDS = ['@tameimpala', '@billieeilish', '@burnaboy', '@tylerthecreator', '@lanadelrey', '@deftones', '@rosalia', '@bjork',
+  '@coldplay', '@thecure', '@stromae', '@badbunnypr', '@auroramusic', '@sigurros', '@rammsteinofficial', '@systemofadown', '@theweeknd', '@sza', '@mitskileaks'];
+export const SEEDS_A_DAY = 6;
 export const FRESH_DAYS = 20;
 
 type Board = { channel: string; by: string; fans: number; asks: number; rows: { q: string; id: string; v: string | null }[] };

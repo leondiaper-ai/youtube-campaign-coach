@@ -3,8 +3,8 @@ import { artistName, parseIsoDuration, songName } from '@/lib/surf';
 import { ASKS, asksIn, board, Note, placesIn, Read } from '@/lib/come';
 import { PLACES } from '@/lib/comePlaces';
 import { readAll } from '@/lib/comeGemini';
-import { comeStore, GOOGLE_KEY, GoogleKeys, turn } from '@/lib/comeKeys';
-import { canJoin, fresh, POOL_KEY, PoolAct, SEEDS } from '@/lib/comePool';
+import { comeStore, GOOGLE_KEY, GoogleKeys, quotaDay, turn } from '@/lib/comeKeys';
+import { canJoin, fresh, POOL_KEY, PoolAct, SEEDS, SEEDS_A_DAY } from '@/lib/comePool';
 
 /**
  * GET /api/surf/come?c=@handle (or a channel id)
@@ -45,7 +45,7 @@ async function joinPool(store: NonNullable<Awaited<ReturnType<typeof comeStore>>
     const ids = ((await yt('playlistItems', { part: 'contentDetails', maxResults: '25', playlistId: `UULP${b.channel.slice(2)}` })).items ?? []).map((x: any) => x.contentDetails.videoId).join(',');
     const songs: [string, string][] = [], said = new Set<string>();
     for (const v of (await yt('videos', { part: 'snippet,contentDetails,status', id: ids })).items ?? []) {
-      const dur = parseIsoDuration(v.contentDetails?.duration), t = songName(v.snippet.title, b.name).toLowerCase().replace(/\s*[([].*$/, '').trim(), where = v.contentDetails?.regionRestriction;
+      const dur = parseIsoDuration(v.contentDetails?.duration), t = songName(v.snippet.title, b.name).toLowerCase().replace(/\s*[([].*$/, '').replace(/\s+(ft|feat|featuring)\b.*$/, '').trim(), where = v.contentDetails?.regionRestriction;
       if (!t || said.has(t) || dur < 90 || dur > 600 || v.status?.embeddable === false || where?.blocked?.includes('GB') || (where?.allowed && !where.allowed.includes('GB')) || /trailer|interview|behind the scenes|teaser|reaction/i.test(v.snippet.title)) continue;
       said.add(t); songs.push([v.id, t]);
       if (songs.length === 5) break;
@@ -96,9 +96,13 @@ export async function GET(req: NextRequest) {
     const store = await comeStore();
     if (!store) return reply({ error: 'off' }, 503);
     const all = Object.values((await store.hgetall<Record<string, PoolAct>>(POOL_KEY)) ?? {}), pool = all.filter(x => fresh(x)), gone = all.filter(x => !fresh(x));
-    // Nothing of YouTube's is kept past its time. The ones we chose are read again, one visit at a time.
+    // Nothing of YouTube's is kept past its time.
     if (gone.length) await store.hdel(POOL_KEY, ...gone.map(x => x.c));
-    return reply({ pool, due: SEEDS.filter(h => !pool.some(x => x.h === h)) });
+    const due: string[] = [];
+    if (Number((await store.get(`surf:come:new:day:${quotaDay()}`)) ?? 0) < SEEDS_A_DAY) for (const h of SEEDS.filter(h => !pool.some(x => x.h === h))) {
+      if (await store.set(`surf:come:seed:${h}`, 1, { nx: true, ex: 86_400 })) { due.push(h); break; }
+    }
+    return reply({ pool, due });
   }
   const c = (req.nextUrl.searchParams.get('c') ?? '').trim();
   const id = /^UC[\w-]{22}$/.test(c);
