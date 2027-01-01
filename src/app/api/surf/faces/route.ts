@@ -7,7 +7,7 @@ import { comeStore, DREAM_ACTS, FRONT } from '@/lib/comeKeys';
  * Channel pictures for the artists in "come play here", straight from YouTube. A fixed list, 1 unit, remembered for a week.
  */
 export const dynamic = 'force-dynamic';
-const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v4';
+const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v5';
 const IDS = [...Object.keys(FRONT), ...Object.keys(DREAM_ACTS)];
 
 export async function GET() {

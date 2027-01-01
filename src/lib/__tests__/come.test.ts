@@ -70,3 +70,16 @@ test('the camera only follows songs that were really listened to', async () => {
   assert.ok(!soundsReal('130 0i4 15b6 30d8 60b5 75b7 90d9 120b5'), 'changes on the dot of every fifteen seconds are made up');
   assert.ok(!soundsReal('<script>'));
 });
+
+test('only music acts with enough fans asking go into the pool, and never a channel made for children', async () => {
+  const { canJoin, fresh } = await import('../comePool');
+  const rows = Array.from({ length: 9 }, (_, i) => ({ q: 'come to Nepal', id: String(i), v: 'v' })), b = { channel: 'UCx', by: 'gemini', fans: 90, asks: 40, rows }, music = ['https://en.wikipedia.org/wiki/Music', 'https://en.wikipedia.org/wiki/Rock_music'];
+  assert.equal(canJoin(b, music, false), true);
+  assert.equal(canJoin(b, music, true), false);
+  assert.equal(canJoin(b, ['https://en.wikipedia.org/wiki/Video_game_culture'], false), false);
+  assert.equal(canJoin({ ...b, by: 'rules' }, music, false), false);
+  assert.equal(canJoin({ ...b, asks: 3 }, music, false), false);
+  assert.equal(canJoin({ ...b, channel: 'UChpKl3waLmccNeYH9LGYjUQ' }, music, false), false);
+  const x = { c: '', a: '', fans: 0, asks: 0, songs: [], face: '', h: '', at: '2027-01-01T00:00:00Z' } as never;
+  assert.equal(fresh(x, Date.parse('2027-01-15')), true); assert.equal(fresh(x, Date.parse('2027-01-25')), false);
+});

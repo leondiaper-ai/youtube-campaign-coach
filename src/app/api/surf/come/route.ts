@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { artistName } from '@/lib/surf';
+import { artistName, parseIsoDuration, songName } from '@/lib/surf';
 import { ASKS, asksIn, board, Note, placesIn, Read } from '@/lib/come';
 import { PLACES } from '@/lib/comePlaces';
 import { readAll } from '@/lib/comeGemini';
 import { comeStore, GOOGLE_KEY, GoogleKeys, turn } from '@/lib/comeKeys';
+import { canJoin, fresh, POOL_KEY, PoolAct, SEEDS } from '@/lib/comePool';
 
 /**
  * GET /api/surf/come?c=@handle (or a channel id)
@@ -14,6 +15,8 @@ import { comeStore, GOOGLE_KEY, GoogleKeys, turn } from '@/lib/comeKeys';
  *
  * Gemini then reads what came back, if Leon's key is there. Never returns who wrote anything. What was read is kept for
  * three weeks, so a better reading later costs YouTube nothing, and only so many new artists are read a day.
+ *
+ * GET ?pool=1 is everybody the page can go round by itself (`comePool.ts`).
  */
 export const maxDuration = 120;
 export const dynamic = 'force-dynamic';
@@ -32,6 +35,26 @@ async function yt(path: string, params: Record<string, string>): Promise<any> {
   const body = await r.json().catch(() => null);
   if (!r.ok) throw new Error(body?.error?.errors?.[0]?.reason ?? `http_${r.status}`);
   return body;
+}
+
+/** Somebody with enough fans asking goes into the pool: 3 units for who they are and their five biggest songs. It never gets in the way of the answer. */
+async function joinPool(store: NonNullable<Awaited<ReturnType<typeof comeStore>>>, b: any) {
+  try {
+    const ch = (await yt('channels', { part: 'snippet,status,topicDetails', id: b.channel })).items?.[0];
+    if (!ch || !canJoin(b, ch.topicDetails?.topicCategories ?? [], ch.status?.madeForKids === true)) return;
+    const ids = ((await yt('playlistItems', { part: 'contentDetails', maxResults: '25', playlistId: `UULP${b.channel.slice(2)}` })).items ?? []).map((x: any) => x.contentDetails.videoId).join(',');
+    const songs: [string, string][] = [], said = new Set<string>();
+    for (const v of (await yt('videos', { part: 'snippet,contentDetails,status', id: ids })).items ?? []) {
+      const dur = parseIsoDuration(v.contentDetails?.duration), t = songName(v.snippet.title, b.name).toLowerCase().replace(/\s*[([].*$/, '').trim(), where = v.contentDetails?.regionRestriction;
+      if (!t || said.has(t) || dur < 90 || dur > 600 || v.status?.embeddable === false || where?.blocked?.includes('GB') || (where?.allowed && !where.allowed.includes('GB')) || /trailer|interview|behind the scenes|teaser|reaction/i.test(v.snippet.title)) continue;
+      said.add(t); songs.push([v.id, t]);
+      if (songs.length === 5) break;
+    }
+    if (songs.length < 3) return;
+    const pic = ch.snippet.thumbnails?.default?.url, p = pic ? await fetch(pic, { signal: AbortSignal.timeout(6000) }).catch(() => null) : null;
+    const face = p?.ok ? `data:${p.headers.get('content-type') ?? 'image/jpeg'};base64,${Buffer.from(await p.arrayBuffer()).toString('base64')}` : '';
+    await store.hset(POOL_KEY, { [b.channel]: { c: b.channel, a: String(b.name).toLowerCase(), at: b.readAt, fans: b.fans, asks: b.asks, songs, face, h: String(ch.snippet.customUrl ?? '').toLowerCase() } as PoolAct });
+  } catch (e) { console.error('come play here: pool', (e as Error).message); }
 }
 
 /** Where YouTube says the channel is from, as one of our places. Home isn't somewhere the tour forgot. */
@@ -67,6 +90,16 @@ async function collect(channel: string) {
 export async function GET(req: NextRequest) {
   const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
   if (!KEY) return reply({ error: 'off' }, 404);
+  // Our own test copies aren't visitors, so they only answer to the daily limit.
+  const ours = process.env.VERCEL_ENV === 'preview';
+  if (req.nextUrl.searchParams.get('pool') === '1') {
+    const store = await comeStore();
+    if (!store) return reply({ error: 'off' }, 503);
+    const all = Object.values((await store.hgetall<Record<string, PoolAct>>(POOL_KEY)) ?? {}), pool = all.filter(x => fresh(x)), gone = all.filter(x => !fresh(x));
+    // Nothing of YouTube's is kept past its time. The ones we chose are read again, one visit at a time.
+    if (gone.length) await store.hdel(POOL_KEY, ...gone.map(x => x.c));
+    return reply({ pool, due: SEEDS.filter(h => !pool.some(x => x.h === h)) });
+  }
   const c = (req.nextUrl.searchParams.get('c') ?? '').trim();
   const id = /^UC[\w-]{22}$/.test(c);
   if (!id && !/^@[\w.\-]{2,40}$/.test(c)) return reply({ error: 'bad channel' }, 400);
@@ -84,7 +117,7 @@ export async function GET(req: NextRequest) {
       channel = ch.id;
       kept = id ? null : await store.get<Kept>(`surf:come:read:${channel}`);
       if (!kept) {
-        const go = await turn(store, 'new', req.headers, HOURLY_PER_VISITOR, DAILY_NEW);
+        const go = await turn(store, 'new', req.headers, ours ? DAILY_NEW : HOURLY_PER_VISITOR, DAILY_NEW);
         if (go !== 'ok') return reply({ error: go }, 429);
         const got = await collect(channel);
         if (!got.read && Object.keys(got.errors).length) return reply({ error: got.errors.quotaExceeded ? 'full' : 'broke' }, 502);
@@ -97,7 +130,7 @@ export async function GET(req: NextRequest) {
     // The raw reading is for checking our work on a test copy, never for the public.
     if (req.nextUrl.searchParams.get('notes') === '1' && process.env.VERCEL_ENV !== 'production') return reply({ ...kept, channel });
     const boardKey = `surf:come:v8:${by}:${channel}`, saved = await store.get(boardKey);
-    if (saved) return reply(saved);
+    if (saved) { if (ours) await joinPool(store, saved); return reply(saved); }
     // What Gemini made of each comment is kept too, so a better way of counting later doesn't mean asking it again.
     const gemKey = `surf:come:gem:v1:${channel}`, past = by === 'gemini' ? await store.get<Record<string, Read>>(gemKey) : null;
     const reads = by !== 'gemini' ? null : past ? new Map(Object.entries(past)) : await readAll(keys.gemini!, keys.model!, kept.name, kept.notes);
@@ -105,6 +138,7 @@ export async function GET(req: NextRequest) {
     const rows = board(kept.notes, reads ?? undefined);
     const result = { name: kept.name, channel, home: kept.home, readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
     if (reads || by === 'rules') await store.set(boardKey, result, { ex: KEEP_SECONDS });
+    if (reads) await joinPool(store, result);
     return reply(result);
   } catch (e) { console.error('come play here: come', (e as Error).message); return reply({ error: 'broke' }, 502); }
 }
