@@ -362,11 +362,11 @@ test('a matching deep dive rollout follows saved milestones and its proposed ass
   const plan = generatePlan(timeline, 'The Vaccines', null, null, 'Can’t Kill A Fire With Kindness')!;
   const schedule = buildUploadSchedule({ plan, dive: VACCINES_DEEP_DIVE });
   const items = schedule.days.flatMap(day => day.items);
-  // Three for each of three singles, the trailer, the album's own video and three after it. Two Shorts a week, four in album week.
+  // Three for each of three singles, the trailer, the album's own video and three after it. Two Shorts a week, four in album week. A post a week, and one to say it’s out.
   assert.equal(items.filter(item => item.format === 'video').length, 14);
-  assert.equal(items.filter(item => item.format === 'short').length, 49);
+  assert.equal(items.filter(item => item.format === 'short').length, 48);
   assert.equal(items.filter(item => item.format === 'short' && item.dateISO >= '2027-05-07' && item.dateISO <= '2027-05-13').length, 4);
-  assert.equal(items.filter(item => item.format === 'community').length, 24);
+  assert.equal(items.filter(item => item.format === 'community').length, 25);
   assert.ok(items.some(item => item.dateISO === '2027-06-18' && item.title.includes('Second captured song')));
   const later = generatePlan(timeline.replace('05-07', '05-14'), 'The Vaccines', null, null, plan.campaignName)!;
   assert.ok(buildUploadSchedule({ plan: later, dive: VACCINES_DEEP_DIVE }).days.some(day =>
@@ -396,9 +396,9 @@ test('timeline groups upload dates under the release or exact milestone without 
   assert.ok(groups.tour.weeks.flat().some(day => day.date === '2027-02-05'));
   assert.ok(groups.album.weeks.flat().some(day => day.date === '2027-02-09'));
   assert.ok(groups.album.weeks.flat().some(day => day.date === '2027-01-31' && day.items.some(item => item.assetFormat === 'trailer')), 'the trailer is the album’s, even while a single is out');
-  const groupedDays = Object.values(groups).flatMap(group => group.weeks.flat())
-    .sort((a, b) => a.date.localeCompare(b.date));
-  assert.deepEqual(groupedDays, schedule.days);
+  // A day can hold something for the single and something for the album, so it's the items that have to match.
+  const list = (days: typeof schedule.days) => days.flatMap(day => day.items.map(item => `${day.date} ${item.title}`)).sort();
+  assert.deepEqual(list(Object.values(groups).flatMap(group => group.weeks.flat())), list(schedule.days));
 });
 
 test('upload totals split planned video formats and retain open format decisions', () => {
@@ -460,8 +460,7 @@ test('album schedules without a deep dive still plan six weeks of follow-through
   for (const [index, week] of groups[post.id].weeks.entries()) {
     const items = week.flatMap(day => day.items);
     assert.equal(items.filter(item => item.assetFormat === 'short').length, index ? 2 : 4);
-    // The “album out now” post on release day is the first week's.
-    assert.ok(index === 0 || items.some(item => item.assetFormat === 'community'));
+    assert.ok(items.some(item => item.assetFormat === 'community'));
   }
   assert.ok(groups[post.id].weeks[5].flatMap(day => day.items)
     .some(item => item.dateISO === post.end && item.assetFormat === 'performance'));
@@ -476,6 +475,7 @@ test('a single two weeks before its album: nothing piles up before release day, 
   assert.deepEqual(videos, ['2027-01-08 musicVideo', '2027-01-10 trailer', '2027-01-13 lyric', '2027-01-18 visualiser', '2027-01-22 visualiser',
     '2027-02-01 lyric', '2027-02-18 visualiser', '2027-03-05 performance']);
   assert.equal(schedule.scope.albumWeekShorts, 4);
+  assert.ok(items.some(item => item.dateISO === '2027-01-22' && item.assetFormat === 'community'), 'a post says it’s out');
   assert.equal(items.filter(item => item.assetFormat === 'short' && item.dateISO >= '2027-01-22' && item.dateISO <= '2027-01-28').length, 4);
   // With room to breathe, a week apart as before.
   assert.ok(items.some(item => item.dateISO === '2026-12-04' && item.assetFormat === 'visualiser'));

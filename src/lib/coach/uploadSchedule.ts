@@ -333,9 +333,15 @@ export function buildUploadSchedule({
   // Cadence: every campaign week carries exactly the weekly aim of Shorts and one
   // community post. Album week carries more: it's the week most people are looking. Release content counts toward the week; gaps are filled.
   const perWeek = profile?.weeklyShorts ?? 2, albumWeek = album ? Math.max(perWeek, profile?.albumWeekShorts ?? 4) : undefined;
+  // The post that says the album's out is always there, on top of the week's own one.
+  const isOutNow = (action: DatedAction) => !!album && action.assetFormat === 'community' && action.dateISO === album.dateISO;
+  if (album && !dated.some(isOutNow)) dated.push({ dateISO: album.dateISO, format: 'community', assetFormat: 'community', title: 'Album out now and official playlist link' });
   if (dated.length) {
     const dates = dated.map(action => action.dateISO).sort();
-    const first = dates[0], last = dates[dates.length - 1];
+    const last = dates[dates.length - 1], firstDay = dates[0];
+    // Weeks run up to album day and on from the day after, the way the page shows them, so no week after release comes up short.
+    const after = album && addDays(album.dateISO, 1);
+    const first = after ? addDays(after, -7 * Math.ceil((Date.parse(after) - Date.parse(firstDay)) / (7 * DAY_MS))) : firstDay;
     const windows = Math.ceil((Date.parse(last) - Date.parse(first) + DAY_MS) / (7 * DAY_MS));
     const keepFirst = (action: DatedAction) => action.purpose === 'short' || action.purpose === 'teaser' ? 0 : action.title.startsWith('Wake-up') ? 1 : 2;
     for (let week = 0; week < windows; week++) {
@@ -345,7 +351,7 @@ export function buildUploadSchedule({
         ['short', perWeek, [1, 4, 6, 0, 2], 'Weekly Short · keep the channel moving'],
         ['community', 1, [3, 0, 5], 'Weekly community post'],
       ] as const) {
-        const inWeek = dated.filter(action => action.assetFormat === format && action.dateISO >= start && action.dateISO <= end)
+        const inWeek = dated.filter(action => action.assetFormat === format && !isOutNow(action) && action.dateISO >= start && action.dateISO <= end)
           .sort((a, b) => keepFirst(a) - keepFirst(b));
         // Too many: keep the release-linked ones, drop the rest.
         for (const extra of inWeek.slice(aim)) dated.splice(dated.indexOf(extra), 1);
@@ -354,7 +360,7 @@ export function buildUploadSchedule({
         for (const offset of offsets) {
           if (have >= aim) break;
           const day = addDays(start, offset);
-          if (taken.has(day) || day > last) continue;
+          if (taken.has(day) || day < firstDay || day > last) continue;
           dated.push({ dateISO: day, format: format === 'short' ? 'short' : 'community', assetFormat: format, title });
           taken.add(day);
           have++;
