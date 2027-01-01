@@ -42,7 +42,7 @@ const together = (t: string, p: string) => {
 export function saysSo(text: string, place: string): boolean {
   const at = PLACE.get(place);
   if (!at) return false;
-  if (!LATIN(text) || placesIn(text).includes(place) || (at.emoji && (text.match(FLAGS) ?? []).includes(at.emoji))) return true;
+  if (!LATIN(text) || placesIn(text).includes(place) || (at.emoji && Array.from(text.match(FLAGS) ?? [], String).includes(at.emoji))) return true;
   const plain = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const t = plain(text);
   return at.names.some(n => t.includes(plain(n))) || at.there.test(text.toLowerCase());
