@@ -30,7 +30,7 @@ import { isPinned } from '@/lib/campaignStore';
 import { mostWatched, namedCampaign } from '@/lib/channelSnapshot';
 import AskBar from '@/components/ask/AskBar';
 import { askOn } from '@/lib/coach/ask';
-import { ARTIST_IDEAS, NEXT_IDEAS } from '@/lib/ask/ideas';
+import { ARTIST_IDEAS, WORDS_IDEA } from '@/lib/ask/ideas';
 
 const INK = '#0E0E0E';
 const PAPER = '#FAF7F2';
@@ -407,7 +407,7 @@ export default async function WatcherArtistView({
           ) : fixNow[0] ? (
             <FixCard o={fixNow[0]} daysToNextMoment={daysToNextMoment} momentLabel={artist.nextMomentLabel ?? null} />
           ) : null}
-          askSlot={hasMove => askUrl && isLive && askOn() ? <AskBar slim title={`Ask about ${artist.name}`} ideas={hasMove ? NEXT_IDEAS : ARTIST_IDEAS} url={`${askUrl}&artist=${encodeURIComponent(slug)}`} /> : null}
+          askSlot={hasMove => askUrl && isLive && askOn() ? <AskBar slim title={`Ask about ${artist.name}`} ideas={hasMove ? ARTIST_IDEAS : ['What should we post this week?', ...ARTIST_IDEAS]} then={WORDS_IDEA} url={`${askUrl}&artist=${encodeURIComponent(slug)}`} /> : null}
           laterSlot={allMissedOpps.length > 0 && (() => {
             const structuralGapNames = structuralGaps.map((g) => g.name);
             const toCard = (v: typeof allMissedOpps[0], forceOpp?: Opportunity): MissedReachVideo => {

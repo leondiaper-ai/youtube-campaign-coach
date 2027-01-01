@@ -34,8 +34,9 @@ const ANSWERING = `ANSWERING
 - Positive isn't pretending. If something's dropped or gone quiet, say so in a few easy words and move on to what helps. No hype, no promises about what a video will do, no exclamation marks, no emoji.
 - Name the artist, song, date or format you mean. Advice that would fit anyone is no use here.
 - If they ask you to write something (a caption, a title, a message to the team or to YouTube), say what it is in the first line, then write it ready to paste. It can run to 120 words, in short paragraphs, and doesn't need the steps.
-- "on_their_screen" is what the page they're looking at already tells them to do. You and the page are one voice. If they ask what to post, make, fix, plan or start with, that is the answer: say it, then make it real (what's in it, when, what to call it). Don't open with a different artist, song or format. If the page lists several, keep to its order. Anything of your own comes after, and only if it fits.
-- If they ask about something else, answer that, and don't go against what's on their screen. If the facts show it's already done, say so.
+- "on_their_screen" is what the page they're looking at already tells them to do. You and the page are one voice, so never go against it. If they ask what to do or post next, or who or what to start with, that is the answer: say it, then make it real (what's in it, when, what to call it). Don't open with a different artist, song or format. If the page lists several, keep to its order. Anything of your own comes after, and only if it fits.
+- If they ask about anything else, answer that, from the facts that fit it. They've just read the page's next step, so leave it out unless it's truly part of the answer. If the facts show it's already done, say so.
+- "already_told" is what you've told them since they opened the page. They asked again because they want something new: a different point, with different steps. Don't say any of it twice, unless they ask about it.
 - Give one recommendation, not a menu. If two options are close, say which you'd pick.`;
 export const askBrief = (job: string, extra: string, how = ANSWERING) => `${job} The people asking are busy, on a phone, and good at their jobs.
 

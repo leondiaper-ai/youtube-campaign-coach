@@ -4,7 +4,7 @@ import { getLabelWorkspace } from '@/lib/labels';
 import { AppHeader, PageTitle } from '@/components/ui/AppHeader';
 import { SectionHead } from '@/components/ui';
 
-import { useState, useCallback, useRef, useTransition } from 'react';
+import { useState, useCallback, useEffect, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import DeleteCampaignButton from './coach/DeleteCampaignButton';
@@ -51,11 +51,14 @@ type ChannelData = LiveSnap & {
 export default function CoachPage({
   artistOptions,
   savedPlans = [],
+  startWith,
   market = 'uk',
   marketName = 'United Kingdom',
 }: {
   artistOptions: ArtistOption[];
   savedPlans?: PlanIndexEntry[];
+  /** Came here to plan for this artist, so they're already picked. */
+  startWith?: string;
   /** Workspace this planner belongs to. Saved campaigns are filed here. */
   market?: string;
   marketName?: string;
@@ -142,6 +145,7 @@ export default function CoachPage({
     },
     [artistOptions]
   );
+  useEffect(() => { if (startWith) void handleArtistSelect(startWith); }, [startWith, handleArtistSelect]);
 
   // ── Plan generation ────────────────────────────────────────────────────
 
@@ -212,7 +216,7 @@ export default function CoachPage({
             {allPlans ? 'Show recent only' : `Show all ${visiblePlans.length}`}
           </button>}
         </section>}
-        <div className="max-w-[800px]">
+        <div id="plan" className="max-w-[800px] scroll-mt-6">
         <SectionHead title="Plan a new campaign" />
 
         {/* A market with no roster cannot use the dropdown below, and the

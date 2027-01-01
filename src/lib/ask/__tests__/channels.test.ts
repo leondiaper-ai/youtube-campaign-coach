@@ -3,6 +3,9 @@ import type { LiveSnap, RecentUpload } from '@/lib/artists';
 import { ASK_BRIEF, unbacked } from '@/lib/coach/ask';
 import type { MarketMoment } from '@/lib/marketScope';
 import { ARTIST_BRIEF, artistFacts, namedIn, ROSTER_BRIEF, rosterFacts, rosterWorst, type Channel } from '../channels';
+import { ANGLES, angleOf, tidyTold, TOLD_MAX, withAngle } from '../angles';
+import { ARTIST_IDEAS, WORDS_IDEA } from '../ideas';
+import { lastReleases, rhythm, songList } from '../intel';
 import { lessons, ownDive } from '../know';
 import { LEAD_MAX, tidyLead } from '../lead';
 
@@ -58,4 +61,23 @@ assert(dive.main_point!.startsWith('The central strategic gap') && /live/.test(d
 assert(one.full_videos_by_kind.some(k => k.startsWith('live video: none')) && one.full_videos_by_kind.some(k => k.startsWith('music video: 1, newest Song One')), 'it can see which kinds of video are missing');
 assert(ownDive('Nobody We Know') === undefined);
 assert(!/IDLES|Elyanna|CHVRCHES|Palaye/.test(JSON.stringify(lessons())) && lessons('IDLES').ideas_from_other_deep_dives.length === lessons().ideas_from_other_deep_dives.length - 1);
+
+// Every button is a different job, so four taps don't get one plan four times.
+const keys = [...ARTIST_IDEAS, WORDS_IDEA].map(i => angleOf(i)?.key);
+assert.deepEqual(keys, ['release', 'working', 'songs', 'rhythm', 'words']);
+assert.equal(angleOf('how should we release our next video')?.key, 'release'); assert.equal(angleOf('What’s missing from this channel?')?.key, 'missing');
+assert.equal(angleOf('What should we post this week?'), undefined, 'what to do next is still the page’s own answer');
+for (const a of ANGLES) { assert(!/watcher|bloom|\bcoach\b/i.test(a.job)); assert(rosterWorst(asked, withAngle(ROSTER_BRIEF, a))); }
+assert.deepEqual(tidyTold(['a  b', 3, 'c'.repeat(5000)])!.map(t => t.length), [3, TOLD_MAX / 3]); assert.equal(tidyTold('no'), undefined);
+
+// What a channel's own history says, counted for it.
+const past = [up('a1', 'Busy Act - Big Night (Official Music Video)', 60, 66_000), up('a2', 'Busy Act - Big Night (Official Lyric Video)', 46, 12_000), up('a3', 'big night out now', 63, 900, 20), up('a4', 'on tour', 50, 400, 20),
+  up('b1', 'Busy Act - Old Flame (Official Music Video)', 400, 900_000), up('b2', 'Busy Act - Old Flame (Live at Brixton)', 380, 90_000)];
+const [latest] = lastReleases('Busy Act', past);
+assert.equal(latest.song, 'Big Night'); assert.deepEqual(latest.full_videos, ['music video, release day, 66K views so far', 'lyric video, 14 days after, 12K views so far']);
+assert.equal(latest.shorts, '1 in the three weeks before, 1 in the six weeks from release day');
+const [top] = songList('Busy Act', past, [{ title: 'Busy Act - Old Flame (Official Music Video)', gain: 3000 }]);
+assert(top.startsWith('Old Flame: 990K views in all') && top.includes('+3K views this week') && top.includes('We can’t find: lyric video, acoustic version, Short'));
+const beat = rhythm(past); assert.equal(beat.posting_by_month!.length, 6); assert(beat.longest_gap!.includes('days with nothing new'));
+assert.deepEqual(rhythm(past.slice(0, 4)), {}, 'a channel we haven’t got six months of isn’t called quiet');
 console.log('Ask: channel lists and artists passed.');

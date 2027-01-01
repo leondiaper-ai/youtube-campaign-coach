@@ -1,16 +1,19 @@
 'use client';
 
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { pageLead } from '@/lib/ask/lead';
 import { neat, shape } from '@/lib/ask/shape';
 import './ask.css';
 
 /** Ask Claude about what's on this page. Only the team or label whose page it is sees it, never the page people are sent. */
-export default function AskBar({ title, ideas, url, slim }: { title: string; ideas: string[]; url: string; /** On a page that has a job of its own: smaller, and the ideas stay on one line on a phone. */ slim?: boolean }) {
+export default function AskBar({ title, ideas, url, slim, then }: { title: string; ideas: string[]; url: string; /** Offered once there's an answer to carry on from. */ then?: string; /** On a page that has a job of its own: smaller, and the ideas stay on one line on a phone. */ slim?: boolean }) {
   const [question, setQuestion] = useState('');
-  const [state, setState] = useState<{ asked: string; answer?: string; check?: string[]; error?: string } | null>(null);
+  const [state, setState] = useState<{ asked: string; answer?: string; check?: string[]; error?: string; link?: { href: string; label: string; line: string } } | null>(null);
   const [copied, setCopied] = useState(false);
   const latest = useRef(0);
+  // What they've had so far, so the next answer isn't the same one again.
+  const [had, setHad] = useState<{ asked: string; told: string }[]>([]);
   const told = state?.answer ? shape(state.answer) : null;
   const busy = !!state && !state.answer && !state.error;
 
@@ -21,12 +24,15 @@ export default function AskBar({ title, ideas, url, slim }: { title: string; ide
     setQuestion(asked); setCopied(false); setState({ asked });
     try {
       const res = await fetch(url, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: asked, lead: pageLead() }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: asked, lead: pageLead(), told: had.filter(h => h.asked !== asked).slice(-3).map(h => `${h.asked} ${h.told}`) }),
       });
       const data = await res.json().catch(() => ({}));
-      if (turn === latest.current) setState(res.status === 401 ? { asked, error: 'You’ve been signed out. Refresh the page to sign in again.' } : res.ok && data.answer ? { asked, answer: data.answer, check: data.check } : { asked, error: data.error ?? 'That didn’t work. Try again in a minute.' });
+      if (turn === latest.current && res.ok && data.answer) setHad(all => [...all.filter(h => h.asked !== asked), { asked, told: String(data.answer) }]);
+      if (turn === latest.current) setState(res.status === 401 ? { asked, error: 'You’ve been signed out. Refresh the page to sign in again.' } : res.ok && data.answer ? { asked, answer: data.answer, check: data.check, link: data.link } : { asked, error: data.error ?? 'That didn’t work. Try again in a minute.' });
     } catch { if (turn === latest.current) setState({ asked, error: 'That didn’t work. Check your connection and try again.' }); }
   }
+
+  const left = state?.answer ? [...(then && state.asked !== then ? [then] : []), ...ideas.filter(idea => !had.some(h => h.asked === idea))] : state ? [] : ideas;
 
   return <section className={slim ? 'ask slim' : 'ask'} aria-labelledby="ask">
     <h2 id="ask">{title}</h2>
@@ -34,7 +40,6 @@ export default function AskBar({ title, ideas, url, slim }: { title: string; ide
       <input value={question} onChange={event => setQuestion(event.target.value)} maxLength={400} aria-label={title} placeholder="Type a question" enterKeyHint="send" />
       <button type="submit" disabled={busy || !question.trim()}>{busy ? 'Thinking…' : 'Ask'}</button>
     </form>
-    {!state && <ul>{ideas.map(idea => <li key={idea}><button type="button" onClick={() => void ask(idea)}>{idea}</button></li>)}</ul>}
     <div aria-live="polite">
       {busy && <p className="wait">Reading the figures…</p>}
       {state?.error && <p className="wait">{state.error}</p>}
@@ -45,12 +50,13 @@ export default function AskBar({ title, ideas, url, slim }: { title: string; ide
           ? <ol key={i}>{block.map((s, n) => <li key={n}>{s.name && <b>{s.name}</b>}{s.text}</li>)}</ol>
           : <p key={i}>{block}</p>)}</div>
         {!!state.check?.length && <p className="fine">Check before you use: {state.check.join(', ')}. {state.check.length === 1 ? 'It isn’t one of our figures' : 'They aren’t our figures'}.</p>}
+        {state.link && <div className="on"><p>{state.link.line}</p><Link href={state.link.href}>{state.link.label}</Link></div>}
         <div className="act2">
           <button type="button" onClick={() => void navigator.clipboard.writeText(neat(state.answer!)).then(() => setCopied(true), () => setCopied(false))}>{copied ? 'Copied' : 'Copy'}</button>
-          <button type="button" onClick={() => { setState(null); setQuestion(''); }}>Ask something else</button>
           <span>A little help from AI. Double check it before you share.</span>
         </div>
       </div>}
     </div>
+    {left.length > 0 && <ul aria-label={state ? 'Ask next' : undefined}>{left.map(idea => <li key={idea}><button type="button" onClick={() => void ask(idea)}>{idea}</button></li>)}</ul>}
   </section>;
 }

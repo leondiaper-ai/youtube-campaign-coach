@@ -20,7 +20,7 @@ export default async function CoachRoute({
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const market = await getMarketFromRequest(searchParams);
+  const market = await getMarketFromRequest(searchParams), asked = (await searchParams)?.artist;
 
   const [roster, savedPlans] = await Promise.all([
     getArtistsForMarket(market.id),
@@ -37,6 +37,7 @@ export default async function CoachRoute({
     <CoachPage
       artistOptions={artistOptions}
       savedPlans={savedPlans}
+      startWith={artistOptions.find(a => a.slug === asked)?.slug}
       market={market.id}
       marketName={market.name}
     />
