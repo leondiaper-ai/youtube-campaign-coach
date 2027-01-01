@@ -1,8 +1,8 @@
 /**
- * "come play here" (was "never played here") asks for its data here, and this passes it on to the data site. Only these four things, and only to read them.
+ * "come play here" (was "never played here") asks for its data here, and this passes it on to the data site. Only these five things, and only to read them.
  * The keys, the saved copies and the daily limits all live with the data routes.
  */
-const SOURCE = 'https://youtube-campaign-coach.vercel.app/api/surf/', WHAT = new Set(['come', 'live', 'google', 'faces']);
+const SOURCE = 'https://youtube-campaign-coach.vercel.app/api/surf/', WHAT = new Set(['come', 'live', 'google', 'faces', 'feel']);
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -15,7 +15,7 @@ module.exports = async (req, res) => {
   try {
     const r = await fetch(`${SOURCE}${what}?${q}`, { headers: { 'x-surf-visitor': visitor }, signal: AbortSignal.timeout(115000) });
     const body = await r.json();
-    if (r.ok && (what === 'faces' || what === 'live')) res.setHeader('Cache-Control', 'public, max-age=3600');
+    if (r.ok && (what === 'faces' || what === 'live' || what === 'feel')) res.setHeader('Cache-Control', 'public, max-age=3600');
     res.status(r.status).json(body);
   } catch {
     res.status(502).json({ error: 'broke' });

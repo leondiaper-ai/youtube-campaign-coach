@@ -61,3 +61,12 @@ test('one visitor cannot use up everybody else\'s day', async () => {
   assert.deepEqual([await turn(store, 'x', from('1'), 2, 3), await turn(store, 'x', from('1'), 2, 3), await turn(store, 'x', from('1'), 2, 3)], ['ok', 'ok', 'slow']);
   assert.deepEqual([await turn(store, 'x', from('2'), 2, 3), await turn(store, 'x', from('3'), 2, 3)], ['ok', 'full']);
 });
+
+test('the camera only follows songs that were really listened to', async () => {
+  const { feelLine, soundsReal } = await import('../comeFeel');
+  const line = feelLine({ bpm: 92, parts: [{ at: '00:18', kind: 'verse', power: 3 }, { at: '00:00', kind: 'intro', power: 3 }, { at: '01:00', kind: 'chorus', power: 8 }, { at: '01:21', kind: 'verse', power: 3 }] });
+  assert.equal(line, '92 0i3 18v3 60c8 81v3');
+  assert.ok(soundsReal(line));
+  assert.ok(!soundsReal('130 0i4 15b6 30d8 60b5 75b7 90d9 120b5'), 'changes on the dot of every fifteen seconds are made up');
+  assert.ok(!soundsReal('<script>'));
+});

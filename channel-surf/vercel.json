@@ -69,7 +69,7 @@
   ],
   "rewrites": [
     {
-      "source": "/api/surf/:what(come|live|google|faces)",
+      "source": "/api/surf/:what(come|live|google|faces|feel)",
       "destination": "/api/never?what=:what"
     }
   ]

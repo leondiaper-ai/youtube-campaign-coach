@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { comeStore, GOOGLE_KEY, GoogleKeys } from '@/lib/comeKeys';
+import { feelLine, soundsReal } from '@/lib/comeFeel';
 
 /**
- * POST { v }: Gemini listens to one YouTube video and says where the music builds, hits and calms down, so the camera in "come play here" can move with it.
- * It's a workshop tool, not part of the site: it only answers on a test copy, and those sit behind our own login. What it says is checked and then kept in the page itself,
- * so nobody visiting ever sets it off. It runs on his free Google key. Times and feelings only, never words from a song.
+ * Where the music builds, hits and calms down, so the camera in "come play here" can move with it.
+ * GET: every song that's been listened to, as short lines (see comeFeel.ts). Times and feelings only, never words from a song.
+ * POST { v }: Gemini listens to one YouTube video, on Leon's free Google key. POST { keep: { id: line } }: saves what it heard, once it's been looked at.
+ * Both POSTs are a workshop: they only answer on a test copy, which sits behind our own login, so nobody visiting the site can ever set one off.
  */
 export const maxDuration = 120;
 export const dynamic = 'force-dynamic';
+const FEEL_KEY = 'surf:come:feel:v1';
 const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const schema = { type: 'object', required: ['bpm', 'parts'], properties: {
   bpm: { type: 'integer' }, mood: { type: 'string' },
@@ -21,10 +24,21 @@ kind: one of silence, talking, intro, verse, build, chorus, drop, break, solo, o
 power: 0 to 10, how loud and full the music is from that point, compared with the rest of this same recording. 10 is its biggest moment.
 Never write down any words from the song.`;
 
+export async function GET() {
+  const store = await comeStore();
+  return reply({ songs: (store && await store.get<Record<string, string>>(FEEL_KEY)) ?? {} });
+}
+
 export async function POST(req: NextRequest) {
   const store = process.env.VERCEL_ENV !== 'preview' ? null : await comeStore();
   if (!store) return reply({ error: 'off' }, 404);
   const b = await req.json().catch(() => null);
+  if (b?.keep && typeof b.keep === 'object') {
+    const had = (await store.get<Record<string, string>>(FEEL_KEY)) ?? {}, left: string[] = [];
+    for (const [id, line] of Object.entries(b.keep).slice(0, 1000)) /^[\w-]{11}$/.test(id) && soundsReal(line) ? had[id] = line as string : left.push(id);
+    await store.set(FEEL_KEY, had);
+    return reply({ songs: Object.keys(had).length, left });
+  }
   if (typeof b?.v !== 'string' || !/^[\w-]{11}$/.test(b.v)) return reply({ error: 'video' }, 400);
   const k = await store.get<GoogleKeys>(GOOGLE_KEY);
   if (!k?.gemini) return reply({ error: 'key' }, 404);
@@ -37,6 +51,7 @@ export async function POST(req: NextRequest) {
   if (!r.ok) return reply({ error: `gemini_${r.status}`, why: String(j?.error?.message ?? '').slice(0, 300), model }, 502);
   try {
     /* eslint-disable-next-line @typescript-eslint/no-explicit-any */
-    return reply({ v: b.v, model, ...JSON.parse((j.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('')) });
+    const heard = JSON.parse((j.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join(''));
+    return reply({ v: b.v, model, line: feelLine(heard) });
   } catch { return reply({ error: 'unreadable', model }, 502); }
 }
