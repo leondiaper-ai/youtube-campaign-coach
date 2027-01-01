@@ -20,7 +20,7 @@
 :root{--k:#111;--c:#f6efdf;--l:#c8f73a;--r:#ff3b2f;--bg:#111;--ink:#f6efdf;--hi:#c8f73a;--bar:66px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{color-scheme:dark;background:var(--bg);color:var(--ink);font:800 20px/1.1 "Bricolage Grotesque","Archivo Narrow","Arial Narrow",sans-serif;font-stretch:75%;letter-spacing:-.02em;transition:background .35s,color .35s;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{color-scheme:dark;background:var(--bg);color:var(--ink);font:800 20px/1.1 "Bricolage Grotesque","Archivo Narrow","Arial Narrow",sans-serif;font-stretch:75%;letter-spacing:-.02em;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 h1,h2,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px}
 :focus-visible{outline:4px solid var(--hi);outline-offset:3px}[hidden]{display:none!important}
 #app{position:fixed;inset:0;height:100dvh;overflow:hidden}
@@ -46,7 +46,7 @@ h1,h2,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;colo
 .fc:nth-child(2n){animation-delay:-.9s}.fc:nth-child(3n){animation-delay:-1.7s}.fc[aria-pressed=true]{border-color:var(--l);scale:1.14;z-index:1}#home.lime .fc[aria-pressed=true]{border-color:var(--r)}.fc:active{scale:.92!important}.fc.more{background:#111;color:var(--c)}.fc svg{width:28px;height:28px}
 @keyframes bob{50%{transform:translateY(-6px)}}
 #one{display:grid;justify-items:center;gap:12px;width:100%}#picks{display:grid;justify-items:center;gap:12px;width:100%}#one[hidden],#picks[hidden]{display:none}
-#send1{width:min(460px,100%);min-height:92px;border-radius:99px;border:5px solid #111;background:var(--l);color:#111;font-size:clamp(40px,12vw,58px);letter-spacing:-.03em;display:flex;align-items:center;justify-content:center;gap:14px;padding:0 16px 4px;box-shadow:0 7px 0 #111;animation:puff 1.5s ease-in-out infinite}#send1:active{translate:0 6px;box-shadow:0 1px 0 #111}#home.lime #send1{background:var(--r)}#send1 span{white-space:nowrap}#send1 i{width:60px;height:60px;flex:none;border-radius:50%;background:#111 center/cover;color:var(--l);display:grid;place-items:center;font-style:normal;font-size:34px}#send1 svg{width:44px;height:44px;flex:none}@keyframes puff{50%{scale:1.035}}
+#send1{width:min(460px,100%);min-height:92px;border-radius:99px;border:5px solid #111;background:var(--l);color:#111;font-size:clamp(38px,11.4vw,58px);letter-spacing:-.03em;display:flex;align-items:center;justify-content:center;gap:14px;padding:0 16px 4px;box-shadow:0 7px 0 #111;animation:puff 1.5s ease-in-out infinite}#send1:active{translate:0 6px;box-shadow:0 1px 0 #111}#home.lime #send1{background:var(--r)}#send1 span{white-space:nowrap}#send1 i{width:60px;height:60px;flex:none;border-radius:50%;background:#111 center/cover;color:var(--l);display:grid;place-items:center;font-style:normal;font-size:34px}#send1 svg{width:40px;height:40px;flex:none}@keyframes puff{50%{scale:1.035}}
 #own1{min-height:46px;border-radius:99px;background:#111;color:var(--c);font-size:22px;padding:0 22px 2px}
 #find[hidden]{display:none}
 #say{font-size:22px;color:var(--ink);text-wrap:balance}#say:empty{display:none}#say button{min-height:0;border-bottom:3px solid;margin:0 7px}
@@ -71,7 +71,7 @@ h1,h2,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;colo
 #bub .f{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:6px;font-size:16px}#bub .f button,#bub .f a{min-height:40px;display:flex;align-items:center;text-decoration:none;color:#111}#bub .f span{opacity:.62}
 .hello{position:absolute;right:-4px;top:-22px;background:var(--l);color:#111;padding:7px 11px 8px;font-size:22px;line-height:1;rotate:4deg;animation:big .45s .25s backwards cubic-bezier(.2,1.9,.4,1)}
 /* bottom */
-#pan{position:absolute;left:0;right:0;bottom:calc(var(--bar) + env(safe-area-inset-bottom));background:var(--bg);padding:12px 18px 16px;transition:background .35s}
+#pan{position:absolute;left:0;right:0;bottom:calc(var(--bar) + env(safe-area-inset-bottom));background:var(--bg);padding:12px 18px 16px}
 #pan .in{max-width:900px;margin:auto}
 #pan h2{line-height:.86;letter-spacing:-.03em;padding:0 0 10px}#pan h2 span{display:block;white-space:nowrap;width:max-content;line-height:.86}
 #pan .w{font-size:31px;line-height:1;margin-bottom:8px}#pan .s{font-size:23px;line-height:1.12;text-wrap:balance}
@@ -253,7 +253,7 @@ const clearPops=()=>{pops.forEach(p=>p.b.remove());pops=[]};
 const wide=()=>innerWidth>=800;
 function cry(a,p){const e=$('cry'),t=`come to ${esc(nm(p))}`;e.innerHTML=wide()?`<span>${esc(a)}, ${t}</span>`:`<span>${esc(a)},</span><span>${t}</span>`;lines(e,Math.min(innerHeight*(wide()?.17:.115),150))}
 /* each line as wide as the screen, but never silly tall */
-function lines(e,cap){const a=e.parentElement.clientWidth;for(const q of e.children){q.style.fontSize='100px';q.style.marginBottom=/[gjpqy]/.test(q.textContent)?'.13em':'.03em';q.style.fontSize=Math.min(a/q.offsetWidth*100,cap/.8)+'px'}}
+function lines(e,cap){const a=e.parentElement.clientWidth;for(const q of e.children){q.style.fontSize='100px';q.style.marginBottom=/[gjpqy]/.test(q.textContent)?'.13em':'.03em';let z=Math.min(a/q.offsetWidth*100,cap/.8);for(let i=0;i<3;i++){q.style.fontSize=z+'px';const o=q.offsetWidth;if(o<=a)break;z*=a/o*.995}}}
 function pickDemo(a,now){demo={a,i:-1,at:now||0,s:null,l:runOf(a,B[a]).filter(s=>tidy(s.l).length<78&&!s.yes).slice(0,4)};pool=B[a].rows.map(r=>({n:r.n,vv:v3(r.la,r.lo)}));theme(...acol(a));$('home').classList.toggle('lime',acol(a)[0]===L);for(const b of $('faces').children)b.setAttribute('aria-pressed',b.dataset.a===a);cry(a,demo.l[0].p);const[st,ch]=av(a);$('send1').innerHTML=`<i style="${st}">${ch}</i><span>send them</span>${I.plane}`;$('send1').setAttribute('aria-label',`send ${a} to play for them`);if(LIVE)livesOf(a,B[a].c)}
 function demoStep(now){if(demo.i+1>=demo.l.length){pickDemo(NAMES[(NAMES.indexOf(demo.a)+1)%NAMES.length],now)}clearPops();const s=demo.l[++demo.i];demo.s=s;s.vv=v3(s.la,s.lo);songOf(s);cry(demo.a,s.p);
  fly={la0:la,lo0:lo,la:Math.max(-62,Math.min(70,s.la-homeOff())),lo:s.lo,t0:now,d:750,then:()=>{if(mode==='home'&&demo.s===s&&!busy){demo.say=1}}};demo.at=now+5200}
@@ -392,7 +392,7 @@ function depart(s){cur=s;s.vv=v3(s.la,s.lo);s.song=s.song||TR.get(s.v)||null;if(
 function fitDo(){const b=$('do'),t=b.querySelector('span');if(!t)return;b.style.fontSize='';let n=parseFloat(getComputedStyle(b).fontSize);while(b.scrollWidth>b.clientWidth+1&&n>19)b.style.fontSize=--n+'px'}
 /* why we're going: their comment, over the map, while their song plays */
 function note(s){const b=$('bub'),fact=!s.l,t=tidy(s.l||(s.time?s.time.h:s.say)),tr=s.tr||s.en,fs=t.length<50?34:t.length<90?27:t.length<150?22:18,song=s.song;let sw=false;b.className='air';
- b.innerHTML=`<small class="who">${s.time?`${esc(s.time.d)}. ${esc(s.time.nt)}`:fact?'nobody’s asked. go anyway':`${esc(nm(s.p))} on youtube${song?`, under “${esc(song)}”`:''}`}</small><button class="t" style="font-size:${wide()?fs*1.2:fs}px">${esc(t)}</button><div class="f"><span>${fact?'this bit’s true':tr?'tap to translate':s.at?s.at.slice(0,4):''}</span>${fact?'':`<a href="${link(s)}" target="_blank" rel="noopener">see it ↗︎</a>`}</div>`;
+ b.innerHTML=`<small class="who">${s.time?`${esc(s.time.d)}. ${esc(s.time.nt)}`:fact?'nobody’s asked. go anyway':`${esc(nm(s.fp||s.p))} on youtube${song?`, under “${esc(song)}”`:''}`}</small><button class="t" style="font-size:${wide()?fs*1.2:fs}px">${esc(t)}</button><div class="f"><span>${fact?'this bit’s true':tr?'tap to translate':s.at?s.at.slice(0,4):''}</span>${fact?'':`<a href="${link(s)}" target="_blank" rel="noopener">see it ↗︎</a>`}</div>`;
  const q=b.querySelector('.t');q.onclick=()=>{if(!tr)return;sw=!sw;q.textContent=sw?tr:t;b.querySelector('.f span').textContent=sw?'in english':'tap to translate'};b.hidden=false;let n=parseFloat(q.style.fontSize);while(b.offsetTop+b.offsetHeight>stageH-34&&n>14)q.style.fontSize=--n+'px'}
 function gigUI(){const cu=CU[cur.p]||[[],'','a field outside town','snacks'],s=cur,g=s.gn&&s.gn.length<30?s.gn.toLowerCase():'the place';theme(K,C,L);
  P().innerHTML=`<p class="w">${esc(s.a)}, sort of live at</p><p class="v sm">${esc(s.gig||cu[2])}</p><div class="row"><p class="s rd">${esc(s.dream?(s.l?s.say:`on the rider: ${s.rider||cu[3]}.`):s.yes?'they really did play here once.':`on the rider: ${s.rider||cu[3]}.`)}</p><a class="lk" href="${gmap(s)}" target="_blank" rel="noopener">${esc(g)} on google maps ↗︎</a></div>`;
@@ -520,7 +520,7 @@ let burst=0,puffs=[],nextPuff=0;function clouds(now){const cv=$('sc'),cw=cv.clie
 /* ---- dream gigs: anybody, somewhere ridiculous. the history is real, the booking isn't ---- */
 let lastD=[];const pickOf=l=>l[Math.random()*l.length|0];
 function dreamOf(){const all=[...NAMES,...Object.keys(LG)],p=pickOf(DR.filter(d=>!lastD.includes(d.p)));let a=p.w&&LG[p.w]&&Math.random()<.4?p.w:pickOf(all.filter(x=>!lastD.includes(x)));lastD=[p.p,a,...lastD].slice(0,8);const b=B[a]||LG[a],row=(b.rows||[]).find(r=>p.fr.includes(r.p)&&r.q&&r.id&&r.v&&tidy(r.q).length<160);
- return{k:'v',dream:1,a,p:p.p,at2:p.at,la:p.la,lo:p.lo,rg:p.rg,hd:p.hd,say:p.w===a?p.did:p.h,...(row?{l:row.q,en:row.en,v:row.v,id:row.id,at:row.at}:{l:''})}}
+ return{k:'v',dream:1,a,p:p.p,at2:p.at,la:p.la,lo:p.lo,rg:p.rg,hd:p.hd,say:p.w===a?p.did:p.h,...(row?{fp:row.p,l:row.q,en:row.en,v:row.v,id:row.id,at:row.at}:{l:''})}}
 function spin(){if(busy)return;au();hush();whoosh();const s=dreamOf(),b=B[s.a]||LG[s.a],_=0;clearPops();who={a:s.a,c:b.c,songs:SONGS[s.a],rows:b.rows||[],asks:0,read:b.read,gem:true,dream:1};list=[s];at=0;chip();lives(who);depart(s)}
 /* ---- time travel: real gigs, off a departures board. every date, place and crowd was checked ---- */
 function board(){au();blip(300);if(LIVE)for(const g of GG)livesOf(g.a,(B[g.a]||LG[g.a]).c);const tg=['all','first','smallest','biggest','weirdest','last'];let t='all';const row=g=>`<li><button data-i="${GG.indexOf(g)}"><b>${g.y}</b><span>${esc(g.a)}<small>${esc(g.pl)}</small></span><em>${!g.kn?'?':g.n>=1e6?(g.n/1e6).toFixed(1)+'m':g.n>=1e4?Math.round(g.n/1e3)+'k':g.n.toLocaleString('en-GB')}</em></button></li>`;
