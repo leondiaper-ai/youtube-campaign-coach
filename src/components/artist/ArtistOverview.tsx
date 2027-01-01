@@ -26,7 +26,9 @@
 
 import { Gate } from '@/components/coach/CoachStage';
 import { formatPerformance, ROSTER_SUPPORT_BENCHMARK, FORMAT_LABEL, FORMAT_PLURAL, PROVISIONAL_AT } from '@/lib/formatPerformance';
+import { after } from 'next/server';
 import { readCatalogue, catalogueAsUploads } from '@/lib/catalogueStore';
+import { historyOnItsWay } from '@/lib/catalogueCollect';
 import { commentDemand, ROSTER_COMMENTS_PER_1K } from '@/lib/commentDemand';
 import {
   fmtNum, daysSince,
@@ -131,8 +133,11 @@ export default async function ArtistOverview({
      because a format's history is the point. Age bias is NOT corrected —
      see the note rendered under the bars. */
   const catalogue = await readCatalogue(slug).catch(() => null);
-  const perfUploads = catalogue?.videos.length ? catalogueAsUploads(catalogue) : uploads;
-  const perf = formatPerformance(perfUploads, catalogue?.videos.length ? 36_500 : 365);
+  const whole = !!catalogue?.videos.length;
+  const reading = await historyOnItsWay(artist, catalogue?.fetchedAt, after) && !whole;
+  // The whole history where we hold it, with the newest uploads on top.
+  const everything = Array.from(new Map([...(catalogue && whole ? catalogueAsUploads(catalogue) : []), ...uploads].map(u => [u.id, u] as const)).values());
+  const perf = formatPerformance(everything, whole ? 36_500 : 365);
   const leadingFormat = perf.bestSupport ? (FORMAT_PLURAL[perf.bestSupport.type] ?? perf.bestSupport.label) : null;
   const closeAlternative = !perf.clear && perf.support.length > 1
     ? (FORMAT_PLURAL[perf.support[1].type] ?? perf.support[1].label).toLowerCase() : null;
@@ -158,13 +163,12 @@ export default async function ArtistOverview({
   const called = (title: string) => { const name = shortName(title, artist.name); return name ? `“${name}”` : title.length > 48 ? `“${title.slice(0, 46).trim()}…”` : `“${title}”`; };
   const biggest = [...topLongform.items, ...topShorts.items].sort((a, b) => b.views - a.views)[0];
   const movingSays = moving[0] ? `${called(moving[0].title)} is up ${fmtNum(moving[0].recentGain ?? 0)} views this week` : biggest ? `${called(biggest.title)} has ${fmtNum(biggest.views)} views` : 'We don’t have any videos for this channel yet';
-  // The whole history where we hold it, with the newest uploads on top.
-  const everything = Array.from(new Map([...perfUploads, ...uploads].map(u => [u.id, u] as const)).values());
-  const missing = whatsMissing(everything, perfUploads !== uploads, Date.now(), perf.bestSupport?.type);
+  const missing = whatsMissing(everything, whole, Date.now(), perf.bestSupport?.type);
   const dive = ownPage ? adviceFor(artist.name, everything) : null;
   const worksSays = leadingFormat && perf.support[0]
     ? `${leadingFormat}${closeAlternative ? ` and ${closeAlternative} do` : perf.bestSupport?.type === 'BTS' ? ' does' : ' do'} best after the main video, usually around ${fmtNum(perf.support[0].median)} views`
-    : perf.variants[0] ? `${perf.variants[0].label} does best` : 'Not enough here yet to say';
+    : perf.variants[0] ? `${perf.variants[0].label} does best`
+    : whole ? 'Nothing yet to compare with the main videos' : reading ? 'We’re reading the full channel now. Open this again in a minute' : 'Not enough here yet to say';
 
   // Match the shared Watcher table: these labels describe publishing activity, not overall channel health.
   const uploads30d = nc.cadence.uploads30d;
@@ -351,8 +355,10 @@ export default async function ArtistOverview({
               <>
                 <div className="text-[13px] text-ink/70 mt-2.5 leading-snug">
                   {catalogue?.videos.length
-                    ? <>No lyric videos, visualisers, live or BTS uploads found across all {catalogue.retrieved} uploads on this channel.</>
-                    : <>Not enough support assets here yet to read this channel&rsquo;s own &mdash; only the recent upload window has been read. Collect the full catalogue to answer this properly.</>}
+                    ? <>We can&rsquo;t find two or more of any other kind, like lyric videos, visualisers or live, in all {catalogue.retrieved} uploads.</>
+                    : reading
+                      ? <>We&rsquo;re going through every video on the channel. It takes about a minute.</>
+                      : <>We can only see the last year of uploads here, and there aren&rsquo;t two of any one kind to compare.</>}
                 </div>
                 <div className="mt-3 space-y-1.5">
                   {(['VISUALIZER', 'LIVE', 'LYRIC_VIDEO', 'BTS'] as const).map((t) => {
@@ -371,9 +377,8 @@ export default async function ArtistOverview({
                   })}
                 </div>
                 <div className="text-[13px] text-[#5d574e] mt-2.5 leading-relaxed">
-                  What each format typically reaches across the roster, as a share of
-                  the official video on the same channel. Aim here until this channel
-                  has its own history.
+                  What each kind typically gets on the channels we follow, next to the
+                  main video on the same channel. A rough guide until this one has its own.
                 </div>
               </>
             )}
@@ -385,7 +390,7 @@ export default async function ArtistOverview({
 
             <div className="mt-3 space-y-1.5">
               {perf.support.map((r) => {
-                const top = perf.support[0].median || 1;
+                const top = Math.max(...perf.support.map(s => s.median)) || 1;
                 return (
                   <div
                     key={r.type}
@@ -446,7 +451,7 @@ export default async function ArtistOverview({
         </MoreRow>}
 
         {missing && <MoreRow name="What’s missing" says={missing.says}>
-          <p className="m-0 mb-3 text-[14px] text-[#5d574e]">Full-length videos {perfUploads !== uploads ? 'on the channel' : 'in the uploads we can see'}, and when the last of each went up.</p>
+          <p className="m-0 mb-3 text-[14px] text-[#5d574e]">Full-length videos {whole ? 'on the channel' : 'in the uploads we can see'}, and when the last of each went up.</p>
           <dl className="kinds">{kindsOut(everything).kinds.map(k => <div key={k.kind}>
             <dt>{k.name.charAt(0).toUpperCase() + k.name.slice(1)}</dt>
             <dd>{k.newest ? <a href={`https://www.youtube.com/watch?v=${k.newest.id}`} target="_blank" rel="noopener noreferrer">{new Date(k.newest.publishedAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' })} ↗</a> : 'None found'}</dd>

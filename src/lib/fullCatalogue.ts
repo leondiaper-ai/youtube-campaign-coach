@@ -40,12 +40,13 @@ async function jget(url: string) {
 
 export async function fetchFullCatalogue(
   handle: string,
-  { cap = 2000 }: { cap?: number } = {},
+  /** `search` is the last resort for a handle YouTube can't place. It costs 100 units, so a job nobody is watching goes without. */
+  { cap = 2000, search = true }: { cap?: number; search?: boolean } = {},
 ): Promise<FullCatalogueResult> {
   const KEY = process.env.YOUTUBE_API_KEY;
   if (!KEY) throw new Error('YOUTUBE_API_KEY not configured');
 
-  const channelId = (await resolveChannelId(handle)) ?? (await resolveChannelIdWithSearch(handle));
+  const channelId = (await resolveChannelId(handle)) ?? (search ? await resolveChannelIdWithSearch(handle) : null);
   if (!channelId) throw new Error(`could not resolve ${handle}`);
 
   const ch = await jget(

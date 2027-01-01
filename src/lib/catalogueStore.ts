@@ -26,8 +26,8 @@
 
    ── WHAT THIS IS NOT ──────────────────────────────────────────────────
    NOT a replacement for the daily sync. Written under `cat:` only; the
-   cron, `live:`, `chanmap:` and `sync:` are untouched. Collection is
-   manual and batched.
+   `live:`, `chanmap:` and `sync:` keys are untouched. Collection looks
+   after itself: see catalogueCollect.ts.
 
    NOT an age correction. Views accumulate, so a format whose uploads are
    older has had longer to gather them — CHVRCHES' lyric videos have a
@@ -64,7 +64,7 @@ export interface CatalogueIndexEntry {
   slug: string; handle: string; retrieved: number; fetchedAt: string; capped: boolean;
 }
 
-async function kv() {
+export async function catalogueStoreKv() {
   const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
   if (!url || !token) return null;
@@ -76,7 +76,7 @@ const K = (slug: string) => `cat:${slug}`;
 const INDEX = 'cat:index';
 
 export async function writeCatalogue(c: ArtistCatalogue): Promise<boolean> {
-  const store = await kv(); if (!store) return false;
+  const store = await catalogueStoreKv(); if (!store) return false;
   /* Never overwrite a good catalogue with an empty one. A failed fetch
      that returns zero videos would otherwise erase a channel's history
      and the page would silently fall back to roster norms again. */
@@ -90,7 +90,7 @@ export async function writeCatalogue(c: ArtistCatalogue): Promise<boolean> {
 }
 
 export async function readCatalogue(slug: string): Promise<ArtistCatalogue | null> {
-  const store = await kv(); if (!store) return null;
+  const store = await catalogueStoreKv(); if (!store) return null;
   const raw = await store.get(K(slug)).catch(() => null);
   if (!raw) return null;
   try { return typeof raw === 'string' ? JSON.parse(raw) : (raw as ArtistCatalogue); }
@@ -98,7 +98,7 @@ export async function readCatalogue(slug: string): Promise<ArtistCatalogue | nul
 }
 
 export async function readCatalogueIndex(): Promise<CatalogueIndexEntry[]> {
-  const store = await kv(); if (!store) return [];
+  const store = await catalogueStoreKv(); if (!store) return [];
   const raw = await store.get(INDEX).catch(() => null);
   if (!raw) return [];
   try { return typeof raw === 'string' ? JSON.parse(raw) : (raw as CatalogueIndexEntry[]); }

@@ -82,13 +82,13 @@ async function inDetail(today: string, slug: string, channel: Channel, moments: 
   const uploads = snap.recentUploads ?? [], nc = normalizeChannelData(snap, history);
   const [everyone, catalogue, grids] = await Promise.all([getAllArtists(), readCatalogue(slug).catch(() => null), rankGrids(uploads.filter(u => u.live !== 'upcoming')).catch(() => null)]);
   const artist = everyone.find(a => a.slug === slug);
+  const everything = Array.from(new Map([...(catalogue?.videos.length ? catalogueAsUploads(catalogue) : []), ...uploads.filter(u => u.live !== 'upcoming')].map(u => [u.id, u] as const)).values());
   return artistFacts(today, channel, {
-    moments, short, whole: !!catalogue?.videos.length,
-    everything: Array.from(new Map([...(catalogue?.videos.length ? catalogueAsUploads(catalogue) : []), ...uploads.filter(u => u.live !== 'upcoming')].map(u => [u.id, u] as const)).values()),
+    moments, short, whole: !!catalogue?.videos.length, everything,
     next: grids && channelMove({ name, uploads, lastUploadAt: snap.lastUploadAt, grids, views7: rawDelta(nc.views7d), uploads30: nc.cadence.uploads30d }),
     // The same weekly gains the page ranks its videos by.
     moving: grids ? [...grids.longform.items, ...grids.shorts.items].flatMap(v => v.recentGain && v.spanDays != null && v.spanDays >= 5 && v.spanDays <= 9 ? [{ title: v.title, gain: v.recentGain }] : []).sort((a, b) => b.gain - a.gain) : [],
-    formats: catalogue?.videos.length ? formatPerformance(catalogueAsUploads(catalogue), 36_500) : formatPerformance(uploads),
+    formats: formatPerformance(everything, catalogue?.videos.length ? 36_500 : 365),
     // Captions are left out: what YouTube tells us about them isn't sure enough to act on.
     gaps: artist ? detectOpportunities(artist, snap, null).filter(o => o.videoId && o.videoTitle && !/caption/i.test(o.subtype)).sort((a, b) => (b.videoViews ?? 0) - (a.videoViews ?? 0)).map(o => `${o.videoTitle}: ${o.subtype}`) : undefined,
   });

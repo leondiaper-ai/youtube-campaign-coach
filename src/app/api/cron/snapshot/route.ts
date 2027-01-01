@@ -8,6 +8,7 @@ import { safeMergeSnap } from '@/lib/youtube/normalizeChannelData';
 import { classifySnapshotPriority, shouldFetchInRun, applyQuotaGuardrails, type SnapshotPriority } from '@/lib/snapshotScheduler';
 import { deriveFromLive } from '@/lib/artists';
 import { recordFormatReading } from '@/lib/formatHistory';
+import { keepHistories } from '@/lib/catalogueCollect';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -74,6 +75,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({
         skipped: true,
         reason: 'today\'s pass already complete (UK)',
+        // The spare runs fill in full channel histories, and keep them under 30 days old.
+        histories: await keepHistories(mergeArtistLists(ARTISTS, await listCustomArtists()), Date.now() + FETCH_BUDGET_MS).catch(e => ({ error: String(e?.message ?? e).slice(0, 160) })),
         pass: { dayKey: prior.dayKey, done: prior.cursor, total: prior.total },
       });
     }

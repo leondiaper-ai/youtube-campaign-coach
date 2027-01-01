@@ -4,9 +4,8 @@
  *   POST { slugs: [...] }    collect those artists
  *   POST { next: 8 }         collect the next N artists with no catalogue
  *
- * Reuses the existing /api/full-catalogue fetch path rather than
- * reimplementing pagination. Writes only under `cat:`; the daily cron,
- * `live:`, `chanmap:` and `sync:` are untouched.
+ * By hand, for when you can't wait: pages and the morning run now do this
+ * themselves (lib/catalogueCollect.ts). Writes only under `cat:`.
  *
  * QUOTA. One unit per 50-video playlist page plus one per 50-video detail
  * batch, so a 155-video channel costs 8 and a 509-video channel 22. The
@@ -16,10 +15,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllArtists } from '@/lib/marketScope';
 import type { Artist } from '@/lib/artists';
-import {
-  writeCatalogue, readCatalogueIndex, type ArtistCatalogue, type CatalogueVideo,
-} from '@/lib/catalogueStore';
-import { fetchFullCatalogue } from '@/lib/fullCatalogue';
+import { readCatalogueIndex } from '@/lib/catalogueStore';
+import { collectHistory } from '@/lib/catalogueCollect';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -69,28 +66,9 @@ export async function POST(req: NextRequest) {
       continue;
     }
     try {
-      /* Called directly rather than over HTTP to this deployment's own
-         origin. The first version used fetch and every request came back
-         as an HTML login page — Vercel Deployment Protection guards the
-         preview, and a deployment calling itself is just another
-         unauthenticated client. */
-      const j = await fetchFullCatalogue(a.channelHandle!);
-      const videos: CatalogueVideo[] = j.videos.map((v: any) => ({
-        id: v.id, title: v.title, publishedAt: v.publishedAt ?? '',
-        durationSec: v.durationSec ?? 0, isShort: !!v.isShort,
-        views: v.views ?? 0, likes: v.likes ?? null, comments: v.comments ?? null,
-        wasLive: !!v.wasLive,
-      }));
-      const dates = videos.map(v => v.publishedAt).filter(Boolean).sort();
-      const cat: ArtistCatalogue = {
-        slug: a.slug, handle: a.channelHandle!, channelId: j.channel?.id ?? null,
-        capped: !!j.capped, retrieved: videos.length, fetchedAt: new Date().toISOString(),
-        oldest: dates[0] ?? null, newest: dates[dates.length - 1] ?? null,
-        videos,
-      };
-      const saved = await writeCatalogue(cat);
-      units += estimateUnits(videos.length);
-      results.push({ slug: a.slug, name: a.name, retrieved: videos.length, capped: cat.capped, saved });
+      const got = await collectHistory(a);
+      units += estimateUnits(got.retrieved);
+      results.push({ slug: a.slug, name: a.name, ...got });
     } catch (e: any) {
       results.push({ slug: a.slug, error: String(e?.message ?? e).slice(0, 160) });
     }

@@ -33,15 +33,35 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 import type { RecentUpload } from './artists';
-/* From lib/, NOT from LaunchModule. That component is 'use client', and
-   importing this function from it returned a client reference that threw
-   on the server — every artist page 500'd. See launchContentType.ts. */
-import { classifyLaunchType, type LaunchContentType } from './launchContentType';
+import type { LaunchContentType } from './launchContentType';
+import { ONSTAGE } from './missing';
+
+export type RankedFormat = LaunchContentType | 'REMIX' | 'ACOUSTIC';
 
 /** The long-form formats worth comparing. Ranked in this order on ties. */
-const RANKED_TYPES: LaunchContentType[] = [
-  'OFFICIAL_VIDEO', 'LYRIC_VIDEO', 'VISUALIZER', 'LIVE', 'BTS',
+const RANKED_TYPES: RankedFormat[] = [
+  'OFFICIAL_VIDEO', 'LYRIC_VIDEO', 'VISUALIZER', 'LIVE', 'REMIX', 'ACOUSTIC', 'BTS',
 ];
+
+/**
+ * Which kind of full-length video this is, going by its title, or null when it isn't one we compare.
+ * Real titles decide these: Pendulum write "Live @ Reading Festival", "DJ Set @ Rampage" and have over twenty remixes.
+ * "Official Audio" is a still picture, so it never counts as the main video: The Vaccines have dozens, and they made
+ * a typical main video look like 13K views.
+ */
+export function kindOf(title: string): RankedFormat | null {
+  const t = (title ?? '').toLowerCase();
+  if (/\b(trailer|teaser)\b/.test(t)) return null;
+  if (/\bofficial\s+((hd|4k|uhd|promo)\s+)?(music\s+)?video\b|\bmusic\s*video\b/.test(t)) return 'OFFICIAL_VIDEO';
+  if (/\blyrics?\s*(video|visuali[sz]er)\b|[([]\s*(official\s+)?lyrics?\s*[)\]]/.test(t)) return 'LYRIC_VIDEO';
+  if (/\bvisuali[sz]er\b/.test(t)) return 'VISUALIZER';
+  if (/\b(remix|rework)\b/.test(t)) return 'REMIX';
+  if (/\b(behind\s*the\s*scenes|bts|(the\s+)?making\s+of)\b/.test(t)) return 'BTS';
+  if (/\b(acoustic|unplugged|stripped(\s*(back|down))?)\b/.test(t)) return 'ACOUSTIC';
+  if (ONSTAGE.test(t) || /\blive\s*@|\blive\s+lounge\b|\b(dj|headline|full|live)\s+set\b|\blive\s+with\b|\bsession\b|\bconcert\b/.test(t)) return 'LIVE';
+  if (/\(official\)/.test(t)) return 'OFFICIAL_VIDEO';
+  return null;
+}
 
 /**
  * The plural, because "Live" + "s" is "Lives" and "BTS" + "s" is "BTSs".
@@ -52,6 +72,8 @@ export const FORMAT_PLURAL: Record<string, string> = {
   LYRIC_VIDEO: 'Lyric videos',
   VISUALIZER: 'Visualisers',
   LIVE: 'Live videos',
+  REMIX: 'Remixes',
+  ACOUSTIC: 'Acoustic versions',
   BTS: 'BTS',
 };
 
@@ -60,11 +82,13 @@ export const FORMAT_LABEL: Record<string, string> = {
   LYRIC_VIDEO: 'Lyric video',
   VISUALIZER: 'Visualiser',
   LIVE: 'Live',
+  REMIX: 'Remix',
+  ACOUSTIC: 'Acoustic',
   BTS: 'BTS',
 };
 
 export interface FormatRow {
-  type: LaunchContentType;
+  type: RankedFormat;
   label: string;
   /** Median views — what the next one of these is likely to do. */
   median: number;
@@ -118,7 +142,7 @@ export const ROSTER_SUPPORT_BENCHMARK: Record<string, { ratio: number; artists: 
 };
 
 /** The hero asset. It wins almost every time, so it is a YARDSTICK here. */
-const HERO_TYPE: LaunchContentType = 'OFFICIAL_VIDEO';
+const HERO_TYPE: RankedFormat = 'OFFICIAL_VIDEO';
 
 /**
  * A format this CHANNEL invented, which our vocabulary does not name.
@@ -205,7 +229,7 @@ const median = (nums: number[]): number => {
  * Words that mean "this is a known format", so a parenthetical carrying
  * one is not a channel-invented variant — it is already in the ranking.
  */
-const KNOWN_TAG = /official|music video|lyric|visuali[sz]er|live|audio|behind the scenes|bts|trailer|teaser|short/i;
+const KNOWN_TAG = /official|music video|lyric|visuali[sz]er|live|audio|behind the scenes|bts|trailer|teaser|short|remix|rework|acoustic|unplugged/i;
 
 /** Pull the channel's own tag out of "Song (Bright-Side Mix)". */
 function variantTag(title: string): string | null {
@@ -225,7 +249,7 @@ export function formatPerformance(
   const cutoff = Date.now() - windowDays * 86_400_000;
   const now = Date.now();
 
-  const groups = new Map<LaunchContentType, { views: number[]; ages: number[] }>();
+  const groups = new Map<RankedFormat, { views: number[]; ages: number[] }>();
   let shortViews: number[] = [];
 
   for (const u of uploads) {
@@ -239,8 +263,8 @@ export function formatPerformance(
     const isShort = u.durationSec > 0 && u.durationSec <= 62;
     if (isShort) { shortViews.push(u.viewCount); continue; }
 
-    const type = classifyLaunchType(u.title, 'video');
-    if (!RANKED_TYPES.includes(type)) continue;
+    const type = kindOf(u.title);
+    if (!type) continue;
     const g = groups.get(type) ?? { views: [], ages: [] };
     g.views.push(u.viewCount);
     g.ages.push(Math.round((now - ts) / 86_400_000));
@@ -273,7 +297,9 @@ export function formatPerformance(
     ...r,
     vsHero: hero && hero.median > 0 && r.type !== HERO_TYPE ? r.median / hero.median : null,
   }));
-  const support = rows.filter((r) => r.type !== HERO_TYPE);
+  /* Two videos can't outrank a kind with more behind it. Geese's two lyric videos from 2021 would have led their seven live ones. */
+  const thin = (r: FormatRow) => Number(r.count <= PROVISIONAL_AT);
+  const support = rows.filter((r) => r.type !== HERO_TYPE).sort((a, b) => thin(a) - thin(b) || b.median - a.median);
 
   const bestSupport = support[0] ?? null;
   const best = rows[0] ?? null;
