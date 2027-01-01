@@ -20,7 +20,7 @@ export function frameWords(item: Pick<Item, 'title' | 'assetFormat' | 'single' |
     const about = parts.filter(part => !same(part, format));
     return { title: format, note: about.length ? about.map(capital).join(', ') : item.purpose === 'launch' ? 'The main video' : item.purpose === 'follow-up' ? 'Follow-up' : '' };
   }
-  const title = capital(parts[parts.length - 1] ?? format), lead = parts.length > 1 ? parts[0] : '';
+  const title = capital((parts[parts.length - 1] ?? format).replace(/^Community — /, '')), lead = parts.length > 1 ? parts[0] : '';
   return { title, note: lead.toLowerCase().includes(format.toLowerCase()) ? capital(lead) : [format, lead].filter(Boolean).join(', ') };
 }
 
