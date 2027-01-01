@@ -83,3 +83,11 @@ test('only music acts with enough fans asking go into the pool, and never a chan
   const x = { c: '', a: '', fans: 0, asks: 0, songs: [], face: '', h: '', at: '2027-01-01T00:00:00Z' } as never;
   assert.equal(fresh(x, Date.parse('2027-01-15')), true); assert.equal(fresh(x, Date.parse('2027-01-25')), false);
 });
+
+test('never shows an address, a number or an email a fan wrote', async () => {
+  const { tooPersonal } = await import('../come');
+  for (const t of ['come to Poland, ul. Example 38', 'I live at 12 Example Street, come to Ireland', 'come to Brazil rua Exemplo 210', 'come to Peru, call 555 0142', 'mail me fan@example.com come to Malta', 'visit Kenya! flat 4, block 19']) assert.equal(tooPersonal(t), true, t);
+  for (const t of ['come to Nepal', 'Day 145 asking Laufey come to Bolivia', 'please come to Chile in 2027', 'waiting 10 years, come to Peru', 'come to Iceland!!! 100%']) assert.equal(tooPersonal(t), false, t);
+  const [r] = board([note('please come to Nepal, 38 Example Road', 1, 5)]);
+  assert.equal(r.n, 1); assert.equal(r.q, '');
+});

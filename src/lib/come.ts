@@ -32,6 +32,11 @@ export const asksIn = (text: string) => ASKING.test(text);
 
 /** Fine to count, not to put on a page. */
 const NOT_QUOTED = /nyash|\b(ass|arse|booty|boobs?|tits?|sexy|sex|horny|naked|bitch\w*|hoe|dick|cock|pussy|shit\w*|fuck\w*|marry me|whats ?app)\b|should have come|if you|\d{6,}/i;
+/** Fans sometimes give their address, number or email. Years, ages and counts are fine; any other number, an @ or a street word with a number beside it means we count them and never show it. */
+const HARMLESS = /\b(?:19|20)\d\d\b|\b(day|days|año|años|ano|anos|part|top) ?#?\d{1,4}\b|\b\d{1,4}(?= ?(years?|yrs?|yo\b|days?|times?|hours?|hrs?|minutes?|mins?|months?|weeks?|fans?|people|songs?|albums?|percent|%|million|k\b|am\b|pm\b|st\b|nd\b|rd\b|th\b|años?|anos?|veces|vezes|horas?|días?|dias?|meses|ans\b|fois|jahre|lat\b|год|лет|年|回))|\b\d{1,2}[:.h]\d\d\b|\b(?:10|100|1000|24\/7|3000|1|2|3)\b/giu;
+const STREET = /(?<!\p{L})(ul\.|ulica|street|st\.|road|rd\.|avenue|ave\.?|calle|rua|av\.|avenida|via|rue|stra(?:ss|ß)e|str\.|улица|ул\.|cad\.|caddesi|sokak|sk\.|jalan|jl\.|block|flat|apt\.?|postcode|zip)(?!\p{L}).{0,30}\d|\d{1,5} .{0,24}(?<!\p{L})(street|road|avenue|lane|drive|close|stra(?:ss|ß)e)(?!\p{L})/iu;
+export const tooPersonal = (t: string) => /@/.test(t) || STREET.test(t) || /\d/.test(t.replace(HARMLESS, ' '));
+
 /** Good enough to quote with nobody checking: the asking and the place sit together, as in "please come to Nepal". */
 const together = (t: string, p: string) => {
   const low = t.toLowerCase(), ask = low.search(ASKING), rx = PLACE.get(p)!.there, at = low.search(rx);
@@ -62,9 +67,9 @@ export function board(notes: Note[], reads?: Map<string, Read>): Row[] {
       said.add(key);
       const at = PLACE.get(p)!, r = rows.get(p) ?? { p, off: at.off, la: at.la, lo: at.lo, n: 0, l: 0, asks: 0, q: '', en: '', town: '', at: '', v: null, id: '', best: -1, fans: new Set<number>(), askers: new Set<number>() };
       r.fans.add(c.who); r.l += c.l; if (ask) r.askers.add(c.who);
-      const safe = ask && LATIN(t) && t.length < 150 && !NOT_QUOTED.test(t) && together(t, p) && commentScore(t, c.l) >= 0;
+      const safe = ask && LATIN(t) && t.length < 150 && !NOT_QUOTED.test(t) && !tooPersonal(t) && together(t, p) && commentScore(t, c.l) >= 0;
       // Gemini's favourites first. If it had none for a place, a plain request that passes our own screen will do.
-      const fit = g && g.show > 0 && ask && !/\d{6,}/.test(t) ? g.show * 10 + Math.log10(c.l + 1) : safe ? Math.log10(c.l + 1) : -1;
+      const fit = g && g.show > 0 && ask && !tooPersonal(t) ? g.show * 10 + Math.log10(c.l + 1) : safe ? Math.log10(c.l + 1) : -1;
       if (fit > r.best) { r.q = t; r.en = g?.en && !sameWords(g.en, t) ? g.en : ''; r.town = g?.town ?? ''; r.at = c.at; r.v = c.v; r.id = c.id; r.best = fit; }
       rows.set(p, r);
     }
