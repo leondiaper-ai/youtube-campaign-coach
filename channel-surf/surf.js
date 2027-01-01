@@ -443,13 +443,16 @@
     await new Promise(ok => { hurry = ok; setTimeout(ok, 1300); }); hurry = null;
   };
   let demo = false, pending = null;
+  // On the way in, the big button works from the first second. A tap before the first artist is ready is kept, and counts the moment they are.
+  let opening = false, early = false;
+  const knob = (soon = false) => { $('#tune span').textContent = SKIN?.enter || (soon ? 'coming up…' : 'press play'); form.classList.toggle('soon', soon); };
   // Phones only allow sound after a real tap (swiping does not count), so the first screen waits to be switched on.
   const standby = d => {
     if (form.classList.contains('flick')) { flick(false); fuzz(false); form.classList.remove('busy'); }
     pending = d; form.classList.toggle('standby', !!d); form.classList.toggle('video', !!d && tv.on);
-    $('#tonight').textContent = d && SKIN ? SKIN.hello : d && tv.on ? `tonight: ${clip(d.channel.name.toLowerCase(), 30)}. press play.` : d ? 'ready when you are.' : 'type any singer or band.';
+    $('#tonight').textContent = d && SKIN ? SKIN.hello : d && tv.on ? `flip through ${clip(d.channel.name.toLowerCase(), 24)}${/s$/i.test(d.channel.name) ? '’' : '’s'} youtube.` : d ? 'ready when you are.' : 'type any singer or band.';
     $('#tonight').style.setProperty('--n', $('#tonight').textContent.length || 1);
-    $('#tune span').textContent = d ? SKIN?.enter || 'switch on' : 'go';
+    if (d) knob(); else { form.classList.remove('soon'); $('#tune span').textContent = 'go'; }
     $('#lucky').textContent = d ? 'or pick your own artist' : 'no idea? surprise me';
     $('#intro h1').textContent = SKIN?.name || (d ? 'channel surf' : 'pick an artist');
     status.style.setProperty('--n', d ? Math.max(7, ...clip(d.channel.name, 30).split(/\s+/).map(w => w.length)) : 7);
@@ -466,6 +469,7 @@
     if (!who) { status.textContent = 'pop a name in first'; at.focus(); return; }
     if (form.classList.contains('busy')) return;
     busy(true, isDemo); sfx.zap(); $('#maybe').innerHTML = '';
+    opening = arriving && !SKIN; early = false; form.classList.toggle('opening', opening); if (opening) { $('#tune').disabled = false; knob(); }
     let d, maybe = [], why = 'broke';
     try {
       const r = await fetch('/api/surf?c=' + encodeURIComponent(who));
@@ -475,7 +479,7 @@
     await hopping;
     const music = !!d && await tv.load(d);
     if (d && isDemo) await landOn(d);
-    busy(false);
+    busy(false); opening = false; form.classList.remove('opening', 'soon'); if (!d) $('#tune span').textContent = 'go';
     // A random artist is only the welcome. If it will not load, go straight to the question.
     if (!d && isDemo) { at.value = ''; $('#intro h1').textContent = 'pick an artist'; return; }
     if (!d) {
@@ -492,16 +496,17 @@
     if (!SKIN) history.replaceState(null, '', demo ? location.pathname : '?c=' + encodeURIComponent(d.channel.handle || d.channel.id));
     if (document.fonts) await Promise.race([Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'), document.fonts.load('38px "Gochi Hand"'), ...(SKIN?.fonts || []).map(f => document.fonts.load(f))]), new Promise(r => setTimeout(r, 1500))]).catch(() => {});
     // The first video needs a tap on it. After that the same player can carry on by itself.
-    if (music ? !tv.unlocked : arriving && !awake) { standby(d); roam(); }
+    if (music ? !tv.unlocked : arriving && !awake) { standby(d); if (early) { early = false; launch(); tv.start(); } else roam(); }
     else { show(d); if (music) tv.play(tv.now); }
   };
   form.addEventListener('submit', e => {
     e.preventDefault(); at.blur();
+    if (opening) { early = true; knob(true); hurry?.(); return; }
     if (!pending) return tune(at.value);
-    if (form.classList.contains('flick')) { pressed = true; hurry?.(); return; } // between channels: play the next one as soon as it lands
+    if (form.classList.contains('flick')) { pressed = true; if (!SKIN) knob(true); hurry?.(); return; } // between channels: play the next one as soon as it lands
     launch(); tv.start();
   });
-  $('.glass').onclick = () => { if (pending) form.requestSubmit(); };
+  $('.glass').onclick = () => { if (pending || opening) form.requestSubmit(); };
   addEventListener('resize', () => { if (pending && tv.on) tv.inGlass(); });
   // Opens an email, and shows the address too, for anyone whose phone has no mail app or is inside another app's browser.
   // A skin can leave this button out.
@@ -533,7 +538,7 @@
       hopping = hop(d, from); await hopping; hopping = null;
       if (pending === d) roam();
     };
-    idle = setTimeout(turn, 4200);
+    idle = setTimeout(turn, 7000); // long enough to read the name and decide
   };
   const hold = () => { held = performance.now() + 10000; };
   addEventListener('pointerdown', hold, true);
@@ -555,7 +560,7 @@
 
   let lastLucky;
   const lucky = arriving => { deal(); at.value = lastLucky; tune(lastLucky, true, arriving === true); };
-  $('#lucky').onclick = () => { if (!pending) return lucky(); standby(null); tv.away(); at.value = ''; at.focus(); };
+  $('#lucky').onclick = () => { if (opening) { early = true; knob(true); hurry?.(); return; } if (!pending) return lucky(); standby(null); tv.away(); at.value = ''; at.focus(); };
   at.addEventListener('input', () => {
     snug();
     status.textContent = '';
