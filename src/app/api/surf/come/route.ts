@@ -133,7 +133,7 @@ export async function GET(req: NextRequest) {
     if (kept.home === undefined) kept.home = homeOf((await yt('channels', { part: 'snippet', id: channel })).items?.[0]);
     // The raw reading is for checking our work on a test copy, never for the public.
     if (req.nextUrl.searchParams.get('notes') === '1' && process.env.VERCEL_ENV !== 'production') return reply({ ...kept, channel });
-    const boardKey = `surf:come:v9:${by}:${channel}`, saved = await store.get(boardKey);
+    const boardKey = `surf:come:v10:${by}:${channel}`, saved = await store.get(boardKey);
     if (saved) { if (ours) await joinPool(store, saved); return reply(saved); }
     // What Gemini made of each comment is kept too, so a better way of counting later doesn't mean asking it again.
     const gemKey = `surf:come:gem:v1:${channel}`, past = by === 'gemini' ? await store.get<Record<string, Read>>(gemKey) : null;
