@@ -94,7 +94,7 @@ test('two days of a channel we’ve just added isn’t a week', () => {
 test('Harry Styles: a total that vanishes and comes straight back was a bad reading', () => {
   const B = 1000 * M, h = settleTotals(saved([...Array.from({ length: 20 }, (_, i) => 8.8 * B + i * 3.5 * M), ...still(2, 8.8 * B + 19 * 3.5 * M), 98 * M, 98 * M, 98.01 * M, 98.01 * M, 8.8 * B + 25 * 3.5 * M, 8.8 * B + 26 * 3.5 * M], 20 * M));
   assert.equal(h.some(d => d.fell), false);
-  assert.equal(deltaOver(h, 7, 'views')!.delta, 24.5 * M);
+  assert.equal(deltaOver(h, 7, 'views')!.delta, 21.5 * M, 'six days of the 21M that came in over seven, then 3.5M');
   const real = settleTotals(saved([...still(8, 185 * M), ...Array.from({ length: 12 }, (_, i) => 44 * M + i * 30_000)]));
   assert.equal(real.filter(d => d.fell).length, 1, 'one that stays down is real');
 });
