@@ -62,6 +62,7 @@ export const DREAM_ACTS: Record<string, string> = {
   'UCZwMj-i4JMwzkPMGqD8sZrw': 'Bob Dylan',
   'UCp_8NqIsZVAaGiVi3im7A8Q': 'Johnny Cash',
   'UCiSx_RyMYooNKnxTl80983w': 'Fela Kuti',
+  'UCaisXKBdNOYqGr2qOXCLchQ': 'Iron Maiden',
 };
 /** The eight on the front page. */
 export const FRONT: Record<string, string> = {
