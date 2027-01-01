@@ -28,8 +28,10 @@ export type Row = { p: string; n: number; l: number; q: string; at: string; v: s
 const NAMES: Record<string, string> = { 'Georgia Tbilisi': 'tbilisi|(?:from|to) georgia', 'Jordan Amman': 'amman|(?:from|to) jordan', 'North Macedonia': 'macedonia', 'Papua New Guinea': 'papua', Faroe: 'faroe', Oman: '\\boman\\b', Tonga: '\\btonga\\b', Cuba: '\\bcuba\\b' };
 const FLAG = '[\\u{1F1E6}-\\u{1F1FF}]{2}';
 /** Words that mean the place is there for some other reason. */
-const OTHER = /\bwars?\b|bomb|kill|deploy|soldier|genocide|\bmovie|\bscene\b|burnt|inspired by|dictator|subscrib|#\d|years? old|my (mum|mom|dad)/i;
-const ASKING = /(come (to|here)|pl(ea)?[sz]e? come|visit (me|us|my|our)?|concert (in|at)|tour in|perform in|do a concert|ven a|vengan a|venham|waiting for (you|u))/i;
+const OTHER = /\bwars?\b|bomb|kill|deploy|soldier|genocide|\bmovie|\bscene\b|burnt|inspired by|dictator|subscrib|#\d|years? old|my (mum|mom|dad)|saddam|upheaval|invad|invasion|politic|president|government|regime|refugee|terror|protest|hostage|sanction|\bdied\b|\bdead\b/i;
+const ASKING = /\b(come (to|in|here)|pl+(ea+)?[sz]+e* come|(please|pls|plz)\b.{0,25}\bvisit|will you come|visitar a|concert (in|at)|tour in|perform in|next tour|ven a|vengan a|venham)\b/i;
+/** Nobody reads these before they show, and the screen only knows our alphabet, so other scripts are counted but not quoted. */
+const LATIN = (t: string) => !new RegExp('[^\\p{Script=Latin}\\P{L}]', 'u').test(t);
 
 /** Messages about being somewhere, or wanting the artist there. Lists of countries and long essays are left out. */
 function board(notes: Note[]): Row[] {
@@ -46,11 +48,11 @@ function board(notes: Note[]): Row[] {
       const r = rows.get(p) ?? { p, n: 0, l: 0, q: '', at: '', v: null, best: -1 };
       r.n++; r.l += c.likes;
       // Nobody checks these before they show, so the same screen as Channel Surf's comments.
-      if (ASKING.test(t) && t.length < 150 && c.likes > r.best && commentScore(t, c.likes) >= 0) { r.q = t; r.at = c.at; r.v = c.video; r.best = c.likes; }
+      if (ASKING.test(t) && LATIN(t) && t.length < 150 && c.likes > r.best && commentScore(t, c.likes) >= 0) { r.q = t; r.at = c.at; r.v = c.video; r.best = c.likes; }
       rows.set(p, r);
     }
   }
-  return Array.from(rows.values()).map(({ p, n, l, q, at, v }) => ({ p, n, l, q, at, v })).sort((a, b) => (b.n + (b.q ? 3 : 0)) - (a.n + (a.q ? 3 : 0)));
+  return Array.from(rows.values()).map(({ p, n, l, q, at, v }) => ({ p, n, l, q, at, v })).sort((a, b) => b.n - a.n || Number(!!b.q) - Number(!!a.q) || b.l - a.l);
 }
 
 async function redis() {
@@ -82,7 +84,7 @@ export async function GET(req: NextRequest) {
   try {
     const ch = (await yt('channels', { part: 'snippet,statistics', ...(id ? { id: c } : { forHandle: c }) })).items?.[0];
     if (!ch) return reply({ error: 'missing' }, 404);
-    const keepKey = `surf:come:v1:${ch.id}`, saved = await store.get(keepKey);
+    const keepKey = `surf:come:v2:${ch.id}`, saved = await store.get(keepKey);
     if (saved) return reply(saved);
     const dayKey = `surf:come:day:${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })}`;
     const today = await store.incr(dayKey);

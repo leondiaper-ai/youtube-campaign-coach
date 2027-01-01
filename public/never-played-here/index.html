@@ -281,7 +281,7 @@ $('start').onclick=$('tour2').onclick=()=>{lo=spin;go(0)};
 /* ---- one artist: who wants them, and votes ---- */
 const NM={'Georgia Tbilisi':'georgia','Jordan Amman':'jordan',Trinidad:'trinidad and tobago',Faroe:'faroe islands'},BG=[R,'#2f4bff','#119a53','#ff8fc7','#ff9d1f','#7a35e8'];
 function point(i){Q.sel=i;Q.fr=[Q.la,Q.lo];Q.to=[Q.rows[i][4],Q.rows[i][5]];Q.t0=performance.now()}
-function who(name,rows,o){const a=name.toLowerCase(),bg=BG[[...a].reduce((n,c)=>n+c.charCodeAt(0),0)%BG.length],lt=['#ff8fc7','#ff9d1f'].includes(bg);theme({bg,ink:lt||bg===R?K:C,hi:lt?K:L});
+function who(name,rows,o){rows=[...rows].sort((x,y)=>y[1]-x[1]||y[2]-x[2]);const a=name.toLowerCase(),bg=BG[[...a].reduce((n,c)=>n+c.charCodeAt(0),0)%BG.length],lt=['#ff8fc7','#ff9d1f'].includes(bg);theme({bg,ink:lt||bg===R?K:C,hi:lt?K:L});
  Q={a,rows,la:10,lo:spin,sel:0};view('who');
  $('wh').textContent=rows.length?`who wants ${a}?`:`nobody’s asked for ${a} yet`;
  $('wl').textContent=rows.length?`${o.checked?'top places with no gig on record. ':''}every message is a real youtube comment. vote for a tiny show.${o.checked?'':' we haven’t checked past gigs for this one yet.'}`:'not from the places we look in, anyway. be the first: go and ask them.';
