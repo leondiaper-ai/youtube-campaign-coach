@@ -13,6 +13,8 @@ export type NextMove = { title: string; why: string; studio?: string; video?: { 
 export type NextMoveInput = {
   artist: string; uploads: RecentUpload[]; movers: Mover[]; stack?: FormatStack | null;
   views7?: number | null; viewsWoW?: number | null; uploads30: number; lastUploadDays?: number | null;
+  /** The kind of video that does best here after the main one, when there are enough to say. */
+  best?: 'lyric' | 'visualiser' | 'live' | 'acoustic' | null;
   now?: number;
 };
 
@@ -46,10 +48,17 @@ export function shortName(title: string, artist: string): string | null {
   return s.length >= 2 && s.length <= 34 ? s : null;
 }
 
-export function nextMove({ artist, uploads, movers, stack, views7, viewsWoW, uploads30, lastUploadDays, now = Date.now() }: NextMoveInput): NextMove | null {
+export function nextMove({ artist, uploads, movers, stack, views7, viewsWoW, uploads30, lastUploadDays, best, now = Date.now() }: NextMoveInput): NextMove | null {
   const out = uploads.filter(u => u.live !== 'upcoming');
   const formatOf = (id: string) => { const u = out.find(x => x.id === id); return u ? classifyUploadFormat(u) : null; };
   const about = (song: string) => { const name = plain(song); return name.length < 3 ? [] : out.filter(u => ` ${plain(u.title)} `.includes(` ${name} `)); };
+  // What that kind of video usually gets here, so the advice comes with its reason.
+  const usually = (kind: UploadFormat) => {
+    const all = out.filter(u => classifyUploadFormat(u) === kind && u.viewCount > 0).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+    if (!all.length) return '';
+    const views = all.map(u => u.viewCount).sort((a, b) => a - b), typical = all.length < 3 ? all[0].viewCount : views[Math.floor(views.length / 2)];
+    return typical >= 1000 ? `. ${all.length < 3 ? 'The last one here got' : 'A typical one here gets'} ${num(typical)} views` : '';
+  };
   const quiet = uploads30 === 0 && lastUploadDays ? `There’s been nothing new for ${lastUploadDays} days.` : '';
 
   // A new release with no Short yet comes before anything else: it's the one with a clock on it.
@@ -91,8 +100,13 @@ export function nextMove({ artist, uploads, movers, stack, views7, viewsWoW, upl
     if (format && SONG.includes(format)) {
       const lyric = made.has('lyric');
       // Only for a channel that makes them. Plenty of music has no words.
-      if (!lyric && out.some(u => classifyUploadFormat(u) === 'lyric')) return say(`Make a lyric video for ${named}`, `${gained}. There are Shorts for it already, but we can’t find a lyric video.`, STUDIO.countries(named));
-      if (!made.has('live') && !made.has('acoustic')) return say(`Film a live version of ${named}`, `${gained}. ${lyric ? 'The lyric video and Shorts are' : 'Shorts for it are'} already out, but we can’t find a live version.`, STUDIO.search(named));
+      const already = `${lyric ? 'The lyric video and Shorts are' : 'Shorts for it are'} already out`;
+      // The kind that does best here goes first. A visualiser only stands in for a main video, so never beside one.
+      if (best === 'live' && !made.has('live')) return say(`Film a live version of ${named}`, `${gained}. ${already}, but we can’t find a live version${usually('live')}.`, STUDIO.search(named));
+      if (best === 'acoustic' && !made.has('acoustic')) return say(`Film an acoustic version of ${named}`, `${gained}. ${already}, but we can’t find an acoustic version${usually('acoustic')}.`, STUDIO.search(named));
+      if (best === 'visualiser' && !made.has('visualiser') && !made.has('omv')) return say(`Make a visualiser for ${named}`, `${gained}. ${already}, but we can’t find a video for it${usually('visualiser').replace('one here', 'visualiser here')}.`, STUDIO.search(named));
+      if (!lyric && out.some(u => classifyUploadFormat(u) === 'lyric')) return say(`Make a lyric video for ${named}`, `${gained}. There are Shorts for it already, but we can’t find a lyric video${usually('lyric')}.`, STUDIO.countries(named));
+      if (!made.has('live') && !made.has('acoustic')) return say(`Film a live version of ${named}`, `${gained}. ${already}, but we can’t find a live version${usually('live')}.`, STUDIO.search(named));
       return say(`Keep ${named} going with a new Short`, `${gained}, and the main versions are all out.`, STUDIO.replay(named));
     }
     return say(`Make more like ${named}`, `${gained}, more than any other video we track here.`, STUDIO.found);

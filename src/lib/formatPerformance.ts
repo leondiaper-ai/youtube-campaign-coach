@@ -212,6 +212,12 @@ export interface FormatPerformance {
  */
 const MIN_PER_FORMAT = 2;
 
+/** The kind that does best here after the main video, in the words the next move uses. Only when there are enough to say. */
+export function bestKind(p: FormatPerformance): 'lyric' | 'visualiser' | 'live' | 'acoustic' | null {
+  const b = p.bestSupport;
+  return !b || b.count <= PROVISIONAL_AT ? null : ({ LYRIC_VIDEO: 'lyric', VISUALIZER: 'visualiser', LIVE: 'live', ACOUSTIC: 'acoustic' } as const)[b.type as 'LIVE'] ?? null;
+}
+
 /** At or below this, say so: the figure is indicative, not settled. */
 export const PROVISIONAL_AT = 2;
 

@@ -105,6 +105,12 @@ export async function readCatalogueIndex(): Promise<CatalogueIndexEntry[]> {
   catch { return []; }
 }
 
+/** A channel's whole history where we hold it, with the newest uploads and their newer figures on top. */
+export async function withHistory(slug: string, uploads: RecentUpload[]) {
+  const catalogue = await readCatalogue(slug).catch(() => null), whole = !!catalogue?.videos.length;
+  return { catalogue, whole, everything: Array.from(new Map([...(catalogue && whole ? catalogueAsUploads(catalogue) : []), ...uploads].map(u => [u.id, u] as const)).values()) };
+}
+
 /**
  * Catalogue videos in the shape the rest of the app reads.
  *

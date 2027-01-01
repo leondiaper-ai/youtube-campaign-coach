@@ -27,7 +27,7 @@
 import { Gate } from '@/components/coach/CoachStage';
 import { formatPerformance, ROSTER_SUPPORT_BENCHMARK, FORMAT_LABEL, FORMAT_PLURAL, PROVISIONAL_AT } from '@/lib/formatPerformance';
 import { after } from 'next/server';
-import { readCatalogue, catalogueAsUploads } from '@/lib/catalogueStore';
+import { withHistory } from '@/lib/catalogueStore';
 import { historyOnItsWay } from '@/lib/catalogueCollect';
 import { commentDemand, ROSTER_COMMENTS_PER_1K } from '@/lib/commentDemand';
 import {
@@ -132,11 +132,8 @@ export default async function ArtistOverview({
      When a stored catalogue exists the window opens to the whole channel,
      because a format's history is the point. Age bias is NOT corrected —
      see the note rendered under the bars. */
-  const catalogue = await readCatalogue(slug).catch(() => null);
-  const whole = !!catalogue?.videos.length;
+  const { catalogue, whole, everything } = await withHistory(slug, uploads);
   const reading = await historyOnItsWay(artist, catalogue?.fetchedAt, after) && !whole;
-  // The whole history where we hold it, with the newest uploads on top.
-  const everything = Array.from(new Map([...(catalogue && whole ? catalogueAsUploads(catalogue) : []), ...uploads].map(u => [u.id, u] as const)).values());
   const perf = formatPerformance(everything, whole ? 36_500 : 365);
   const leadingFormat = perf.bestSupport ? (FORMAT_PLURAL[perf.bestSupport.type] ?? perf.bestSupport.label) : null;
   const closeAlternative = !perf.clear && perf.support.length > 1
@@ -155,7 +152,7 @@ export default async function ArtistOverview({
   const lastUpDays = snap?.lastUploadAt ? daysSince(snap.lastUploadAt) : null;
 
   const move = channelMove({
-    name: artist.name, uploads, lastUploadAt: snap?.lastUploadAt, grids: { longform: topLongform, shorts: topShorts },
+    name: artist.name, everything, whole, lastUploadAt: snap?.lastUploadAt, grids: { longform: topLongform, shorts: topShorts },
     views7, viewsWoW, uploads30: nc.cadence.uploads30d,
   });
 

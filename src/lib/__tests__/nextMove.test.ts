@@ -83,3 +83,13 @@ test('each move comes with one thing to check in YouTube Studio', () => {
   assert.match(ask([video, lyric, short], [moved(video, 11_000_000)])!.studio!, /^Under Reach, see what people type to find “Ghazali”/);
   assert.match(ask([video], [moved(video, 11_000_000)])!.studio!, /^Under Engagement, see which part of “Ghazali” people replay/);
 });
+
+test('the kind that does best here goes first, with what it usually gets, and a visualiser never sits beside a main video', () => {
+  const others = [1, 2, 3].map(i => up(`Elyanna - Bosa ${i} (Official Lyric Video)`, 60 + i, 200, 400_000 + i));
+  const lyricMove = ask([video, short, ...others], [moved(video, 9000)], { best: 'visualiser' })!;
+  assert.equal(lyricMove.title, 'Make a lyric video for “Ghazali”');
+  assert.match(lyricMove.why, /we can’t find a lyric video\. A typical one here gets 400K views\.$/);
+  assert.equal(ask([video, short, ...others], [moved(video, 9000)], { best: 'live' })?.title, 'Film a live version of “Ghazali”');
+  const audio = up('Elyanna - Ghazali (Official Audio)', 50);
+  assert.equal(ask([audio, short, ...others], [moved(audio, 9000)], { best: 'visualiser' })?.title, 'Make a visualiser for “Ghazali”');
+});
