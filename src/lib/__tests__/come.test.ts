@@ -50,10 +50,10 @@ test('every place is on the map, once, and the key page needs its link', () => {
   assert.equal(opens('x'.repeat(43)), false); assert.equal(opens(undefined), false);
 });
 
-test('the page on its own address holds no keys, and its door only opens four things', () => {
+test('the page on its own address holds no keys, and its door only opens five things', () => {
   const page = readFileSync('channel-surf/never-played-here/index.html', 'utf8'), door = readFileSync('channel-surf/api/never.js', 'utf8');
   assert.ok(!/AIza[\w-]{20}|AQ\.[\w-]{20}/.test(page + door));
-  assert.ok(door.includes("new Set(['come', 'live', 'google', 'faces'])") && door.includes("req.method !== 'GET'"));
+  assert.ok(door.includes("new Set(['come', 'live', 'google', 'faces', 'feel'])") && door.includes("req.method !== 'GET'"));
 });
 test('one visitor cannot use up everybody else\'s day', async () => {
   const n = new Map<string, number>(), store = { incr: async (k: string) => { n.set(k, (n.get(k) ?? 0) + 1); return n.get(k)!; }, expire: async () => 1 };
