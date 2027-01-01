@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { turn } from '../comeKeys';
 import { asksIn, board, placesIn, saysSo, type Note } from '../come';
 import { PLACES } from '../comePlaces';
 import { opens } from '../comeKeys';
@@ -46,4 +48,16 @@ test('every place is on the map, once, and the key page needs its link', () => {
   assert.equal(new Set(PLACES.map(p => p.p)).size, PLACES.length);
   for (const p of PLACES) assert.ok(Math.abs(p.la) < 75 && Math.abs(p.lo) <= 180 && p.search.length, p.p);
   assert.equal(opens('x'.repeat(43)), false); assert.equal(opens(undefined), false);
+});
+
+test('the page on its own address holds no keys, and its door only opens four things', () => {
+  const page = readFileSync('channel-surf/never-played-here/index.html', 'utf8'), door = readFileSync('channel-surf/api/never.js', 'utf8');
+  assert.ok(!/AIza[\w-]{20}|AQ\.[\w-]{20}/.test(page + door));
+  assert.ok(door.includes("new Set(['come', 'live', 'google', 'faces'])") && door.includes("req.method !== 'GET'"));
+});
+test('one visitor cannot use up everybody else\'s day', async () => {
+  const n = new Map<string, number>(), store = { incr: async (k: string) => { n.set(k, (n.get(k) ?? 0) + 1); return n.get(k)!; }, expire: async () => 1 };
+  const from = (ip: string) => new Headers({ 'x-surf-visitor': ip });
+  assert.deepEqual([await turn(store, 'x', from('1'), 2, 3), await turn(store, 'x', from('1'), 2, 3), await turn(store, 'x', from('1'), 2, 3)], ['ok', 'ok', 'slow']);
+  assert.deepEqual([await turn(store, 'x', from('2'), 2, 3), await turn(store, 'x', from('3'), 2, 3)], ['ok', 'full']);
 });

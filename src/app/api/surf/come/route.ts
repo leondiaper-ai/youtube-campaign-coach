@@ -3,7 +3,7 @@ import { artistName } from '@/lib/surf';
 import { ASKS, asksIn, board, Note, placesIn, Read } from '@/lib/come';
 import { PLACES } from '@/lib/comePlaces';
 import { readAll } from '@/lib/comeGemini';
-import { comeStore, GOOGLE_KEY, GoogleKeys } from '@/lib/comeKeys';
+import { comeStore, GOOGLE_KEY, GoogleKeys, turn } from '@/lib/comeKeys';
 
 /**
  * GET /api/surf/come?c=@handle (or a channel id)
@@ -20,7 +20,8 @@ export const dynamic = 'force-dynamic';
 
 const KEY = process.env.YOUTUBE_API_KEY;
 const API = 'https://www.googleapis.com/youtube/v3/';
-const DAILY_NEW = 16, KEEP_SECONDS = 21 * 86_400, AT_ONCE = 18;
+/** About 1,800 of the 10,000 daily units. Channel Surf can use 6,000 and the channel sync needs about 1,100. */
+const DAILY_NEW = 10, HOURLY_PER_VISITOR = 3, KEEP_SECONDS = 21 * 86_400, AT_ONCE = 18;
 type Kept = { name: string; home?: string; readAt: string; read: number; notes: Note[] };
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -65,8 +66,7 @@ async function collect(channel: string) {
 
 export async function GET(req: NextRequest) {
   const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-  // A test copy for now: it shares the daily allowance with the live tools, so it stays off the live site until it has a limit of its own.
-  if (!KEY || process.env.VERCEL_ENV === 'production') return reply({ error: 'off' }, 404);
+  if (!KEY) return reply({ error: 'off' }, 404);
   const c = (req.nextUrl.searchParams.get('c') ?? '').trim();
   const id = /^UC[\w-]{22}$/.test(c);
   if (!id && !/^@[\w.\-]{2,40}$/.test(c)) return reply({ error: 'bad channel' }, 400);
@@ -76,15 +76,16 @@ export async function GET(req: NextRequest) {
     let channel = c, kept = id ? await store.get<Kept>(`surf:come:read:${c}`) : null;
     const keys = (await store.get<GoogleKeys>(GOOGLE_KEY)) ?? {}, by = keys.gemini && keys.model ? 'gemini' : 'rules';
     if (!kept) {
+      // Even a name nobody has costs a lookup, so those are counted as well.
+      const look = await turn(store, 'look', req.headers, 20, 200);
+      if (look !== 'ok') return reply({ error: look }, 429);
       const ch = (await yt('channels', { part: 'snippet', ...(id ? { id: c } : { forHandle: c }) })).items?.[0];
       if (!ch) return reply({ error: 'missing' }, 404);
       channel = ch.id;
       kept = id ? null : await store.get<Kept>(`surf:come:read:${channel}`);
       if (!kept) {
-        const dayKey = `surf:come:day:${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })}`;
-        const today = await store.incr(dayKey);
-        await store.expire(dayKey, 172_800);
-        if (today > DAILY_NEW) return reply({ error: 'full' }, 429);
+        const go = await turn(store, 'new', req.headers, HOURLY_PER_VISITOR, DAILY_NEW);
+        if (go !== 'ok') return reply({ error: go }, 429);
         const got = await collect(channel);
         if (!got.read && Object.keys(got.errors).length) return reply({ error: got.errors.quotaExceeded ? 'full' : 'broke' }, 502);
         kept = { name: artistName(ch.snippet.title), home: homeOf(ch), readAt: new Date().toISOString(), read: got.read, notes: got.notes };
@@ -93,7 +94,8 @@ export async function GET(req: NextRequest) {
       }
     }
     if (kept.home === undefined) kept.home = homeOf((await yt('channels', { part: 'snippet', id: channel })).items?.[0]);
-    if (req.nextUrl.searchParams.get('notes') === '1') return reply({ ...kept, channel });
+    // The raw reading is for checking our work on a test copy, never for the public.
+    if (req.nextUrl.searchParams.get('notes') === '1' && process.env.VERCEL_ENV !== 'production') return reply({ ...kept, channel });
     const boardKey = `surf:come:v8:${by}:${channel}`, saved = await store.get(boardKey);
     if (saved) return reply(saved);
     // What Gemini made of each comment is kept too, so a better way of counting later doesn't mean asking it again.
@@ -104,5 +106,5 @@ export async function GET(req: NextRequest) {
     const result = { name: kept.name, channel, home: kept.home, readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
     if (reads || by === 'rules') await store.set(boardKey, result, { ex: KEEP_SECONDS });
     return reply(result);
-  } catch (e) { return reply({ error: String((e as Error).message) }, 502); }
+  } catch (e) { console.error('never played here: come', (e as Error).message); return reply({ error: 'broke' }, 502); }
 }

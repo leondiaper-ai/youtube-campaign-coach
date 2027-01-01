@@ -16,6 +16,9 @@
     "api/card.js": {
       "maxDuration": 15,
       "includeFiles": "api/_bricolage.ttf"
+    },
+    "api/never.js": {
+      "maxDuration": 120
     }
   },
   "redirects": [
@@ -40,6 +43,23 @@
       ],
       "destination": "https://braincook.vercel.app/cooked",
       "permanent": false
+    },
+    {
+      "source": "/never-played-here",
+      "has": [
+        {
+          "type": "host",
+          "value": "channel-surf.vercel.app"
+        }
+      ],
+      "destination": "https://neverplayedhere.vercel.app/",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/api/surf/:what(come|live|google|faces)",
+      "destination": "/api/never?what=:what"
     }
   ]
 }

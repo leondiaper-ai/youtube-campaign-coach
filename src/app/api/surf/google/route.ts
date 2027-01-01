@@ -1,21 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { comeStore, GOOGLE_KEY, GoogleKeys, opens } from '@/lib/comeKeys';
+import { comeStore, GOOGLE_KEY, GoogleKeys, opens, turn } from '@/lib/comeKeys';
 import { pickModel } from '@/lib/comeGemini';
 
 /**
- * GET: the map key for "never played here", if there is one. A map key is always visible to the page that draws the map. Never the Gemini one.
+ * GET: whether "never played here" can fly and read today. GET ?go=1: the map key, as somebody sets off. A map key is always visible to the page
+ * that draws the map, so each one handed out is counted, and when the day's are gone the page flies without Google's map. Never the Gemini one.
  * POST { t, gemini?, maps? }: Leon adds his keys. `t` is from his private link. A Gemini key is tried with Google before it's kept.
- * Test copies only, like the page.
+ * Adding keys works on a test copy only.
  */
 export const dynamic = 'force-dynamic';
 const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const off = () => process.env.VERCEL_ENV === 'production';
 
-export async function GET() {
-  const store = off() ? null : await comeStore();
+/** Google allows this key about 100 maps a day. One visit uses one, however many places they fly to. */
+const DAILY_MAPS = 90, HOURLY_PER_VISITOR = 12;
+export async function GET(req: NextRequest) {
+  const store = await comeStore();
   if (!store) return reply({ error: 'off' }, 404);
   const k = await store.get<GoogleKeys>(GOOGLE_KEY);
-  return reply({ maps: k?.maps ?? null, gemini: !!k?.gemini });
+  if (req.nextUrl.searchParams.get('go') !== '1') return reply({ maps: !!k?.maps, gemini: !!k?.gemini });
+  if (!k?.maps || await turn(store, 'maps', req.headers, HOURLY_PER_VISITOR, DAILY_MAPS) !== 'ok') return reply({ maps: null });
+  return reply({ maps: k.maps });
 }
 
 export async function POST(req: NextRequest) {

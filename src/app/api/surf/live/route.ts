@@ -7,7 +7,7 @@ import { comeStore, DREAM_ACTS, WAS_THERE } from '@/lib/comeKeys';
  *
  * Real live performances on an artist's own channel, for the pretend gigs in "never played here". Only ever played in YouTube's own player.
  * Reads up to 400 full-length uploads and the popular ones, about 20 units, and remembers the answer for three weeks.
- * Only for a channel whose fans we've already read, or one of the dream gig acts, so it can't be used to spend the daily allowance. Test copies only, like the page.
+ * Only for a channel whose fans we've already read, or one of the dream gig acts, so it can't be used to spend the daily allowance.
  */
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -43,7 +43,7 @@ async function list(playlistId: string, pages: number): Promise<string[]> {
 export async function GET(req: NextRequest) {
   const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
   const c = req.nextUrl.searchParams.get('c') ?? '';
-  const store = !KEY || process.env.VERCEL_ENV === 'production' ? null : await comeStore();
+  const store = KEY ? await comeStore() : null;
   if (!store) return reply({ error: 'off' }, 404);
   if (!/^UC[\w-]{22}$/.test(c)) return reply({ error: 'bad channel' }, 400);
   const keep = `surf:come:live:v5:${c}`, saved = await store.get(keep);
@@ -76,5 +76,5 @@ export async function GET(req: NextRequest) {
     const result = { channel: c, looked: ids.length, videos: videos.slice(0, MOST), there };
     await store.set(keep, result, { ex: KEEP_SECONDS });
     return reply(result);
-  } catch (e) { return reply({ error: String((e as Error).message) }, 502); }
+  } catch (e) { console.error('never played here: live', (e as Error).message); return reply({ error: 'broke' }, 502); }
 }

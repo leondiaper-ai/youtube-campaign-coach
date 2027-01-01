@@ -5,7 +5,6 @@ import { comeStore, DREAM_ACTS } from '@/lib/comeKeys';
  * GET /api/surf/faces
  *
  * Channel pictures for the artists in "never played here", straight from YouTube. A fixed list, 1 unit, remembered for a week.
- * Test copies only, like the page.
  */
 export const dynamic = 'force-dynamic';
 const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v3';
@@ -13,7 +12,7 @@ const IDS = ['UChpKl3waLmccNeYH9LGYjUQ', 'UCfIXdjDQH9Fau7y99_Orpjw', 'UCqNxhPZoL
 
 export async function GET() {
   const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
-  const store = !KEY || process.env.VERCEL_ENV === 'production' ? null : await comeStore();
+  const store = KEY ? await comeStore() : null;
   if (!store) return reply({ error: 'off' }, 404);
   const saved = await store.get(KEEP);
   if (saved) return reply(saved);
@@ -27,5 +26,5 @@ export async function GET() {
     }));
     if (Object.keys(faces).length === IDS.length) await store.set(KEEP, { faces }, { ex: 7 * 86_400 });
     return reply({ faces });
-  } catch (e) { return reply({ error: String((e as Error).message) }, 502); }
+  } catch (e) { console.error('never played here: faces', (e as Error).message); return reply({ error: 'broke' }, 502); }
 }

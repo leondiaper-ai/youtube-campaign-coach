@@ -13,6 +13,21 @@ export async function comeStore() {
   return new Redis({ url, token });
 }
 
+type Store = { incr(key: string): Promise<number>; expire(key: string, seconds: number): Promise<unknown> };
+/** YouTube's and Google's allowances start again at midnight in California, so days are counted there. */
+export const quotaDay = (d = new Date()) => d.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+/** One turn at something that runs out. Per visitor an hour first, so nobody uses up everybody's day. Their address is only kept for that hour. */
+export async function turn(store: Store, what: string, headers: Headers, each: number, all: number): Promise<'ok' | 'slow' | 'full'> {
+  const who = (headers.get('x-surf-visitor') ?? headers.get('x-forwarded-for') ?? 'unknown').split(',')[0].trim().slice(0, 45);
+  const hour = `surf:come:${what}:hour:${new Date().toISOString().slice(0, 13)}:${who}`, day = `surf:come:${what}:day:${quotaDay()}`;
+  const mine = await store.incr(hour);
+  await store.expire(hour, 3600);
+  if (mine > each) return 'slow';
+  const today = await store.incr(day);
+  await store.expire(day, 172_800);
+  return today > all ? 'full' : 'ok';
+}
+
 /** Acts "dream gig" and "time travel" can use without their fans having been read first. */
 export const DREAM_ACTS: Record<string, string> = {
   'UCAlTDckOOQ2jREOvuCShGbw': 'Bob Marley',
