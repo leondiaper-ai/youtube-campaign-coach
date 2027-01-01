@@ -776,15 +776,13 @@ export default function ChannelHealthBoard({
           How to read this page
         </button>
         {explainerOpen && (
-          <div className="mt-2 p-4 rounded-lg text-[13px] leading-relaxed space-y-2" style={{ background: SOFT, color: 'rgba(14,14,14,0.6)' }}>
-            {singleTab && (
-              <p style={{ color: '#6a645b' }}>
-                This board helps teams quickly monitor YouTube channel health, upload activity, and campaign momentum. Use it to spot channels needing attention, monitor active campaigns, identify strong upload cadence, and track momentum week-to-week. For deeper audience analytics and traffic source analysis, use YouTube Studio.
-              </p>
-            )}
-            <p><strong style={{ color: INK }}>Channel activity</strong> — Based on recent uploads, views and subscriber movement. This is not an overall assessment of channel performance. More active channels are sorted first.</p>
-            <p><strong style={{ color: INK }}>Deltas &amp; WoW</strong> — 7-day subscriber and view changes, plus week-on-week momentum. A "—" means data is still building or totals are updating; hover for context.</p>
-            <p><strong style={{ color: INK }}>Data quality</strong> — Badges like "Building" or "Totals updating" indicate tracking maturity. When totals haven't changed between snapshots, deltas show "—" instead of misleading numbers. Accuracy improves as daily snapshots accumulate.</p>
+          <div className="mt-2 p-4 rounded-lg text-[14px] leading-relaxed space-y-2 text-secondary max-w-[75ch]" style={{ background: SOFT }}>
+            {singleTab && <p>A quick look at who’s posting, who’s growing and who needs a hand. For who’s watching and how they found it, use YouTube Studio.</p>}
+            <p><strong style={{ color: INK }}>Channel activity</strong> is how often they post: active is 4 or more uploads in 30 days. Busiest channels come first.</p>
+            <p><strong style={{ color: INK }}>Views, 7 days</strong> comes from YouTube’s public total for the channel, which YouTube sometimes updates days or weeks late. When it catches up, we share those views over the days they cover. If it’s still behind, you’ll see the last full week and the date it ended, like “to 22 Dec”.</p>
+            <p><strong style={{ color: INK }}>Views WoW</strong> compares this week with the one before. ~ means it’s a close guess, and — means we can’t tell yet.</p>
+            <p><strong style={{ color: INK }}>Subscribers</strong> are rounded by YouTube, so small changes don’t show. “&lt;1K” means it moved by less than that.</p>
+            <p><strong style={{ color: INK }}>Building</strong> beside a name means we’ve only just started following that channel.</p>
           </div>
         )}
       </div>
@@ -1096,6 +1094,10 @@ export default function ChannelHealthBoard({
               ? elsewhere ? <>Not on this list</> : <>No artists matching &ldquo;{search}&rdquo;</>
               : 'No channels in this group.'}
           </div>
+        )}
+
+        {paged.some(r => r.views7Delta == null && r.movementConfidence === 'stale' && r.lastKnownGoodDaysAgo != null && (r.lastKnownGoodViews7d ?? 0) > 0) && (
+          <p className="m-0 px-4 py-3 text-[13px] text-secondary">A date under the views means YouTube is behind with that channel, so it’s the last full week.</p>
         )}
 
         {/* ─── Pager ───────────────────────────────────────────────────
