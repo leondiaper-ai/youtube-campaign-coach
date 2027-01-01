@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { artistName } from '@/lib/surf';
-import { ASKS, asksIn, board, Note, placesIn } from '@/lib/come';
+import { ASKS, asksIn, board, Note, placesIn, Read } from '@/lib/come';
 import { PLACES } from '@/lib/comePlaces';
 import { readAll } from '@/lib/comeGemini';
 import { comeStore, GOOGLE_KEY, GoogleKeys } from '@/lib/comeKeys';
@@ -94,9 +94,13 @@ export async function GET(req: NextRequest) {
     }
     if (kept.home === undefined) kept.home = homeOf((await yt('channels', { part: 'snippet', id: channel })).items?.[0]);
     if (req.nextUrl.searchParams.get('notes') === '1') return reply({ ...kept, channel });
-    const boardKey = `surf:come:v7:${by}:${channel}`, saved = await store.get(boardKey);
+    const boardKey = `surf:come:v8:${by}:${channel}`, saved = await store.get(boardKey);
     if (saved) return reply(saved);
-    const reads = by === 'gemini' ? await readAll(keys.gemini!, keys.model!, kept.name, kept.notes) : null, rows = board(kept.notes, reads ?? undefined);
+    // What Gemini made of each comment is kept too, so a better way of counting later doesn't mean asking it again.
+    const gemKey = `surf:come:gem:v1:${channel}`, past = by === 'gemini' ? await store.get<Record<string, Read>>(gemKey) : null;
+    const reads = by !== 'gemini' ? null : past ? new Map(Object.entries(past)) : await readAll(keys.gemini!, keys.model!, kept.name, kept.notes);
+    if (reads && !past) await store.set(gemKey, Object.fromEntries(Array.from(reads.entries())), { ex: KEEP_SECONDS });
+    const rows = board(kept.notes, reads ?? undefined);
     const result = { name: kept.name, channel, home: kept.home, readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
     if (reads || by === 'rules') await store.set(boardKey, result, { ex: KEEP_SECONDS });
     return reply(result);

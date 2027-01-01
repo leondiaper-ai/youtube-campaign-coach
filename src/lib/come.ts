@@ -38,21 +38,34 @@ const together = (t: string, p: string) => {
   return ask >= 0 && at >= 0 && Math.abs(at - ask) < 32;
 };
 
+/** Gemini can guess. In our alphabet the place has to be there in the fan's own words (or their flag) before we believe it. Other scripts we take on trust. */
+export function saysSo(text: string, place: string): boolean {
+  const at = PLACE.get(place);
+  if (!at) return false;
+  if (!LATIN(text) || placesIn(text).includes(place) || (at.emoji && (text.match(FLAGS) ?? []).includes(at.emoji))) return true;
+  const plain = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const t = plain(text);
+  return at.names.some(n => t.includes(plain(n))) || at.there.test(text.toLowerCase());
+}
+const sameWords = (a: string, b: string) => a.toLowerCase().replace(/\W+/g, '') === b.toLowerCase().replace(/\W+/g, '');
+
 /** A board from every comment read. With Gemini's reading of them it decides what counts; without, the rules above do. */
 export function board(notes: Note[], reads?: Map<string, Read>): Row[] {
   const rows = new Map<string, Row & { best: number; fans: Set<number>; askers: Set<number> }>(), said = new Set<string>();
   for (const c of notes) {
     const t = c.t.trim(), g = reads?.get(c.id);
     if (reads && !g) continue;
-    const places = g ? (PLACE.has(g.place) ? [g.place] : []) : placesIn(t), ask = g ? g.ask : asksIn(t);
+    const places = g ? (saysSo(t, g.place) ? [g.place] : []) : placesIn(t), ask = g ? g.ask : asksIn(t);
     for (const p of places) {
       const key = `${p}:${t.toLowerCase().replace(/\s+/g, '').slice(0, 60)}`;
       if (said.has(key)) continue;
       said.add(key);
       const at = PLACE.get(p)!, r = rows.get(p) ?? { p, off: at.off, la: at.la, lo: at.lo, n: 0, l: 0, asks: 0, q: '', en: '', town: '', at: '', v: null, id: '', best: -1, fans: new Set<number>(), askers: new Set<number>() };
       r.fans.add(c.who); r.l += c.l; if (ask) r.askers.add(c.who);
-      const fit = g ? (g.show > 0 && ask && !/\d{6,}/.test(t) ? g.show * 10 + Math.log10(c.l + 1) : -1) : ask && LATIN(t) && t.length < 150 && !NOT_QUOTED.test(t) && together(t, p) && commentScore(t, c.l) >= 0 ? Math.log10(c.l + 1) : -1;
-      if (fit > r.best) { r.q = t; r.en = g?.en ?? ''; r.town = g?.town ?? ''; r.at = c.at; r.v = c.v; r.id = c.id; r.best = fit; }
+      const safe = ask && LATIN(t) && t.length < 150 && !NOT_QUOTED.test(t) && together(t, p) && commentScore(t, c.l) >= 0;
+      // Gemini's favourites first. If it had none for a place, a plain request that passes our own screen will do.
+      const fit = g && g.show > 0 && ask && !/\d{6,}/.test(t) ? g.show * 10 + Math.log10(c.l + 1) : safe ? Math.log10(c.l + 1) : -1;
+      if (fit > r.best) { r.q = t; r.en = g?.en && !sameWords(g.en, t) ? g.en : ''; r.town = g?.town ?? ''; r.at = c.at; r.v = c.v; r.id = c.id; r.best = fit; }
       rows.set(p, r);
     }
   }

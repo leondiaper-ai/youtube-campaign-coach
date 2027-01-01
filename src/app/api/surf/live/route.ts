@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic';
 const KEY = process.env.YOUTUBE_API_KEY;
 /** Performances that don't say "live" in the title. */
 const SESSION = /from the basement|tiny desk|\bsessions?\b|unplugged|acoustic|live lounge|colou?rs show|glastonbury|coachella|lollapalooza|at the brits|on later|on jools/i;
+const NOT_A_SHOW = /official audio|\(audio\)|interview|behind the scenes|documentary/i;
 const KEEP_SECONDS = 21 * 86_400, MOST = 14;
 export type LiveVideo = { id: string; title: string; song: string; year: string; views: number };
 
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
   const store = !KEY || process.env.VERCEL_ENV === 'production' ? null : await comeStore();
   if (!store) return reply({ error: 'off' }, 404);
   if (!/^UC[\w-]{22}$/.test(c)) return reply({ error: 'bad channel' }, 400);
-  const keep = `surf:come:live:v1:${c}`, saved = await store.get(keep);
+  const keep = `surf:come:live:v2:${c}`, saved = await store.get(keep);
   if (saved) return reply(saved);
   const read = await store.get<{ name: string }>(`surf:come:read:${c}`);
   if (!read) return reply({ error: 'unknown' }, 404);
@@ -61,6 +62,7 @@ export async function GET(req: NextRequest) {
       if (v.snippet.liveBroadcastContent !== 'none' || v.status?.embeddable === false || dur < 75 || dur > 5400) continue;
       if (where?.blocked?.includes('GB') || (where?.allowed && !where.allowed.includes('GB'))) continue;
       const kind = formatOf({ id: v.id, title, song, at: v.snippet.publishedAt, views, likes: null, comments: null, dur, kind: 'video', embed: true, hasLinks: false } as SurfVideo, name);
+      if (NOT_A_SHOW.test(title)) continue;
       if (kind !== 'live' && !(SESSION.test(title) && (!kind || kind === 'acoustic'))) continue;
       // One of each song, the best-watched, so the next gig isn't the same one again.
       const same = song.toLowerCase().replace(/\s*[([].*$/, '').trim();

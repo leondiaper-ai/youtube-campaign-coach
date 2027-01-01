@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { asksIn, board, placesIn, type Note } from '../come';
+import { asksIn, board, placesIn, saysSo, type Note } from '../come';
 import { PLACES } from '../comePlaces';
 import { opens } from '../comeKeys';
 
@@ -33,6 +33,14 @@ test('what Gemini leaves out is not counted, and its places have to be ours', ()
   const a = note('Nepal is waiting', 1), b = note('come to Atlantis', 2), c = note('love from Nepal', 3);
   const rows = board([a, b, c], new Map([[a.id, { place: 'Nepal', ask: true, town: '', en: '', show: 2 }], [b.id, { place: 'Atlantis', ask: true, town: '', en: '', show: 3 }]]));
   assert.equal(rows.length, 1); assert.equal(rows[0].n, 1); assert.equal(rows[0].q, 'Nepal is waiting');
+});
+test('only believes Gemini about a place the fan actually named', () => {
+  assert.equal(saysSo('COME TO NEW MEXICOOO', 'Alaska'), false);
+  assert.equal(saysSo('Laufey ven a PERU', 'Peru'), true);
+  assert.equal(saysSo('so good 🇳🇵', 'Nepal'), true);
+  assert.equal(saysSo('Мечтаю попасть на концерт в Алматы', 'Kazakhstan'), true);
+  const n = note('Come Azerbaijan pls', 1);
+  assert.equal(board([n], new Map([[n.id, { place: 'Azerbaijan', ask: true, town: '', en: 'Come Azerbaijan, pls!', show: 1 }]]))[0].en, '');
 });
 test('every place is on the map, once, and the key page needs its link', () => {
   assert.equal(new Set(PLACES.map(p => p.p)).size, PLACES.length);
