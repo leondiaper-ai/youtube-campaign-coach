@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
           for (const t of j.items ?? []) {
             const s = t.snippet.topLevelComment.snippet;
             if (s.authorChannelId?.value === ch.id) continue;
-            const had = seen.get(t.id) ?? { text: String(s.textDisplay).slice(0, 400), likes: Number(s.likeCount ?? 0), at: String(s.publishedAt).slice(0, 10), video: t.snippet.videoId ?? null, id: t.id, places: [] };
+            const had = seen.get(t.id) ?? { text: String(s.textDisplay).slice(0, 400), likes: Number(s.likeCount ?? 0), at: String(s.publishedAt).slice(0, 10), video: t.snippet.videoId ?? null, id: t.id, places: [] as string[] };
             if (place) had.places.push(searchTerms);
             seen.set(t.id, had);
           }
