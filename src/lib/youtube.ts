@@ -54,8 +54,9 @@ function setCache(key: string, data: LiveSnap) {
   }
 }
 
-function isQuotaError(msg: string): boolean {
-  return msg.includes('403') || msg.includes('quotaExceeded') || msg.includes('quota');
+export function isQuotaError(msg: string): boolean {
+  // Not any 403. On 31 December 2026 one odd refusal for one channel was read as this, and 310 channels lost the day.
+  return /quota|dailyLimit|rateLimit/i.test(msg);
 }
 
 function isQuotaCoolingDown(): boolean {
@@ -72,11 +73,16 @@ function isQuotaCoolingDown(): boolean {
 const channelIdCache = new Map<string, { id: string | null; ts: number }>();
 const CHANNEL_ID_TTL = 60 * 60 * 1000; // 1 hour
 
-async function jget(url: string) {
+async function jget(url: string, again = true): Promise<any> {
   const r = await fetch(url, { next: { revalidate: 600 } });
   if (!r.ok) {
     const body = await r.text();
-    if (r.status === 403 && body.includes('quota')) {
+    // A wobble at YouTube's end usually clears if you ask once more.
+    if (again && (r.status >= 500 || (r.status === 403 && !isQuotaError(body)))) {
+      await new Promise(done => setTimeout(done, 800));
+      return jget(url, false);
+    }
+    if (r.status === 403 && isQuotaError(body)) {
       quotaExhausted = true;
       quotaExhaustedAt = Date.now();
       console.error('[YouTube] Quota exceeded — entering cooldown');
@@ -84,6 +90,14 @@ async function jget(url: string) {
     throw new Error(`${r.status} ${body}`);
   }
   return r.json();
+}
+
+/** A page of a channel's uploads. YouTube gives some artist "Topic" channels no uploads list, and that mustn't cost us their views and subscribers. */
+async function uploadsPage(url: string) {
+  try { return await jget(url); } catch (e: any) {
+    if (String(e?.message ?? e).includes('playlistNotFound')) return { items: [] };
+    throw e;
+  }
 }
 
 function parseDuration(iso?: string): number {
@@ -633,7 +647,7 @@ export async function fetchChannelSnap(input: string): Promise<LiveSnap | null> 
       const MAX_PAGES = 2;
       for (let page = 0; page < MAX_PAGES; page++) {
         const pageParam = nextPageToken ? `&pageToken=${nextPageToken}` : '';
-        const pl = await jget(
+        const pl = await uploadsPage(
           `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${uploadsId}&key=${KEY}${pageParam}`
         );
         for (const it of pl.items ?? []) {
@@ -820,7 +834,7 @@ export async function fetchChannelSnapLite(input: string, opts?: { campaignStart
       let reachedCampaignStart = false;
       for (let page = 0; page < maxPages; page++) {
         const pageParam = nextPageToken ? `&pageToken=${nextPageToken}` : '';
-        const pl = await jget(
+        const pl = await uploadsPage(
           `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${uploadsId}&key=${KEY}${pageParam}`
         );
         for (const it of pl.items ?? []) {
@@ -929,7 +943,7 @@ export async function fetchChannelSnapLite(input: string, opts?: { campaignStart
     };
 
     // Write time-series snapshot (KV-backed, no-op if unconfigured)
-    writeSnapshot(channelId, snap).catch(() => {});
+    await writeSnapshot(channelId, snap).catch(() => {});
 
     return snap;
   } catch (e: any) {

@@ -14,7 +14,7 @@
 import type { LiveSnap, Artist } from '../artists';
 import { daysSince } from '../artists';
 import type { ChannelSnapshot } from '../snapshots';
-import { deltaOver, THIS_WEEK_DAYS, channelDeltaSince, seriesForField, detectViewFreshness, detectSubsFreshness } from '../snapshots';
+import { deltaOver, fallsBetween, THIS_WEEK_DAYS, channelDeltaSince, seriesForField, detectViewFreshness, detectSubsFreshness } from '../snapshots';
 import type { ViewFreshness } from '../snapshots';
 import type { CachedSnap } from '../kvCache';
 
@@ -946,7 +946,7 @@ function deriveLastKnownGoodMovement(
     if (baseline.ts === curr.ts) continue;
 
     // A day whose views aren't in yet can't end a week.
-    const viewsDelta = (curr.views != null && !curr.late && baseline.views != null)
+    const viewsDelta = (curr.views != null && !curr.late && baseline.views != null && !fallsBetween(sorted, baseline, curr))
       ? curr.views - baseline.views : null;
     const subsDelta = (curr.subs != null && baseline.subs != null)
       ? curr.subs - baseline.subs : null;
@@ -1238,19 +1238,8 @@ function wrapDelta(
   if (windowRatio < 0.5) confidence = 'LOW';
   else if (windowRatio < 0.8) confidence = 'MEDIUM';
 
-  // Determine if this delta is meaningful:
-  // - Non-zero deltas are always meaningful if they cover at least 1 day.
-  // - Zero deltas ARE meaningful if we have good coverage (>= 40% of requested window)
-  //   because zero change is a real signal. Zero deltas with very thin coverage
-  //   (< 3 days for a 7d window) are likely stale/duplicate cron data.
-  let meaningful: boolean;
-  if (raw.delta !== 0) {
-    meaningful = daysCovered >= 1;
-  } else {
-    // Zero delta: meaningful only with decent coverage
-    const minCoverage = Math.max(3, requestedDays * 0.4);
-    meaningful = daysCovered >= minCoverage;
-  }
+  // Two days of a channel we've just added isn't a week, whatever the number is.
+  const meaningful = daysCovered >= requestedDays * 0.8;
 
   return {
     delta: raw.delta,
@@ -1590,7 +1579,7 @@ export function observedViewsWoW(history: ChannelSnapshot[], displayedViews7d?: 
     if (a<3 || a>11) continue;
     for (const old of valid) {
       const b = (Date.parse(mid.ts)-Date.parse(old.ts))/day;
-      if (b<3 || b>11) continue;
+      if (b<3 || b>11 || fallsBetween(valid, old, latest)) continue;
       const current = (latest.views!-mid.views!)/a;
       const previous = (mid.views!-old.views!)/b;
       if (current<=0 || previous<=0 || sharedOut(current*7, previous*7)) continue;

@@ -1,4 +1,4 @@
-import type { ChannelSnapshot } from './snapshots';
+import { fallsBetween, type ChannelSnapshot } from './snapshots';
 import { subsStep } from './artists';
 
 /**
@@ -86,7 +86,9 @@ export function computeConversion(
 
   if (history.length < 2) return empty;
 
-  const sorted = [...history].sort((a, b) => a.ts.localeCompare(b.ts));
+  // Both figures end on the last day YouTube gave us views for. Subscribers up to today against views up to last week isn't a rate.
+  const sorted = history.filter(h => !h.late).sort((a, b) => a.ts.localeCompare(b.ts));
+  if (sorted.length < 2) return empty;
   const last = sorted[sorted.length - 1];
   const cutoff = Date.now() - windowDays * 86400000;
 
@@ -112,6 +114,7 @@ export function computeConversion(
   if (last.subs == null || baseline.subs == null || last.views == null || baseline.views == null) {
     return { ...empty, insufficientReason: 'no-span' };
   }
+  if (fallsBetween(sorted, baseline, last)) return { ...empty, insufficientReason: 'no-span' };
   const subsDelta = last.subs - baseline.subs;
   const viewsDelta = last.views - baseline.views;
 

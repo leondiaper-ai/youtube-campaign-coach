@@ -228,7 +228,10 @@ export async function rankByMomentum(
   const series = await readVideoSeriesMany(candidates.map(c => c.id));
 
   const scored: RankedVideo[] = candidates.map(c => {
-    const g = readLately(series.get(c.id)) ? recentGain(series.get(c.id), windowDays) : null;
+    const s = readLately(series.get(c.id)) ? series.get(c.id) : null, newest = s?.observations.reduce((a, o) => o.ts > a.ts ? o : a);
+    /* Out inside the window means every view it has came inside it. Without this, this week's release couldn't show up until next week. */
+    const isNew = !!newest && Date.parse(newest.ts + 'T12:00:00Z') - Date.parse(c.publishedAt) <= windowDays * 86_400_000;
+    const g = isNew ? { gain: newest.views, spanDays: windowDays } : recentGain(s, windowDays);
     /* Compared against the FULL candidate list, not the handful that will
        be displayed — the reference set is everything of this format we
        hold for the channel, so the badge does not change meaning when the

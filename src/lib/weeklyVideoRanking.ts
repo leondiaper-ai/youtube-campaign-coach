@@ -1,9 +1,9 @@
 import type { TopVideo } from '@/components/ChannelHealthBoard';
-import { readVideoSeriesMany } from '@/lib/videoSnapshots';
+import { readVideoSeriesMany, type VideoSeries } from '@/lib/videoSnapshots';
 
-/** Only rank measured weekly changes. Never substitute lifetime averages. */
-export async function rankWeeklyVideoGains(candidates: TopVideo[]): Promise<TopVideo[]> {
-  const series = await readVideoSeriesMany(Array.from(new Set(candidates.map(v => v.videoId))));
+/** Only rank measured weekly changes. Never substitute lifetime averages. Out this week means every view it has came this week. */
+export async function rankWeeklyVideoGains(candidates: TopVideo[], readings?: Map<string, VideoSeries>): Promise<TopVideo[]> {
+  const series = readings ?? await readVideoSeriesMany(Array.from(new Set(candidates.map(v => v.videoId))));
   const now = Date.now();
   const day = 86_400_000;
   const ranked: TopVideo[] = [];
@@ -19,6 +19,12 @@ export async function rankWeeklyVideoGains(candidates: TopVideo[]): Promise<TopV
       .sort((a, b) => a.time - b.time);
     const latest = readings[readings.length - 1];
     if (!latest || now - latest.time > 2.5 * day) continue;
+    const born = Date.parse(video.publishedAt);
+    const outIn = (week: number) => Number.isFinite(born) && week - born <= 7 * day;
+    if (outIn(latest.time)) {
+      if (latest.views >= 100) ranked.push({ ...video, velocity: latest.views, newEntry: true });
+      continue;
+    }
     const baseline = readings
       .filter(o => latest.time - o.time >= 6 * day && latest.time - o.time <= 8 * day)
       .sort((a, b) => Math.abs(latest.time - a.time - 7 * day) - Math.abs(latest.time - b.time - 7 * day))[0];
@@ -26,12 +32,11 @@ export async function rankWeeklyVideoGains(candidates: TopVideo[]): Promise<TopV
     const prior = readings
       .filter(o => baseline.time - o.time >= 6 * day && baseline.time - o.time <= 8 * day)
       .sort((a, b) => Math.abs(baseline.time - a.time - 7 * day) - Math.abs(baseline.time - b.time - 7 * day))[0];
-    if (prior && baseline.views - prior.views >= 100) {
-      previous.push({ ...video, velocity: baseline.views - prior.views });
-    }
+    const before = outIn(baseline.time) ? baseline.views : prior ? baseline.views - prior.views : 0;
+    if (before >= 100) previous.push({ ...video, velocity: before });
     const gain = latest.views - baseline.views;
     if (!Number.isFinite(gain) || gain < 100) continue;
-    ranked.push({ ...video, velocity: gain, newEntry: Date.parse(video.publishedAt) > latest.time - 7 * day });
+    ranked.push({ ...video, velocity: gain });
   }
   const order = (a: TopVideo, b: TopVideo) => b.velocity - a.velocity || a.videoId.localeCompare(b.videoId);
   const ranks = new Map<string, number>();

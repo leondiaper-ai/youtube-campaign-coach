@@ -46,3 +46,47 @@ test('a small channel can have a quiet week, and a missed reading is filled from
   assert.deepEqual(settleTotals([]), []);
   assert.equal(deltaOver(settleTotals(saved([M * 2, M * 3, null])), 7, 'views'), null, 'a failed reading today is never a zero');
 });
+
+/** 24 days up to `from`, then the last eight as given. */
+const climb = (from: number, a: number, rest: number[]) => saved([...Array.from({ length: 24 }, (_, i) => from - (23 - i) * a), ...rest]);
+
+test('Silica Gel: videos coming off a channel isn’t a bad week, and no week is counted across it', () => {
+  const on = [44_392_176, 44_422_970, 44_422_970, 44_447_138, 44_468_779, 44_500_000, 44_542_055];
+  const h = settleTotals(saved([...Array.from({ length: 20 }, (_, i) => 170 * M + i * 800_000), ...still(8, 185_251_464), ...on])), nc = normalizeChannelData(snapOf(h), h);
+  assert.equal(h[28].fell, 185_251_464 - 44_392_176);
+  assert.equal(rawDelta(nc.views7d), null, 'six days since the fall isn’t a week');
+  assert.equal(nc.lastKnownGood.views7d == null || nc.lastKnownGood.views7d > 0, true, 'and never a minus');
+  assert.equal(observedViewsWoW(h, 150_000), null);
+  // A week on from the fall it counts again, without waiting for anything.
+  const later = settleTotals(saved([...still(3, 184 * M), 185 * M, ...on, 44_600_000].map(v => v)));
+  assert.equal(deltaOver(later, 7, 'views')!.delta, 44_600_000 - 44_392_176);
+  assert.equal(deltaOver(later, 14, 'views'), null);
+  assert.equal(channelDeltaSince(later, back(20), 'views')!.delta >= 0, true, 'since a date, views that happened still count');
+});
+
+test('a hidden fall can’t make a busy week look quiet, and YouTube tidying up a few views is nothing', () => {
+  const masked = settleTotals(climb(300 * M, M, [301 * M, 302 * M, 303 * M, 300 * M, 301 * M, 302 * M, 303 * M]));
+  assert.equal(deltaOver(masked, 7, 'views'), null);
+  const tidied = settleTotals(climb(300 * M, M, [301 * M, 302 * M, 303 * M, 302_999_000, 304 * M, 305 * M, 306 * M]));
+  assert.equal(deltaOver(tidied, 7, 'views')!.delta, 6 * M);
+});
+
+test('a missed morning doesn’t stretch the week', () => {
+  const full = climb(300 * M, M, [301, 302, 303, 304, 305, 306, 307].map(n => n * M)), holed = full.filter(h => h.ts !== back(7));
+  assert.equal(deltaOver(settleTotals(holed), 7, 'views')!.delta, 7 * M);
+  const long = full.filter(h => h.ts < back(12) || h.ts === back(0));
+  assert.equal(deltaOver(settleTotals(long), 7, 'views')!.delta, 7 * M, 'nor does a long gap');
+  assert.equal(deltaOver(long, 7, 'subs')?.delta ?? null, null, 'subscribers can’t be shared out, so they wait');
+});
+
+test('a channel we stopped getting readings for never passes old figures off as this week', () => {
+  const old = climb(50 * M, M, [51 * M, 52 * M]).map(h => ({ ...h, ts: new Date(Date.parse(h.ts) - 56 * 86_400_000).toISOString().slice(0, 10) })), h = settleTotals(old);
+  const nc = normalizeChannelData(snapOf(old), h);
+  assert.equal(rawDelta(nc.views7d), null); assert.equal(rawDelta(nc.subs7d), null);
+  assert.equal(nc.viewDataFreshness, 'stale'); assert.equal(nc.lastKnownGood.daysAgo, 56);
+});
+
+test('two days of a channel we’ve just added isn’t a week', () => {
+  const h = settleTotals(saved([10 * M, 10.1 * M, 10.2 * M, 10.3 * M]));
+  assert.equal(rawDelta(normalizeChannelData(snapOf(h), h).views7d), null);
+});

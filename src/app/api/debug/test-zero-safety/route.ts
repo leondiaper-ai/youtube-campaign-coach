@@ -3,6 +3,10 @@ import { deltaOver, campaignDelta, detectViewFreshness, detectSubsFreshness, typ
 import { viewsToRevenue, subsToValue, detectOpportunity, getArtistValueOpportunity } from '@/lib/valueModel';
 import { rawDelta, rawDeltaOrZero, normalizeChannelData } from '@/lib/youtube/normalizeChannelData';
 
+/** So many days ago, yyyy-mm-dd. A week has to be a recent one to count. */
+const back = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ZERO-SAFETY TEST SUITE
 // GET /api/debug/test-zero-safety
@@ -53,47 +57,47 @@ function runTests(): TestResult[] {
 
   test('deltaOver returns null when latest has null views', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-25', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-01', subs: 10100, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 10100, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     eq(deltaOver(history, 7, 'views'), null, 'Must return null when latest views is null');
   });
 
   test('deltaOver returns null when latest has null subs', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-25', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-01', subs: null, views: 5100000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: null, views: 5100000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     eq(deltaOver(history, 7, 'subs'), null, 'Must return null when latest subs is null');
   });
 
   test('deltaOver skips null baseline and uses valid one', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-20', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-04-25', subs: 10050, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-01', subs: 10100, views: 5200000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(11), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 10050, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 10100, views: 5200000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     const result = deltaOver(history, 7, 'views');
     if (!result) throw new Error('Should find valid baseline');
-    eq(result.delta, 200000, 'Delta should be 5200000 - 5000000');
+    eq(result.delta, 127273, 'Seven of the eleven days the 200,000 came in over');
   });
 
   test('deltaOver returns null with single snapshot', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-05-01', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     eq(deltaOver(history, 7, 'views'), null);
   });
 
   test('deltaOver never produces delta from null baseline (old fake-zero pattern)', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-20', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-04-25', subs: 10050, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-01', subs: 10100, views: 5200000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(11), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 10050, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 10100, views: 5200000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     const result = deltaOver(history, 7, 'views');
     if (!result) throw new Error('Should compute delta');
-    eq(result.delta, 200000, 'Must use valid baseline (04-20), not null one (04-25)');
+    eq(result.delta, 127273, 'Must use the valid baseline, not the null one');
   });
 
   // ── 3. Value model null safety ────────────────────────────────────────

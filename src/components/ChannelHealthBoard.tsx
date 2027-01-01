@@ -779,7 +779,7 @@ export default function ChannelHealthBoard({
           <div className="mt-2 p-4 rounded-lg text-[14px] leading-relaxed space-y-2 text-secondary max-w-[75ch]" style={{ background: SOFT }}>
             {singleTab && <p>A quick look at who’s posting, who’s growing and who needs a hand. For who’s watching and how they found it, use YouTube Studio.</p>}
             <p><strong style={{ color: INK }}>Channel activity</strong> is how often they post: active is 4 or more uploads in 30 days. Busiest channels come first.</p>
-            <p><strong style={{ color: INK }}>Views, 7 days</strong> comes from YouTube’s public total for the channel, which YouTube sometimes updates days or weeks late. When it catches up, we share those views over the days they cover. If it’s still behind, you’ll see the last full week and the date it ended, like “to 22 Dec”.</p>
+            <p><strong style={{ color: INK }}>Views, 7 days</strong> comes from YouTube’s public total for the channel, which YouTube sometimes updates days or weeks late. When it catches up, we share those views over the days they cover. If it’s still behind, you’ll see the last full week and the date it ended, like “to 22 Dec”. If the total drops, usually because videos came down, we wait for a full week before showing a figure.</p>
             <p><strong style={{ color: INK }}>Views WoW</strong> compares this week with the one before. ~ means it’s a close guess, and — means we can’t tell yet.</p>
             <p><strong style={{ color: INK }}>Subscribers</strong> are rounded by YouTube, so small changes don’t show. “&lt;1K” means it moved by less than that.</p>
             <p><strong style={{ color: INK }}>Building</strong> beside a name means we’ve only just started following that channel.</p>
@@ -1168,7 +1168,7 @@ export default function ChannelHealthBoard({
         if (topShorts.length === 0 && topLongform.length === 0) return null;
         return (
           <div className="mb-8">
-            <SectionHead title="Best videos this week" meta="Most views gained in the last 7 days" />
+            <SectionHead title="Best videos this week" meta="Most views gained in 7 days, from uploads in the last 90" />
             {/* Stacked, not two columns. Side by side, a long-form row and a
                 Shorts row sat at the same height and read as one ranking of
                 ten — and with thumbnails the formats are different shapes,

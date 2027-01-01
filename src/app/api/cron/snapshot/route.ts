@@ -227,25 +227,18 @@ export async function GET(req: NextRequest) {
         continue;
       }
       if (snap.error) {
+        /* Out of YouTube allowance. Stop here and keep our place, so the next slot this morning carries on from this
+           channel. It used to mark the day finished, which is how 310 channels got no reading on 31 December 2026. */
+        if (snap.error === 'quota_exceeded') {
+          console.warn(`[Cron] Out of YouTube allowance at ${slug}, ${toFetch.length - i} still to do. The next slot picks up here.`);
+          for (const r of toFetch.slice(i)) dailyResults[r] = 'waiting (YouTube allowance)';
+          cursor = i;
+          break;
+        }
         dailyResults[slug] = `error: ${snap.error}`;
         failCount++;
         if (errors.length < 10) errors.push(`${slug}: ${snap.error}`);
-        // If quota exceeded, stop fetching more artists
         cursor = i + 1;
-        if (snap.error === 'quota_exceeded') {
-          console.warn('[Cron] Quota exceeded — stopping further fetches');
-          const remaining = toFetch.slice(i + 1);
-          for (const r of remaining) {
-            dailyResults[r] = 'skipped (quota exhausted mid-run)';
-            failCount++;
-          }
-          /* Quota is a day-level wall, not a time-level one. Resuming in
-             ten minutes would only spend the next key's units on the same
-             refusal, so the pass is marked finished and tomorrow starts
-             clean. */
-          cursor = toFetch.length;
-          break;
-        }
         continue;
       }
 

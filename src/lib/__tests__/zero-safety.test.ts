@@ -37,6 +37,10 @@ function describe(name: string, fn: () => void) {
 import { deltaOver, type ChannelSnapshot } from '../snapshots';
 import { viewsToRevenue, subsToValue, detectOpportunity, getArtistValueOpportunity } from '../valueModel';
 
+/** So many days ago, yyyy-mm-dd. A week has to be a recent one to count. */
+const back = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+
+
 // ── 1. writeSnapshot safety ───────────────────────────────────────────────
 
 describe('writeSnapshot null safety', () => {
@@ -91,8 +95,8 @@ describe('writeSnapshot null safety', () => {
 describe('deltaOver null safety', () => {
   test('returns null when latest snapshot has null views', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-25', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-01', subs: 10100, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 10100, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     const result = deltaOver(history, 7, 'views');
     assert.strictEqual(result, null, 'deltaOver must return null when latest views is null');
@@ -100,8 +104,8 @@ describe('deltaOver null safety', () => {
 
   test('returns null when latest snapshot has null subs', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-25', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-01', subs: null, views: 5100000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: null, views: 5100000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     const result = deltaOver(history, 7, 'subs');
     assert.strictEqual(result, null, 'deltaOver must return null when latest subs is null');
@@ -109,19 +113,19 @@ describe('deltaOver null safety', () => {
 
   test('skips null baseline snapshots', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-20', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-04-25', subs: 10050, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-01', subs: 10100, views: 5200000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(11), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 10050, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 10100, views: 5200000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     // Should skip the null-views baseline at 04-25 and use 04-20 instead
     const result = deltaOver(history, 7, 'views');
     assert.ok(result !== null, 'Should find a valid baseline');
-    assert.strictEqual(result!.delta, 200000, 'Delta should be 5200000 - 5000000');
+    assert.strictEqual(result!.delta, 127273, 'Seven of the eleven days the 200,000 came in over');
   });
 
   test('returns null when ONLY snapshot exists', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-05-01', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     const result = deltaOver(history, 7, 'views');
     assert.strictEqual(result, null, 'Cannot compute delta with only one snapshot');
@@ -131,16 +135,16 @@ describe('deltaOver null safety', () => {
     // This simulates the old bug: a null API response was stored as 0,
     // then the next day a real value came back, producing a massive fake delta.
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-20', subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(11), subs: 10000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
       // Old bug would have stored this as views: 0 instead of null
-      { ts: '2026-04-25', subs: 10050, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-01', subs: 10100, views: 5200000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 10050, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 10100, views: 5200000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     const result = deltaOver(history, 7, 'views');
     // The delta should be computed from the last VALID baseline (04-20), not the null one
     assert.ok(result !== null);
     // Must NOT be 5200000 (which would be null→5.2M, a fake massive spike)
-    assert.strictEqual(result!.delta, 200000);
+    assert.strictEqual(result!.delta, 127273);
   });
 });
 

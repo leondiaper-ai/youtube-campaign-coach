@@ -18,6 +18,8 @@ export type ChannelSnapshot = {
   lastUploadAt: string | null;
   /** Never saved, only set on reading: YouTube hasn't moved the views total since before this day. */
   late?: boolean;
+  /** Never saved, only set on reading: how much YouTube's total fell by on this day, because videos came off the channel. */
+  fell?: number;
 };
 
 /**
@@ -25,10 +27,15 @@ export type ChannelSnapshot = {
  * the day it moved every board said 4.1M views in a week. So each rise is shared over the days since the total last moved,
  * and the days after its last move are marked `late`: nothing about them is in yet. What's saved stays as YouTube gave it.
  *
+ * A total can also fall. Silica Gel's went from 185M to 44M in a day. That's videos coming off the channel, not people
+ * un-watching, so the day is marked `fell` and no week is counted across it.
+ *
  * Everything reads history through here, so a page that takes one day from another gets the same answer as every other page.
  */
 const DAY = 86_400_000;
 const dayOf = (h: { ts: string }) => Date.parse(h.ts.slice(0, 10));
+/** YouTube tidies totals by a few views all the time. Only a fall bigger than this means something came off. */
+const isFall = (from: number, to: number) => from - to > Math.max(10, from / 10_000);
 /** A small channel really can have a week with no views. Past this many days we believe it. */
 const QUIET_DAYS = 7;
 
@@ -39,9 +46,10 @@ export function settleTotals(history: ChannelSnapshot[]): ChannelSnapshot[] {
   for (const i of seen.slice(1)) {
     const from = history[moved].views!, to = history[i].views!;
     if (to === from) continue;
-    const days = dayOf(out[i]) - dayOf(out[moved]);
+    const days = dayOf(out[i]) - dayOf(out[moved]), fall = isFall(from, to);
+    if (fall) out[i].fell = from - to;
     // We can't tell how long the first rise took to build up, so the days before it say nothing.
-    for (let k = moved; k < i; k++) if (first) out[k].views = null; else if (k > moved && days > 0) out[k].views = Math.round(from + (to - from) * (dayOf(out[k]) - dayOf(out[moved])) / days);
+    for (let k = moved; k < i; k++) if (first) out[k].views = null; else if (fall) out[k].late = k > moved; else if (k > moved && days > 0) out[k].views = Math.round(from + (to - from) * (dayOf(out[k]) - dayOf(out[moved])) / days);
     moved = i; first = false;
   }
   const last = out[out.length - 1], small = (last.subs ?? 0) <= 50_000 && history[moved].views! <= 1_000_000;
@@ -49,10 +57,13 @@ export function settleTotals(history: ChannelSnapshot[]): ChannelSnapshot[] {
   return out;
 }
 
-/** The newest day YouTube has really given us views for, and how many days behind the latest reading that is. */
+/** Days since we last got a reading at all. Yesterday's is fine: today's comes in at 6am. */
+const unread = (history: ChannelSnapshot[]) => { const n = Math.floor(Date.now() / DAY) - Math.round(dayOf(history[history.length - 1]) / DAY); return n > 1 ? n : 0; };
+
+/** The newest day YouTube has really given us views for, and how many days ago that was. */
 export function viewsIn(history: ChannelSnapshot[]): { upTo: ChannelSnapshot | undefined; behind: number } {
   const upTo = [...history].reverse().find(h => h.views != null && !h.late);
-  return { upTo, behind: upTo ? Math.round((dayOf(history[history.length - 1]) - dayOf(upTo)) / DAY) : 0 };
+  return { upTo, behind: upTo ? Math.round((dayOf(history[history.length - 1]) - dayOf(upTo)) / DAY) + unread(history) : 0 };
 }
 /** A week that ended this recently is still this week. Older than that, a page has to say when it ended. */
 export const THIS_WEEK_DAYS = 3;
@@ -267,6 +278,9 @@ export function detectSubsFreshness(
 
 // --- helpers for consumers ---
 
+/** How much the total fell by after `from`, up to `to`. Since a date, we put it back: those views did happen. */
+export const fallsBetween = (history: ChannelSnapshot[], from: ChannelSnapshot, to: ChannelSnapshot) => history.reduce((n, h) => h.fell && h.ts > from.ts && h.ts <= to.ts ? n + h.fell : n, 0);
+
 /** `to: 'now'` counts up to the latest reading, for "since this date" figures. A week ends on the last day YouTube gave us. */
 export function deltaOver(history: ChannelSnapshot[], days: number, field: 'subs' | 'views', to: 'in' | 'now' = 'in') {
   if (history.length < 2) return null;
@@ -278,7 +292,9 @@ export function deltaOver(history: ChannelSnapshot[], days: number, field: 'subs
 
   const { upTo, behind } = viewsIn(history), ends = field === 'views' && to === 'in';
   // Too far behind to call it this week. A month can be a little later than a week can.
-  if (ends && behind > Math.max(THIS_WEEK_DAYS, days * .3)) return null;
+  const slack = Math.max(THIS_WEEK_DAYS, days * .3);
+  if (ends && behind > slack) return null;
+  if (field === 'subs' && to === 'in' && unread(history) > slack) return null;
   const last = ends && upTo ? upTo : latest;
 
   // Anchor cutoff to the latest snapshot, not Date.now().
@@ -290,7 +306,7 @@ export function deltaOver(history: ChannelSnapshot[], days: number, field: 'subs
   // Find the newest entry at or before the cutoff that has a real (non-null) value.
   // Skip any snapshots where the field is null — these are failed/partial fetches
   // and using them as a baseline would produce a massive fake delta.
-  const baseline =
+  let baseline =
     [...history].reverse().find((h) =>
       new Date(h.ts).getTime() <= cutoff && h[field] != null
     ) ??
@@ -301,7 +317,18 @@ export function deltaOver(history: ChannelSnapshot[], days: number, field: 'subs
   if (!baseline || baseline.ts === last.ts) return null;
   if (baseline[field] == null) return null;
 
-  const delta = last[field]! - baseline[field]!;
+  const fell = field === 'views' ? fallsBetween(history, baseline, last) : 0;
+  if (ends && fell) return null;
+
+  // No reading on the day the week starts: without this, a week with a hole in front of it counts eight days, or eighty.
+  const start = dayOf(last) - days * DAY, from = baseline;
+  if (to === 'in' && dayOf(from) < start) {
+    const next = history.find(h => h[field] != null && dayOf(h) > start);
+    if (field === 'subs') { if (start - dayOf(from) > slack * DAY) return null; }
+    else if (next) baseline = { ...from, ts: new Date(start).toISOString().slice(0, 10), views: Math.round(from.views! + (next.views! - from.views!) * (start - dayOf(from)) / (dayOf(next) - dayOf(from))) };
+  }
+
+  const delta = last[field]! - baseline[field]! + fell;
   const pct = baseline[field]! > 0 ? delta / baseline[field]! : 0;
   return { delta, pct, baseline, last };
 }
@@ -365,7 +392,7 @@ export function channelDeltaSince(
 
   if (!baseline || baseline[field] == null) return null;
 
-  const delta = last[field]! - baseline[field]!;
+  const delta = last[field]! - baseline[field]! + (field === 'views' ? fallsBetween(history, baseline, last) : 0);
   const pct = baseline[field]! > 0 ? delta / baseline[field]! : 0;
   const daysCovered = Math.round(
     (new Date(last.ts).getTime() - new Date(baseline.ts).getTime()) / 86400000
