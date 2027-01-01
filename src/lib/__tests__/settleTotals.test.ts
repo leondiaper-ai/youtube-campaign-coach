@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deltaOver, detectViewFreshness, settleTotals, channelDeltaSince, type ChannelSnapshot } from '../snapshots';
-import { computeWoW, normalizeChannelData, rawDelta } from '../youtube/normalizeChannelData';
+import { computeWoW, normalizeChannelData, observedViewsWoW, rawDelta } from '../youtube/normalizeChannelData';
 import type { LiveSnap } from '../artists';
 
 const today = new Date().toISOString().slice(0, 10), back = (n: number) => new Date(Date.parse(today) - n * 86_400_000).toISOString().slice(0, 10);
@@ -18,7 +18,8 @@ test('Pendulum: five weeks arriving at once isn’t one week', () => {
   assert.equal(raw[20].views, 410 * M, 'what was saved isn’t touched');
   const nc = normalizeChannelData(snapOf(raw), h);
   assert.equal(rawDelta(nc.views7d), week.delta);
-  assert.ok(Math.abs(computeWoW(nc.views7d, deltaOver(h, 14, 'views'))?.value ?? 0) < 1, 'and it isn’t up thousands of per cent either');
+  assert.equal(computeWoW(nc.views7d, deltaOver(h, 14, 'views')), null, 'one jump covers both weeks, so how they compare is unknown, not 0%');
+  assert.equal(observedViewsWoW(h, week.delta), null);
 });
 
 test('two days behind is still this week', () => {

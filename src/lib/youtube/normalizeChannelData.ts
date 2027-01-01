@@ -749,6 +749,9 @@ export type WoWResult = {
   note: string;         // human-readable explanation when unreliable
 };
 
+/** Rounding leaves a view or two either way. */
+const sharedOut = (a: number, b: number) => Math.abs(a) > 100 && Math.abs(a - b) <= 2;
+
 export function computeWoW(
   current7d: DeltaResult | null,
   raw14d: ReturnType<typeof deltaOver>,
@@ -775,6 +778,9 @@ export function computeWoW(
   }
 
   const prevDelta = raw14d.delta - current7d.delta;
+
+  // Two weeks that match to the view are one late jump shared out. How they compare is the thing we can't see.
+  if (sharedOut(current7d.delta, prevDelta)) return null;
 
   // Previous period delta is zero or negligible → can't compute meaningful %
   if (prevDelta === 0) return null;
@@ -1587,7 +1593,7 @@ export function observedViewsWoW(history: ChannelSnapshot[], displayedViews7d?: 
       if (b<3 || b>11) continue;
       const current = (latest.views!-mid.views!)/a;
       const previous = (mid.views!-old.views!)/b;
-      if (current<=0 || previous<=0) continue;
+      if (current<=0 || previous<=0 || sharedOut(current*7, previous*7)) continue;
       // Compare the displayed weekly movement to a non-overlapping observed baseline.
       const rate = displayedViews7d === undefined ? current : (displayedViews7d ?? 0)/7;
       if (rate <= 0 || Math.abs(rate-current)/Math.max(rate,current) > 0.25) continue;
