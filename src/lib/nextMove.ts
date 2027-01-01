@@ -78,7 +78,7 @@ export function nextMove({ artist, uploads, movers, stack, views7, viewsWoW, upl
     const format = formatOf(top.id), song = shortName(top.title, artist), named = song ? `“${song}”` : 'this video';
     const video = { id: top.id, title: top.title, short: format === 'short' }, gained = `It gained ${num(top.gain)} views this week`;
     const drop = viewsWoW != null && viewsWoW <= -30 ? `Views are down ${Math.round(-viewsWoW)}% on last week. ` : '';
-    const say = (title: string, why: string, studio: string): NextMove => ({ title, why: [drop + why, quiet].filter(Boolean).join(' '), studio, video });
+    const say = (title: string, why: string, studio: string): NextMove => ({ title, why: [drop ? drop + why.replace(/^It gained/, `${named[0].toUpperCase()}${named.slice(1)} gained`) : why, quiet].filter(Boolean).join(' '), studio, video });
     if (video.short) {
       // Shorts with nowhere to go. Once it's been nothing but Shorts for a season, another one isn't the answer.
       const newest = [...out].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)), full = newest.findIndex(u => u.durationSec > 62 && classifyUploadFormat(u) !== 'short');

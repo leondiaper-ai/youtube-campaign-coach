@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { pageLead } from '@/lib/ask/lead';
+import { angleOf } from '@/lib/ask/angles';
 import type { Look } from '@/lib/ask/look';
 import { neat, shape } from '@/lib/ask/shape';
 import { fmtNum } from '@/lib/artists';
@@ -13,7 +14,7 @@ export default function AskBar({ title, ideas, url, slim, then }: { title: strin
   const [question, setQuestion] = useState('');
   const [state, setState] = useState<{ asked: string; answer?: string; check?: string[]; error?: string; link?: { href: string; label: string; line: string }; look?: Look } | null>(null);
   const [copied, setCopied] = useState(false);
-  const latest = useRef(0);
+  const latest = useRef(0), box = useRef<HTMLElement>(null);
   // What they've had so far, so the next answer isn't the same one again.
   const [had, setHad] = useState<{ asked: string; told: string }[]>([]);
   const told = state?.answer ? shape(state.answer) : null;
@@ -34,9 +35,9 @@ export default function AskBar({ title, ideas, url, slim, then }: { title: strin
     } catch { if (turn === latest.current) setState({ asked, error: 'That didn’t work. Check your connection and try again.' }); }
   }
 
-  const left = state?.answer ? [...(then && state.asked !== then ? [then] : []), ...ideas.filter(idea => !had.some(h => h.asked === idea))] : state ? [] : ideas;
+  const left = state?.answer ? [...(then && state.asked !== then ? [then] : []), ...ideas.filter(idea => !had.some(h => h.asked === idea || (angleOf(idea) && angleOf(idea) === angleOf(h.asked))))] : state ? [] : ideas;
 
-  return <section className={slim ? 'ask slim' : 'ask'} aria-labelledby="ask">
+  return <section ref={box} className={slim ? 'ask slim' : 'ask'} aria-labelledby="ask">
     <h2 id="ask">{title}</h2>
     <form onSubmit={event => { event.preventDefault(); void ask(question); }}>
       <input value={question} onChange={event => setQuestion(event.target.value)} maxLength={400} aria-label={title} placeholder="Type a question" enterKeyHint="send" />
@@ -66,6 +67,6 @@ export default function AskBar({ title, ideas, url, slim, then }: { title: strin
         </div>
       </div>}
     </div>
-    {left.length > 0 && <ul aria-label={state ? 'Ask next' : undefined}>{left.map(idea => <li key={idea}><button type="button" onClick={() => void ask(idea)}>{idea}</button></li>)}</ul>}
+    {left.length > 0 && <ul aria-label={state ? 'Ask next' : undefined}>{left.map(idea => <li key={idea}><button type="button" onClick={() => { if (state) box.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); void ask(idea); }}>{idea}</button></li>)}</ul>}
   </section>;
 }

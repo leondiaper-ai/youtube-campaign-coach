@@ -2,7 +2,7 @@
 .ask{--night:#111;--cream:#f6efe0;--big:var(--font-big),"Bricolage Grotesque",Archivo,system-ui,sans-serif;color:var(--cream)}
 .ask h2{margin:0;font-family:var(--big);font-weight:800;font-stretch:75%;letter-spacing:-.008em;text-wrap:balance}
 .ask :focus-visible{outline:3px solid var(--lit);outline-offset:3px}
-.ask{margin-top:var(--gap);border-radius:var(--round);padding:var(--pad);background:linear-gradient(120deg,color-mix(in srgb,var(--lit) 34%,#1b1a19),#1b1a19 46%,color-mix(in srgb,var(--lift) 26%,#1b1a19))}
+.ask{scroll-margin-top:12px;margin-top:var(--gap);border-radius:var(--round);padding:var(--pad);background:linear-gradient(120deg,color-mix(in srgb,var(--lit) 34%,#1b1a19),#1b1a19 46%,color-mix(in srgb,var(--lift) 26%,#1b1a19))}
 .ask h2{font-size:clamp(1.8rem,3.4vw,2.5rem);line-height:.95}
 .ask form{display:flex;gap:8px;margin-top:16px}
 .ask input{flex:1;min-width:0;min-height:52px;border:0;border-radius:999px;padding:0 22px;background:var(--cream);color:var(--night);font-size:16px;font-weight:600}.ask input::placeholder{color:#6a645b}
