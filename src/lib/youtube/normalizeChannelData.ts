@@ -957,6 +957,8 @@ function deriveLastKnownGoodMovement(
 
     if (hasRealMovement) {
       const daysAgo = Math.floor((Date.now() - currTs) / 86400000);
+      // Two months on, a week says nothing about the channel now.
+      if (daysAgo > 60) return empty;
       return {
         views7d: viewsDelta,
         subs7d: subsDelta,

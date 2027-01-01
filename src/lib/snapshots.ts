@@ -39,8 +39,27 @@ const isFall = (from: number, to: number) => from - to > Math.max(10, from / 10_
 /** A small channel really can have a week with no views. Past this many days we believe it. */
 const QUIET_DAYS = 7;
 
-export function settleTotals(history: ChannelSnapshot[]): ChannelSnapshot[] {
-  const out = history.map(h => ({ ...h })), seen = out.flatMap((h, i) => h.views != null && Number.isFinite(dayOf(h)) ? [i] : []);
+/**
+ * Some falls aren't real. For four days at Christmas 2026 YouTube said Harry Styles had 98M views, then went back to 8.9 billion.
+ * So a fall of 5% or more that's all back within a fortnight was a bad reading, and we read it as no reading.
+ */
+export function withoutBlips(history: ChannelSnapshot[]): ChannelSnapshot[] {
+  const out = history.map(h => ({ ...h }));
+  let good: ChannelSnapshot | null = null;
+  for (let i = 0; i < out.length; i++) {
+    const now = out[i];
+    if (now.views == null) continue;
+    if (good && now.views < good.views! * .95) {
+      const back = out.findIndex((h, k) => k > i && h.views != null && h.views >= good!.views! && dayOf(h) - dayOf(now) <= 14 * DAY);
+      if (back > 0) { for (let k = i; k < back; k++) out[k].views = null; i = back - 1; continue; }
+    }
+    good = now;
+  }
+  return out;
+}
+
+export function settleTotals(saved: ChannelSnapshot[]): ChannelSnapshot[] {
+  const history = withoutBlips(saved), out = history.map(h => ({ ...h })), seen = out.flatMap((h, i) => h.views != null && Number.isFinite(dayOf(h)) ? [i] : []);
   if (seen.length < 2) return out;
   let moved = seen[0], first = true;
   for (const i of seen.slice(1)) {
