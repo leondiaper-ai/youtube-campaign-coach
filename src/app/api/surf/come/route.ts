@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { artistName, commentScore } from '@/lib/surf';
 
 /**
  * GET /api/surf/come?c=@handle (or a channel id)
@@ -7,7 +8,8 @@ import { NextRequest, NextResponse } from 'next/server';
  * YouTube searches every comment on the channel for a word, newest first, at 1 unit a search. One artist is about 110 units
  * of the daily allowance shared with the channel sync. (Searching with the best-ranked first fails on YouTube's side.)
  *
- * Returns the words, likes, date and video. Never who wrote it.
+ * Returns a board: for each place, how many messages, how many likes, and the best-liked one that asks them to come.
+ * Never who wrote it. A board is kept for three days, and only so many new artists are read a day.
  */
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -18,6 +20,45 @@ const API = 'https://www.googleapis.com/youtube/v3/';
 const ASKS = ['come to', 'please come', 'tour in', 'concert in', 'never comes', 'vengan a', 'venham', 'konser'];
 /** Places tours tend to miss. */
 const PLACES = ['Uzbekistan', 'Kazakhstan', 'Kyrgyzstan', 'Tajikistan', 'Turkmenistan', 'Mongolia', 'Nepal', 'Bhutan', 'Bangladesh', 'Sri Lanka', 'Maldives', 'Myanmar', 'Laos', 'Cambodia', 'Brunei', 'Papua New Guinea', 'Fiji', 'Samoa', 'Tonga', 'Guam', 'Tasmania', 'Greenland', 'Iceland', 'Faroe', 'Svalbard', 'Siberia', 'Vladivostok', 'Yakutsk', 'Georgia Tbilisi', 'Armenia', 'Azerbaijan', 'Iraq', 'Kurdistan', 'Jordan Amman', 'Lebanon', 'Oman', 'Yemen', 'Egypt', 'Libya', 'Tunisia', 'Algeria', 'Morocco', 'Mauritania', 'Senegal', 'Ghana', 'Nigeria', 'Cameroon', 'Ethiopia', 'Kenya', 'Uganda', 'Rwanda', 'Tanzania', 'Zambia', 'Zimbabwe', 'Botswana', 'Namibia', 'Madagascar', 'Mauritius', 'Albania', 'Kosovo', 'North Macedonia', 'Montenegro', 'Moldova', 'Malta', 'Cyprus', 'Bolivia', 'Paraguay', 'Ecuador', 'Honduras', 'Nicaragua', 'El Salvador', 'Guatemala', 'Belize', 'Cuba', 'Jamaica', 'Trinidad', 'Suriname', 'Guyana', 'Patagonia', 'Alaska', 'Hawaii', 'Pakistan'];
+
+const DAILY_NEW = 20, KEEP_SECONDS = 3 * 86_400;
+type Note = { text: string; likes: number; at: string; video: string | null; id: string; places: string[] };
+export type Row = { p: string; n: number; l: number; q: string; at: string; v: string | null };
+
+const NAMES: Record<string, string> = { 'Georgia Tbilisi': 'tbilisi|(?:from|to) georgia', 'Jordan Amman': 'amman|(?:from|to) jordan', 'North Macedonia': 'macedonia', 'Papua New Guinea': 'papua', Faroe: 'faroe', Oman: '\\boman\\b', Tonga: '\\btonga\\b', Cuba: '\\bcuba\\b' };
+const FLAG = '[\\u{1F1E6}-\\u{1F1FF}]{2}';
+/** Words that mean the place is there for some other reason. */
+const OTHER = /\bwars?\b|bomb|kill|deploy|soldier|genocide|\bmovie|\bscene\b|burnt|inspired by|dictator|subscrib|#\d|years? old|my (mum|mom|dad)/i;
+const ASKING = /(come (to|here)|pl(ea)?[sz]e? come|visit (me|us|my|our)?|concert (in|at)|tour in|perform in|do a concert|ven a|vengan a|venham|waiting for (you|u))/i;
+
+/** Messages about being somewhere, or wanting the artist there. Lists of countries and long essays are left out. */
+function board(notes: Note[]): Row[] {
+  const rows = new Map<string, Row & { best: number }>(), said = new Set<string>();
+  for (const c of notes) {
+    const t = c.text.trim(), low = t.toLowerCase();
+    if (t.length > 240 || OTHER.test(t) || new Set(t.match(new RegExp(FLAG, 'gu')) ?? []).size > 3) continue;
+    for (const p of c.places) {
+      const name = NAMES[p] ?? p.toLowerCase();
+      const there = new RegExp(`\\b(?:from|to|in|visit|desde|de|a|en|come|here|for)\\s+(?:the\\s+)?(?:${name})|(?:${name})\\W{0,4}(?:loves?|fans?|is waiting|waiting|here|needs|wants)|(?:${name})[^\\w]{0,6}${FLAG}`, 'u').test(low);
+      const key = `${p}:${low.replace(/\W+/g, '').slice(0, 60)}`;
+      if (!there || said.has(key)) continue;
+      said.add(key);
+      const r = rows.get(p) ?? { p, n: 0, l: 0, q: '', at: '', v: null, best: -1 };
+      r.n++; r.l += c.likes;
+      // Nobody checks these before they show, so the same screen as Channel Surf's comments.
+      if (ASKING.test(t) && t.length < 150 && c.likes > r.best && commentScore(t, c.likes) >= 0) { r.q = t; r.at = c.at; r.v = c.video; r.best = c.likes; }
+      rows.set(p, r);
+    }
+  }
+  return Array.from(rows.values()).map(({ p, n, l, q, at, v }) => ({ p, n, l, q, at, v })).sort((a, b) => (b.n + (b.q ? 3 : 0)) - (a.n + (a.q ? 3 : 0)));
+}
+
+async function redis() {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL, token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  if (!url || !token) return null;
+  const { Redis } = await import('@upstash/redis');
+  return new Redis({ url, token });
+}
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function yt(path: string, params: Record<string, string>): Promise<any> {
@@ -36,16 +77,23 @@ export async function GET(req: NextRequest) {
   const c = (req.nextUrl.searchParams.get('c') ?? '').trim();
   const id = /^UC[\w-]{22}$/.test(c);
   if (!id && !/^@[\w.\-]{2,40}$/.test(c)) return reply({ error: 'bad channel' }, 400);
+  const store = await redis();
+  if (!store) return reply({ error: 'off' }, 503);
   try {
     const ch = (await yt('channels', { part: 'snippet,statistics', ...(id ? { id: c } : { forHandle: c }) })).items?.[0];
-    if (!ch) return reply({ error: 'not found' }, 404);
-    const seen = new Map<string, { text: string; likes: number; at: string; video: string | null; id: string; places: string[] }>(), counts: Record<string, number> = {}, errors: Record<string, number> = {};
+    if (!ch) return reply({ error: 'missing' }, 404);
+    const keepKey = `surf:come:v1:${ch.id}`, saved = await store.get(keepKey);
+    if (saved) return reply(saved);
+    const dayKey = `surf:come:day:${new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' })}`;
+    const today = await store.incr(dayKey);
+    await store.expire(dayKey, 172_800);
+    if (today > DAILY_NEW) return reply({ error: 'full' }, 429);
+    const seen = new Map<string, Note>(), errors: Record<string, number> = {};
     const look = async (searchTerms: string, pages: number, place: boolean) => {
       let pageToken = '';
       for (let i = 0; i < pages; i++) {
         try {
           const j = await yt('commentThreads', { part: 'snippet', allThreadsRelatedToChannelId: ch.id, searchTerms, order: 'time', maxResults: '100', textFormat: 'plainText', ...(pageToken && { pageToken }) });
-          counts[searchTerms] = (counts[searchTerms] ?? 0) + (j.items?.length ?? 0);
           for (const t of j.items ?? []) {
             const s = t.snippet.topLevelComment.snippet;
             if (s.authorChannelId?.value === ch.id) continue;
@@ -60,6 +108,10 @@ export async function GET(req: NextRequest) {
     };
     const jobs = [...ASKS.map(a => [a, 3, false] as const), ...PLACES.map(p => [p, 1, true] as const)];
     for (let i = 0; i < jobs.length; i += 12) await Promise.all(jobs.slice(i, i + 12).map(j => look(j[0], j[1], j[2])));
-    return reply({ name: ch.snippet.title, channel: ch.id, subscribers: Number(ch.statistics.subscriberCount ?? 0), readAt: new Date().toISOString(), counts, errors, comments: Array.from(seen.values()) });
+    const notes = Array.from(seen.values()), rows = board(notes);
+    if (!notes.length && Object.keys(errors).length) return reply({ error: errors.quotaExceeded ? 'full' : 'broke' }, 502);
+    const result = { name: artistName(ch.snippet.title), channel: ch.id, readAt: new Date().toISOString(), read: notes.length, messages: rows.reduce((n, r) => n + r.n, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
+    await store.set(keepKey, result, { ex: KEEP_SECONDS });
+    return reply(result);
   } catch (e) { return reply({ error: String((e as Error).message) }, 502); }
 }

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>never played here</title>
+<meta name="claude:search" content="A playful interactive globe of real YouTube comments from fans asking artists to come and play in places tours forget. Type an artist, see which places are asking, vote for tiny shows, take a tour of the stories and get a tour poster. Bold condensed type, flat red, lime and cream, pixel globe and pixel icons.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap">
+<style>
+:root{--k:#111;--c:#f6efdf;--l:#c8f73a;--r:#ff3b2f;--bg:#111;--ink:#f6efdf;--hi:#c8f73a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:var(--bg);color:var(--ink);font:500 17px/1.4 "Bricolage Grotesque","Archivo Narrow","Arial Narrow",sans-serif;transition:background .5s,color .5s;overflow-x:clip}
+h1,h2,.big,button,.b{font-weight:800;font-stretch:75%;letter-spacing:-.025em}
+h1,h2{margin:0;line-height:.9;text-wrap:balance}
+p{margin:0}a{color:inherit}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0}
+:focus-visible{outline:3px solid var(--hi);outline-offset:3px}
+[hidden]{display:none!important}
+#app{min-height:100svh;display:grid}
+canvas{display:block;touch-action:pan-y}
+.pill{background:var(--l);color:#111;border-radius:99px;font-size:26px;padding:10px 22px;min-height:58px;white-space:nowrap;box-shadow:0 6px 0 rgba(0,0,0,.28);transition:transform .1s,box-shadow .1s}
+.pill:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
+.link{font-size:20px;border-bottom:3px solid;min-height:0;padding:10px 0 1px;line-height:1}
+.small{font-size:14px;opacity:.72}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="app">
+
+<style>
+#home{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 18px;gap:12px}
+#home h1{font-size:clamp(58px,17.5vw,112px);color:var(--c)}
+#home .sub{color:var(--l);font-size:clamp(21px,5.6vw,30px);line-height:1.05;text-wrap:balance}
+.radio{position:relative;width:min(400px,88vw);margin:44px 0 30px;background:var(--r);border-radius:38px;padding:20px 20px 24px}
+.radio::before{content:"";position:absolute;right:46px;bottom:100%;width:6px;height:58px;background:var(--r);border-radius:6px;transform:rotate(24deg);transform-origin:bottom}
+.radio i{position:absolute;bottom:-18px;width:26px;height:19px;background:var(--r)}
+.radio i:nth-of-type(1){left:64px;transform:skewX(-12deg)}.radio i:nth-of-type(2){right:64px;transform:skewX(12deg)}
+.radio .scr{background:var(--c);height:min(210px,27svh);position:relative;overflow:hidden;display:grid;place-items:center}
+.radio .scr canvas{position:absolute;inset:0;width:100%;height:100%}
+.dial{height:34px;margin:14px 0 14px;position:relative;background:repeating-linear-gradient(90deg,#111 0 3px,transparent 3px 14px) 0 100%/100% 14px no-repeat}
+.dial b{position:absolute;top:0;bottom:0;width:5px;background:var(--c);left:10%;animation:sweep 7s ease-in-out infinite alternate}
+@keyframes sweep{to{left:88%}}
+.radio .pill{width:100%;font-size:32px;min-height:66px}
+.radio label{position:absolute;width:1px;height:1px;overflow:hidden}
+.radio input{width:100%;height:60px;border:0;border-radius:0;background:var(--c);color:#111;font:800 28px/1 "Bricolage Grotesque","Archivo Narrow","Arial Narrow",sans-serif;font-stretch:75%;letter-spacing:-.02em;text-align:center;margin:0 0 12px;padding:0 10px}
+.radio input::placeholder{color:#111;opacity:.45}
+#say{max-width:30ch;font-size:20px;line-height:1.15;font-weight:800;font-stretch:75%}#say:empty{display:none}#say:not(:empty)+.radio{margin-top:34px}#say button{font-stretch:75%;font-weight:800}
+#say button{min-height:0;padding:4px 0;border-bottom:2px solid;margin:0 6px}
+#chips{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;max-width:460px}#chips button{font-size:18px;color:var(--c);border-bottom:2px solid var(--r);min-height:0;margin:7px 0;padding:0 0 1px}
+</style>
+<main id="home">
+  <h1>never played here</h1>
+  <p class="sub b">real fans asking artists to come to places tours forget</p>
+  <p id="say" role="status"></p>
+  <form class="radio" id="find"><div class="scr"><canvas id="mini" aria-label="a spinning pixel globe with a dot for every place" role="img"></canvas></div>
+    <div class="dial" aria-hidden="true"><b></b></div>
+    <label for="q">artist</label><input id="q" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="type an artist">
+    <button class="pill">who wants them?</button><i></i><i></i></form>
+  <div id="chips"></div>
+  <button class="link b" id="start">no idea? take the world tour</button>
+  <p class="small">1,631 messages, 77 places, 5,197 likes so far. there’s sound. made by leon diaper.</p>
+</main>
+
+<style>
+#stop{display:grid;grid-template-rows:auto 1fr auto;min-height:100svh;max-width:1240px;width:100%;margin:auto;position:relative}
+.top{display:flex;justify-content:space-between;align-items:center;padding:10px 18px 0;position:relative;z-index:2}
+.top button{font-size:17px;background:#111;color:var(--c);border-radius:99px;padding:0 16px}
+.mid{display:grid;align-content:start}
+.gl{position:relative;height:min(40svh,400px);margin-top:-44px;overflow:hidden}
+.gl canvas{position:absolute;inset:0;width:100%;height:100%}
+.txt{padding:12px 20px 18px}
+.place{font-size:22px;line-height:1.05;color:var(--hi)}
+.txt h2{font-size:clamp(46px,13.2vw,92px);margin:4px 0 16px}
+.fact{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:16px}
+.fact .big{font-size:clamp(50px,15vw,84px);line-height:.8;white-space:nowrap}
+.fact span:last-child{flex:1 1 150px;font-size:16px;line-height:1.2;font-weight:600}
+.more{font-size:17px;max-width:56ch;margin-bottom:14px}
+.letter{background:var(--c);color:#111;padding:18px 18px 16px;transform:rotate(-1.2deg);margin:4px 0 20px;max-width:560px;box-shadow:0 8px 0 rgba(0,0,0,.22)}
+.letter p{font-size:19px;line-height:1.28;font-weight:600}.letter small{display:block;margin-top:10px;font-size:13px;opacity:.65}
+.st{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:17px;font-weight:700;margin-bottom:10px}
+.src{font-size:14px}
+.bar{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 18px 16px;background:var(--bg);transition:background .5s;z-index:3}
+.bar .pill{flex:1}.bar .pill.alt{background:#111;color:var(--c)}
+.bar .pill.on{background:var(--c);color:#111}
+.lime .bar #book:not(.on){background:var(--r)}.dark .bar .alt{background:var(--c);color:#111}.dark .top button{background:var(--c);color:#111}
+@media(min-width:860px){.mid{grid-template-columns:1fr 1fr;align-items:center;align-content:center}.gl{height:76svh;margin:0}.txt{padding-right:40px}.txt h2{font-size:clamp(60px,6.6vw,96px)}.fact .big{font-size:84px}.bar{justify-content:flex-end}.bar .pill{flex:0 1 250px}}
+.in .txt>*{animation:up .45s both cubic-bezier(.2,1.3,.4,1)}.in .txt>*:nth-child(2){animation-delay:.07s}.in .txt>*:nth-child(3){animation-delay:.14s}.in .txt>*:nth-child(n+4){animation-delay:.2s}
+@keyframes up{from{opacity:0;translate:0 26px}}
+</style>
+<main id="stop" hidden>
+  <div class="top"><button id="mute">sound on</button><button id="toPoster" hidden></button></div>
+  <div class="mid"><div class="gl"><canvas id="globe" role="img"></canvas></div><div class="txt" id="txt" aria-live="polite"></div></div>
+  <div class="bar"><button class="pill" id="book"></button><button class="pill alt" id="next">next place</button></div>
+</main>
+
+<style>
+#who{max-width:1240px;width:100%;margin:auto;padding:0 20px 40px}
+#who .gl{margin:0 -20px;height:min(34svh,330px)}
+#who h2{font-size:clamp(44px,12.5vw,88px);margin:16px 0 10px}
+#who .lead{font-size:18px;font-weight:600;max-width:46ch;margin-bottom:6px}
+#who{position:relative}#who .top{position:absolute;left:0;right:0;top:0}
+#list{list-style:none;padding:0;margin:20px 0 26px}
+#list li{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;padding:14px 0;border-top:3px solid}
+#list .go{text-align:left;min-height:0;width:100%}
+#list .nm{font-size:32px;line-height:1;display:block}
+#list .ct{font-size:15px;font-weight:600;display:block;margin:5px 0 6px;font-family:inherit;font-stretch:100%;letter-spacing:0}
+#list .br{display:block;height:14px;background:currentColor}
+#list q{grid-column:1/-1;font-size:17px;line-height:1.3;font-weight:600;margin-top:8px;quotes:"“" "”";overflow-wrap:anywhere}
+.vote{background:#111;color:var(--l);border-radius:99px;font-size:22px;padding:0 20px;min-height:50px}.vote.on{background:var(--c);color:#111}
+.win{background:#111;color:var(--c);padding:22px 20px;margin:0 0 26px}.win h3{margin:0 0 12px;font-size:34px;line-height:.95;font-weight:800;font-stretch:75%;letter-spacing:-.025em}
+.win p{display:flex;gap:12px;align-items:baseline;font-size:18px;font-weight:600;line-height:1.25;margin:0 0 10px}.win p b{color:var(--l);font-size:30px;font-weight:800;font-stretch:75%;min-width:78px}.win small{opacity:.7;font-size:14px}
+@media(min-width:860px){#who{display:grid;grid-template-columns:1fr 1fr;column-gap:40px;align-items:start}#who .gl{height:80svh;margin:0;position:sticky;top:10px;grid-row:1/9}#who>*:not(.gl):not(.top){grid-column:2}}
+</style>
+<main id="who" hidden>
+  <div class="top"><button id="home2">another artist</button><button id="toPoster2" hidden></button></div>
+  <div class="gl"><canvas id="ag" role="img" aria-label="globe of places asking for this artist"></canvas></div>
+  <h2 id="wh"></h2><p class="lead" id="wl"></p>
+  <ol id="list"></ol>
+  <div class="win"><h3>what votes could win</h3><p><b>100</b><span>a listening party there on album day</span></p><p><b>500</b><span>the artist on video call, on the biggest screen in town</span></p><p><b>1,000</b><span>a real show. tiny room, locals only</span></p><small>example targets. the artist would set the real ones. for now votes stay on your phone.</small></div>
+  <div class="row"><button class="pill" id="cl">copy the shortlist</button><button class="link b" id="tour2">take the world tour</button></div>
+</main>
+
+<style>
+#end{padding:34px 18px 40px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+#end h2{font-size:clamp(50px,14vw,90px)}
+#end img{width:min(440px,100%);display:block;box-shadow:0 12px 0 rgba(0,0,0,.3)}
+.row{display:flex;flex-wrap:wrap;gap:12px 22px;justify-content:center;align-items:center}
+details{max-width:560px;text-align:left;width:100%}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;justify-content:center}
+details p{font-size:15px;margin:0 0 10px}
+</style>
+<main id="end" hidden>
+  <h2 id="eh">your tour</h2><p id="es" class="b" style="font-size:22px;line-height:1.1;color:var(--hi);max-width:24ch"></p>
+  <img id="poster" alt="">
+  <p class="small">press and hold the poster to save it</p>
+  <div class="row"><button class="pill" id="copy">copy the dates</button><button class="link b" id="again">start again</button></div>
+  <details><summary>what’s real here?</summary>
+    <p>The messages are real public YouTube comments, word for word, found by searching eight artists’ channels on 1 January 2027. We read 12,713 and kept the ones from fans naming where they are. We don’t show who wrote them. YouTube gives up to 100 per place, newest first, so the true numbers are higher.</p>
+    <p>Likes are likes on those comments. “None on record” means setlist.fm had no gig listed there by then. It can miss some.</p>
+    <p>Six stops are older true stories, like Wee Waa and Daft Punk. Their letters are made up and say so. The facts link to where they came from.</p>
+    <p>Type in any other artist and we search their channel there and then. Past gigs aren’t checked for those yet. The tours are made up: nobody has agreed to play anything.</p></details>
+</main>
+</div>
+
+<script>{
+const $=i=>document.getElementById(i), K='#111',C='#f6efdf',L='#c8f73a',R='#ff3b2f';
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+/* ---- the places. story:1 = an older true story with an imagined letter; the rest are real comments ---- */
+const S=[
+{"a": "laufey", "p": "phnom penh, cambodia", "s": "phnom penh", "la": 11.56, "lo": 104.9, "bg": "#ff3b2f", "ink": "#111", "hi": "#f6efdf", "n": "56 messages", "f": "from cambodia to these eight artists. gigs there by all eight: none on record", "m": "The fans on this one went day by day. Another message from the same month just says “me on my knees begging”.", "l": "shes always the goddess in our heart 😭\n\nthe 4th day of begging laufy to perform in cambodia", "at": "2024-03-15", "k": 2, "v": "rpd2hk2ui0c", "tr": null, "g": "gigs there: none on record", "px": ["....###....", "....###....", "....###....", ".....#.....", "..######...", "..#.###..#.", "..#.#####..", "....###....", "....####...", "....#..###.", "..###......"]},
+{"a": "gorillaz", "p": "tashkent, uzbekistan", "s": "tashkent", "la": 41.3, "lo": 69.24, "bg": "#c8f73a", "ink": "#111", "hi": "#ff3b2f", "n": "29 messages", "f": "from uzbekistan to these eight artists. gigs there by all eight: none on record", "m": "Left in 2017, and still the most liked message we found from Uzbekistan. In 2026 Gorillaz got as far as Kazakhstan, which is next door.", "l": "I want them to visit Uzbekistan, but many people even don't know where is it :')", "at": "2017-11-17", "k": 31, "v": "L_vwZ9HUfyQ", "tr": null, "g": "gigs there: none on record", "px": ["...#####...", "..#######..", ".###...###.", ".##.....##.", ".##.....##.", ".###...###.", "..#######..", "...#####...", "....###....", "....###....", ".....#....."]},
+{a:'daft punk',p:'wee waa, australia',s:'wee waa',la:-30.23,lo:149.44,bg:L,ink:'#111',hi:R,n:'4,000',
+ f:'tickets sold in a cotton town of about 2,000 people',
+ m:'One of 2013’s biggest album launches happened at a farm show, between the pets and the woodchopping. The butcher made Daft Pork sausages. The bakery did Techno Treats. The one thing missing was Daft Punk.',
+ l:'dear robots, we put you on after the dog show. we made you a sausage. we wore the helmets. you sent the record and stayed home. no hard feelings. the sausage is still on offer.',
+ g:'gigs here: none. they skipped their own launch',c:'could it happen? they split in 2021, but robots can be switched back on',u:['Spin','https://www.spin.com/2013/05/daft-punk-random-access-memories-wee-waa-australia-video/','NME','https://www.nme.com/news/music/daft-punk-76-1259455'],
+ px:['...........','..#........','.###.......','.####......','..####.....','...####....','....####...','.....####..','......###..','.......#...','...........'],story:1},
+{"a": "kings of leon", "p": "kathmandu, nepal", "s": "kathmandu", "la": 27.7, "lo": 85.3, "bg": "#2f4bff", "ink": "#f6efdf", "hi": "#c8f73a", "n": "63 messages", "f": "from nepal to these eight artists. gigs there by all eight: none on record", "m": "Good news. We found 3 messages from Nepal on the Kings of Leon channel. Somebody should introduce them.", "l": "I think I m only one fan from kathmandu  nepal 🇳🇵 🎼🎼🎼❤️KOL", "at": "2025-12-17", "k": 0, "v": "lb2BnpVUxEE", "tr": null, "g": "gigs there: none on record", "px": ["...........", ".....#.....", "....###....", "....#.#....", "...#...#...", "..##.#.##..", "..#######.#", ".##########", ".##########", "###########", "..........."]},
+{"a": "cigarettes after sex", "p": "villahermosa, mexico", "s": "villahermosa", "la": 17.99, "lo": -92.93, "bg": "#ff9d1f", "ink": "#111", "hi": "#111", "n": "52 fans", "f": "wrote “vengan” on their channel. it means come here, and it means you", "m": "They’ve played Mexico 12 times, mostly not at a fairground in Tabasco. This fan isn’t fussy about the venue. At all.", "l": "WEEEEEEY AMOOOOO porfavor vengan a villahermosa, tabasco pronto no importa si es en la feria tabasco en el teatro al aire libre o el palenque aunque huela a culo sudado", "at": "2021-08-18", "k": 2, "v": "5soixb2U6xM", "tr": "in english: heyyy i love you, please come to villahermosa, tabasco soon. the tabasco fair, the open-air theatre, the palenque, anywhere. even if it smells of sweaty bum.", "g": "gigs in mexico: 12. villahermosa: we haven’t checked", "px": ["....###....", "..##.#.##..", ".#...#...#.", ".#.#.#.#.#.", "#...###...#", "#######.###", "#...###...#", ".#.#.#.#.#.", ".#..#.#..#.", "..####.##..", "..##...##.."]},
+{"a": "dua lipa", "p": "kilimanjaro, tanzania", "s": "kilimanjaro", "la": -3.07, "lo": 37.35, "bg": "#ff8fc7", "ink": "#111", "hi": "#111", "n": "19 messages", "f": "from tanzania to these eight artists. gigs there by all eight: none on record", "m": "Most people promise an artist a good crowd. This one’s offering the tallest mountain in Africa.", "l": "Two Billion views to the Queen, a year after hitting a billion, Visit Tanzania, to see Mount Kilimanjaro Dua Lipaaaaaaaaa", "at": "2020-01-16", "k": 1, "v": "k2qgadSvNyU", "tr": null, "g": "gigs there: none on record", "px": ["...........", ".....#.....", "....###....", "....#.#....", "...#...#...", "..##.#.##..", "..#######.#", ".##########", ".##########", "###########", "..........."]},
+{a:'iron maiden',p:'rakops, botswana',s:'rakops',la:-21.02,lo:24.36,bg:'#111',ink:C,hi:L,n:'200',
+ f:'metalheads in full leather, in a village in the kalahari',
+ m:'Botswana’s rockers are called Marok. Think black leather, studs and cowboy hats, with some outfits made from their own cattle. Singer Vulture fell for metal through his uncle’s Maiden and Motörhead tapes, then brought a festival home to his village.',
+ l:'dear maiden, one uncle, one box of tapes, and now our whole village knows how to headbang. we wear leather in the desert. that’s how serious we are. bring eddie. bring water.',
+ g:'gigs here: none found',c:'could it happen? the crowd’s already dressed',u:['Adventure.com','https://adventure.com/vulture-thrust-festival-botswana-africa-safari/','NPR','https://www.npr.org/sections/goatsandsoda/2022/08/07/1114616272/scream-for-me-africa-how-the-continent-is-reinventing-heavy-metal-music'],
+ px:['#.........#','##.......##','.##.....##.','..#######..','...#####...','..#.###.#..','...#####...','....###....','....###....','....#.#....','...........'],story:1},
+{"a": "radiohead", "p": "ulaanbaatar, mongolia", "s": "ulaanbaatar", "la": 47.92, "lo": 106.91, "bg": "#111", "ink": "#f6efdf", "hi": "#c8f73a", "n": "29 messages", "f": "from mongolia to these eight artists. gigs there by all eight: 1", "m": "The song did its job. Mongolia turns up under almost every artist we looked at.", "l": "I cried after hearing this song pls come to mongolia", "at": "2024-11-14", "k": 4, "v": "XFkzRNyygfk", "tr": null, "g": "gigs there: none on record", "px": ["...........", ".....#.....", ".....#.....", "....###....", "....###....", "...#####...", "..#######..", "..#######..", "..##.####..", "...#####...", "....###...."]},
+{"a": "laufey", "p": "port of spain, trinidad", "s": "port of spain", "la": 10.65, "lo": -61.5, "bg": "#f6efdf", "ink": "#111", "hi": "#ff3b2f", "n": "17 messages", "f": "from trinidad and tobago to these eight artists. gigs there by all eight: none on record", "m": "Forget the venue. This is the best tour pitch of the lot, and it’s mostly about lunch.", "l": "Laufey pls come to trinidad. U will obsess over the food like kfc and the snacks plsssssssssssssss😊", "at": "2026-08-19", "k": 0, "v": "g_KgxGtZ4K4", "tr": null, "g": "gigs there: none on record", "px": ["...#####...", ".#########.", "##..###..##", "#..#...#..#", "##..###..##", "###########", "###########", ".#########.", ".#.......#.", ".#.......#.", "#.........#"]},
+{"a": "james blake", "p": "havana, cuba", "s": "havana", "la": 23.13, "lo": -82.38, "bg": "#119a53", "ink": "#f6efdf", "hi": "#c8f73a", "n": "23 messages", "f": "from cuba to these eight artists. gigs there by all eight: none on record", "m": "Not asking for anything. Just letting him know someone’s listening. Left under his videos in February 2026.", "l": "I wish I could go to at least one live performance of yours. Sadly, I'm Cuban 😢, but I will always enjoy your music. Can't wait for the new album!", "at": "2026-02-20", "k": 0, "v": "cF1WPx0zHug", "tr": null, "g": "gigs there: none on record", "px": ["........#..", ".......#...", "......#....", "###########", "#...#######", "#.#.#.....#", "#...#######", "#####.....#", "###########", "###########", ".#.......#."]},
+{a:'toto',p:'the namib desert, namibia',s:'the namib desert',la:-24,lo:15.3,bg:'#ff9d1f',ink:'#111',hi:K,n:'1 song',
+ f:'on repeat, in a desert about 55 million years old',
+ m:'In 2018 artist Max Siedentopf put six speakers and a solar-powered MP3 player somewhere in the dunes. The only track on it is Africa. He told people it would play for all eternity. He didn’t tell them where it was.',
+ l:'dear toto, it’s me, the desert. i’ve heard the song. i’ve heard it a lot, actually. i know it better than you do. please come and play literally any other one.',
+ g:'gigs here: none found',c:'could it happen? they’re on a 50th birthday tour from march',u:['CNN','https://amp.cnn.com/cnn/style/article/toto-africa-namibia-desert-scli-intl','tour dates','https://www.stevelukather.com/tour'],
+ px:['..#######..','..#.....#..','..#.###.#..','..#.###.#..','..#.....#..','..#.###.#..','..#####.#..','..#####.#..','..#.###.#..','..#.....#..','..#######..'],story:1},
+{"a": "gorillaz", "p": "osh, kyrgyzstan", "s": "osh", "la": 40.53, "lo": 72.8, "bg": "#7a35e8", "ink": "#f6efdf", "hi": "#c8f73a", "n": "18 messages", "f": "from kyrgyzstan to these eight artists. gigs there by all eight: none on record", "m": "Written two days after fans heard Gorillaz were going to Kazakhstan. Quick, polite, and worth a try.", "l": "Dear Gorillaz, I heard about visiting Kazakhstan and I would like to ask you to visit the neighboring country of Kyrgyzstan, if possible, the city of Osh, because there are many of your fans there. I am not waiting for your answers, I hope Please 😊❤", "at": "2025-11-17", "k": 0, "v": "kJChWUcesJ4", "tr": null, "g": "gigs there: none on record", "px": ["...........", "###########", "##.......##", "#.#.....#.#", "#..#...#..#", "#...#.#...#", "#....#....#", "#.........#", "#.........#", "###########", "..........."]},
+{"a": "laufey", "p": "thimphu, bhutan", "s": "thimphu", "la": 27.47, "lo": 89.64, "bg": "#c8f73a", "ink": "#111", "hi": "#ff3b2f", "n": "2 messages", "f": "from bhutan to these eight artists. gigs there by all eight: none on record", "m": "The smallest pile of messages here. Two. That’s a tiny gig with the keenest front row in the world.", "l": "can you plssss come to bhutan i am a big fan", "at": "2024-11-01", "k": 0, "v": "lSD_L-xic9o", "tr": null, "g": "gigs there: none on record", "px": ["...........", "...........", "..##...##..", ".####.####.", ".#########.", ".#########.", "..#######..", "...#####...", "....###....", ".....#.....", "..........."]},
+{a:'bob marley',p:'banatski sokolac, serbia',s:'banatski sokolac',la:45.25,lo:21.07,bg:'#119a53',ink:C,hi:L,n:'300',
+ f:'people live here. one of their neighbours is bob marley',
+ m:'In 2008 this tiny village unveiled what it called Europe’s first Marley statue, at midnight, at its own rock festival. A Serbian musician and a Croatian one pulled off the cover together. That was the point of it.',
+ l:'dear bob, there are 300 of us and you’re the famous one. a serb and a croat took the sheet off together and then everybody danced. we thought you’d like that part best.',
+ g:'gigs here: none',c:'too late for bob. the festival would love a reggae night',u:['United Reggae','https://unitedreggae.com/news/n343/082808/Serbia-Unveils-Bob-Marley-Statue','Atlas Obscura','https://atlasobscura.com/places/bob-marley-monument','MyJoyOnline','https://www.myjoyonline.com/bob-marley-statue-unveiled-in-serbia/'],
+ px:['.....#.....','...#####...','..#######..','.#########.','.#########.','###########','###########','.####.####.','.....#.....','.....#.....','....###....'],story:1},
+{"a": "cigarettes after sex", "p": "lusaka, zambia", "s": "lusaka", "la": -15.42, "lo": 28.28, "bg": "#2f4bff", "ink": "#f6efdf", "hi": "#c8f73a", "n": "12 messages", "f": "from zambia to these eight artists. gigs there by all eight: none on record", "m": "They’ve played South Africa three times. Lusaka is the next one up the map, more or less.", "l": "Oh gosh i love you guys!!!!! I pray one day i see you perform in zambia! 😭😭😭", "at": "2022-05-26", "k": 0, "v": "sElE_BfQ67s", "tr": null, "g": "gigs there: none on record", "px": [".....#.....", ".....#.....", "....###....", "....###....", "###########", ".#########.", "..#######..", "..#######..", ".####.####.", ".##.....##.", ".#.......#."]},
+{a:'freddie mercury',p:'jeju island, south korea',s:'jeju island',la:33.51,lo:126.53,bg:R,ink:'#111',hi:C,n:'8 years',
+ f:'that’s how long one fan kept at it to get freddie a statue by the sea',
+ m:'Baek Soon-yeob grew up on bootlegs, because Queen’s music was banned in 1970s South Korea. In 2014 he started emailing the band’s company every month. No reply for seven years. In 2022 the life-size bronze went up.',
+ l:'dear freddie, we weren’t allowed your songs, so we learned them from copies of copies. now you stand on our seafront with your fist in the air. the waves are loud here. you’d still win.',
+ g:'gigs here: none found',c:'closest call: queen played seoul in 2020',u:['RTÉ','https://www.rte.ie/entertainment/2022/0421/1293511-freddie-mercury-to-live-forever-in-south-korea-statue','Kuwait Times','https://kuwaittimes.com/freddie-mercury-to-live-forever-in-south-korea-statue','Euronews','https://www.euronews.com/2022/04/21/a-kind-of-magic-freddie-mercury-statue-unveiled-by-fans-in-korea'],
+ px:['...........','......####.','.....######','.....######','.....######','....######.','...###.....','..###......','.###.......','###........','.#.........'],story:1},
+{a:'frank zappa',p:'vilnius, lithuania',s:'vilnius',la:54.69,lo:25.27,bg:'#ff8fc7',ink:'#111',hi:K,n:'300+',
+ f:'signatures to put up a statue of a man who’d never been',
+ m:'Lithuania had just got its freedom back, and some artists wanted to see how free it really was. So they asked the city for a Frank Zappa. The sculptor they got was known for his Lenins. It went up in 1995, with a brass band and fireworks.',
+ l:'dear frank, we had some empty plinths and a new country. we asked for you to see if they’d say no. they said yes. that’s how we knew. the moustache came out really well.',
+ g:'gigs here: none. he never visited',c:'too late for frank. a brass band has the songs',u:['Atlas Obscura','https://atlasobscura.com/places/frank-zappa-memorial','Culture Trip','https://theculturetrip.com/articles/the-republic-of-u-upis-bohemia-in-lithuania','journal article','https://soi.journals.yorku.ca/index.php/soi/article/download/18122/16896'],
+ px:['...........','...........','..##...##..','.#########.','###########','###.###.###','#.........#','...........','....###....','....###....','.....#.....'],story:1},
+{"a": "cigarettes after sex", "p": "gachuurt, mongolia", "s": "gachuurt", "la": 47.93, "lo": 107.2, "bg": "#c8f73a", "ink": "#111", "hi": "#ff3b2f", "n": "7 years", "f": "is how long this fan waited. then the band turned up in their hometown", "m": "Fans in Mongolia waited, and in July 2023 the band came to the Playtime Festival, just outside Ulaanbaatar. One gig, and somebody’s still talking about it. That’s what one small show can do.", "l": "I had the chance to see The Cigs live in Gachuurt, Mongolia in 2023 about a year ago. When they started playing, I literally started crying. I've waited for 7 years and finally they were performing in my hometown. It was absolutely magical. I love you guys so much. Best memory of 2023", "at": "2024-03-14", "k": 7, "v": "--JuMkludKM", "tr": null, "g": "gigs in mongolia: 1. it happened", "px": ["...........", "...........", "..##...##..", ".####.####.", ".#########.", ".#########.", "..#######..", "...#####...", "....###....", ".....#.....", "..........."], "yes": 1}
+];
+const B={"laufey":[["cambodia",14,6,"me on my knees begging for her to perform in cambodia",11.6,104.9],["egypt",9,3,"plzzz make a concert in Egypt plzzzzzzzzz",30,31.2],["ecuador",9,0,"Vengan a Ecuador (╥_╥)",-2.2,-79.9],["nepal",6,3,"Laufey ! Come to Nepal ❤️",27.7,85.3],["el salvador",6,3,"Have a concert in el salvador  or do a song there plssss",13.7,-89.2],["bolivia",6,2,"Hi Laufey 💫 come to Bolivia 🇧🇴",-16.5,-68.2],["iraq",6,1,"Will you come to Iraq 🇮🇶 laufey",33.3,44.4],["guatemala",5,24,"Please come to Guatemala🇬🇹!!",14.6,-90.5]],"gorillaz":[["guatemala",20,14,"Please come to Guatemala!!",14.6,-90.5],["honduras",17,19,"Come to Honduras ❤",14.1,-87.2],["morocco",17,9,"welcome to morocco",33.6,-7.6],["nicaragua",16,174,"COME TO NICARAGUAA🇳🇮🇳🇮🇳🇮",12.1,-86.3],["el salvador",12,52,"WE LOVE YOU GORILLAZ!!!\nCOME TO EL SALVADOR!!!!!!!!!!\n🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻🇸🇻",13.7,-89.2],["iceland",11,10,"Love your music!! Thank you so much! Please come to Iceland",64.1,-21.9],["jamaica",10,13,"Good music this can you please come Jamaica in the Caribbean I'm in negril my village is Orange Hill  I need you to mix me",18,-76.8],["bangladesh",9,0,"Pls come to Bangladesh 😢",23.8,90.4]],"cigarettes after sex":[["bangladesh",33,162,"",23.8,90.4],["algeria",15,41,"I LOVE YOU SO BAD 🥺 COME TO ALGERIA ❤️",36.7,3.1],["iraq",12,9,"Come to Iraq 😔🇮🇶",33.3,44.4],["morocco",12,7,"Come to Morocco 🇲🇦💖💖💖💖💖💖💖💖💖💖",33.6,-7.6],["nepal",10,11,"",27.7,85.3],["pakistan",7,0,"Please come and visit Pakistan",24.9,67],["azerbaijan",5,2,"COME TO AZERBAIJAN PLEASE 😭😭😭😭",40.4,49.9],["guatemala",3,0,"A concert in Guatemala 😩\nWhe need it 💙🔝💯",14.6,-90.5]],"radiohead":[["ecuador",16,204,"Please come to Ecuador!",-2.2,-79.9],["morocco",8,7,"Welcome to Morocco 🇲🇦❤👏",33.6,-7.6],["nepal",10,23,"",27.7,85.3],["paraguay",7,9,"Come to Paraguay",-25.3,-57.6],["bolivia",6,30,"next tour in bolivia",-16.5,-68.2],["bangladesh",8,1658,"",23.8,90.4],["mongolia",4,4,"I cried after hearing this song pls come to mongolia",47.9,106.9],["kazakhstan",4,3,"Come to Kazakhstan 🇰🇿🎸🔥🎵🤘",48,67]],"dua lipa":[["cambodia",37,20,"Pls concert in cambodia 🇰🇭",11.6,104.9],["lebanon",30,35,"Love youu❤!! Can you please come to lebanon ❤❤",33.9,35.5],["kenya",30,82,"",-1.3,36.8],["algeria",28,34,"",36.7,3.1],["tunisia",25,9,"All the summer I m in the beach to😭 come to tunisia they have god beaches and I'll welcome youu",36.8,10.2],["iraq",26,33,"",33.3,44.4],["paraguay",23,18,"Dua lipa algún día tienes que hacer un tour por el mundo y visitar a Paraguay 🇵🇾🇵🇾🇵🇾🇵🇾 siempre serás bienvenida 💓💓💓💓Amoterei 😍😍😍🥰🥰🥰🥰",-25.3,-57.6],["kazakhstan",22,67,"When is the concert in Kazakhstan? 🇰🇿",48,67]],"kings of leon":[["ecuador",2,1,"come to Ecuador ,  PLEASE .................",-2.2,-79.9],["guatemala",2,1,"I love you so much please come to Guatemala 😢😢🎉🎉🎉❤❤❤❤🇬🇹🇬🇹🇬🇹🇬🇹",14.6,-90.5],["paraguay",2,0,"VENGAN A PARAGUAYYYYYYYYYYYYYYYYYYYYYYYYYY",-25.3,-57.6],["nepal",3,0,"",27.7,85.3],["kazakhstan",2,11,"",48,67],["nicaragua",2,7,"",12.1,-86.3],["egypt",1,6,"",30,31.2],["kenya",1,4,"",-1.3,36.8]],"arctic monkeys":[["ecuador",14,41,"come to ecuador please! !",-2.2,-79.9],["azerbaijan",3,1,"Come to Azerbaijan to Baku. Give us a Concert 😍😍🤗🤗🤗",40.4,49.9],["egypt",3,1,"will u ever make a tour in egypt? i hope so",30,31.2],["honduras",2,6,"Vale chucha que no vengan a Honduras o a algún país de Centroamérica XDDDD",14.1,-87.2],["bolivia",5,4,"",-16.5,-68.2],["kenya",4,8,"",-1.3,36.8],["mongolia",1,0,"please come to mongolia love ya",47.9,106.9],["armenia",1,0,"Alex... Love u.. Come to Armenia please",40.2,44.5]],"james blake":[["guatemala",2,8,"",14.6,-90.5],["zimbabwe",2,1,"",-17.8,31],["nepal",1,2,"",27.7,85.3],["el salvador",1,2,"",13.7,-89.2],["belize",1,0,"",17.3,-88.8]]};
+const DOTS=[[41.3,69.2,29],[48,67,50],[-25.3,-57.6,59],[-42,147,3],[7,80,20],[11.6,104.9,56],[4.9,114.9,5],[19.7,96.1,37],[23.8,90.4,71],[47.9,106.9,29],[27.7,85.3,63],[-2.2,-79.9,69],[-18,178,5],[56,93,7],[64.1,-21.9,24],[40.4,49.9,45],[36.8,10.2,38],[33.9,35.5,35],[30,31.2,43],[33.3,44.4,57],[6.5,3.4,17],[14.7,-17.4,5],[0.3,32.6,13],[36.7,3.1,52],[33.6,-7.6,62],[-17.8,31,12],[47,28.9,10],[41.3,19.8,9],[-20.2,57.5,8],[10.7,-61.5,17],[18,-76.8,22],[23.1,-82.4,23],[13.7,-89.2,44],[14.6,-90.5,55],[-16.5,-68.2,45],[14.1,-87.2,48],[12.1,-86.3,43],[-41.1,-71.3,3],[24.9,67,36],[21.3,-157.9,39],[15.3,44.2,12],[40.2,44.5,25],[38.5,68.8,24],[40.5,72.8,18],[4.2,73.5,4],[-6,145,4],[18,102.6,8],[38,58.4,5],[-13.8,-172,1],[31.9,35.9,3],[32.9,13.2,15],[36.2,44,11],[23.6,58.4,3],[4,9.7,5],[5.6,-0.2,12],[9,38.7,9],[-1.9,30.1,8],[-3.1,37.4,19],[-1.3,36.8,45],[-22.6,17.1,7],[-15.4,28.3,12],[-24.6,25.9,3],[-18.9,47.5,4],[42.4,19.3,10],[42.7,21.2,8],[42,21.4,2],[35.9,14.5,3],[17.3,-88.8,5],[35.2,33.4,9],[5.8,-55.2,5],[6.8,-58.2,4],[61.2,-149.9,14],[64.2,-51.7,1],[41.7,44.8,2],[18.1,-16,1],[27.5,89.6,2],[13.4,144.8,1]];
+const LL={"Uzbekistan":[41.3,69.2],"Kazakhstan":[48,67],"Kyrgyzstan":[40.5,72.8],"Tajikistan":[38.5,68.8],"Turkmenistan":[38,58.4],"Mongolia":[47.9,106.9],"Nepal":[27.7,85.3],"Bhutan":[27.5,89.6],"Bangladesh":[23.8,90.4],"Sri Lanka":[7,80],"Maldives":[4.2,73.5],"Myanmar":[19.7,96.1],"Laos":[18,102.6],"Cambodia":[11.6,104.9],"Brunei":[4.9,114.9],"Papua New Guinea":[-6,145],"Fiji":[-18,178],"Samoa":[-13.8,-172],"Guam":[13.4,144.8],"Tasmania":[-42,147],"Greenland":[64.2,-51.7],"Iceland":[64.1,-21.9],"Siberia":[56,93],"Georgia Tbilisi":[41.7,44.8],"Armenia":[40.2,44.5],"Azerbaijan":[40.4,49.9],"Iraq":[33.3,44.4],"Kurdistan":[36.2,44],"Jordan Amman":[31.9,35.9],"Lebanon":[33.9,35.5],"Oman":[23.6,58.4],"Yemen":[15.3,44.2],"Egypt":[30,31.2],"Libya":[32.9,13.2],"Tunisia":[36.8,10.2],"Algeria":[36.7,3.1],"Morocco":[33.6,-7.6],"Mauritania":[18.1,-16],"Senegal":[14.7,-17.4],"Ghana":[5.6,-0.2],"Nigeria":[6.5,3.4],"Cameroon":[4,9.7],"Ethiopia":[9,38.7],"Kenya":[-1.3,36.8],"Uganda":[0.3,32.6],"Rwanda":[-1.9,30.1],"Tanzania":[-3.1,37.4],"Zambia":[-15.4,28.3],"Zimbabwe":[-17.8,31],"Botswana":[-24.6,25.9],"Namibia":[-22.6,17.1],"Madagascar":[-18.9,47.5],"Mauritius":[-20.2,57.5],"Albania":[41.3,19.8],"Kosovo":[42.7,21.2],"North Macedonia":[42,21.4],"Montenegro":[42.4,19.3],"Moldova":[47,28.9],"Malta":[35.9,14.5],"Cyprus":[35.2,33.4],"Bolivia":[-16.5,-68.2],"Paraguay":[-25.3,-57.6],"Ecuador":[-2.2,-79.9],"Honduras":[14.1,-87.2],"Nicaragua":[12.1,-86.3],"El Salvador":[13.7,-89.2],"Guatemala":[14.6,-90.5],"Belize":[17.3,-88.8],"Cuba":[23.1,-82.4],"Jamaica":[18,-76.8],"Trinidad":[10.7,-61.5],"Suriname":[5.8,-55.2],"Guyana":[6.8,-58.2],"Patagonia":[-41.1,-71.3],"Alaska":[61.2,-149.9],"Hawaii":[21.3,-157.9],"Pakistan":[24.9,67],"Faroe":[62,-6.8],"Svalbard":[78.2,15.6],"Vladivostok":[43.1,131.9],"Yakutsk":[62,129.7],"Tonga":[-21.1,-175.2]};
+const PIN=["...........", "...........", "..##...##..", ".####.####.", ".#########.", ".#########.", "..#######..", "...#####...", "....###....", ".....#.....", "..........."];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+/* ---- land grid, 240x120, from NASA Blue Marble ---- */
+const M=atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH///+AAAAB8AAAAAAAAAAAAAAAAAAAAAAAAAASAAH///+AAANwAAAIHQAAAAAAAAAAAAAAAAAAACAPAIH///+AAACQAAAAAF4AAAAAAAAAAAAAAAADAAACAAH////AAAAAAAAAAAAAOAAAAAAAAAAAAAAA/gAAAAH////AAAAAAAABAAB//8AANAAAAAAAAAAfAAAIAAB///8AAAAAAAAIAAH//4AAAAAAABgAAAA//z+fwAB///4AAAAAAABgDA/////wDwAAAgAGAABB/4c//gAP//4AAAAAAAAgHf/////7//cAAAB//4f8///HHoAv//wAAAA/8AABn//////////++wD/////043+F8Af/4AAAAD//wH//v////////////A////5///+B9Af/gAAAAH//5///f///////////GH////7///+P8Af4AH4AAPx+H///////////////AA///////+GA+AP4AAAAA/n////////////////+AD///////8APAAHwAAAAD/P////////////////4AD/Z/////4APgAAgAAAAD/HT/////////////w9AAA/AD////4APzAAAAAAADfD////////////+ABgAAAEAAf///8AH/gAAAAAMAOD////////////4AHAAAAQAAf////wH/gAAAAAOBsP////////////wAPAAAAAAAH////+f/4AAAAAzAh//////////f//gAOAAAAAAAD////+f/+AAAAB3j//////////+f//8AMAAAAAAAB///////+AAAAAHv//////////////9AAAAAAAAAA//////4CAAAAAAf//////////////9AAAAAAAAAAP///v/+HAAAAAH///////////////4AAAAAAAAAAf//+D/+AAAAAAB///////////////wAAAAAAAAAAf///0//gAAAAAB///zfx/////////gAAAAAAAAAAf///2/wAAAAAAB/7/gPz/////////DAAAAAAAAAAf///+/gAAAAAA/wc/gDx////////4BAAAAAAAAAAf////+AAAAAAA/gHfv/5////////wAAAAAAAAAAAP////8AAAAAAA/ACc//4///////xgGAAAAAAAAAAP////4AAAAAAA/AEM//4///////gwEAAAAAAAAAAH////4AAAAAAAMfgAf/////////4wcAAAAAAAAAAH////4AAAAAAAP/gAA/////////wT4AAAAAAAAAAB////gAAAAAAAf/wAB/////////4EAAAAAAAAAAAA////AAAAAAAA//+eB/////////4EAAAAAAAAAAAAX///AAAAAAAB//////////////4AAAAAAAAAAAAAX/4BAAAAAAAB//////z///////4AAAAAAAAAAAAAL/gBgAAAAAAH//////5///////4AAAAAAAAAAAAAF/gAgAAAAAAP////+/8P//////wAAAAAAAAAAAAAA/gAAAAAAAAP/////f+wH/////gAAAAAAAAAAAAAAfgBAAAAAAAf/////P/8D/////IAAAAAAAAAAAAAAPgAYAAAAAAf/////v/8D/8f/4AAAAAAAAAAAAAAAPxwEAAAAAAf/////n/4A/8P+QAAAAAAAAAAAAAAAH7gBwAAAAAf/////3/wAfwH+AAAAAAAAAAAAAAAAB/gAAAAAAAf/////z/gAfgH/AMAAAAAAAAAAAAAAAD8AAAAAAAf/////7+AAfAB/gIAAAAAAAAAAAAAAAB8AAAAAAAf//////4AAPAB/gMAAAAAAAAAAAAAAAAMAAAAAAAf//////AAAPAAvgAAAAAAAAAAAAAAAAAED4AAAAAP/////+cAAGAAHAAAAAAAAAAAAAAAAAACH/gAAAAH//////8AAGAACAAAAAAAAAAAAAAAAAABv/wAAAAD//////8AABAAgADAAAAAAAAAAAAAAAAAP/8AAAAB//////4AABAAQABAAAAAAAAAAAAAAAAAP//gAAAA+D////wAAAACYBgAAAAAAAAAAAAAAAAAP//wAAAAAA////wAAAADYDgAAAAAAAAAAAAAAAAAP//wAAAAAA////gAAAAA4PgAAAAAAAAAAAAAAAAAf//4AAAAAA///+AAAAAA4fgAAAAAAAAAAAAAAAAA///+AAAAAA//58AAAAAAYfECAAAAAAAAAAAAAAAA////gAAAAAf//4AAAAAAOPYDcAAAAAAAAAAAAAAA////+AAAAAf//4AAAAAAOAMA/gAAAAAAAAAAAAAA/////gAAAAP//wAAAAAAAAAAPyAAAAAAAAAAAAAAf////gAAAAP//wAAAAAAB4AAPwAAAAAAAAAAAAAAf////gAAAAH//wAAAAAAAAAADYAAAAAAAAAAAAAAP////AAAAAH//4AAAAAAAAAAAAAAAAAAAAAAAAAAP///+AAAAAH//4AAAAAAAAAAAAAAAAAAAAAAAAAAH///8AAAAAH//4IAAAAAAAAHjAAAAAAAAAAAAAAAH///8AAAAAP//4MAAAAAAAAvjgAAAAAAAAAAAAAAB///8AAAAAP//44AAAAAAAB/zgAAAAAAAAAAAAAAA///8AAAAAP//h4AAAAAAAD//gAAAAAAAAAAAAAAAf//8AAAAAP//B4AAAAAAAH//wAAAAAAAAAAAAAAAf//4AAAAAH/+BwAAAAAAAf//4AAAAAAAAAAAAAAAf//4AAAAAH//BwAAAAAAD///8AAAAAAAAAAAAAAAf//AAAAAAD//BwAAAAAAD///+AAAAAAAAAAAAAAAf/8AAAAAAD/+BgAAAAAAD////AAAAAAAAAAAAAAAf/8AAAAAAD/8AAAAAAAAD////AAAAAAAAAAAAAAAf/4AAAAAAD/8AAAAAAAAD////AAAAAAAAAAAAAAA//4AAAAAAB/4AAAAAAAAB////AAAAAAAAAAAAAAA//wAAAAAAA/wAAAAAAAAB////AAAAAAAAAAAAAAA//gAAAAAAA/gAAAAAAAAB/B/+AAAAAAAAAAAAAAA//AAAAAAAAcAAAAAAAAAB4A/+AAAAAAAAAAAAAAA/8AAAAAAAAAAAAAAAAAAAAAH8AAAAAAAAAAAAAAB/8AAAAAAAAAAAAAAAAAAAAAH8AAAAAAAAAAAAAAB/4AAAAAAAAAAAAAAAAAAAAABQAAMAAAAAAAAAAAB/AAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAB+AAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAA+AAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAB4AAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAB8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////////+AAAAAAAAAAAAAAAAAAAAAA/////////////////+AAAAAAAAAAAAAAAAAAAAAA/////////////////+AA////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////'),W=240,H=120,pts=[],D=Math.PI/180;
+for(let j=0;j<H;j++){const la=90-(j+.5)*1.5,step=Math.max(1,Math.round(1/Math.max(.08,Math.cos(la*D))));
+ for(let i=0;i<W;i+=step){const k=j*W+i;if(M.charCodeAt(k>>3)>>(7-(k&7))&1){const lo=(-180+(i+.5)*1.5)*D,c=Math.cos(la*D);pts.push([c*Math.cos(lo),c*Math.sin(lo),Math.sin(la*D)])}}}
+const v3=(la,lo)=>{const c=Math.cos(la*D);return[c*Math.cos(lo*D),c*Math.sin(lo*D),Math.sin(la*D)]};
+S.forEach(s=>s.v=v3(s.la,s.lo));
+function fit(cv){const d=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==(w*d|0)||cv.height!==(h*d|0)){cv.width=w*d;cv.height=h*d}const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return[x,w,h]}
+function sprite(x,px,cx,cy,u,col){x.fillStyle=col;const ox=Math.round(cx-5.5*u),oy=Math.round(cy-5.5*u);px.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]==='#')x.fillRect(ox+i*u,oy+j*u,u+.4,u+.4)})}
+function ball(x,cx,cy,r,la,lo,sea,land){const a=lo*D,b=la*D,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);
+ x.fillStyle=sea;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.fillStyle=land;
+ const q=r*1.5*D*.82;
+ const pr=p=>{const e=p[0]*ca+p[1]*sa;return[cx+r*(p[1]*ca-p[0]*sa),cy-r*(p[2]*cb-e*sb),p[2]*sb+e*cb]};
+ for(const p of pts){const t=pr(p);if(t[2]>.02){const k=q*(.45+.55*t[2]);x.fillRect(t[0]-k/2,t[1]-k/2,k,k)}}
+ return pr}
+/* ---- sound: static, then a tiny made-up tune ---- */
+let ac,mute=false,bus;
+function snd(i){if(mute)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();if(bus)bus.gain.setTargetAtTime(0,ac.currentTime,.05);
+ const t=ac.currentTime,g=bus=ac.createGain();g.gain.value=.5;g.connect(ac.destination);
+ const n=ac.createBuffer(1,ac.sampleRate*.7,ac.sampleRate),d=n.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*(1-k/d.length);
+ const b=ac.createBufferSource(),f=ac.createBiquadFilter();f.type='bandpass';f.frequency.setValueAtTime(500,t);f.frequency.exponentialRampToValueAtTime(3800,t+.6);b.buffer=n;const ng=ac.createGain();ng.gain.value=.35;b.connect(f).connect(ng).connect(g);b.start(t);
+ const sc=[0,3,5,7,10,12,15],root=[196,262,110,294,220,165,233,147,175,208][i%10],sp=[.16,.13,.11,.24,.2,.15,.12,.3,.14,.2][i%10],wv=['triangle','square','sawtooth','sine'][i%4];let z=i*7+3;
+ for(let k=0;k<22;k++){z=(z*31+17)%101;if(z%5===0)continue;const o=ac.createOscillator(),e=ac.createGain(),s=t+.55+k*sp;o.type=wv;o.frequency.value=root*2**(sc[z%7]/12);e.gain.setValueAtTime(0,s);e.gain.linearRampToValueAtTime(wv==='sine'?.25:wv==='triangle'?.2:.07,s+.01);e.gain.exponentialRampToValueAtTime(.001,s+sp*1.7);o.connect(e).connect(g);o.start(s);o.stop(s+sp*2)}
+}catch(e){}}
+const HD=DOTS.map(d=>({v:v3(d[0],d[1]),z:3+Math.sqrt(d[2])*.9}));
+/* ---- state ---- */
+let cur=-1,la=12,lo=20,from=null,t0=0,drag=null,spin=20;const V=new Map();try{for(const [k,v] of JSON.parse(localStorage.getItem('nph:votes')||'[]'))V.set(k,v)}catch(e){}
+const keep=()=>{try{localStorage.setItem('nph:votes',JSON.stringify([...V]))}catch(e){}};
+const vkey=(a,p)=>a+'|'+p,sk=i=>vkey(S[i].a,S[i].s),toggle=(k,v)=>{V.has(k)?V.delete(k):V.set(k,v);keep()};
+let Q=null;
+const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+function theme(s){const r=document.documentElement.style;r.setProperty('--bg',s.bg);r.setProperty('--ink',s.ink);r.setProperty('--hi',s.hi)}
+function view(id){for(const v of['home','stop','who','end'])$(v).hidden=v!==id;scrollTo(0,0)}
+function bookUI(){const s=S[cur],on=V.has(sk(cur));$('book').hidden=!!s.yes;$('book').textContent=on?'voted!':'vote for this';$('book').classList.toggle('on',on);$('book').setAttribute('aria-pressed',on);
+ const last=cur===S.length-1;$('next').textContent=last?'see your tour':'next place';$('toPoster').hidden=!V.size||last;$('toPoster').textContent='your tour: '+V.size}
+function go(i){cur=i;const s=S[i];theme(s);view('stop');from=[la,lo];t0=performance.now();
+ $('globe').setAttribute('aria-label','globe turned to '+s.p);
+ const mon=s.at&&new Date(s.at+'T12:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}).toLowerCase();
+ $('txt').innerHTML=`<p class="place b">${esc(s.p)}</p><h2>${s.story?'loves':s.yes?'got':'wants'} ${esc(s.a)}</h2><div class="letter"><p>${esc(s.l).replace(/\n+/g,'<br>')}</p><small>${s.story?'letter imagined. the facts are real.':`a real youtube comment, ${mon}${s.k?`, ${s.k} like${s.k>1?'s':''}`:''}`}</small></div>${s.tr?`<p class="more">${esc(s.tr)}</p>`:''}<div class="fact"><span class="big">${esc(s.n)}</span><span>${esc(s.f)}</span></div><p class="more">${esc(s.m)}</p><div class="st"><span>${esc(s.g)}</span>${s.c?`<span>${esc(s.c)}</span>`:''}</div><p class="src">${s.u?'where this came from: '+s.u.reduce((o,v,i,a)=>i%2?o:o.concat(`<a href="${a[i+1]}" target="_blank" rel="noopener">${v}</a>`),[]).join(', '):`<a href="https://www.youtube.com/watch?v=${encodeURIComponent(s.v)}" target="_blank" rel="noopener">watch the video it’s under</a>. gigs from <a href="https://www.setlist.fm" target="_blank" rel="noopener">setlist.fm</a>`}</p>`;
+ const st=$('stop');st.className=s.bg===L?'lime':s.bg===K?'dark':'';void st.offsetWidth;st.classList.add('in');bookUI();snd(i)}
+/* ---- draw loop ---- */
+function frame(now){
+ if(!$('home').hidden){spin+=still?0:.25;const[x,w,h]=fit($('mini')),r=Math.min(w,h)*.44;ball(x,w/2,h/2,r,18,spin,K,C);
+  const a=spin*D;for(const s of HD){const e=s.v[0]*Math.cos(a)+s.v[1]*Math.sin(a),z=s.v[2]*Math.sin(18*D)+e*Math.cos(18*D);if(z>.1){const px=w/2+r*(s.v[1]*Math.cos(a)-s.v[0]*Math.sin(a)),py=h/2-r*(s.v[2]*Math.cos(18*D)-e*Math.sin(18*D));x.fillStyle=R;x.fillRect(px-s.z/2,py-s.z/2,s.z,s.z)}}}
+ else if(!$('stop').hidden){const s=S[cur];let k=1;if(from){k=still?1:Math.min(1,(now-t0)/1500);const q=ease(k);let d=((s.lo-from[1]+540)%360)-180;la=from[0]+(s.la*.8-from[0])*q;lo=from[1]+d*q;if(k===1)from=null}
+  const[x,w,h]=fit($('globe')),wide=innerWidth>=860,hop=1-.25*Math.sin(Math.PI*k),r=(wide?Math.min(w,h)*.44:Math.min(w*.62,h*.84))*hop,cx=w/2,cy=wide?h/2:h*.62;
+  const dark=s.bg===K,pr=ball(x,cx,cy,r,la,lo,dark?'#2b2b2b':K,C);
+  S.forEach((o,i)=>{if(i===cur)return;const t=pr(o.v);if(t[2]>.1){x.fillStyle=V.has(sk(i))?L:R;x.fillRect(t[0]-5,t[1]-5,10,10)}});
+  const t=pr(s.v);if(t[2]>0){const pu=still?.5:(now/1100)%1;x.strokeStyle=L;x.lineWidth=4*(1-pu)+.5;x.strokeRect(t[0]-8-pu*26,t[1]-8-pu*26,16+pu*52,16+pu*52);
+   const by=still?0:Math.sin(now/260)*3,u=wide?7:5,sz=u*15,py=t[1]-sz/2-16+by;
+   if(k>.55){const gs=Math.min(1,(k-.55)/.3);x.save();x.translate(t[0],t[1]);x.scale(gs,gs);x.translate(-t[0],-t[1]);x.fillStyle=L;x.fillRect(t[0]-sz/2,py-sz/2,sz,sz);x.beginPath();x.moveTo(t[0]-9,py+sz/2-1);x.lineTo(t[0]+9,py+sz/2-1);x.lineTo(t[0],t[1]);x.fill();sprite(x,s.px,t[0],py,u,K);x.restore()}}}
+ else if(!$('who').hidden&&Q&&$('ag').clientWidth){if(Q.to){const k=still?1:Math.min(1,(now-Q.t0)/900),q=ease(k),d=((Q.to[1]-Q.fr[1]+540)%360)-180;Q.la=Q.fr[0]+(Q.to[0]*.75-Q.fr[0])*q;Q.lo=Q.fr[1]+d*q}
+  const[x,w,h]=fit($('ag')),wide=innerWidth>=860,r=wide?Math.min(w,h)*.46:Math.min(w*.56,h*.8),cy=wide?h/2:h*.66,pr=ball(x,w/2,cy,r,Q.la,Q.lo,K,C),mx=Q.rows[0]?Math.max(...Q.rows.map(o=>o[1])):1;
+  Q.rows.forEach((o,i)=>{const t=pr(v3(o[4],o[5]));if(t[2]<.05)return;const z=10+20*Math.sqrt(o[1]/mx);if(i===Q.sel){const pu=still?.4:(now/1100)%1;x.strokeStyle=L;x.lineWidth=4*(1-pu)+.5;const e=z+pu*44;x.strokeRect(t[0]-e/2,t[1]-e/2,e,e)}x.fillStyle=i===Q.sel||V.has(vkey(Q.a,o[0]))?L:R;x.fillRect(t[0]-z/2,t[1]-z/2,z,z)})}
+ requestAnimationFrame(frame)}
+/* drag to spin */
+const G=$('globe');G.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,lo,la,0];from=null;G.setPointerCapture(e.pointerId)});
+G.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag[4]=Math.max(drag[4],Math.hypot(dx,dy));lo=drag[2]-dx*.35;la=Math.max(-80,Math.min(80,drag[3]+dy*.35))});
+G.addEventListener('pointerup',()=>{drag=null});G.addEventListener('pointercancel',()=>{drag=null});
+/* ---- poster ---- */
+const km=(a,b)=>{const d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];return 6371*Math.acos(Math.max(-1,Math.min(1,d)))};
+const ldn=v3(51.5,-.12);let dates='';
+async function poster(){const l=[...V.values()].map(s=>({...s,v:v3(s.la,s.lo)}));theme({bg:R,ink:K,hi:C});view('end');
+ let d=0,p=ldn;l.forEach(s=>{d+=km(p,s.v);p=s.v});if(l.length)d+=km(p,ldn);const kms=Math.round(d/100)*100;
+ $('eh').textContent=l.length?'your tour':'no dates yet';$('es').textContent=l.length?(l.length>1?`${kms.toLocaleString('en-GB')} km, london and back. sorry about the van.`:`one night only, ${kms.toLocaleString('en-GB')} km round trip. worth it.`):'go round again and vote for a few. they’ve waited long enough.';
+ $('poster').hidden=$('copy').hidden=!l.length;document.querySelector('#end .small').hidden=!l.length;if(!l.length)return;
+ dates='the never played here tour\n'+l.map(s=>`${s.a}, ${s.p}`).join('\n')+`\n${kms.toLocaleString('en-GB')} km. nobody has agreed to this.`;
+ try{await document.fonts.load('800 60px "Bricolage Grotesque"')}catch(e){}
+ const c=document.createElement('canvas'),w=c.width=1080,h=c.height=1520,x=c.getContext('2d');x.fillStyle=K;x.fillRect(0,0,w,h);
+ const F=(n)=>{x.font=`800 ${n}px "Bricolage Grotesque","Archivo Narrow","Arial Narrow",sans-serif`;try{x.fontStretch='condensed'}catch(e){}};
+ const fitT=(t,max,n)=>{do F(n--);while(x.measureText(t).width>max&&n>20);return n+1};
+ x.textAlign='center';x.fillStyle=C;const n1=fitT('never played here',960,190);x.fillText('never played here',w/2,60+n1*.78);x.fillStyle=L;F(50);x.fillText('the tour that should exist',w/2,60+n1*.78+72);
+ const top=60+n1*.78+110,f=l[0],pr=ball(x,w/2,top+290,280,f.la*.6,f.lo,R,K);
+ x.strokeStyle=C;x.lineWidth=6;l.forEach(s=>{const t=pr(s.v);if(t[2]>0){x.fillStyle=L;x.fillRect(t[0]-12,t[1]-12,24,24)}});
+ const y0=top+630,rh=Math.min(92,(h-y0-90)/Math.max(1,l.length)),fs=Math.min(60,rh*.74);
+ l.forEach((s,i)=>{const y=y0+i*rh+rh*.68;sprite(x,s.px,84,y-fs*.3,Math.max(3,Math.floor(rh*.066)),L);x.textAlign='left';x.fillStyle=C;const a=fitT(s.a,430,fs);x.fillText(s.a,140,y);x.textAlign='right';x.fillStyle=L;fitT(s.s,410,fs*.8);x.fillText(s.s,w-50,y)});
+ x.textAlign='center';x.fillStyle=C;F(30);x.fillText(`${kms.toLocaleString('en-GB')} km. nobody has agreed to this.`,w/2,h-40);
+ $('poster').src=c.toDataURL('image/png');$('poster').alt=dates.replace(/\n/g,'. ')}
+/* ---- buttons ---- */
+$('start').onclick=$('tour2').onclick=()=>{lo=spin;go(0)};
+/* ---- one artist: who wants them, and votes ---- */
+const NM={'Georgia Tbilisi':'georgia','Jordan Amman':'jordan',Trinidad:'trinidad and tobago',Faroe:'faroe islands'},BG=[R,'#2f4bff','#119a53','#ff8fc7','#ff9d1f','#7a35e8'];
+function point(i){Q.sel=i;Q.fr=[Q.la,Q.lo];Q.to=[Q.rows[i][4],Q.rows[i][5]];Q.t0=performance.now()}
+function who(name,rows,o){const a=name.toLowerCase(),bg=BG[[...a].reduce((n,c)=>n+c.charCodeAt(0),0)%BG.length],lt=['#ff8fc7','#ff9d1f'].includes(bg);theme({bg,ink:lt||bg===R?K:C,hi:lt?K:L});
+ Q={a,rows,la:10,lo:spin,sel:0};view('who');
+ $('wh').textContent=rows.length?`who wants ${a}?`:`nobody’s asked for ${a} yet`;
+ $('wl').textContent=rows.length?`${o.checked?'top places with no gig on record. ':''}every message is a real youtube comment. vote for a tiny show.${o.checked?'':' we haven’t checked past gigs for this one yet.'}`:'not from the places we look in, anyway. be the first: go and ask them.';
+ const mx=Math.max(1,...rows.map(r=>r[1]));$('list').textContent='';
+ rows.forEach((r,i)=>{const li=document.createElement('li'),b=document.createElement('button'),v=document.createElement('button');b.className='go';b.innerHTML=`<span class="nm">${esc(r[0])}</span><span class="ct">${r[1]} message${r[1]===1?'':'s'}${r[2]?`, ${r[2].toLocaleString('en-GB')} like${r[2]===1?'':'s'}`:''}</span><span class="br" style="width:${Math.max(4,r[1]/mx*100)}%"></span>`;b.onclick=()=>{point(i);if(innerWidth<860)scrollTo({top:0,behavior:still?'auto':'smooth'})};
+  const k=vkey(a,r[0]),ui=()=>{const on=V.has(k);v.textContent=on?'voted':'vote';v.classList.toggle('on',on);v.setAttribute('aria-pressed',on);$('toPoster2').hidden=!V.size;$('toPoster2').textContent='your tour: '+V.size};v.className='vote';v.setAttribute('aria-label',`vote for ${a} in ${r[0]}`);v.onclick=()=>{toggle(k,{a,p:r[0],s:r[0],la:r[4],lo:r[5],px:PIN});ui()};ui();
+  li.append(b,v);if(r[3]){const q=document.createElement('q');q.textContent=r[3].replace(/\s*\n+\s*/g,' ');li.append(q)}$('list').append(li)});
+ document.querySelector('.win').hidden=$('cl').hidden=!rows.length;if(rows.length)point(0);snd(a.length);
+ $('cl').onclick=async()=>{const t=`where fans are asking for ${a}\n`+rows.map((r,i)=>`${i+1}. ${r[0]}: ${r[1]} messages, ${r[2]} likes`).join('\n')+'\nfrom public youtube comments';try{await navigator.clipboard.writeText(t);$('cl').textContent='copied'}catch(e){$('cl').textContent='couldn’t copy'}setTimeout(()=>$('cl').textContent='copy the shortlist',1600)}}
+const flat=t=>t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'').replace(/^the/,'');
+const say=(t,picks)=>{$('say').textContent=t;document.querySelector('#home .sub').hidden=!!t;if(t)scrollTo({top:0,behavior:still?'auto':'smooth'});(picks||[]).forEach(m=>{const b=document.createElement('button');b.type='button';b.textContent=m.name.toLowerCase();b.onclick=()=>look(m.handle,m.name);$('say').append(b)})};
+let busy=false;
+async function look(q,name){const known=Object.keys(B).find(k=>flat(k)===flat(name||q));if(known)return who(known,B[known],{checked:1});if(busy)return;busy=true;
+ const waits=['tuning in…','reading the comments…','checking mongolia…','checking trinidad…','nearly there…'];let w=0;say(waits[0]);const tick=setInterval(()=>say(waits[Math.min(++w,4)]),2600);
+ try{const get=async u=>{const r=await fetch(u);if(!/json/.test(r.headers.get('content-type')||''))throw 0;return r.json()};
+  const f=await get('/api/surf?c='+encodeURIComponent(q));if(f.error)return say(f.maybe&&f.maybe.length?'did you mean':f.error==='full'||f.error==='slow'?'we’re out of lookups for now. try one of these.':'can’t find them. check the spelling?',f.maybe);
+  const d=await get('/api/surf/come?c='+encodeURIComponent(f.channel.id));if(d.error)return say(d.error==='full'?'that’s all the new artists for today. try one of these.':'that didn’t work. try again in a minute.');
+  say('');who(f.channel.name||d.name,d.rows.filter(r=>LL[r.p]).slice(0,10).map(r=>[NM[r.p]||r.p.toLowerCase(),r.n,r.l,r.q,...LL[r.p]]),{})
+ }catch(e){say('this copy only knows these eight. any artist works on the test site.')}finally{clearInterval(tick);busy=false}}
+$('find').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();q?look(q):say('type an artist first')};
+for(const k of Object.keys(B)){const b=document.createElement('button');b.textContent=k;b.onclick=()=>who(k,B[k],{checked:1});$('chips').append(b)}
+$('home2').onclick=()=>{theme({bg:K,ink:C,hi:L});say('');view('home')};$('toPoster2').onclick=()=>poster();
+$('next').onclick=()=>cur===S.length-1?poster():go(cur+1);
+$('book').onclick=()=>{const s=S[cur];toggle(sk(cur),{a:s.a,p:s.p,s:s.s,la:s.la,lo:s.lo,px:s.px});bookUI()};
+$('toPoster').onclick=()=>poster();
+$('mute').onclick=()=>{mute=!mute;$('mute').textContent=mute?'sound off':'sound on';if(mute&&bus)bus.gain.value=0;else if(!mute)snd(cur)};
+$('again').onclick=()=>{theme({bg:K,ink:C,hi:L});view('home')};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(dates);$('copy').textContent='copied'}catch(e){$('copy').textContent='couldn’t copy'}setTimeout(()=>$('copy').textContent='copy the dates',1600)};
+addEventListener('keydown',e=>{if($('stop').hidden)return;if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft'&&cur>0)go(cur-1)});
+requestAnimationFrame(frame);
+}</script></body></html>
