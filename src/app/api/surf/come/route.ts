@@ -1,0 +1,54 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+/**
+ * GET /api/surf/come?c=@handle (or a channel id)
+ *
+ * For "never played here": what fans across a whole channel say when they ask an artist to come to them.
+ * YouTube searches every comment on the channel for a phrase, at 1 unit a phrase, so one artist costs about 12 units
+ * of the daily allowance shared with the channel sync.
+ *
+ * Returns the words, likes, date and video. Never who wrote it.
+ */
+export const maxDuration = 60;
+export const dynamic = 'force-dynamic';
+
+const KEY = process.env.YOUTUBE_API_KEY;
+const API = 'https://www.googleapis.com/youtube/v3/';
+/** A fixed list, so nobody can use this to search comments for anything else. */
+const ASKS = ['come to', 'please come', 'tour in', 'concert in', 'never come', 'love from', 'ven a', 'vengan a', 'vem para', 'venham', 'datang ke'];
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+async function yt(path: string, params: Record<string, string>): Promise<any> {
+  const url = new URL(API + path);
+  for (const [k, v] of Object.entries({ ...params, key: KEY! })) url.searchParams.set(k, v);
+  const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15_000) });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(body?.error?.errors?.[0]?.reason ?? `http_${r.status}`);
+  return body;
+}
+
+export async function GET(req: NextRequest) {
+  const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+  // A test copy for now: it shares the daily allowance with the live tools, so it stays off the live site until it has a limit of its own.
+  if (!KEY || process.env.VERCEL_ENV === 'production') return reply({ error: 'off' }, 404);
+  const c = (req.nextUrl.searchParams.get('c') ?? '').trim();
+  const id = /^UC[\w-]{22}$/.test(c);
+  if (!id && !/^@[\w.\-]{2,40}$/.test(c)) return reply({ error: 'bad channel' }, 400);
+  try {
+    const ch = (await yt('channels', { part: 'snippet,statistics', ...(id ? { id: c } : { forHandle: c }) })).items?.[0];
+    if (!ch) return reply({ error: 'not found' }, 404);
+    const seen = new Map<string, unknown>(), counts: Record<string, number | string> = {};
+    await Promise.all(ASKS.map(async searchTerms => {
+      try {
+        const j = await yt('commentThreads', { part: 'snippet', allThreadsRelatedToChannelId: ch.id, searchTerms, order: 'relevance', maxResults: '100', textFormat: 'plainText' });
+        counts[searchTerms] = j.items?.length ?? 0;
+        for (const t of j.items ?? []) {
+          const s = t.snippet.topLevelComment.snippet;
+          if (s.authorChannelId?.value === ch.id) continue;
+          seen.set(t.id, { text: String(s.textDisplay).slice(0, 400), likes: Number(s.likeCount ?? 0), at: String(s.publishedAt).slice(0, 10), video: t.snippet.videoId ?? null, id: t.id });
+        }
+      } catch (e) { counts[searchTerms] = String((e as Error).message); }
+    }));
+    return reply({ name: ch.snippet.title, channel: ch.id, subscribers: Number(ch.statistics.subscriberCount ?? 0), readAt: new Date().toISOString(), counts, comments: Array.from(seen.values()) });
+  } catch (e) { return reply({ error: String((e as Error).message) }, 502); }
+}
