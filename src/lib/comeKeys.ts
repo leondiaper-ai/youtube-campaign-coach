@@ -45,6 +45,23 @@ export const DREAM_ACTS: Record<string, string> = {
   'UCCbP5cOWp9s75x_r6xq7LcQ': 'Fatboy Slim',
   'UCWsQKPFHQdRMJZSAAzh1Qbg': 'Amy Winehouse',
   'UCNL1ZadSjHpjm4q9j2sVtOA': 'Lady Gaga',
+  'UCbsEHtpoQxyWVibIPerXhug': 'The KLF',
+  'UC_kRDKYrUlrbtrSiyu5Tflg': 'Daft Punk',
+  'UCmXsU1Qz_5p-84-20E7rKSg': 'Orbital',
+  'UCvyAsTkXVoCQtFG-rGhwCKw': 'The Chemical Brothers',
+  'UCYF-QxHI0RAuQqNzZpvvPBw': 'Jean-Michel Jarre',
+  'UCrV1Y8wjx9ilnJTLthpGXQQ': 'Ben Böhmer',
+  'UC5CYzrt7W8bGXeMiVcXgbvg': 'The Stone Roses',
+  'UCI7pNDDat9jR8TjgF48aBDA': 'Santana',
+  'UCYWC72jujh_9nDmTJNsTUIA': 'T. Rex',
+  'UC8YgWcDKi1rLbQ1OtrOHeDw': 'David Bowie',
+  'UCuGuRQHrvoNsD-AolV0X39g': 'Dolly Parton',
+  'UCMnHk6_QgQT1KQkbUlxhTYw': 'Joy Division',
+};
+/** The eight on the front page. */
+export const FRONT: Record<string, string> = {
+  'UChpKl3waLmccNeYH9LGYjUQ': 'Laufey', 'UCfIXdjDQH9Fau7y99_Orpjw': 'Gorillaz', 'UCqNxhPZoLJ81i5QaK4nqn8A': 'Cigarettes After Sex', 'UCq19-LqvG35A-30oyAiPiqA': 'Radiohead',
+  'UC-J-KZfRV8c13fOCkhXdLiQ': 'Dua Lipa', 'UCfJein8E4rcYZSUCc8UqyMA': 'Kings of Leon', 'UC-KTRBl9_6AX10-Y7IKwKdw': 'Arctic Monkeys', 'UCIZ4NEJamsWybup2TJUdoPA': 'James Blake',
 };
 
 /** How an act's own channel names footage of the real gig in "time travel". */
@@ -63,4 +80,11 @@ export const WAS_THERE: Record<string, RegExp> = {
   'UCY2qt3dw2TQJxvBrDiYGHdQ': /pompeii(?!.*(nick on|rick on|studio)).*(echoes|one of these days|careful with|set the controls|saucerful|mademoiselle)/i,
   'UCFMZHIQMgBXTSxsr86Caazw': /raymond.*1987/i,
   'UC-KTRBl9_6AX10-Y7IKwKdw': /the grapes/i,
+  'UC_kRDKYrUlrbtrSiyu5Tflg': /coachella/i,
+  'UCmXsU1Qz_5p-84-20E7rKSg': /glastonbury.*94|94.*glastonbury/i,
+  'UCYF-QxHI0RAuQqNzZpvvPBw': /houston/i,
+  'UC5CYzrt7W8bGXeMiVcXgbvg': /spike island/i,
+  'UCI7pNDDat9jR8TjgF48aBDA': /woodstock(?!.*(94|99|anniversary))/i,
+  'UCuGuRQHrvoNsD-AolV0X39g': /glastonbury/i,
+  'UCq19-LqvG35A-30oyAiPiqA': /glastonbury.*97|97.*glastonbury/i,
 };

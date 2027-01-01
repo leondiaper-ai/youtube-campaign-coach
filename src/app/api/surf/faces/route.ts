@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { comeStore, DREAM_ACTS } from '@/lib/comeKeys';
+import { comeStore, DREAM_ACTS, FRONT } from '@/lib/comeKeys';
 
 /**
  * GET /api/surf/faces
@@ -7,8 +7,8 @@ import { comeStore, DREAM_ACTS } from '@/lib/comeKeys';
  * Channel pictures for the artists in "never played here", straight from YouTube. A fixed list, 1 unit, remembered for a week.
  */
 export const dynamic = 'force-dynamic';
-const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v3';
-const IDS = ['UChpKl3waLmccNeYH9LGYjUQ', 'UCfIXdjDQH9Fau7y99_Orpjw', 'UCqNxhPZoLJ81i5QaK4nqn8A', 'UCq19-LqvG35A-30oyAiPiqA', 'UC-J-KZfRV8c13fOCkhXdLiQ', 'UCfJein8E4rcYZSUCc8UqyMA', 'UC-KTRBl9_6AX10-Y7IKwKdw', 'UCIZ4NEJamsWybup2TJUdoPA', ...Object.keys(DREAM_ACTS)];
+const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v4';
+const IDS = [...Object.keys(FRONT), ...Object.keys(DREAM_ACTS)];
 
 export async function GET() {
   const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
