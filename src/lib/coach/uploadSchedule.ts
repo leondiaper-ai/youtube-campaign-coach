@@ -9,7 +9,7 @@ type DatedAction = Pick<ContentAction, 'title' | 'format'> & {
   dateISO: string;
   assetFormat: AssetFormat;
   single?: { date: string; title: string };
-  purpose?: 'launch' | 'follow-up' | 'teaser' | 'short';
+  purpose?: 'launch' | 'follow-up' | 'teaser' | 'short' | 'trailer';
   /** The plan assumed this launch format; the saved timeline did not name it. */
   assumed?: boolean;
 };
@@ -44,7 +44,8 @@ export function scheduleByTimeline(days: UploadDay[], timeline: TimelineItem[]):
     const defaultMilestone = exact ?? (warmUp ? next : current ?? anchors[0]);
     for (const action of day.items) {
       const single = action.single;
-      const owner = single && releases.find(item =>
+      // The album's trailer goes up while a single is still the latest release, but it's the album's.
+      const owner = action.purpose === 'trailer' ? releases.find(item => item.kind === 'album' && item.date > day.date) : single && releases.find(item =>
         item.date === single.date && item.title === single.title && item.kind === 'single');
       const afterAlbum = timeline.find(item => item.kind === 'post-album' && item.end
         && day.date >= item.date && day.date <= item.end);
@@ -175,8 +176,9 @@ function extendAlbumSchedule(actions: DatedAction[], albumDate: string, weeks: n
     .filter(format => format !== focus && (format === 'lyric' || format === 'visualiser' || format === 'performance'));
   const videoIdeas: { week: number; day: number; format: AssetFormat; title: string }[] = [
     { week: 2, day: 10, format: rest[0] ?? 'performance', title: 'Focus track' },
-    { week: 4, day: 27, format: rest[1] ?? 'lyric', title: 'Standout album track' },
-    ...(rest[2] ? [{ week: 6, day: 42, format: rest[2], title: 'Another album track' }] : []),
+    { week: 4, day: 27, format: rest[2] ? rest[1] : focus, title: 'Standout album track' },
+    // YouTube's advice is a full-length video every few weeks after release, so the last weeks get one too.
+    { week: 6, day: 42, format: rest[2] ?? rest[1], title: 'Another album track' },
   ];
   for (let week = 1; week <= weeks; week++) {
     const start = addDays(albumDate, (week - 1) * 7 + 1);
@@ -259,6 +261,8 @@ export function buildUploadSchedule({
           return [{ dateISO: action.dateISO, title: `Album focus track · ${ASSET_FORMATS[chosen].single.toLowerCase()}`,
             format: 'video' as const, assetFormat: chosen, purpose: 'launch' as const }];
         }
+        // After an album, extendAlbumSchedule spaces these out over the six weeks.
+        if (album && action.sourceKind === 'albumRelease' && action.day > 0 && Object.values(supportFormats).includes(assetFormat)) return [];
         // Optional video ideas from the old templates become campaign assets
         // only when the dated milestone actually asks for that format.
         const needsExplicitSlot = assetFormat === 'trailer' || assetFormat === 'commentary'
@@ -288,12 +292,20 @@ export function buildUploadSchedule({
     const followUps = (['musicVideo', 'lyric', 'visualiser'] as const).filter(format => (launch ?? 'musicVideo') !== format);
     followUps.forEach((format, index) => {
       if (dated.some(action => mine(action) && action.assetFormat === format && action.purpose !== 'launch')) return;
-      // Each follow-up lands 7 days after the previous asset: release → +7 → +14.
-      let day = addDays(single.dateISO, 7 * (index + 1));
-      if (next && next <= day && next > addDays(single.dateISO, 2)) day = addDays(next, -1 - (followUps.length - 1 - index));
+      // Each follow-up lands 7 days after the previous asset: release → +7 → +14. With another release close behind they sit
+      // nearer together, so there are three clear days before it. YouTube's advice is to spread videos out, and the day before an album isn't.
+      const room = next && next > addDays(single.dateISO, 2) ? (Date.parse(next) - Date.parse(single.dateISO)) / DAY_MS - 3 : Infinity;
+      const step = room < 7 * followUps.length ? Math.max(1, Math.floor(room / followUps.length)) : 7;
+      const day = addDays(single.dateISO, step * (index + 1));
       dated.push({ dateISO: day, format: 'video', assetFormat: format, purpose: 'follow-up',
         title: `${name} · ${ASSET_FORMATS[format].single.toLowerCase()}`, single: { date: single.dateISO, title: name } });
     });
+  }
+  // A trailer about two weeks before the album, which is YouTube's advice (pre-release-strategy). It moves a few days if another video is there.
+  if (album && !dated.some(action => action.assetFormat === 'trailer')) {
+    const videos = dated.filter(action => action.format === 'video' || action.format === 'premiere').map(action => Date.parse(action.dateISO));
+    const clear = [14, 13, 12, 15, 11, 16, 10].map(days => addDays(album.dateISO, -days)).find(day => videos.every(other => Math.abs(other - Date.parse(day)) > DAY_MS));
+    dated.push({ dateISO: clear ?? addDays(album.dateISO, -14), format: 'video', assetFormat: 'trailer', purpose: 'trailer', title: 'Album trailer' });
   }
   const firstSingle = [...singles].sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0];
   if (channelWarmUp && firstSingle && firstSingle.dateISO > channelWarmUp.today) {
@@ -319,11 +331,17 @@ export function buildUploadSchedule({
     }
   }
   // Cadence: every campaign week carries exactly the weekly aim of Shorts and one
-  // community post. Release content counts toward the week; gaps are filled.
-  const perWeek = profile?.weeklyShorts ?? 2;
+  // community post. Album week carries more: it's the week most people are looking. Release content counts toward the week; gaps are filled.
+  const perWeek = profile?.weeklyShorts ?? 2, albumWeek = album ? Math.max(perWeek, profile?.albumWeekShorts ?? 4) : undefined;
+  // The post that says the album's out is always there, on top of the week's own one.
+  const isOutNow = (action: DatedAction) => !!album && action.assetFormat === 'community' && action.dateISO === album.dateISO;
+  if (album && !dated.some(isOutNow)) dated.push({ dateISO: album.dateISO, format: 'community', assetFormat: 'community', title: 'Album out now and official playlist link' });
   if (dated.length) {
     const dates = dated.map(action => action.dateISO).sort();
-    const first = dates[0], last = dates[dates.length - 1];
+    const last = dates[dates.length - 1], firstDay = dates[0];
+    // Weeks run up to album day and on from the day after, the way the page shows them, so no week after release comes up short.
+    const after = album && addDays(album.dateISO, 1);
+    const first = after ? addDays(after, -7 * Math.ceil((Date.parse(after) - Date.parse(firstDay)) / (7 * DAY_MS))) : firstDay;
     const windows = Math.ceil((Date.parse(last) - Date.parse(first) + DAY_MS) / (7 * DAY_MS));
     const keepFirst = (action: DatedAction) => action.purpose === 'short' || action.purpose === 'teaser' ? 0 : action.title.startsWith('Wake-up') ? 1 : 2;
     for (let week = 0; week < windows; week++) {
@@ -333,7 +351,7 @@ export function buildUploadSchedule({
         ['short', perWeek, [1, 4, 6, 0, 2], 'Weekly Short · keep the channel moving'],
         ['community', 1, [3, 0, 5], 'Weekly community post'],
       ] as const) {
-        const inWeek = dated.filter(action => action.assetFormat === format && action.dateISO >= start && action.dateISO <= end)
+        const inWeek = dated.filter(action => action.assetFormat === format && !isOutNow(action) && action.dateISO >= start && action.dateISO <= end)
           .sort((a, b) => keepFirst(a) - keepFirst(b));
         // Too many: keep the release-linked ones, drop the rest.
         for (const extra of inWeek.slice(aim)) dated.splice(dated.indexOf(extra), 1);
@@ -342,12 +360,23 @@ export function buildUploadSchedule({
         for (const offset of offsets) {
           if (have >= aim) break;
           const day = addDays(start, offset);
-          if (taken.has(day) || day > last) continue;
+          if (taken.has(day) || day < firstDay || day > last) continue;
           dated.push({ dateISO: day, format: format === 'short' ? 'short' : 'community', assetFormat: format, title });
           taken.add(day);
           have++;
         }
       }
+    }
+  }
+  // Album week is the seven days from release day, wherever the campaign's own weeks fall.
+  if (album && albumWeek) {
+    const shorts = dated.filter(action => action.assetFormat === 'short' && action.dateISO >= album.dateISO && action.dateISO <= addDays(album.dateISO, 6)).map(action => action.dateISO);
+    for (const offset of [0, 2, 4, 6, 1, 3, 5]) {
+      const day = addDays(album.dateISO, offset);
+      if (shorts.length >= albumWeek) break;
+      if (shorts.includes(day)) continue;
+      dated.push({ dateISO: day, format: 'short', assetFormat: 'short', title: offset ? 'Album week · a clip from a different track' : 'Album out now' });
+      shorts.push(day);
     }
   }
   dated.sort((a, b) => a.dateISO.localeCompare(b.dateISO));
@@ -366,7 +395,7 @@ export function buildUploadSchedule({
   } : undefined;
   return {
     days: grouped, totals, followUpReference,
-    scope: { singleCount: singles.length, albumDate: album?.dateISO, postAlbum, shortsPerWeek: profile?.weeklyShorts ?? 2,
+    scope: { singleCount: singles.length, albumDate: album?.dateISO, postAlbum, shortsPerWeek: perWeek, albumWeekShorts: albumWeek,
       start: grouped[0]?.date, end: grouped[grouped.length - 1]?.date },
   };
 }

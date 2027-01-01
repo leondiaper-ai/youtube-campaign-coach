@@ -720,7 +720,7 @@ export default function ChannelHealthBoard({
           <p className="eye">Start here this week{insights.length > 1 ? ` · ${leadIndex + 1} of ${insights.length}` : ''}</p>
           <h2 id="start-here">{leadRow?.name ?? finding(lead)}</h2>
           {leadRow && <p className="why">{finding(lead)}.</p>}
-          <p className="far">{moves?.[lead.slug] ? <><strong>Next:</strong> {moves[lead.slug].title}.</> : lead.action}</p>
+          <p className="far">{moves?.[lead.slug] ? <><strong>Next:</strong> {moves[lead.slug].title}.{moves[lead.slug].video && <> <a className="font-bold underline underline-offset-4 whitespace-nowrap" href={moves[lead.slug].video!.short ? `https://www.youtube.com/shorts/${moves[lead.slug].video!.id}` : `https://www.youtube.com/watch?v=${moves[lead.slug].video!.id}`} target="_blank" rel="noopener noreferrer">See the video ↗</a></>}</> : lead.action}</p>
           {lead.related.length > 0 && <p className="far"><strong>Also:</strong> {lead.related.map(finding).join('. ')}.</p>}
           <div className="do">
             <Link className="go" href={`${linkPrefix}/${lead.slug}${linkSuffix}`}>Open channel</Link>

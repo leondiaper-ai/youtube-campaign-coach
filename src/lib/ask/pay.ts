@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { ASK_A_DAY, ASK_BUDGET, ASK_HOLD, ASK_MODEL, askCost, askOn, QUESTION_MAX, unbacked } from '@/lib/coach/ask';
+import { tidyTold } from './angles';
 import { SNAPSHOT_QUESTION } from './channels';
 import { tidyLead } from './lead';
+import { lookFor, type LookIn } from './look';
 import { store } from '@/lib/deepdive/store';
 
 /** The one place a question is paid for. Every page that has the box comes through here and shares the same credit. */
@@ -27,13 +29,13 @@ async function claude(headers: Headers, system: string, user: string) {
 }
 
 /** What to read before answering: null when there's nothing there for this person. */
-type Reading = { brief: string; facts: unknown; workspace: string } | null;
+type Reading = { brief: string; facts: unknown; workspace: string; /** Somewhere on the site that takes it further. Ours, never Claude's. */ link?: { href: string; label: string; line: string }; /** Where the videos and artists it names can be found. */ look?: LookIn } | null;
 
 export async function answer(req: NextRequest, read: (question: string, job?: 'snapshot') => Promise<Reading>, missing: string) {
   if (!askOn()) return say('Asking is switched off for now.', 503);
   // Only our own pages can spend the money.
   if (req.headers.get('sec-fetch-site') !== 'same-origin') return say('Not from here.', 403);
-  const sent = await req.json().catch(() => null), lead = tidyLead(sent?.lead);
+  const sent = await req.json().catch(() => null), lead = tidyLead(sent?.lead), told = tidyTold(sent?.told);
   const job = sent?.job === 'snapshot' ? 'snapshot' as const : undefined;
   const question = String(job ? SNAPSHOT_QUESTION : sent?.question ?? '').replace(/\s+/g, ' ').trim().slice(0, QUESTION_MAX);
   if (question.length < 3) return say('Type a question first.', 400);
@@ -41,12 +43,13 @@ export async function answer(req: NextRequest, read: (question: string, job?: 's
   if (!db) return say('Asking isn’t set up here.', 503);
   const reading = await read(question, job);
   if (!reading) return say(missing, 404);
+  const extras = (text: string) => ({ link: reading.link, look: reading.look && !job ? lookFor(text, reading.look) : undefined });
 
-  const user = `${JSON.stringify(lead ? { on_their_screen: lead, ...(reading.facts as object) } : reading.facts)}\n\nQUESTION\n${question}`;
+  const user = `${JSON.stringify({ ...(lead ? { on_their_screen: lead } : {}), ...(told ? { already_told: told } : {}), ...(reading.facts as object) })}\n\nQUESTION\n${question}`;
   // The same question about the same figures is only paid for once.
   const seen = `coach:ask:a:${createHash('sha256').update(ASK_MODEL + reading.brief + user.toLowerCase()).digest('hex').slice(0, 32)}`;
   const before = await db.get<{ answer: string; check: string[] }>(seen).catch(() => null);
-  if (before?.answer) return NextResponse.json(before, { headers: { 'Cache-Control': 'no-store' } });
+  if (before?.answer) return NextResponse.json({ ...before, ...extras(before.answer) }, { headers: { 'Cache-Control': 'no-store' } });
 
   const count = async (key: string, seconds: number) => { const n = await db.incr(key); if (n === 1) await db.expire(key, seconds); return n; };
   const who = createHash('sha256').update((req.headers.get('x-forwarded-for') ?? '').split(',')[0]).digest('hex').slice(0, 16);
@@ -62,7 +65,7 @@ export async function answer(req: NextRequest, read: (question: string, job?: 's
     if (!reply.text) return say('No answer came back. Try asking it another way.', 502);
     const result = { answer: reply.text, check: unbacked(reply.text, user) };
     await db.set(seen, result, { ex: 6 * 3600 });
-    return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ...result, ...extras(reply.text) }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const status = (error as { status?: number }).status;
     console.error('ask', (error as Error).message);

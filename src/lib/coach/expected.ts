@@ -49,9 +49,10 @@ export function assetChecklist(item: TimelineItem, expected: TimelineUploadGroup
     .map(entry => plannedLaunch && entry.format === launchFormat ? { ...entry, count: entry.count - 1 } : entry)
     .filter(entry => entry.count > 0)
     .map(({ format, count }) => {
-      const tracked = format !== 'community';
+      // Posts we can't see, and a trailer is no use once the album's out, so neither is ever called missing.
+      const tracked = format !== 'community' && format !== 'trailer';
       const got = Math.min(delivered.get(format) ?? 0, count);
-      const tone = !tracked ? 'neutral' : got >= count ? 'done' : got > 0 ? 'part' : 'missing';
+      const tone = got >= count ? 'done' : !tracked ? 'neutral' : got > 0 ? 'part' : 'missing';
       return { format, count, got, tone };
     })];
   const followUps = checklist.filter(entry => !entry.label && FOLLOW_UP_FORMATS.includes(entry.format));

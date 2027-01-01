@@ -3,8 +3,12 @@ import type { LiveSnap, RecentUpload } from '@/lib/artists';
 import { ASK_BRIEF, unbacked } from '@/lib/coach/ask';
 import type { MarketMoment } from '@/lib/marketScope';
 import { ARTIST_BRIEF, artistFacts, namedIn, ROSTER_BRIEF, rosterFacts, rosterWorst, type Channel } from '../channels';
+import { ANGLES, angleOf, tidyTold, TOLD_MAX, withAngle } from '../angles';
+import { ARTIST_IDEAS, WORDS_IDEA } from '../ideas';
+import { lastReleases, rhythm, songList } from '../intel';
 import { lessons, ownDive } from '../know';
 import { LEAD_MAX, tidyLead } from '../lead';
+import { lookFor } from '../look';
 
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 const up = (id: string, title: string, days: number, viewCount: number, durationSec = 200, extra: Partial<RecentUpload> = {}) =>
@@ -58,4 +62,34 @@ assert(dive.main_point!.startsWith('The central strategic gap') && /live/.test(d
 assert(one.full_videos_by_kind.some(k => k.startsWith('live video: none')) && one.full_videos_by_kind.some(k => k.startsWith('music video: 1, newest Song One')), 'it can see which kinds of video are missing');
 assert(ownDive('Nobody We Know') === undefined);
 assert(!/IDLES|Elyanna|CHVRCHES|Palaye/.test(JSON.stringify(lessons())) && lessons('IDLES').ideas_from_other_deep_dives.length === lessons().ideas_from_other_deep_dives.length - 1);
+
+// Every button is a different job, so four taps don't get one plan four times.
+const keys = [...ARTIST_IDEAS, WORDS_IDEA].map(i => angleOf(i)?.key);
+assert.deepEqual(keys, ['release', 'working', 'songs', 'rhythm', 'words']);
+assert.equal(angleOf('how should we release our next video')?.key, 'release'); assert.equal(angleOf('What’s missing from this channel?')?.key, 'missing');
+assert.equal(angleOf('What should we post this week?'), undefined, 'what to do next is still the page’s own answer');
+for (const a of ANGLES) { assert(!/watcher|bloom|\bcoach\b/i.test(a.job)); assert(rosterWorst(asked, withAngle(ROSTER_BRIEF, a))); }
+assert.deepEqual(tidyTold(['a  b', 3, 'c'.repeat(5000)])!.map(t => t.length), [3, TOLD_MAX / 3]); assert.equal(tidyTold('no'), undefined);
+
+// What a channel's own history says, counted for it.
+const past = [up('a1', 'Busy Act - Big Night (Official Music Video)', 60, 66_000), up('a2', 'Busy Act - Big Night (Official Lyric Video)', 46, 12_000), up('a3', 'big night out now', 63, 900, 20), up('a4', 'on tour', 50, 400, 20),
+  up('b1', 'Busy Act - Old Flame (Official Music Video)', 400, 900_000), up('b2', 'Busy Act - Old Flame (Live at Brixton)', 380, 90_000)];
+const [latest] = lastReleases('Busy Act', past);
+assert.equal(latest.song, 'Big Night'); assert.deepEqual(latest.full_videos, ['music video, release day, 66K views so far', 'lyric video, 14 days after, 12K views so far']);
+assert.equal(latest.shorts, '1 in the three weeks before, 1 in the six weeks from release day');
+const [top] = songList('Busy Act', past, [{ title: 'Busy Act - Old Flame (Official Music Video)', gain: 3000 }]);
+assert(top.startsWith('Old Flame: 990K views in all') && top.includes('+3K views this week') && top.includes('We can’t find: lyric video, acoustic version, Short'));
+const beat = rhythm(past); assert.equal(beat.posting_by_month!.length, 6); assert(beat.longest_gap!.includes('days with nothing new'));
+assert.deepEqual(rhythm(past.slice(0, 4)), {}, 'a channel we haven’t got six months of isn’t called quiet');
+
+// What an answer names can be opened, and only if it's really there.
+const live = up('live1', 'Tove Lo - Blood In Your Eyes (Live in Stockholm 2026)', 20, 2_600_000), teaser = up('sh1', 'BLOOD IN YOUR EYES OUT NOW', 30, 9_000_000, 20), other = up('omv1', 'Tove Lo - Blood In Your Eyes (Official Video)', 60, 5_000_000);
+const places = { artists: ['Tove Lo', 'CHVRCHES', 'bed', 'KayMuni Official', 'The Vaccines'].map(name => ({ name, href: `/watcher/${name}` })), videos: [{ artist: 'Tove Lo', uploads: [teaser, other, live] }, { artist: 'CHVRCHES', uploads: [up('ch1', 'CHVRCHES - Evil (Official Music Video)', 40, 445_000)] }, { artist: 'bed', uploads: [up('bed1', 'bed - Royal Blue', 9, 5)] }] };
+const seen = lookFor('Tove Lo\'s live song is flying; try CHVRCHES next\nAmong the busiest channels, "Blood In Your Eyes" live in Stockholm stands out, with 2.6M views.\n- Check footage: look for a CHVRCHES performance of "Royal Blue" before bed.', places);
+assert.deepEqual(seen.artists.map(a => a.name), ['Tove Lo', 'CHVRCHES']);
+assert.deepEqual(seen.videos.map(v => v.id), ['live1'], 'the live one they meant, and nothing for a song that isn’t out');
+assert.deepEqual(lookFor('KayMuni and Vaccines are both close.', places).artists.map(a => a.name), ['KayMuni Official', 'The Vaccines']);
+const cardiff = { videos: [{ artist: 'The Vaccines', uploads: [up('r18', 'The Vaccines - I Always Knew (Live from Reading Festival, 2018)', 900, 11_000), up('cdf', 'I Always Knew live from Cardiff', 20, 4_000, 30)] }] };
+assert.equal(lookFor('Ask for all of "I Always Knew" live from Cardiff.', cardiff).videos[0].id, 'cdf', 'the clip they’re talking about, not an older one');
+assert.deepEqual(lookFor('Make a Short from "Evil".', { videos: [places.videos[1]] }).videos.map(v => v.id), ['ch1']);
 console.log('Ask: channel lists and artists passed.');

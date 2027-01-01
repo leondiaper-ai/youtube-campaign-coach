@@ -2,6 +2,7 @@ import { ASK_HOLD, askBrief, askCost, figure } from '@/lib/coach/ask';
 import { daysSince, weekEnded, deriveFromLive, type LiveSnap, type RecentUpload } from '@/lib/artists';
 import { PRACTICE } from '@/lib/deepdive/practice';
 import type { FormatPerformance } from '@/lib/formatPerformance';
+import { lastReleases, rhythm, songList } from './intel';
 import { lessons, ownDive } from './know';
 import { LEAD_MAX } from './lead';
 import { kindsOut, whatsMissing } from '@/lib/missing';
@@ -17,10 +18,12 @@ const NOTES = `- A month or place in a title is when or where it was filmed. It'
 - "releases" are the dates in the team's own plans. An artist with none may still have something coming that nobody has added.
 - "whats_missing" is what their own page says is missing. If they ask, that's the answer. Say it first, in a few words, then what to do about it.
 - "full_videos_by_kind" is how many of each we can see and when the last one went up. A kind that stopped months ago is a gap, most of all when it's what the artist is known for.
+- "last_releases" is how their last songs went out, newest first, counted from the day the first full video went up. Shorts are counted whether or not they're about that song.
 - Lifetime views favour older videos. Don't call a new video weak because an old one has more.`;
 export const ROSTER_BRIEF = askBrief(`You help a music team look after their artists' YouTube channels. You're given one line on each channel as JSON, then a question.`,
   `${NOTES}
 - "asked_about" is the full detail on the artists they named. If it's there, the question is about them: answer from it, not from "on_their_screen", which is about other channels. Its "do_next" is what that artist's own page says to do, so don't go against it.
+- When you say something is working, name the video that shows it, in quotation marks, so they can go and watch it.
 - "on_this_list_too" are the channels with no figures here. If the question is about everyone, say you looked at the busiest ones. If it's about one of these, or a name you can't place, say to open that artist's page and ask there.`);
 export const ARTIST_BRIEF = askBrief(`You help a music team run one artist's YouTube channel. You're given what we know about the channel as JSON, then a question.`, NOTES);
 
@@ -110,6 +113,8 @@ export function artistFacts(today: string, channel: Channel, more: { moments?: M
       .concat(formats.shorts ? [`Shorts: a typical one gets ${figure(formats.shorts.median)} views (${formats.shorts.count} uploads)`] : []),
     whats_missing: whatsMissing(more.everything ?? out, !!more.whole, Date.now(), formats?.support[0]?.type)?.says,
     full_videos_by_kind: kinds(more.everything ?? out),
+    last_releases: lastReleases(channel.name, more.everything ?? out),
+    ...(more.short ? {} : { songs: songList(channel.name, more.everything ?? out, more.moving), ...rhythm(more.whole ? more.everything ?? out : out) }),
     not_found_on_the_channel: more.gaps?.slice(0, 8),
     comments: newest.flatMap(u => u.topComments ?? []).sort((a, z) => z.likeCount - a.likeCount).slice(0, 6).map(c => c.text.replace(/\s+/g, ' ').slice(0, 160)),
     our_deep_dive: ownDive(channel.name, more.everything ?? out),
