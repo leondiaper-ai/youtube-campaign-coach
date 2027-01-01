@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   const store = !KEY || process.env.VERCEL_ENV === 'production' ? null : await comeStore();
   if (!store) return reply({ error: 'off' }, 404);
   if (!/^UC[\w-]{22}$/.test(c)) return reply({ error: 'bad channel' }, 400);
-  const keep = `surf:come:live:v3:${c}`, saved = await store.get(keep);
+  const keep = `surf:come:live:v4:${c}`, saved = await store.get(keep);
   if (saved) return reply(saved);
   const read = DREAM_ACTS[c] ? { name: DREAM_ACTS[c] } : await store.get<{ name: string }>(`surf:come:read:${c}`);
   if (!read) return reply({ error: 'unknown' }, 404);
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
       if (v.snippet.liveBroadcastContent !== 'none' || v.status?.embeddable === false || dur < 75 || dur > 14_400) continue;
       if (where?.blocked?.includes('GB') || (where?.allowed && !where.allowed.includes('GB'))) continue;
       // Footage of the night itself, for "time travel".
-      if (real?.test(title) && !/trailer|interview|behind the scenes|documentary|teaser/i.test(title) && there.length < 10) there.push({ id: v.id, title, song, year: String(v.snippet.publishedAt).slice(0, 4), views });
+      if (real?.test(title) && !/trailer|interview|behind the scenes|documentary|teaser|official audio|inside look|second look/i.test(title) && there.length < 10) there.push({ id: v.id, title, song, year: String(v.snippet.publishedAt).slice(0, 4), views });
       if (dur > 5400) continue;
       const kind = formatOf({ id: v.id, title, song, at: v.snippet.publishedAt, views, likes: null, comments: null, dur, kind: 'video', embed: true, hasLinks: false } as SurfVideo, name);
       if (NOT_A_SHOW.test(title)) continue;
