@@ -4,8 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
  * GET /api/surf/come?c=@handle (or a channel id)
  *
  * For "never played here": what fans across a whole channel say when they ask an artist to come to them.
- * YouTube searches every comment on the channel for a phrase, at 1 unit a phrase, so one artist costs about 12 units
- * of the daily allowance shared with the channel sync.
+ * YouTube searches the comments on a video for a phrase, at 1 unit each. Ten videos and seven phrases is about 70 units
+ * of the daily allowance shared with the channel sync. (Searching a whole channel at once fails on YouTube's side.)
  *
  * Returns the words, likes, date and video. Never who wrote it.
  */
@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 const KEY = process.env.YOUTUBE_API_KEY;
 const API = 'https://www.googleapis.com/youtube/v3/';
 /** A fixed list, so nobody can use this to search comments for anything else. */
-const ASKS = ['come to', 'please come', 'tour in', 'concert in', 'never come', 'love from', 'ven a', 'vengan a', 'vem para', 'venham', 'datang ke'];
+const ASKS = ['come to', 'please come', 'concert in', 'tour in', 'vengan a', 'venham', 'konser'];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function yt(path: string, params: Record<string, string>): Promise<any> {
@@ -37,18 +37,21 @@ export async function GET(req: NextRequest) {
   try {
     const ch = (await yt('channels', { part: 'snippet,statistics', ...(id ? { id: c } : { forHandle: c }) })).items?.[0];
     if (!ch) return reply({ error: 'not found' }, 404);
-    const seen = new Map<string, unknown>(), counts: Record<string, number | string> = {};
-    await Promise.all(ASKS.map(async searchTerms => {
+    const seen = new Map<string, unknown>(), counts: Record<string, number> = {}, errors: Record<string, number> = {};
+    const keep = (items: any[]) => { for (const t of items) {
+      const s = t.snippet.topLevelComment.snippet;
+      if (s.authorChannelId?.value !== ch.id) seen.set(t.id, { text: String(s.textDisplay).slice(0, 400), likes: Number(s.likeCount ?? 0), at: String(s.publishedAt).slice(0, 10), video: t.snippet.videoId ?? null, id: t.id });
+    } };
+    // YouTube's own list of the channel's most popular videos.
+    const videos = ((await yt('playlistItems', { part: 'contentDetails', maxResults: '10', playlistId: 'UULP' + ch.id.slice(2) })).items ?? []).map((x: any) => x.contentDetails.videoId as string);
+    const jobs = videos.flatMap((videoId: string) => ASKS.map(searchTerms => ({ videoId, searchTerms })));
+    for (let i = 0; i < jobs.length; i += 14) await Promise.all(jobs.slice(i, i + 14).map(async (job: { videoId: string; searchTerms: string }) => {
       try {
-        const j = await yt('commentThreads', { part: 'snippet', allThreadsRelatedToChannelId: ch.id, searchTerms, order: 'relevance', maxResults: '100', textFormat: 'plainText' });
-        counts[searchTerms] = j.items?.length ?? 0;
-        for (const t of j.items ?? []) {
-          const s = t.snippet.topLevelComment.snippet;
-          if (s.authorChannelId?.value === ch.id) continue;
-          seen.set(t.id, { text: String(s.textDisplay).slice(0, 400), likes: Number(s.likeCount ?? 0), at: String(s.publishedAt).slice(0, 10), video: t.snippet.videoId ?? null, id: t.id });
-        }
-      } catch (e) { counts[searchTerms] = String((e as Error).message); }
+        const j = await yt('commentThreads', { part: 'snippet', ...job, order: 'relevance', maxResults: '100', textFormat: 'plainText' });
+        counts[job.searchTerms] = (counts[job.searchTerms] ?? 0) + (j.items?.length ?? 0);
+        keep(j.items ?? []);
+      } catch (e) { const m = String((e as Error).message); errors[m] = (errors[m] ?? 0) + 1; }
     }));
-    return reply({ name: ch.snippet.title, channel: ch.id, subscribers: Number(ch.statistics.subscriberCount ?? 0), readAt: new Date().toISOString(), counts, comments: Array.from(seen.values()) });
+    return reply({ name: ch.snippet.title, channel: ch.id, subscribers: Number(ch.statistics.subscriberCount ?? 0), readAt: new Date().toISOString(), counts, errors, videos: videos.length, comments: Array.from(seen.values()) });
   } catch (e) { return reply({ error: String((e as Error).message) }, 502); }
 }
