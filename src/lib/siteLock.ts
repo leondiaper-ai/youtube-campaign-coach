@@ -62,7 +62,7 @@ const only = (q: URLSearchParams, name: string) => { const all = q.getAll(name);
 /** Read by decks and the pages we send out. Public YouTube figures, and never a plan. */
 const OPEN_READS = /^(full-catalogue|campaign-cover|channel-shelf|channel-spotlight|artist-live|comment-scan|video-series|video-stats|debug\/snapshots|label-watch|foundry|weekly-snapshots|format-split|conversion|sync-meta|partner-briefing|chartmetric\/territories\/[^/]+|fan-response\/[^/]+|campaign-behaviour\/[^/]+)$/;
 /** These check a secret or a login of their own. */
-const OWN_LOCK = /^(site-lock|mcp|cron\/.+|market-watch\/.+|deep-dive\/.+|surf(\/.+)?|admin\/.+|chartmetric\/uk-batch)$/;
+const OWN_LOCK = /^(site-lock|usage|mcp|cron\/.+|market-watch\/.+|deep-dive\/.+|surf(\/.+)?|admin\/.+|chartmetric\/uk-batch)$/;
 const OWN_LOCK_POST = /^(research-review|intelligence|intelligence\/verification-run|uk-landscape\/(ingest|classify)|debug\/repair-snapshots)$/;
 /** A label's own pages call these. Each one checks what it's sent belongs to that label. */
 const LABEL_ROUTES = /^(coach(\/.+)?|active-campaigns|campaign-notes|artists)$/;

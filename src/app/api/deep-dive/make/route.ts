@@ -7,6 +7,7 @@ import { bank, bankOld, learnFrom, lessons, lookAgain } from '@/lib/deepdive/lea
 import { accessOf, canOpen, canSee, claim, keep, ours, stamp, whois, type Access } from '@/lib/deepdive/people';
 import { beside, facts, isApproved, keepFact } from '@/lib/deepdive/market';
 import { hideable, veil } from '@/lib/deepdive/veil';
+import { broke } from '@/lib/usageBroke';
 import { count, ticksFor } from '@/lib/deepdive/pulse';
 import { load, mayFill, mayWrite, save, visitor } from '@/lib/deepdive/store';
 import { started } from '@/lib/deepdive/after';
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
     after(async () => { try { await bank(read); await bankOld(); for (let i = 0; i < 2 && await lookAgain(readChannel, mayFill); i++) console.log('[deep-dive/learn] looked again'); } catch (e) { console.error('[deep-dive/learn]', e instanceof Error ? e.message : e); } });
     return res;
   } catch (e) {
-    console.error('[deep-dive/make]', e instanceof Error ? e.message : e);
+    console.error('[deep-dive/make]', e instanceof Error ? e.message : e); await broke('bloom', 'making a deep dive');
     return NextResponse.json({ error: 'broke' }, { status: 502 });
   }
 }

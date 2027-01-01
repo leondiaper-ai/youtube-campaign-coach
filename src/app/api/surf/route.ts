@@ -1,3 +1,4 @@
+import { broke } from '@/lib/usageBroke';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   archetype, artistName, buildSurf, chooseChannel, commentScore, dropName, mixComments, nameKey, parseArtistName, parseChannelInput, parseIsoDuration, pickComments, songName,
@@ -285,6 +286,7 @@ export async function GET(req: NextRequest) {
     const [mine, today] = await Promise.all([store.incr(hourKey), store.incr(dayKey)]);
     await Promise.all([store.expire(hourKey, 3600), store.expire(dayKey, 172_800)]);
     if (mine > HOURLY_PER_VISITOR || today > DAILY_LOOKUPS) {
+      if (!saved && today > DAILY_LOOKUPS) await broke('surf', 'our daily limit on lookups');
       return saved ? send(saved) : say(429, mine > HOURLY_PER_VISITOR ? 'slow' : 'full');
     }
 
@@ -319,7 +321,7 @@ export async function GET(req: NextRequest) {
     await Promise.all([store.set(keepKey({ id: result.channel.id }), result, { ex: KEEP_SECONDS }), ...at.map(x => store.set(x, result.channel.id, { ex: 30 * 86_400 })), store.sadd('surf:known', result.channel.id), store.hset('fans:names', { [result.channel.id]: result.channel.name })]);
     return send(result);
   } catch (e) {
-    console.error('[surf]', e instanceof Error ? e.message : e);
+    console.error('[surf]', e instanceof Error ? e.message : e); await broke('surf', e instanceof YouTubeError && /quota|rateLimit/i.test(e.reason) ? 'YouTube’s daily limit' : 'loading an artist');
     return say(e instanceof YouTubeError && /quota|rateLimit/i.test(e.reason) ? 429 : 502, e instanceof YouTubeError && /quota|rateLimit/i.test(e.reason) ? 'full' : 'broke');
   }
 }

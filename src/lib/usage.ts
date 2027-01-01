@@ -21,9 +21,36 @@ export function counted(parts: string[], q: URLSearchParams): string | null {
   return NAMES[first] ?? null;
 }
 
+/** Leon's own phone, once he's opened his private link. Its visits are never counted. */
+export const OWNER_COOKIE = 'usage_owner';
+export const WHO_KEY = (day: string, step: string) => `used:who:${day}:${step}`;
+export const KEEP_WHO = 90;
+
+/** How far into a tool an address is. Each of these is counted in people as well as opens, from this fixed list. */
+export function steps(method: string, parts: string[], q: URLSearchParams): string[] {
+  const reading = method === 'GET' || method === 'HEAD', first = parts[0];
+  if (!reading) {
+    if (parts[parts.length - 1] === 'ask') return first === 'growth' ? ['watcher:ask'] : first === 'coach' ? ['coach:ask'] : [];
+    return /^api\/(coach(\/(decisions|link-video|drive-assets))?|campaign-notes|active-campaigns)$/.test(parts.join('/')) ? ['coach:change'] : [];
+  }
+  if (first === 'deep-dive' && parts.length === 1) return ['bloom:in'];
+  const what = counted(parts, q);
+  if (what === 'Artist pages') return ['watcher:in', 'watcher:artist'];
+  if (what === 'Channel Health' || what === 'Channel behaviour' || what === 'Territory boards' || what?.startsWith('label:')) return ['watcher:in'];
+  if (what === 'Campaigns') return ['coach:in', 'coach:campaign'];
+  return what === 'Campaign list' || what === 'Active Campaigns' ? ['coach:in'] : [];
+}
+
+/** Which tool an address belongs to, for when something breaks or is slow. */
+export function toolOf(path: string): string {
+  const p = path.replace(/^\/(api\/)?/, '');
+  return /^deep-dive/.test(p) ? 'bloom' : /^surf/.test(p) ? 'surf' : /^(coach|campaign|active-campaigns)/.test(p) ? 'coach' : /^(growth|watcher|team|labels|artists|channel)/.test(p) ? 'watcher' : 'rest';
+}
+
 const ROBOT = /bot|crawl|spider|preview|facebookexternalhit|whatsapp|slack|embed|lighthouse|headless|curl|python|node|axios/i;
 /** A person opening a page: not a robot making a link preview, and not the browser fetching ahead in case they tap. */
-export const opened = (h: Headers) => !ROBOT.test(h.get('user-agent') ?? 'bot') && !h.get('next-router-prefetch') && !/prefetch/i.test(`${h.get('purpose') ?? ''}${h.get('sec-purpose') ?? ''}`)
+export const isRobot = (h: Headers) => ROBOT.test(h.get('user-agent') || 'bot');
+export const opened = (h: Headers) => !isRobot(h) && !h.get('next-router-prefetch') && !/prefetch/i.test(`${h.get('purpose') ?? ''}${h.get('sec-purpose') ?? ''}`)
   && (h.get('sec-fetch-dest') === 'document' || h.get('rsc') === '1');
 
 export type Row = { name: string; week: number; before: number; month: number };

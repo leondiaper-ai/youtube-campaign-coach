@@ -7,6 +7,7 @@ import { fanTaps, lens, mine, SURE, type Lens } from './lens';
 import { PRACTICE, type PracticeKey } from './practice';
 import { store } from './store';
 import type { Answers, Deck } from './types';
+import { DAY_KEY, KEEP_DAYS } from '../usage';
 
 const KEYS = Object.keys(PRACTICE), PAGES = Array.from(new Set(Object.values(PRACTICE).map(p => p.page as string)));
 /** Everything a page is allowed to count. Anything else is ignored. */
@@ -24,6 +25,9 @@ const month = (d = new Date()) => d.toISOString().slice(0, 7);
 export async function count(ticks: string[], owner: boolean) {
   const s = store(); if (!s || owner || process.env.VERCEL_ENV !== 'production' || !ticks.length) return;
   const key = `dd:pulse:${month()}`; await Promise.all(ticks.map(t => s.hincrby(key, t, 1)));
+  // The same few by the day, for Leon's private page.
+  const main = ticks.filter(t => t === 'made' || t === 'share' || t === 'open'), today = DAY_KEY(new Date().toISOString().slice(0, 10));
+  if (main.length) { await Promise.all(main.map(t => s.hincrby(today, `bloom:${t}`, 1))); await s.expire(today, KEEP_DAYS * 86_400); }
 }
 
 export type Row = { name: string; n: number };

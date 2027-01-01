@@ -34,7 +34,8 @@ export default function PrivacyPage() {
         <p className="m-0">Some pages also keep a draft plan or a setting in your own browser. Clearing your browser removes it.</p>
       </Part>
       <Part title="What we count">
-        <p className="m-0">We count how many times each part of the site is opened in a day, and keep those counts for about 13 months. For a label’s workspace, that’s how often that workspace was opened. We don’t record who opened it.</p>
+        <p className="m-0">We count how many times each part of the site is opened in a day, and keep those counts for about 13 months. For a label’s workspace, that’s how often that workspace was opened. We don’t record who opened it. To tell one person opening it three times from three people, we add a scrambled code made from your internet address and browser to a counter. The counter can say how many codes went in, but nobody can read them back out, and it goes after 90 days.</p>
+        <p className="m-0">We also count how long pages take to show, and which kind of page breaks when something goes wrong. Never what was on it.</p>
         <p className="m-0">To stop people guessing passwords or flooding the AI, we briefly keep a scrambled version of your internet address, for an hour at most.</p>
       </Part>
       <Part title="Who else is involved">

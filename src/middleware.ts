@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, type NextFetchEvent } from 'next/server';
 import { hasLabelSession, isLabelSlug, LABEL_COOKIE, labelOfMarket, labelOfRecord, labelPassword, sameSecret, sessionToken } from './lib/labelAccess';
-import { allowed, BOARD_COOKIE, gate, boardOpened, boardToken, KEEPER_COOKIE, readLock, redis, type Lock } from './lib/siteLock';
-import { counted, DAY_KEY, KEEP_DAYS, opened } from './lib/usage';
+import { allowed, BOARD_COOKIE, gate, boardOpened, boardToken, KEEPER_COOKIE, readLock, redis, siteSecret, type Lock } from './lib/siteLock';
+import { counted, DAY_KEY, isRobot, KEEP_DAYS, KEEP_WHO, opened, OWNER_COOKIE, steps, WHO_KEY } from './lib/usage';
 
 // Label workspaces have their own logins. Everything else of ours is behind the main site's, once Leon has turned it on (lib/siteLock.ts).
 const decoded = (part: string) => { try { return decodeURIComponent(part); } catch { return part; } };
@@ -10,11 +10,19 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
   const response = await checked(request);
   const parts = request.nextUrl.pathname.split('/').filter(Boolean).map(decoded), what = counted(parts, request.nextUrl.searchParams);
   // Counted only when it opened, only on the live site, and never Leon's own phone.
-  if (what && event && process.env.VERCEL_ENV === 'production' && request.method === 'GET' && response.headers.get('x-middleware-next') && opened(request.headers) && !request.cookies.has(KEEPER_COOKIE)) {
-    const key = DAY_KEY(new Date().toISOString().slice(0, 10));
-    event.waitUntil(redis([['HINCRBY', key, what, 1], ['EXPIRE', key, KEEP_DAYS * 86_400]]).catch(() => null));
+  const got = steps(request.method, parts, request.nextUrl.searchParams), viewing = request.method === 'GET';
+  if ((what && viewing || got.length) && event && process.env.VERCEL_ENV === 'production' && response.headers.get('x-middleware-next') && (viewing ? opened(request.headers) : !isRobot(request.headers)) && !request.cookies.has(KEEPER_COOKIE) && !request.cookies.has(OWNER_COOKIE)) {
+    event.waitUntil(tally(request, what && viewing ? what : null, got).catch(() => null));
   }
   return response;
+}
+
+/** Adds one to each count, and a scrambled code to a count of different people. Redis can say how many codes went in, but never list them. */
+async function tally(request: NextRequest, what: string | null, got: string[]) {
+  const day = new Date().toISOString().slice(0, 10), key = DAY_KEY(day), address = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${siteSecret()}:${address}:${request.headers.get('user-agent') ?? ''}`)));
+  const who = Array.from(bytes.slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+  await redis([...(what ? [['HINCRBY', key, what, 1]] : []), ...got.flatMap(s => [['HINCRBY', key, `step:${s}`, 1], ['PFADD', WHO_KEY(day, s), who], ['EXPIRE', WHO_KEY(day, s), KEEP_WHO * 86_400]]), ['EXPIRE', key, KEEP_DAYS * 86_400]]);
 }
 
 async function checked(request: NextRequest): Promise<NextResponse> {
