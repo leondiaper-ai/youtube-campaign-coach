@@ -34,10 +34,10 @@ export const dayOf = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 export const daysFrom = (ms: number, count: number) => Array.from({ length: count }, (_, i) => dayOf(ms - i * DAY));
 
 export const rate = (t: Tool, got: number[]) => got[t.from] > 0 ? Math.min(100, Math.round(got[t.to] / got[t.from] * 100)) : null;
-/** Where the biggest share of people stop, once there are enough to tell. */
+/** The step that loses the most people, once there are enough to tell. Most people, not the biggest percentage: an early leak matters more than a late one. */
 export function stuck(t: Tool, got: number[]): { at: number; lost: number } | null {
-  let worst: { at: number; lost: number } | null = null;
-  for (let i = 0; i < got.length - 1; i++) { if (got[i] < ENOUGH) continue; const lost = Math.round(Math.max(0, 1 - got[i + 1] / got[i]) * 100); if (lost > 0 && (!worst || lost > worst.lost)) worst = { at: i, lost }; }
+  let worst: { at: number; lost: number } | null = null, most = 0;
+  for (let i = 0; i < got.length - 1; i++) { if (got[i] < ENOUGH) continue; const gone = got[i] - got[i + 1]; if (gone > most) { most = gone; worst = { at: i, lost: Math.round(gone / got[i] * 100) }; } }
   return worst;
 }
 

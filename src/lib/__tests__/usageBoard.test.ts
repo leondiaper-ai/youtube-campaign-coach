@@ -39,6 +39,7 @@ const main = async () => {
   assert.deepEqual(b.broke, [{ tool: 'surf', part: 'loading an artist', n: 3, today: 3 }]);
   assert.deepEqual(b.speed, [{ tool: 'watcher', all: 40, slow: 25 }]);
   assert.equal(b.changes.length, 1); assert.deepEqual([b.changes[0].before, b.changes[0].after, b.changes[0].since, b.changes[0].sure], [null, 24, 5, false]);
+  assert.deepEqual(stuck(TOOLS[3], [76, 21, 5, 0]), { at: 0, lost: 72 }, 'losing 55 people matters more than losing 16');
   assert.equal(rate(TOOLS[0], [2, 5, 0]), 100, 'never over a hundred'); assert.equal(stuck(TOOLS[0], [19, 0, 0]), null);
 
   const at = (path: string, method = 'GET') => { const u = new URL(path, 'https://x.test'); return steps(method, u.pathname.split('/').filter(Boolean), u.searchParams); };

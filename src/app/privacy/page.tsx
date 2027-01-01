@@ -36,7 +36,7 @@ export default function PrivacyPage() {
       <Part title="What we count">
         <p className="m-0">We count how many times each part of the site is opened in a day, and keep those counts for about 13 months. For a label’s workspace, that’s how often that workspace was opened. We don’t record who opened it. To tell one person opening it three times from three people, we add a scrambled code made from your internet address and browser to a counter. The counter can say how many codes went in, but nobody can read them back out, and it goes after 90 days.</p>
         <p className="m-0">We also count how long pages take to show, and which kind of page breaks when something goes wrong. Never what was on it.</p>
-        <p className="m-0">To stop people guessing passwords or flooding the AI, we briefly keep a scrambled version of your internet address, for an hour at most.</p>
+        <p className="m-0">To stop people guessing passwords, flooding the AI or upsetting the counts, we briefly keep a scrambled version of your internet address, for an hour at most.</p>
       </Part>
       <Part title="Who else is involved">
         <p className="m-0">Vercel hosts the site and Upstash stores what’s saved. Anthropic answers questions. Some pictures, videos and figures load from YouTube or Chartmetric. Vercel and YouTube can see your internet address when your browser loads something from them, as with any website, and YouTube may set its own cookies if you play a video.</p>
@@ -48,7 +48,7 @@ export default function PrivacyPage() {
       </Part>
       <Part title="Your rights">
         <p className="m-0">You can ask what we hold about you, and ask us to correct or delete it. In the UK you can also complain to the <Out href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</Out>.</p>
-        <p className="m-0 text-[15px]">Last updated 27 December 2026.</p>
+        <p className="m-0 text-[15px]">Last updated 1 January 2027.</p>
       </Part>
     </article>
   </main>;

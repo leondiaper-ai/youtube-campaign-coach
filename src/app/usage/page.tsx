@@ -18,10 +18,10 @@ function Card({ c }: { c: Board['cards'][number] }) {
   return <section className="rounded-[28px] p-5 sm:p-7 text-[#111]" style={{ background: `radial-gradient(120% 120% at 0% 0%, ${t.c[1]}, ${t.c[0]})` }}>
     <div className="flex items-baseline justify-between gap-3"><h2 className="bigtype m-0 text-[30px] leading-none">{t.name}</h2><a href={t.href} className="text-[15px] font-bold underline underline-offset-4 py-2">Open</a></div>
     <p className="m-0 mt-4 flex items-end gap-3"><b className="bigtype text-[clamp(5rem,24vw,8rem)] leading-[.8]">{c.rate === null ? '–' : `${c.rate}%`}</b>{moved !== null && <span className="pb-1 text-[16px] font-bold">{moved > 0 ? `up from ${c.was}%` : moved < 0 ? `down from ${c.was}%` : 'same as last week'}</span>}</p>
-    <p className="m-0 mt-3 text-[17px] font-semibold leading-snug">{t.says}, last 7 days</p>
+    <p className="m-0 mt-3 text-[17px] font-semibold leading-snug">{t.says}, last 7 days{c.rate !== null && !enough ? `. Only ${week[t.from]} so far, so don’t read much into it` : ''}</p>
     <ul className="list-none p-0 m-0 mt-5 grid gap-2.5">{t.steps.map((s, i) => <li key={s.label} className="text-[16px] font-semibold"><span className="flex justify-between gap-3"><span>{s.label}</span><b className="tabular-nums">{week[i].toLocaleString('en-GB')}</b></span><span aria-hidden className="block mt-1 h-[8px] rounded-full bg-black/10"><span className="block h-full rounded-full bg-[#111]" style={{ width: `${Math.round(week[i] / most * 100)}%` }} /></span></li>)}</ul>
     {c.back && c.back.last > 0 && <p className="m-0 mt-4 text-[16px] font-semibold">{c.back.again} of last week’s {c.back.last} {c.back.last === 1 ? 'person' : 'people'} came back</p>}
-    <p className="m-0 mt-5 pt-4 border-t border-black/20 text-[16px] font-semibold leading-snug">{c.stuck ? <><b>Fix this first: </b>{t.fix[c.stuck.at]}</> : `Too early to say what to fix. It needs about ${ENOUGH} ${t.unit} in a week.`}</p>
+    <p className="m-0 mt-5 pt-4 border-t border-black/20 text-[16px] font-semibold leading-snug">{c.stuck ? <><b>Fix this first: </b>{t.fix[c.stuck.at]} {c.stuck.lost}% stop there.</> : `Too early to say what to fix. It needs about ${ENOUGH} ${t.unit} in a week.`}</p>
   </section>;
 }
 
