@@ -175,39 +175,39 @@ function runTests(): TestResult[] {
 
   test('detectViewFreshness returns stale when viewTotal unchanged for significant channel', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-05-01', subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-07', subs: 100100, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 100100, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     eq(detectViewFreshness(history, 100000), 'stale');
   });
 
   test('detectViewFreshness returns fresh when viewTotal changed', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-05-01', subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-07', subs: 100100, views: 5050000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 100100, views: 5050000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     eq(detectViewFreshness(history, 100000), 'fresh');
   });
 
   test('detectViewFreshness returns fresh for small channel even with unchanged views', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-05-01', subs: 500, views: 10000, uploads30d: 1, shorts30d: 0, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-07', subs: 500, views: 10000, uploads30d: 1, shorts30d: 0, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 500, views: 10000, uploads30d: 1, shorts30d: 0, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 500, views: 10000, uploads30d: 1, shorts30d: 0, upcomingCount: 0, lastUploadAt: null },
     ];
     eq(detectViewFreshness(history, 500), 'fresh');
   });
 
   test('detectViewFreshness returns insufficient_history with only 1 snapshot', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-05-07', subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     eq(detectViewFreshness(history, 100000), 'insufficient_history');
   });
 
   test('detectViewFreshness returns unavailable when latest views is null', () => {
     const history: ChannelSnapshot[] = [
-      { ts: '2026-05-01', subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
-      { ts: '2026-05-07', subs: 100100, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(6), subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
+      { ts: back(0), subs: 100100, views: null, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: null },
     ];
     eq(detectViewFreshness(history, 100000), 'unavailable');
   });
@@ -219,10 +219,10 @@ function runTests(): TestResult[] {
       lastUploadAt: '2026-05-05', recentUploads: [],
     };
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-20', subs: 99800, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
-      { ts: '2026-04-25', subs: 99900, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
-      { ts: '2026-05-01', subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
-      { ts: '2026-05-07', subs: 100100, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
+      { ts: back(17), subs: 99800, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
+      { ts: back(12), subs: 99900, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
+      { ts: back(6), subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
+      { ts: back(0), subs: 100100, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
     ];
     const nc = normalizeChannelData(snap, history);
     eq(nc.viewDataFreshness, 'stale');
@@ -239,10 +239,10 @@ function runTests(): TestResult[] {
       lastUploadAt: '2026-05-05', recentUploads: [],
     };
     const history: ChannelSnapshot[] = [
-      { ts: '2026-04-20', subs: 99800, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
-      { ts: '2026-04-25', subs: 99900, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
-      { ts: '2026-05-01', subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
-      { ts: '2026-05-07', subs: 100100, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
+      { ts: back(17), subs: 99800, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
+      { ts: back(12), subs: 99900, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
+      { ts: back(6), subs: 100000, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
+      { ts: back(0), subs: 100100, views: 5000000, uploads30d: 5, shorts30d: 2, upcomingCount: 0, lastUploadAt: '2026-05-05' },
     ];
     const nc = normalizeChannelData(snap, history);
     // rawDelta returns null for non-meaningful deltas
