@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nextMove, readLately, shortName, type Mover, type NextMoveInput } from '../nextMove';
-import { groupWeeklyInsights } from '../weeklyInsights';
+import { computeInsights, groupWeeklyInsights } from '../weeklyInsights';
+import type { RowData } from '@/components/ChannelHealthBoard';
 import type { RecentUpload } from '../artists';
 
 const now = Date.parse('2026-12-27T12:00:00Z'), ago = (d: number) => new Date(now - d * 86_400_000).toISOString();
@@ -77,6 +78,16 @@ test('a week that ended a while ago isn’t called this week', () => {
 test('Channel Health names each artist once and keeps the rest of what it found', () => {
   const groups = groupWeeklyInsights([{ slug: 'a', text: 1 }, { slug: 'b', text: 2 }, { slug: 'a', text: 3 }]);
   assert.equal(groups.length, 2); assert.equal(groups[0].related.length, 1);
+});
+
+test('the second finding on a card never says the first one again', () => {
+  const row = (more: object) => ({ slug: 'cowboy', name: 'Cowboy Hunters', subs: 20_000, subs7Delta: 600, views7Delta: 83_000, viewsWoW: null, uploads30d: 0, shorts30d: 0,
+    movementConfidence: 'high', confidence: 'HIGH', recentUploadFresh: true, viewDataFreshness: 'fresh', ...more }) as unknown as RowData;
+  const card = (more = {}) => { const [lead] = groupWeeklyInsights(computeInsights([row(more)])); return [lead.text, ...lead.related.map(r => r.text)]; };
+  assert.deepEqual(card(), ['Cowboy Hunters: +83K views and +600 subscribers in 7 days, no recent uploads']);
+  assert.deepEqual(card({ viewsWoW: -39 }).slice(1), ['Cowboy Hunters: views down 39% on last week']);
+  // Something new still gets said, without the views a second time.
+  assert.deepEqual(card({ views7Delta: 32_000, uploads30d: 2, shorts30d: 1, viewsWoW: 39 }), ['Cowboy Hunters: +600 subscribers this week alongside 32K views', 'Cowboy Hunters: views up 39% week on week']);
 });
 
 test('each move comes with one thing to check in YouTube Studio', () => {
