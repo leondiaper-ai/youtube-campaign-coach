@@ -8,7 +8,7 @@ import { ROSTER_COMMENTS_PER_1K, type CommentDemand } from '@/lib/commentDemand'
 import { useState, useMemo, useCallback, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { fmtNum, subsReadFlat, subsStep, trustedViewDelta, type ChannelState, type ArtistClassification } from '@/lib/artists';
+import { fmtNum, subsReadFlat, subsStep, trustedViewDelta, weekEnded, type ChannelState, type ArtistClassification } from '@/lib/artists';
 import Sparkline from './Sparkline';
 import ChannelAuditButton from './ChannelAuditButton';
 import ShareSnapshot from './ShareSnapshot';
@@ -903,6 +903,8 @@ export default function ChannelHealthBoard({
 
           // A channel this size doesn't get no views in a week. YouTube just hasn't updated the total.
           const notInYet = effectiveViews7 === 0 && (r.totalViews ?? 0) >= 100_000;
+          // YouTube is days behind on this one, so say which week it is.
+          const lateWeek = r.views7Delta == null && hasLKGViews && effectiveViews7 != null && r.lastKnownGoodDaysAgo != null ? weekEnded(r.lastKnownGoodDaysAgo) : null;
           const fmtViews7 = notInYet ? 'Not in yet' : effectiveViews7 != null
             ? fmtDelta(effectiveViews7)
             : viewsUnavailable ? 'Updating' : '—';
@@ -1030,7 +1032,7 @@ export default function ChannelHealthBoard({
                   {fmtSubs7Label}
                 </div>
                 <div data-l="Views, 7 days" className="text-right text-[14px] tabular-nums font-bold" style={viewsColor ? { color: viewsColor } : { color: '#6a645b' }}>
-                  {fmtViews7}
+                  {fmtViews7}{lateWeek && <small className="block text-[13px] font-medium text-secondary">to {lateWeek}</small>}
                 </div>
                 <div className="text-right text-[13px] tabular-nums font-bold" style={{ color: wowColor(r.viewsWoW) }}>
                   {r.viewsWoW != null ? `${r.viewsWoWApprox ? '~' : ''}${fmtPct(r.viewsWoW)}` : '—'}

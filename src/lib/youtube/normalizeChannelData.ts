@@ -14,7 +14,7 @@
 import type { LiveSnap, Artist } from '../artists';
 import { daysSince } from '../artists';
 import type { ChannelSnapshot } from '../snapshots';
-import { deltaOver, channelDeltaSince, seriesForField, detectViewFreshness, detectSubsFreshness } from '../snapshots';
+import { deltaOver, THIS_WEEK_DAYS, channelDeltaSince, seriesForField, detectViewFreshness, detectSubsFreshness } from '../snapshots';
 import type { ViewFreshness } from '../snapshots';
 import type { CachedSnap } from '../kvCache';
 
@@ -939,14 +939,15 @@ function deriveLastKnownGoodMovement(
     if (!baseline) continue;
     if (baseline.ts === curr.ts) continue;
 
-    const viewsDelta = (curr.views != null && baseline.views != null)
+    // A day whose views aren't in yet can't end a week.
+    const viewsDelta = (curr.views != null && !curr.late && baseline.views != null)
       ? curr.views - baseline.views : null;
     const subsDelta = (curr.subs != null && baseline.subs != null)
       ? curr.subs - baseline.subs : null;
 
-    // Only accept if at least one metric shows real (non-zero) movement
+    // Only accept if at least one metric shows real (non-zero) movement. When views are late, wait for the week they're in for.
     const hasRealMovement = (viewsDelta != null && viewsDelta !== 0) ||
-                            (subsDelta != null && subsDelta !== 0);
+                            (!curr.late && subsDelta != null && subsDelta !== 0);
 
     if (hasRealMovement) {
       const daysAgo = Math.floor((Date.now() - currTs) / 86400000);
@@ -1572,10 +1573,10 @@ function buildMissingReasons(
 
 /** Compare adjacent observed intervals, normalised to daily rates. */
 export function observedViewsWoW(history: ChannelSnapshot[], displayedViews7d?: number | null): number | null {
-  const valid = history.filter(h => h.views != null && Number.isFinite(h.views) && Number.isFinite(Date.parse(h.ts)))
+  const valid = history.filter(h => h.views != null && !h.late && Number.isFinite(h.views) && Number.isFinite(Date.parse(h.ts)))
     .sort((a,b) => Date.parse(a.ts)-Date.parse(b.ts));
   const latest = valid[valid.length-1];
-  if (!latest || Date.now()-Date.parse(latest.ts)>3*86400000) return null;
+  if (!latest || Date.now()-Date.parse(latest.ts)>(THIS_WEEK_DAYS+1)*86400000) return null;
   const day = 86400000;
   let best: {score:number; value:number} | null = null;
   for (const mid of valid) {

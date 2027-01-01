@@ -22,7 +22,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { ARTISTS, mergeArtistLists } from '@/lib/artists';
 import type { RecentUpload } from '@/lib/artists';
 import { readLiveSnap, readLiveSnapByHandle } from '@/lib/kvCache';
-import { readHistory, type ChannelSnapshot } from '@/lib/snapshots';
+import { readSavedHistory, type ChannelSnapshot } from '@/lib/snapshots';
 import { readChannelMapping } from '@/lib/kvCache';
 import { listCustomArtists } from '@/lib/artistStore';
 import { CAMPAIGN_CONFIGS } from '@/lib/campaignConfig';
@@ -672,7 +672,7 @@ export async function GET(
   // ── Read data ──
   const [liveSnap, history] = await Promise.all([
     readLiveSnap(channelId),
-    readHistory(channelId),
+    readSavedHistory(channelId),
   ]);
 
   if (!liveSnap || history.length < 2) {

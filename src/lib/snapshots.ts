@@ -16,7 +16,46 @@ export type ChannelSnapshot = {
   shorts30d: number;
   upcomingCount: number;
   lastUploadAt: string | null;
+  /** Never saved, only set on reading: YouTube hasn't moved the views total since before this day. */
+  late?: boolean;
 };
+
+/**
+ * YouTube can leave a channel's views total alone for weeks, then move it all at once. Pendulum's sat still for 36 days, and
+ * the day it moved every board said 4.1M views in a week. So each rise is shared over the days since the total last moved,
+ * and the days after its last move are marked `late`: nothing about them is in yet. What's saved stays as YouTube gave it.
+ *
+ * Everything reads history through here, so a page that takes one day from another gets the same answer as every other page.
+ */
+const DAY = 86_400_000;
+const dayOf = (h: { ts: string }) => Date.parse(h.ts.slice(0, 10));
+/** A small channel really can have a week with no views. Past this many days we believe it. */
+const QUIET_DAYS = 7;
+
+export function settleTotals(history: ChannelSnapshot[]): ChannelSnapshot[] {
+  const out = history.map(h => ({ ...h })), seen = out.flatMap((h, i) => h.views != null && Number.isFinite(dayOf(h)) ? [i] : []);
+  if (seen.length < 2) return out;
+  let moved = seen[0], first = true;
+  for (const i of seen.slice(1)) {
+    const from = history[moved].views!, to = history[i].views!;
+    if (to === from) continue;
+    const days = dayOf(out[i]) - dayOf(out[moved]);
+    // We can't tell how long the first rise took to build up, so the days before it say nothing.
+    for (let k = moved; k < i; k++) if (first) out[k].views = null; else if (k > moved && days > 0) out[k].views = Math.round(from + (to - from) * (dayOf(out[k]) - dayOf(out[moved])) / days);
+    moved = i; first = false;
+  }
+  const last = out[out.length - 1], small = (last.subs ?? 0) <= 50_000 && history[moved].views! <= 1_000_000;
+  if (!small || dayOf(last) - dayOf(out[moved]) <= QUIET_DAYS * DAY) for (const i of seen) if (i > moved) out[i].late = true;
+  return out;
+}
+
+/** The newest day YouTube has really given us views for, and how many days behind the latest reading that is. */
+export function viewsIn(history: ChannelSnapshot[]): { upTo: ChannelSnapshot | undefined; behind: number } {
+  const upTo = [...history].reverse().find(h => h.views != null && !h.late);
+  return { upTo, behind: upTo ? Math.round((dayOf(history[history.length - 1]) - dayOf(upTo)) / DAY) : 0 };
+}
+/** A week that ended this recently is still this week. Older than that, a page has to say when it ended. */
+export const THIS_WEEK_DAYS = 3;
 
 const MAX_HISTORY = 180;
 
@@ -100,7 +139,11 @@ export async function writeSnapshot(channelId: string, snap: LiveSnap) {
   await store.set(key, trimmed);
 }
 
-export async function readHistory(channelId: string): Promise<ChannelSnapshot[]> {
+/** A channel's daily totals, with YouTube's late jumps shared out. */
+export const readHistory = async (channelId: string): Promise<ChannelSnapshot[]> => settleTotals(await readSavedHistory(channelId));
+
+/** Exactly what was saved. For anything that writes it back, or works out daily views for itself. */
+export async function readSavedHistory(channelId: string): Promise<ChannelSnapshot[]> {
   const store = await kv();
   if (!store) return [];
   const history = (await store.get(`snap:${channelId}`)) as ChannelSnapshot[] | null;
@@ -152,7 +195,7 @@ export async function readHistories(
   chunks.forEach((chunk, ci) => {
     const batch = batches[ci] ?? [];
     chunk.forEach((id, i) => {
-      result.set(id, batch[i] ?? []);
+      result.set(id, settleTotals(batch[i] ?? []));
     });
   });
 
@@ -165,11 +208,8 @@ export async function readHistories(
  * Detect whether a channel's view data is stale (YouTube API returning
  * the same viewCount total across consecutive snapshots).
  *
- * Stale criteria:
- *   1. Channel is "significant" — totalSubs > 50K OR totalViews > 1M
- *   2. The 7d views delta is exactly 0
- *   3. The latest snapshot viewTotal equals the previous snapshot's viewTotal
- *      (i.e. YouTube literally returned the same number twice)
+ * Stale when:
+ *   YouTube last moved the total more than THIS_WEEK_DAYS ago. `settleTotals` has already let small channels have a quiet week
  *
  * Returns a freshness classification.
  */
@@ -177,7 +217,7 @@ export type ViewFreshness = 'fresh' | 'stale' | 'insufficient_history' | 'unavai
 
 export function detectViewFreshness(
   history: ChannelSnapshot[],
-  subs: number | null,
+  _subs?: number | null,
 ): ViewFreshness {
   // No history at all → unavailable
   if (history.length === 0) return 'unavailable';
@@ -194,13 +234,8 @@ export function detectViewFreshness(
   const prev = [...history].slice(0, -1).reverse().find(h => h.views != null);
   if (!prev) return 'insufficient_history';
 
-  // Check if channel is "significant" enough for stale detection to apply.
-  // Small channels can genuinely have 0 views growth.
-  const isSignificant = (subs != null && subs > 50_000) || last.views > 1_000_000;
-  if (!isSignificant) return 'fresh';
-
-  // Core stale check: YouTube returned identical viewCount totals
-  if (last.views === prev.views) return 'stale';
+  // A day or two behind is normal. Past that, this week's views aren't in.
+  if (viewsIn(history).behind > THIS_WEEK_DAYS) return 'stale';
 
   return 'fresh';
 }
@@ -232,13 +267,19 @@ export function detectSubsFreshness(
 
 // --- helpers for consumers ---
 
-export function deltaOver(history: ChannelSnapshot[], days: number, field: 'subs' | 'views') {
+/** `to: 'now'` counts up to the latest reading, for "since this date" figures. A week ends on the last day YouTube gave us. */
+export function deltaOver(history: ChannelSnapshot[], days: number, field: 'subs' | 'views', to: 'in' | 'now' = 'in') {
   if (history.length < 2) return null;
-  const last = history[history.length - 1];
+  const latest = history[history.length - 1];
 
   // SAFETY: if the latest snapshot has a null value for this field,
   // we cannot compute a delta. Return null instead of producing a fake zero.
-  if (last[field] == null) return null;
+  if (latest[field] == null) return null;
+
+  const { upTo, behind } = viewsIn(history), ends = field === 'views' && to === 'in';
+  // Too far behind to call it this week. A month can be a little later than a week can.
+  if (ends && behind > Math.max(THIS_WEEK_DAYS, days * .3)) return null;
+  const last = ends && upTo ? upTo : latest;
 
   // Anchor cutoff to the latest snapshot, not Date.now().
   // If the cron hasn't run recently, using Date.now() makes the cutoff

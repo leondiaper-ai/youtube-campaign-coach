@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readChannelMapping } from '@/lib/kvCache';
-import { readHistory } from '@/lib/snapshots';
+import { readSavedHistory } from '@/lib/snapshots';
 
 /**
  * GET /api/debug/snapshots?handle=@KTrap1
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'no_channel_mapping', handle }, { status: 404 });
   }
 
-  const history = await readHistory(channelId);
+  const history = await readSavedHistory(channelId);
 
   // Compute what deltaOver would return for 7d views
   const now = Date.now();

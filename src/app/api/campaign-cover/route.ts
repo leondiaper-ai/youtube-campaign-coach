@@ -666,7 +666,7 @@ export async function GET(req: NextRequest) {
          cutoffs. Labelling that "17 days" would be a guess dressed as a
          measurement, so the window is read back off the snapshots the
          delta was actually computed from. */
-      const v = deltaOver(hist, daysSinceBaseline, 'views');
+      const v = deltaOver(hist, daysSinceBaseline, 'views', 'now');
       const sub = deltaOver(hist, daysSinceBaseline, 'subs');
       viewsDelta = v ? v.delta : null;
       subsDelta = sub ? sub.delta : null;

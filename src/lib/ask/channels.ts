@@ -1,5 +1,5 @@
 import { ASK_HOLD, askBrief, askCost, figure } from '@/lib/coach/ask';
-import { daysSince, deriveFromLive, type LiveSnap, type RecentUpload } from '@/lib/artists';
+import { daysSince, weekEnded, deriveFromLive, type LiveSnap, type RecentUpload } from '@/lib/artists';
 import { PRACTICE } from '@/lib/deepdive/practice';
 import type { FormatPerformance } from '@/lib/formatPerformance';
 import { lessons, ownDive } from './know';
@@ -51,11 +51,13 @@ const releases = (name: string, moments: MarketMoment[]) => Array.from(new Set(m
 
 function basics({ snap, history }: Channel) {
   const nc = normalizeChannelData(snap, history), subs = rawDelta(nc.subs7d), views = rawDelta(nc.views7d);
-  const last = snap?.lastUploadAt ? daysSince(snap.lastUploadAt) : null;
+  const last = snap?.lastUploadAt ? daysSince(snap.lastUploadAt) : null, known = nc.lastKnownGood;
+  // Days behind: the last full week YouTube gave us, with the day it ended.
+  const held = views == null && known.views7d != null && known.views7d > 0 && known.daysAgo ? `+${figure(known.views7d)} views in the week to ${weekEnded(known.daysAgo)}, and YouTube hasn’t updated since` : null;
   return {
     views, read: snap ? deriveFromLive(snap, { subs7Delta: subs, views7Delta: views })?.reason : undefined,
     size: nc.subs == null ? 'subscribers not known' : `${figure(nc.subs)} subscribers`,
-    week: [change(views, 'views'), change(subs, 'subscribers')],
+    week: [held ?? change(views, 'views'), change(subs, 'subscribers')],
     posting: `${nc.cadence.uploads30d} uploads in 30 days, ${nc.cadence.shorts30d} of them Shorts`,
     last: last == null ? 'last post not known' : `last posted ${last} days ago`,
   };

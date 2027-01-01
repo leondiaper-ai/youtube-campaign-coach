@@ -222,7 +222,7 @@ async function observedSince(
            delta. Only the delta is surfaced here — the page is a strategy
            page, and the reader does not need two snapshot objects to
            understand that views moved. */
-        const d = deltaOver(hist, days, metric);
+        const d = deltaOver(hist, days, metric, 'now');
         channelMovement.push({
           metric,
           delta: d ? d.delta : null,

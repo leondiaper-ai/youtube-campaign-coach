@@ -422,6 +422,9 @@ export function trustedViewDelta(n: number | null | undefined): number | null {
   return n;
 }
 
+/** When a week of views ended, for one YouTube is late with: "22 Dec". */
+export const weekEnded = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
 /** 2K, never 2.0K: a page that writes it both ways looks like two pages. */
 const tidy = (n: number, places: number) => String(Number(n.toFixed(places)));
 export function fmtNum(n: number) {

@@ -18,7 +18,7 @@
 
 import { freshLine, heldBack, weekLine } from '@/lib/campaignCardWords';
 import { useState, type CSSProperties } from 'react';
-import { fmtNum, subsReadFlat, trustedViewDelta, type ChannelState } from '@/lib/artists';
+import { fmtNum, subsReadFlat, trustedViewDelta, weekEnded, type ChannelState } from '@/lib/artists';
 import ShareSnapshot from '@/components/ShareSnapshot';
 import { mostWatched, namedCampaign, type SnapshotInput } from '@/lib/channelSnapshot';
 import type { CampaignNote } from '@/lib/campaignStore';
@@ -629,6 +629,8 @@ export function DecisionCard({
   const ct = card.campaignTrend;
   const views7d = trustedViewDelta(card.views7Delta);
   const stale = card.movementConfidence === 'stale';
+  /** The last full week, when YouTube is days behind with this one. */
+  const lastWeek = views7d == null ? trustedViewDelta(card.lastKnownGoodViews7d) : null, ended = lastWeek != null && card.lastKnownGoodDaysAgo != null ? weekEnded(card.lastKnownGoodDaysAgo) : null;
   const longform = card.uploads30d - card.shorts30d;
   const signed = (n: number) => `${n > 0 ? '+' : ''}${fmtNum(n)}`;
   const mix = (videos: number, shorts: number) => `${videos} video${videos === 1 ? '' : 's'}, ${shorts} Short${shorts === 1 ? '' : 's'}`;
@@ -669,7 +671,7 @@ export function DecisionCard({
           <h4>The whole channel</h4>
           <dl className="figs sm" style={{ '--n': 4 } as CSSProperties}>
             {card.subs != null && <div><dt>Subscribers</dt><dd>{fmtNum(card.subs)}</dd></div>}
-            <div><dt>Views, 7 days</dt><dd className={views7d != null && views7d > 0 && !stale ? 'text-[#0c6a3f]' : ''}>{views7d != null && !(stale && views7d === 0) ? signed(views7d) : '—'}</dd></div>
+            <div><dt>Views, 7 days{ended && <small>to {ended}</small>}</dt><dd className={views7d != null && views7d > 0 && !stale ? 'text-[#0c6a3f]' : ''}>{views7d != null && !(stale && views7d === 0) ? signed(views7d) : ended && lastWeek != null ? signed(lastWeek) : '—'}</dd></div>
             {card.subs7Delta != null && !(stale && card.subs7Delta === 0) && <div><dt>Subscribers, 7 days</dt><dd>{signed(card.subs7Delta)}</dd></div>}
             <div><dt>Uploads, 30 days{cw && <small>{mix(longform, card.shorts30d)}</small>}</dt><dd>{card.uploads30d}</dd></div>
           </dl>

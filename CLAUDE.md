@@ -52,5 +52,6 @@ Copy, layout and logic changes, once `npm test` and `verify` pass.
 - This repository is public. Never commit keys, private figures, unreleased plans or personal contact details.
 - Leon does not log in to Vercel. Never design a step that needs him to.
 - Use Watcher for YouTube figures. Do not type numbers in by hand.
+- Read a channel's daily totals with `readHistory` (`src/lib/snapshots.ts`), never straight from `snap:`. YouTube can leave a total still for weeks and then move it all at once, and `settleTotals` shares that out. `readSavedHistory` is the untouched version, only for what writes it back.
 - Never add to `scripts/known-failures.json` to get a change out. Fix the cause.
 - If a rule changed on purpose, update its test in the same commit.

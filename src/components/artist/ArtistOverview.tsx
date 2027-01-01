@@ -32,7 +32,7 @@ import { historyOnItsWay } from '@/lib/catalogueCollect';
 import { commentDemand, ROSTER_COMMENTS_PER_1K } from '@/lib/commentDemand';
 import {
   fmtNum, daysSince,
-  type ChannelState, type RecentUpload, type Artist,
+  type ChannelState, type RecentUpload, type Artist, weekEnded,
 } from '@/lib/artists';
 import { resolveRowFormatSplit } from '@/lib/formatSplit';
 import { readFormatDays } from '@/lib/formatHistory';
@@ -69,6 +69,7 @@ export interface ArtistOverviewProps {
     cadence: { uploads30d: number };
     movementConfidence?: string | null;
     movementFreshness?: string | null;
+    lastKnownGood?: { views7d: number | null; daysAgo: number | null };
   };
   derived: { reason?: string | null } | null;
   status: ChannelState;
@@ -149,6 +150,9 @@ export default async function ArtistOverview({
   const shorts = uploads.filter(u => classifyUploadFormat(u) === 'short');
   const longform = uploads.filter(u => classifyUploadFormat(u) !== 'short');
 
+  // When YouTube is days behind, the last full week it gave us, and when that ended.
+  const held = views7 == null && nc.lastKnownGood?.daysAgo != null && (nc.lastKnownGood.views7d ?? 0) > 0 ? nc.lastKnownGood : null;
+  const weekViews = views7 ?? held?.views7d ?? null, ended = held ? weekEnded(held.daysAgo!) : null;
   const lastUpDays = snap?.lastUploadAt ? daysSince(snap.lastUploadAt) : null;
 
   const move = channelMove({
@@ -220,11 +224,11 @@ export default async function ArtistOverview({
         <h2 className="sr-only">The latest figures</h2>
         <div className="grid grid-cols-3 gap-4 sm:gap-7">
           <Metric
-            value={views7 != null ? `+${fmtNum(views7)}` : nc.views != null ? fmtNum(nc.views) : '—'}
+            value={weekViews != null ? `+${fmtNum(weekViews)}` : nc.views != null ? fmtNum(nc.views) : '—'}
             label="Views"
-            period={views7 != null ? 'Last 7 days' : 'All time'}
-            total={views7 == null ? 'This week isn’t in yet' : nc.views != null ? `${fmtNum(nc.views)} all time` : undefined}
-            tone={views7 != null && views7 > 0 ? GAIN : undefined}
+            period={views7 != null ? 'Last 7 days' : ended ? `Week to ${ended}` : 'All time'}
+            total={weekViews == null ? 'This week isn’t in yet' : nc.views != null ? `${fmtNum(nc.views)} all time` : undefined}
+            tone={weekViews != null && weekViews > 0 ? GAIN : undefined}
           />
           <Metric
             value={subs7 != null ? `${subs7 >= 0 ? '+' : ''}${fmtNum(subs7)}` : nc.subs != null ? fmtNum(nc.subs) : '—'}

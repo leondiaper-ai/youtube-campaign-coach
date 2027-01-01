@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { refuseUnlessOperator } from '@/lib/operatorAuth';
 import { ARTISTS, mergeArtistLists, isManaged, type Artist } from '@/lib/artists';
 import { listCustomArtists } from '@/lib/artistStore';
-import { readHistory, type ChannelSnapshot } from '@/lib/snapshots';
+import { readSavedHistory, type ChannelSnapshot } from '@/lib/snapshots';
 import { readChannelMapping } from '@/lib/kvCache';
 import { deltaOver } from '@/lib/snapshots';
 
@@ -154,7 +154,7 @@ async function buildArtistReport(
     };
   }
 
-  const history = await readHistory(channelId);
+  const history = await readSavedHistory(channelId);
   const fakeZeros = detectFakeZeros(history);
 
   let repairedCount = 0;
