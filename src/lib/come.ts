@@ -30,6 +30,8 @@ export function placesIn(text: string): string[] {
 }
 export const asksIn = (text: string) => ASKING.test(text);
 
+/** Fine to count, not to put on a page. */
+const NOT_QUOTED = /nyash|\b(ass|arse|booty|boobs?|tits?|sexy|sex|horny|naked|bitch\w*|hoe|dick|cock|pussy|shit\w*|fuck\w*|marry me|whats ?app)\b|should have come|if you|\d{6,}/i;
 /** Good enough to quote with nobody checking: the asking and the place sit together, as in "please come to Nepal". */
 const together = (t: string, p: string) => {
   const low = t.toLowerCase(), ask = low.search(ASKING), rx = PLACE.get(p)!.there, at = low.search(rx);
@@ -49,7 +51,7 @@ export function board(notes: Note[], reads?: Map<string, Read>): Row[] {
       said.add(key);
       const at = PLACE.get(p)!, r = rows.get(p) ?? { p, off: at.off, la: at.la, lo: at.lo, n: 0, l: 0, asks: 0, q: '', en: '', town: '', at: '', v: null, id: '', best: -1, fans: new Set<number>(), askers: new Set<number>() };
       r.fans.add(c.who); r.l += c.l; if (ask) r.askers.add(c.who);
-      const fit = g ? (g.show > 0 && ask ? g.show * 10 + Math.log10(c.l + 1) : -1) : ask && LATIN(t) && t.length < 150 && together(t, p) && commentScore(t, c.l) >= 0 ? Math.log10(c.l + 1) : -1;
+      const fit = g ? (g.show > 0 && ask && !/\d{6,}/.test(t) ? g.show * 10 + Math.log10(c.l + 1) : -1) : ask && LATIN(t) && t.length < 150 && !NOT_QUOTED.test(t) && together(t, p) && commentScore(t, c.l) >= 0 ? Math.log10(c.l + 1) : -1;
       if (fit > r.best) { r.q = t; r.en = g?.en ?? ''; r.town = g?.town ?? ''; r.at = c.at; r.v = c.v; r.id = c.id; r.best = fit; }
       rows.set(p, r);
     }

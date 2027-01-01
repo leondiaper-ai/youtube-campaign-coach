@@ -26,6 +26,9 @@ test('one keen fan counts once, and only a real request is quoted', () => {
   assert.equal(r.p, 'Nepal'); assert.equal(r.n, 2); assert.equal(r.asks, 1); assert.equal(r.l, 906); assert.equal(r.q, 'please come to Nepal');
   assert.equal(board([note('Please come to Eurovision, I want to see Iceland win, love from Iceland')])[0].q, '');
 });
+test('counts a crude comment but never quotes it, or one with a phone number', () => {
+  for (const t of ['he should come to Ghana for the nyash', 'Come to Barbados please this is my number 0123456789']) { const [r] = board([note(t, 1, 50)]); assert.equal(r.n, 1, t); assert.equal(r.q, '', t); }
+});
 test('what Gemini leaves out is not counted, and its places have to be ours', () => {
   const a = note('Nepal is waiting', 1), b = note('come to Atlantis', 2), c = note('love from Nepal', 3);
   const rows = board([a, b, c], new Map([[a.id, { place: 'Nepal', ask: true, town: '', en: '', show: 2 }], [b.id, { place: 'Atlantis', ask: true, town: '', en: '', show: 3 }]]));

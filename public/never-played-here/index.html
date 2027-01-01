@@ -148,7 +148,7 @@ details p{font-size:15px;margin:0 0 10px}
     <p>Every message is a real public YouTube comment, word for word, and links to where it was left. We don’t show names here. We read 25,475 comments on eight artists’ channels on 1 January 2027, in about a dozen languages, and looked for 126 places. We left out the places every tour already goes, like the US, the UK and western Europe.</p>
     <p>A fan counts once for each artist, however often they write. “Asking” means they asked for a visit or a show. The rest told us where they’re from. YouTube gives up to 100 comments per word we search, newest first, so the true numbers are higher.</p>
     <p id="how">A computer sorts these by simple rules for now. The requests are nearly all right. About one in six of the hellos isn’t really a fan saying hello.</p>
-    <p>“Gigs on record” come from setlist.fm, which can miss some. Typed-in artists haven’t been checked. “Places tours forget” is our own pick. Translations are ours unless it says Gemini. Nobody has agreed to play anything.</p></details>
+    <p>“Gigs on record” come from setlist.fm, which can miss some. Typed-in artists haven’t been checked. “Places tours forget” is our own pick, minus the artist’s home. Translations are ours unless it says Gemini. Nobody has agreed to play anything.</p></details>
 </main>
 </div>
 
@@ -205,7 +205,7 @@ function snd(i){if(mute)return;try{ac=ac||new (window.AudioContext||window.webki
  const sc=[0,3,5,7,10,12,15],root=[196,262,110,294,220,165,233,147,175,208][i%10],sp=[.16,.13,.11,.24,.2,.15,.12,.3,.14,.2][i%10],wv=['triangle','square','sawtooth','sine'][i%4];let z=i*7+3;
  for(let k=0;k<22;k++){z=(z*31+17)%101;if(z%5===0)continue;const o=ac.createOscillator(),e=ac.createGain(),s=t+.55+k*sp;o.type=wv;o.frequency.value=root*2**(sc[z%7]/12);e.gain.setValueAtTime(0,s);e.gain.linearRampToValueAtTime(wv==='sine'?.25:wv==='triangle'?.2:.07,s+.01);e.gain.exponentialRampToValueAtTime(.001,s+sp*1.7);o.connect(e).connect(g);o.start(s);o.stop(s+sp*2)}
 }catch(e){}}
-const HD=DOTS.map(d=>({v:v3(d[0],d[1]),z:3+Math.sqrt(d[2])*.9}));
+const HD=DOTS.map(d=>({v:v3(d[0],d[1]),z:3+Math.sqrt(d[2])*.5}));
 /* ---- state ---- */
 let cur=-1,la=12,lo=20,from=null,t0=0,drag=null,spin=20;const V=new Map();try{for(const [k,v] of JSON.parse(localStorage.getItem('nph:votes')||'[]'))V.set(k,v)}catch(e){}
 const keep=()=>{try{localStorage.setItem('nph:votes',JSON.stringify([...V]))}catch(e){}};
@@ -277,7 +277,7 @@ const BG=[R,'#2f4bff','#119a53','#ff8fc7','#ff9d1f','#7a35e8'];
 function point(i){Q.sel=i;Q.fr=[Q.la,Q.lo];Q.to=[Q.rows[i][4],Q.rows[i][5]];Q.t0=performance.now()}
 const lab=p=>p==='Trinidad and Tobago'?'trinidad':p.toLowerCase();
 function who(name,d,o){const a=name.toLowerCase(),bg=BG[[...a].reduce((n,c)=>n+c.charCodeAt(0),0)%BG.length],lt=['#ff8fc7','#ff9d1f'].includes(bg);theme({bg,ink:lt||bg===R?K:C,hi:lt||bg===R?K:L});$('who').style.setProperty('--h',lt||bg===R?C:L);
- const gem=d.by==='gemini',off=d.rows.filter(r=>r.off&&!(o.g&&o.g[r.p])).slice(0,10),all=[...d.rows].sort((x,y)=>y.asks-x.asks||y.n-x.n).slice(0,10);
+ const gem=d.by==='gemini',off=d.rows.filter(r=>r.off&&r.p!==d.home&&!(o.g&&o.g[r.p])).slice(0,10),all=[...d.rows].sort((x,y)=>y.asks-x.asks||y.n-x.n).slice(0,10);
  Q={a,rows:[],la:10,lo:spin,sel:0};view('who');
  $('wh').textContent=d.rows.length?`who wants ${a}?`:`nobody’s asked for ${a} yet`;
  $('wl').textContent=d.rows.length?`real youtube comments from fans, ${gem?'read by google’s gemini. ':''}most requests first. vote for a tiny show.`:'not from the places we look in, anyway. be the first: go and ask them.';

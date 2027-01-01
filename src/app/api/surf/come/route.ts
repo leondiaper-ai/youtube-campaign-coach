@@ -20,8 +20,8 @@ export const dynamic = 'force-dynamic';
 
 const KEY = process.env.YOUTUBE_API_KEY;
 const API = 'https://www.googleapis.com/youtube/v3/';
-const DAILY_NEW = 12, KEEP_SECONDS = 21 * 86_400, AT_ONCE = 18;
-type Kept = { name: string; readAt: string; read: number; notes: Note[] };
+const DAILY_NEW = 16, KEEP_SECONDS = 21 * 86_400, AT_ONCE = 18;
+type Kept = { name: string; home?: string; readAt: string; read: number; notes: Note[] };
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function yt(path: string, params: Record<string, string>): Promise<any> {
@@ -32,6 +32,9 @@ async function yt(path: string, params: Record<string, string>): Promise<any> {
   if (!r.ok) throw new Error(body?.error?.errors?.[0]?.reason ?? `http_${r.status}`);
   return body;
 }
+
+/** Where YouTube says the channel is from, as one of our places. Home isn't somewhere the tour forgot. */
+const homeOf = (ch: any): string => PLACES.find(p => p.flag && p.flag === ch?.snippet?.country)?.p ?? '';
 
 /** Fixed lists of words, so nobody can use this to search comments for anything else. */
 async function collect(channel: string) {
@@ -84,16 +87,17 @@ export async function GET(req: NextRequest) {
         if (today > DAILY_NEW) return reply({ error: 'full' }, 429);
         const got = await collect(channel);
         if (!got.read && Object.keys(got.errors).length) return reply({ error: got.errors.quotaExceeded ? 'full' : 'broke' }, 502);
-        kept = { name: artistName(ch.snippet.title), readAt: new Date().toISOString(), read: got.read, notes: got.notes };
+        kept = { name: artistName(ch.snippet.title), home: homeOf(ch), readAt: new Date().toISOString(), read: got.read, notes: got.notes };
         // Running out part way would make some places look empty, so that reading isn't kept.
         if (!got.errors.quotaExceeded) await store.set(`surf:come:read:${channel}`, kept, { ex: KEEP_SECONDS });
       }
     }
+    if (kept.home === undefined) kept.home = homeOf((await yt('channels', { part: 'snippet', id: channel })).items?.[0]);
     if (req.nextUrl.searchParams.get('notes') === '1') return reply({ ...kept, channel });
-    const boardKey = `surf:come:v6:${by}:${channel}`, saved = await store.get(boardKey);
+    const boardKey = `surf:come:v7:${by}:${channel}`, saved = await store.get(boardKey);
     if (saved) return reply(saved);
     const reads = by === 'gemini' ? await readAll(keys.gemini!, keys.model!, kept.name, kept.notes) : null, rows = board(kept.notes, reads ?? undefined);
-    const result = { name: kept.name, channel, readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
+    const result = { name: kept.name, channel, home: kept.home, readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
     if (reads || by === 'rules') await store.set(boardKey, result, { ex: KEEP_SECONDS });
     return reply(result);
   } catch (e) { return reply({ error: String((e as Error).message) }, 502); }
