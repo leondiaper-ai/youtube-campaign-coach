@@ -84,7 +84,7 @@ export const WAS_THERE: Record<string, RegExp> = {
   'UC-KTRBl9_6AX10-Y7IKwKdw': /the grapes/i,
   'UC_kRDKYrUlrbtrSiyu5Tflg': /coachella/i,
   'UCmXsU1Qz_5p-84-20E7rKSg': /glastonbury.*94|94.*glastonbury/i,
-  'UCYF-QxHI0RAuQqNzZpvvPBw': /houston|oxyg[eè]ne? in moscow|moscow.*97/i,
+  'UCYF-QxHI0RAuQqNzZpvvPBw': /live in houston 1986|oxyg[eè]ne? in moscow/i,
   'UC5CYzrt7W8bGXeMiVcXgbvg': /spike island/i,
   'UC3lBXcrKFnFAFkfVk5WuKcQ': /pop out/i,
   'UCI7pNDDat9jR8TjgF48aBDA': /woodstock(?!.*(94|99|anniversary))/i,
