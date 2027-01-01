@@ -184,7 +184,7 @@ function pickDemo(a,now){demo={a,i:-1,at:now||0,s:null,l:runOf(a,B[a]).filter(s=
 function demoStep(now){if(demo.i+1>=demo.l.length){pickDemo(NAMES[(NAMES.indexOf(demo.a)+1)%NAMES.length],now)}clearPops();const s=demo.l[++demo.i];demo.s=s;s.vv=v3(s.la,s.lo);cry(demo.a,s.p);
  fly={la0:la,lo0:lo,la:Math.max(-62,Math.min(70,s.la-homeOff())),lo:s.lo,t0:now,d:750,then:()=>{if(mode==='home'&&demo.s===s&&!busy){demo.say=1}}};demo.at=now+3900}
 /* how far to tip the big globe so the fan who's talking is in the part you can see */
-function homeOff(){if(!cam)return 0;const a=$('top').getBoundingClientRect().bottom,b=($('ask').hidden?$('find'):$('ask')).getBoundingClientRect().top;return Math.asin(Math.max(-.75,Math.min(.75,(cam.y-Math.max(a+120,b-18))/cam.r)))/D}
+function homeOff(){if(!cam)return 0;const a=$('top').getBoundingClientRect().bottom,b=($('ask').hidden?$('find'):$('ask')).getBoundingClientRect().top;return Math.asin(Math.max(-.75,Math.min(.75,(cam.y-Math.max(a+120,b-30))/cam.r)))/D}
 /* ---- the loop ---- */
 const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2,mix=(a,b,k)=>a+(b-a)*k;
 function aim(w,h){const pan=$('pan').hidden?0:$('pan').offsetHeight,bar=$('bar').hidden?0:$('bar').offsetHeight;stageH=h-pan-bar;
@@ -196,7 +196,7 @@ let last=0;
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(50,now-last);last=now;if(mode==='fly'){clouds(now);return}if(mode==='gig'&&!dive){scene(now);return}
  const[x,w,h]=fit($('g'));if(!w)return;tgt=aim(w,h);if(!cam)cam={...tgt};const k=still?1:1-Math.exp(-dt/110);for(const i of['x','y','r'])cam[i]=mix(cam[i],tgt[i],k);
  if(fly){const q=still?1:Math.min(1,(now-fly.t0)/fly.d),e=ease(q),d=((fly.lo-fly.lo0+540)%360)-180;la=mix(fly.la0,fly.la,e);lo=fly.lo0+d*e;if(q>=1){const f=fly.then;fly=null;f&&f()}}
- else if(!drag&&(mode==='home'||mode==='intro'||mode==='end')&&!still){lo+=(busy?9:1)*vlo*dt*.06;la=mix(la,mode==='end'?la:12,.01);if(Math.abs(vlo)>.16)vlo*=.965;if(Math.abs(vlo)<.16)vlo=vlo<0?-.16:.16}
+ else if(!drag&&(mode==='home'||mode==='intro'||mode==='end')&&!still){lo+=(busy?9:1)*vlo*dt*.06;la=mix(la,mode==='intro'?12:la,.01);if(Math.abs(vlo)>.16)vlo*=.965;if(Math.abs(vlo)<.16)vlo=vlo<0?-.16:.16}
  let r=cam.r;if(dive){const q=Math.min(1,(now-dive)/620);r*=1+22*q*q*q;if(q>=1){dive=0;canFly()?takeoff():land2();return}}
  shouts=shouts.filter(s=>now-s.t0<1000);const sh=still?null:shouts.map(s=>({v:s.v,t:(now-s.t0)/770}));
  const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),pr=ball(x,cam.x,cam.y,r,la,lo,bg===K?'#2a2a2a':K,C,sh&&sh.length?sh:null);
