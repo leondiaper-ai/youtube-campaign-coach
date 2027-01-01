@@ -5,7 +5,7 @@ import { comeStore, DREAM_ACTS, FRONT, WAS_THERE } from '@/lib/comeKeys';
 /**
  * GET /api/surf/live?c=UC...
  *
- * Real live performances on an artist's own channel, for the pretend gigs in "never played here". Only ever played in YouTube's own player.
+ * Real live performances on an artist's own channel, for the pretend gigs in "come play here". Only ever played in YouTube's own player.
  * Reads up to 400 full-length uploads and the popular ones, about 20 units, and remembers the answer for three weeks.
  * Only for a channel whose fans we've already read, one of the eight on the front page or a time travel act, so it can't be used to spend the daily allowance.
  */
@@ -76,5 +76,5 @@ export async function GET(req: NextRequest) {
     const result = { channel: c, looked: ids.length, videos: videos.slice(0, MOST), there };
     await store.set(keep, result, { ex: KEEP_SECONDS });
     return reply(result);
-  } catch (e) { console.error('never played here: live', (e as Error).message); return reply({ error: 'broke' }, 502); }
+  } catch (e) { console.error('come play here: live', (e as Error).message); return reply({ error: 'broke' }, 502); }
 }

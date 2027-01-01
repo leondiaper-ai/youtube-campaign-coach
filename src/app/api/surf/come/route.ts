@@ -8,7 +8,7 @@ import { comeStore, GOOGLE_KEY, GoogleKeys, turn } from '@/lib/comeKeys';
 /**
  * GET /api/surf/come?c=@handle (or a channel id)
  *
- * For "never played here": what fans across a whole channel say when they ask an artist to come to them, and where they say they are.
+ * For "come play here": what fans across a whole channel say when they ask an artist to come to them, and where they say they are.
  * YouTube searches every comment on the channel for a word, newest first, at 1 unit a search and one word at a time. One artist is
  * about 180 units of the daily allowance shared with the channel sync. (Searching with the best-ranked first fails on YouTube's side.)
  *
@@ -106,5 +106,5 @@ export async function GET(req: NextRequest) {
     const result = { name: kept.name, channel, home: kept.home, readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
     if (reads || by === 'rules') await store.set(boardKey, result, { ex: KEEP_SECONDS });
     return reply(result);
-  } catch (e) { console.error('never played here: come', (e as Error).message); return reply({ error: 'broke' }, 502); }
+  } catch (e) { console.error('come play here: come', (e as Error).message); return reply({ error: 'broke' }, 502); }
 }

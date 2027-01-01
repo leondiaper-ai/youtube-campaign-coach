@@ -4,7 +4,7 @@ import { comeStore, DREAM_ACTS, FRONT } from '@/lib/comeKeys';
 /**
  * GET /api/surf/faces
  *
- * Channel pictures for the artists in "never played here", straight from YouTube. A fixed list, 1 unit, remembered for a week.
+ * Channel pictures for the artists in "come play here", straight from YouTube. A fixed list, 1 unit, remembered for a week.
  */
 export const dynamic = 'force-dynamic';
 const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v4';
@@ -26,5 +26,5 @@ export async function GET() {
     }));
     if (Object.keys(faces).length === IDS.length) await store.set(KEEP, { faces }, { ex: 7 * 86_400 });
     return reply({ faces });
-  } catch (e) { console.error('never played here: faces', (e as Error).message); return reply({ error: 'broke' }, 502); }
+  } catch (e) { console.error('come play here: faces', (e as Error).message); return reply({ error: 'broke' }, 502); }
 }

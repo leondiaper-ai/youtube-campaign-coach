@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-/** Leon's own Google keys for "never played here". He adds them on a page only his link opens; they live in Redis, never in this public code. */
+/** Leon's own Google keys for "come play here". He adds them on a page only his link opens; they live in Redis, never in this public code. */
 export const GOOGLE_KEY = 'surf:google:keys';
 export type GoogleKeys = { gemini?: string; model?: string; maps?: string };
 const SETUP = { hash: 'b48f22849c518b1c7c5c733078a8a4c4d21094bfb0612812e81a1db2f47e4e5b', until: '2027-02-01' };

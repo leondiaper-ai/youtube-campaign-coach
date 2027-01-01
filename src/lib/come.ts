@@ -1,7 +1,7 @@
 import { commentScore } from './surf';
 import { PLACES, PLACE } from './comePlaces';
 
-/** "Never played here": turning what fans write under an artist's videos into a list of places asking for them. */
+/** "Come play here": turning what fans write under an artist's videos into a list of places asking for them. */
 
 /** One comment as we keep it. `who` is a number for this reading only: it stops one keen fan counting ten times, and says nothing about them. */
 export type Note = { t: string; l: number; at: string; v: string | null; id: string; who: number };

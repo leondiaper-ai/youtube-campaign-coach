@@ -45,6 +45,17 @@
       "permanent": false
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "neverplayedhere.vercel.app"
+        }
+      ],
+      "destination": "https://comeplayhere.vercel.app/",
+      "permanent": false
+    },
+    {
       "source": "/never-played-here",
       "has": [
         {
@@ -52,7 +63,7 @@
           "value": "channel-surf.vercel.app"
         }
       ],
-      "destination": "https://neverplayedhere.vercel.app/",
+      "destination": "https://comeplayhere.vercel.app/",
       "permanent": false
     }
   ],

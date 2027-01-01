@@ -3,7 +3,7 @@ import { comeStore, GOOGLE_KEY, GoogleKeys, opens, turn } from '@/lib/comeKeys';
 import { pickModel } from '@/lib/comeGemini';
 
 /**
- * GET: whether "never played here" can fly and read today. GET ?go=1: the map key, as somebody sets off. A map key is always visible to the page
+ * GET: whether "come play here" can fly and read today. GET ?go=1: the map key, as somebody sets off. A map key is always visible to the page
  * that draws the map, so each one handed out is counted, and when the day's are gone the page flies without Google's map. Never the Gemini one.
  * POST { t, gemini?, maps? }: Leon adds his keys. `t` is from his private link. A Gemini key is tried with Google before it's kept.
  * Adding keys works on a test copy only.

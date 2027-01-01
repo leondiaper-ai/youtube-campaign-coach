@@ -1,5 +1,5 @@
 /**
- * "never played here" asks for its data here, and this passes it on to the data site. Only these four things, and only to read them.
+ * "come play here" (was "never played here") asks for its data here, and this passes it on to the data site. Only these four things, and only to read them.
  * The keys, the saved copies and the daily limits all live with the data routes.
  */
 const SOURCE = 'https://youtube-campaign-coach.vercel.app/api/surf/', WHAT = new Set(['come', 'live', 'google', 'faces']);

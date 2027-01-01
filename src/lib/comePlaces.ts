@@ -1,5 +1,5 @@
 /**
- * Where "never played here" looks. One line a place: name | latitude,longitude | o if tours tend to skip it (our pick) |
+ * Where "come play here" looks. One line a place: name | latitude,longitude | o if tours tend to skip it (our pick) |
  * flag code | other ways fans write it, as they'd appear in a comment | words to search for as well as the name (each costs 1 unit an artist).
  *
  * The places every tour already goes (US, Canada, UK, Ireland, western Europe, Scandinavia, Australia, Japan) are left out on purpose.
