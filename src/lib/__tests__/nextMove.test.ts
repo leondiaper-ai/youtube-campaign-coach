@@ -67,7 +67,7 @@ test('a quiet channel is told so once, and one with nothing to go on gets no blo
 });
 
 test('it only says what the figures show, never why', () => {
-  assert.match(ask([video], [moved(video, 9000)], { viewsWoW: -53 })!.why, /^Views are down 53% on last week\. It gained 9K views this week/);
+  assert.match(ask([video], [moved(video, 9000)], { viewsWoW: -53 })!.why, /^Views are down 53% on last week\. “Ghazali” gained 9K views this week/);
 });
 
 test('a week that ended a while ago isn’t called this week', () => {
