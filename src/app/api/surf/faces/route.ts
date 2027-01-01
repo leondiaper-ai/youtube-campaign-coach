@@ -8,7 +8,7 @@ import { comeStore, DREAM_ACTS } from '@/lib/comeKeys';
  * Test copies only, like the page.
  */
 export const dynamic = 'force-dynamic';
-const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v2';
+const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v3';
 const IDS = ['UChpKl3waLmccNeYH9LGYjUQ', 'UCfIXdjDQH9Fau7y99_Orpjw', 'UCqNxhPZoLJ81i5QaK4nqn8A', 'UCq19-LqvG35A-30oyAiPiqA', 'UC-J-KZfRV8c13fOCkhXdLiQ', 'UCfJein8E4rcYZSUCc8UqyMA', 'UC-KTRBl9_6AX10-Y7IKwKdw', 'UCIZ4NEJamsWybup2TJUdoPA', ...Object.keys(DREAM_ACTS)];
 
 export async function GET() {
@@ -22,7 +22,7 @@ export async function GET() {
     if (!r.ok) throw new Error(`http_${r.status}`);
     const items = ((await r.json()).items ?? []) as { id: string; snippet: { thumbnails?: Record<string, { url?: string }> } }[], faces: Record<string, string> = {};
     await Promise.all(items.map(async c => {
-      const t = c.snippet.thumbnails ?? {}, url = (t.medium ?? t.high ?? t.default)?.url, p = url ? await fetch(url, { signal: AbortSignal.timeout(6000) }).catch(() => null) : null;
+      const t = c.snippet.thumbnails ?? {}, url = (DREAM_ACTS[c.id] ? t.default ?? t.medium : t.medium ?? t.high ?? t.default)?.url, p = url ? await fetch(url, { signal: AbortSignal.timeout(6000) }).catch(() => null) : null;
       if (p?.ok) faces[c.id] = `data:${p.headers.get('content-type') ?? 'image/jpeg'};base64,${Buffer.from(await p.arrayBuffer()).toString('base64')}`;
     }));
     if (Object.keys(faces).length === IDS.length) await store.set(KEEP, { faces }, { ex: 7 * 86_400 });

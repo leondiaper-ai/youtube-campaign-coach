@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { artistName, formatOf, parseIsoDuration, songName, SurfVideo } from '@/lib/surf';
-import { comeStore, DREAM_ACTS } from '@/lib/comeKeys';
+import { comeStore, DREAM_ACTS, WAS_THERE } from '@/lib/comeKeys';
 
 /**
  * GET /api/surf/live?c=UC...
@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   const store = !KEY || process.env.VERCEL_ENV === 'production' ? null : await comeStore();
   if (!store) return reply({ error: 'off' }, 404);
   if (!/^UC[\w-]{22}$/.test(c)) return reply({ error: 'bad channel' }, 400);
-  const keep = `surf:come:live:v2:${c}`, saved = await store.get(keep);
+  const keep = `surf:come:live:v3:${c}`, saved = await store.get(keep);
   if (saved) return reply(saved);
   const read = DREAM_ACTS[c] ? { name: DREAM_ACTS[c] } : await store.get<{ name: string }>(`surf:come:read:${c}`);
   if (!read) return reply({ error: 'unknown' }, 404);
@@ -55,12 +55,15 @@ export async function GET(req: NextRequest) {
     const ids = Array.from(new Set((await Promise.all([list(`UULP${key}`, 2), list(`UULF${key}`, 8)])).flat())), groups: string[][] = [];
     for (let i = 0; i < ids.length; i += 50) groups.push(ids.slice(i, i + 50));
     const found = (await Promise.all(groups.map(g => yt('videos', { part: 'snippet,statistics,contentDetails,status', id: g.join(',') })))).flatMap(d => d.items ?? []);
-    const songs = new Set<string>(), videos: LiveVideo[] = [];
+    const songs = new Set<string>(), videos: LiveVideo[] = [], there: LiveVideo[] = [], real = WAS_THERE[c];
     for (const v of found.sort((a: any, b: any) => Number(b.statistics?.viewCount ?? 0) - Number(a.statistics?.viewCount ?? 0))) {
       const title = String(v.snippet.title), dur = parseIsoDuration(v.contentDetails?.duration), views = Number(v.statistics?.viewCount ?? 0), song = songName(title, name);
       const where = v.contentDetails?.regionRestriction;
-      if (v.snippet.liveBroadcastContent !== 'none' || v.status?.embeddable === false || dur < 75 || dur > 5400) continue;
+      if (v.snippet.liveBroadcastContent !== 'none' || v.status?.embeddable === false || dur < 75 || dur > 14_400) continue;
       if (where?.blocked?.includes('GB') || (where?.allowed && !where.allowed.includes('GB'))) continue;
+      // Footage of the night itself, for "time travel".
+      if (real?.test(title) && !/trailer|interview|behind the scenes|documentary|teaser/i.test(title) && there.length < 10) there.push({ id: v.id, title, song, year: String(v.snippet.publishedAt).slice(0, 4), views });
+      if (dur > 5400) continue;
       const kind = formatOf({ id: v.id, title, song, at: v.snippet.publishedAt, views, likes: null, comments: null, dur, kind: 'video', embed: true, hasLinks: false } as SurfVideo, name);
       if (NOT_A_SHOW.test(title)) continue;
       if (kind !== 'live' && !(SESSION.test(title) && (!kind || kind === 'acoustic'))) continue;
@@ -70,7 +73,7 @@ export async function GET(req: NextRequest) {
       songs.add(same);
       videos.push({ id: v.id, title, song, year: String(v.snippet.publishedAt).slice(0, 4), views });
     }
-    const result = { channel: c, looked: ids.length, videos: videos.slice(0, MOST) };
+    const result = { channel: c, looked: ids.length, videos: videos.slice(0, MOST), there };
     await store.set(keep, result, { ex: KEEP_SECONDS });
     return reply(result);
   } catch (e) { return reply({ error: String((e as Error).message) }, 502); }

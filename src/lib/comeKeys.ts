@@ -13,13 +13,39 @@ export async function comeStore() {
   return new Redis({ url, token });
 }
 
-/** Acts "dream gig" can send somewhere ridiculous without their fans having been read first. */
+/** Acts "dream gig" and "time travel" can use without their fans having been read first. */
 export const DREAM_ACTS: Record<string, string> = {
-  UCAlTDckOOQ2jREOvuCShGbw: "Bob Marley",
-  UCPuuuhmMW7jh6roOrIV9yRw: "Grateful Dead",
-  UCY2qt3dw2TQJxvBrDiYGHdQ: "Pink Floyd",
-  UCT41vlFeZ_asAUCY7BOiJVQ: "WHAM!",
-  UCbulh9WdLtEXiooRcYK7SWw: "Metallica",
-  'UCiMhD4jzUqG-IgPzUmmytRQ': "Queen",
-  'UCJ-FRbWianyv9q-Ly9whFQQ': "Nina Simone",
+  'UCAlTDckOOQ2jREOvuCShGbw': 'Bob Marley',
+  'UCPuuuhmMW7jh6roOrIV9yRw': 'Grateful Dead',
+  'UCY2qt3dw2TQJxvBrDiYGHdQ': 'Pink Floyd',
+  'UCT41vlFeZ_asAUCY7BOiJVQ': 'WHAM!',
+  'UCbulh9WdLtEXiooRcYK7SWw': 'Metallica',
+  'UCiMhD4jzUqG-IgPzUmmytRQ': 'Queen',
+  'UCJ-FRbWianyv9q-Ly9whFQQ': 'Nina Simone',
+  'UCcjWoLUPOkEVhevjI8DB5vQ': 'Sex Pistols',
+  'UCc4K7bAqpdBP8jh1j9XZAww': 'The Beatles',
+  'UCEqrtYLjy1o4hvaUI0J530w': 'Jimi Hendrix',
+  'UCUDVBtnOQi4c7E8jebpjc9Q': 'Oasis',
+  'UCFMZHIQMgBXTSxsr86Caazw': 'Nirvana',
+  'UCCbP5cOWp9s75x_r6xq7LcQ': 'Fatboy Slim',
+  'UCWsQKPFHQdRMJZSAAzh1Qbg': 'Amy Winehouse',
+  'UCNL1ZadSjHpjm4q9j2sVtOA': 'Lady Gaga',
+};
+
+/** How an act's own channel names footage of the real gig in "time travel". */
+export const WAS_THERE: Record<string, RegExp> = {
+  'UCc4K7bAqpdBP8jh1j9XZAww': /rooftop|don't let me down.*live|get back.*live/i,
+  'UCiMhD4jzUqG-IgPzUmmytRQ': /live aid/i,
+  'UCEqrtYLjy1o4hvaUI0J530w': /woodstock/i,
+  'UCUDVBtnOQi4c7E8jebpjc9Q': /knebworth/i,
+  'UCCbP5cOWp9s75x_r6xq7LcQ': /big beach boutique|brighton.*2002/i,
+  'UCWsQKPFHQdRMJZSAAzh1Qbg': /dingle|other voices|st\.? james/i,
+  'UCNL1ZadSjHpjm4q9j2sVtOA': /copacabana|\brio\b/i,
+  'UCbulh9WdLtEXiooRcYK7SWw': /antarctica|freeze .em/i,
+  'UCPuuuhmMW7jh6roOrIV9yRw': /egypt|giza|pyramid/i,
+  'UCAlTDckOOQ2jREOvuCShGbw': /zimbabwe.*(live|1980)|rufaro|harare/i,
+  'UCT41vlFeZ_asAUCY7BOiJVQ': /china|beijing/i,
+  'UCY2qt3dw2TQJxvBrDiYGHdQ': /pompeii/i,
+  'UCFMZHIQMgBXTSxsr86Caazw': /raymond|1987/i,
+  'UC-KTRBl9_6AX10-Y7IKwKdw': /the grapes/i,
 };
