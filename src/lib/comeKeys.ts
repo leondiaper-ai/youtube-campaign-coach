@@ -57,6 +57,8 @@ export const DREAM_ACTS: Record<string, string> = {
   'UC8YgWcDKi1rLbQ1OtrOHeDw': 'David Bowie',
   'UCuGuRQHrvoNsD-AolV0X39g': 'Dolly Parton',
   'UCMnHk6_QgQT1KQkbUlxhTYw': 'Joy Division',
+  'UCLPo8s1MY3FOzzSwWZP0ZvQ': 'Run-DMC',
+  'UC3lBXcrKFnFAFkfVk5WuKcQ': 'Kendrick Lamar',
 };
 /** The eight on the front page. */
 export const FRONT: Record<string, string> = {
@@ -82,8 +84,9 @@ export const WAS_THERE: Record<string, RegExp> = {
   'UC-KTRBl9_6AX10-Y7IKwKdw': /the grapes/i,
   'UC_kRDKYrUlrbtrSiyu5Tflg': /coachella/i,
   'UCmXsU1Qz_5p-84-20E7rKSg': /glastonbury.*94|94.*glastonbury/i,
-  'UCYF-QxHI0RAuQqNzZpvvPBw': /houston/i,
+  'UCYF-QxHI0RAuQqNzZpvvPBw': /houston|oxyg[eè]ne? in moscow|moscow.*97/i,
   'UC5CYzrt7W8bGXeMiVcXgbvg': /spike island/i,
+  'UC3lBXcrKFnFAFkfVk5WuKcQ': /pop out/i,
   'UCI7pNDDat9jR8TjgF48aBDA': /woodstock(?!.*(94|99|anniversary))/i,
   'UCuGuRQHrvoNsD-AolV0X39g': /glastonbury/i,
   'UCq19-LqvG35A-30oyAiPiqA': /glastonbury.*97|97.*glastonbury/i,
