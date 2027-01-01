@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { artistName, formatOf, parseIsoDuration, songName, SurfVideo } from '@/lib/surf';
-import { comeStore } from '@/lib/comeKeys';
+import { comeStore, DREAM_ACTS } from '@/lib/comeKeys';
 
 /**
  * GET /api/surf/live?c=UC...
  *
  * Real live performances on an artist's own channel, for the pretend gigs in "never played here". Only ever played in YouTube's own player.
  * Reads up to 400 full-length uploads and the popular ones, about 20 units, and remembers the answer for three weeks.
- * Only for a channel whose fans we've already read, so it can't be used to spend the daily allowance. Test copies only, like the page.
+ * Only for a channel whose fans we've already read, or one of the dream gig acts, so it can't be used to spend the daily allowance. Test copies only, like the page.
  */
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
   if (!/^UC[\w-]{22}$/.test(c)) return reply({ error: 'bad channel' }, 400);
   const keep = `surf:come:live:v2:${c}`, saved = await store.get(keep);
   if (saved) return reply(saved);
-  const read = await store.get<{ name: string }>(`surf:come:read:${c}`);
+  const read = DREAM_ACTS[c] ? { name: DREAM_ACTS[c] } : await store.get<{ name: string }>(`surf:come:read:${c}`);
   if (!read) return reply({ error: 'unknown' }, 404);
   try {
     const name = artistName(read.name), key = c.slice(2);

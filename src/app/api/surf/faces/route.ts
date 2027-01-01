@@ -1,15 +1,15 @@
 import { NextResponse } from 'next/server';
-import { comeStore } from '@/lib/comeKeys';
+import { comeStore, DREAM_ACTS } from '@/lib/comeKeys';
 
 /**
  * GET /api/surf/faces
  *
- * Channel pictures for the eight artists on the front of "never played here", straight from YouTube. A fixed list, 1 unit, remembered for a week.
+ * Channel pictures for the artists in "never played here", straight from YouTube. A fixed list, 1 unit, remembered for a week.
  * Test copies only, like the page.
  */
 export const dynamic = 'force-dynamic';
-const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v1';
-const IDS = ['UChpKl3waLmccNeYH9LGYjUQ', 'UCfIXdjDQH9Fau7y99_Orpjw', 'UCqNxhPZoLJ81i5QaK4nqn8A', 'UCq19-LqvG35A-30oyAiPiqA', 'UC-J-KZfRV8c13fOCkhXdLiQ', 'UCfJein8E4rcYZSUCc8UqyMA', 'UC-KTRBl9_6AX10-Y7IKwKdw', 'UCIZ4NEJamsWybup2TJUdoPA'];
+const KEY = process.env.YOUTUBE_API_KEY, KEEP = 'surf:come:faces:v2';
+const IDS = ['UChpKl3waLmccNeYH9LGYjUQ', 'UCfIXdjDQH9Fau7y99_Orpjw', 'UCqNxhPZoLJ81i5QaK4nqn8A', 'UCq19-LqvG35A-30oyAiPiqA', 'UC-J-KZfRV8c13fOCkhXdLiQ', 'UCfJein8E4rcYZSUCc8UqyMA', 'UC-KTRBl9_6AX10-Y7IKwKdw', 'UCIZ4NEJamsWybup2TJUdoPA', ...Object.keys(DREAM_ACTS)];
 
 export async function GET() {
   const reply = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });

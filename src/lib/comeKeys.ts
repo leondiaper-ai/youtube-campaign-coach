@@ -12,3 +12,14 @@ export async function comeStore() {
   const { Redis } = await import('@upstash/redis');
   return new Redis({ url, token });
 }
+
+/** Acts "dream gig" can send somewhere ridiculous without their fans having been read first. */
+export const DREAM_ACTS: Record<string, string> = {
+  UCAlTDckOOQ2jREOvuCShGbw: "Bob Marley",
+  UCPuuuhmMW7jh6roOrIV9yRw: "Grateful Dead",
+  UCY2qt3dw2TQJxvBrDiYGHdQ: "Pink Floyd",
+  UCT41vlFeZ_asAUCY7BOiJVQ: "WHAM!",
+  UCbulh9WdLtEXiooRcYK7SWw: "Metallica",
+  'UCiMhD4jzUqG-IgPzUmmytRQ': "Queen",
+  'UCJ-FRbWianyv9q-Ly9whFQQ': "Nina Simone",
+};
