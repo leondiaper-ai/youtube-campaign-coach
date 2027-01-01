@@ -5,7 +5,7 @@ import { PLACES, PLACE } from './comePlaces';
 
 /** One comment as we keep it. `who` is a number for this reading only: it stops one keen fan counting ten times, and says nothing about them. */
 export type Note = { t: string; l: number; at: string; v: string | null; id: string; who: number };
-/** n fans, l likes on what they wrote, asks: how many asked the artist to come. q is the one we show, `en` its translation, `id` and `v` lead to it on YouTube. */
+/** n fans, l likes on what they wrote, asks: how many of those fans asked the artist to come. q is the one we show, `en` its translation, `id` and `v` lead to it on YouTube. */
 export type Row = { p: string; off: boolean; la: number; lo: number; n: number; l: number; asks: number; q: string; en: string; town: string; at: string; v: string | null; id: string };
 /** What Gemini made of one comment. */
 export type Read = { place: string; ask: boolean; town: string; en: string; show: number };
@@ -14,7 +14,7 @@ export type Read = { place: string; ask: boolean; town: string; en: string; show
 export const ASKS = ['come to', 'please come', 'tour in', 'concert in', 'never comes', 'vengan a', 'ven a', 'venham', 'vem pro', 'konser', 'приезжайте', 'концерт', '来て', 'gel'];
 
 /** Words that mean the place is there for some other reason. */
-const OTHER = /\bwars?\b|bomb|\bkill|deploy|soldier|genocide|\bmovie|\bscene\b|burnt|inspired by|dictator|subscrib|#\d|years? old|my (mum|mom|dad)|saddam|upheaval|invad|invasion|politic|president|government|regime|refugee|terror|protest|hostage|sanction|\bdied\b|\bdead\b|\bnazi|hitler|trump|putin|\bbank\b|ბანკ|войн|guerra|\brip\b/i;
+const OTHER = /\bwars?\b|bomb|\bkill|deploy|soldier|genocide|\bmovie|\bscene\b|burnt|inspired by|dictator|subscrib|#\d|years? old|my (mum|mom|dad)|saddam|upheaval|invad|invasion|politic|president|government|regime|refugee|terror|protest|hostage|sanction|\bdied\b|\bdead\b|\bnazi|hitler|trump|putin|\bbank\b|ბანკ|войн|guerra|\brip\b|free palestine|\bflag\b|\bal chile\b|(?:was|is) (?:this|it) (?:video )?(?:shot|filmed|made)/i;
 const ASKING = new RegExp("(?<![\\p{L}])(?:come (?:to|in|here|back to|perform|play)|pl+(?:ea+)?[sz]+e* come|(?:please|pls|plz).{0,25}visit|will you come|when are you coming|visitar a|(?:concert|tour|perform|gig|show|play) (?:in|at)|next tour|ven a|ven[ií] a|vengan|venham|vem pro|vem para|gene? gel|bekliyoruz|konser di|приезжай\\p{L}*|приедь\\p{L}*|приїж\\p{L}*|ждём|ждем)(?![\\p{L}])|来て|来日|내한|와주세요|تعال", 'iu');
 /** Nobody reads these before they show, and the screen only knows our alphabet, so other scripts are counted but not quoted until Gemini has read them. */
 const LATIN = (t: string) => !new RegExp('[^\\p{Script=Latin}\\P{L}]', 'u').test(t);
@@ -25,7 +25,7 @@ const ADVERT = /https?:|www\.|check (out )?my|promo/i;
 export function placesIn(text: string): string[] {
   const t = text.trim(), low = t.toLowerCase(), flags = new Set(t.match(FLAGS) ?? []);
   if (t.length > 240 || OTHER.test(t) || ADVERT.test(t) || flags.size > 3) return [];
-  const hit = PLACES.filter(p => p.there.test(low) || (p.local?.test(low) ?? false) || (flags.size < 3 && (p.flagRx?.test(t) ?? false))).map(p => p.p);
+  const hit = PLACES.filter(p => p.there.test(low) || (p.local?.test(low) ?? false) || (flags.size < 3 && flags.has(p.emoji))).map(p => p.p);
   return hit.length > 3 ? [] : hit;
 }
 export const asksIn = (text: string) => ASKING.test(text);
@@ -38,7 +38,7 @@ const together = (t: string, p: string) => {
 
 /** A board from every comment read. With Gemini's reading of them it decides what counts; without, the rules above do. */
 export function board(notes: Note[], reads?: Map<string, Read>): Row[] {
-  const rows = new Map<string, Row & { best: number; fans: Set<number> }>(), said = new Set<string>();
+  const rows = new Map<string, Row & { best: number; fans: Set<number>; askers: Set<number> }>(), said = new Set<string>();
   for (const c of notes) {
     const t = c.t.trim(), g = reads?.get(c.id);
     if (reads && !g) continue;
@@ -47,12 +47,12 @@ export function board(notes: Note[], reads?: Map<string, Read>): Row[] {
       const key = `${p}:${t.toLowerCase().replace(/\s+/g, '').slice(0, 60)}`;
       if (said.has(key)) continue;
       said.add(key);
-      const at = PLACE.get(p)!, r = rows.get(p) ?? { p, off: at.off, la: at.la, lo: at.lo, n: 0, l: 0, asks: 0, q: '', en: '', town: '', at: '', v: null, id: '', best: -1, fans: new Set<number>() };
-      r.fans.add(c.who); r.l += c.l; if (ask) r.asks++;
+      const at = PLACE.get(p)!, r = rows.get(p) ?? { p, off: at.off, la: at.la, lo: at.lo, n: 0, l: 0, asks: 0, q: '', en: '', town: '', at: '', v: null, id: '', best: -1, fans: new Set<number>(), askers: new Set<number>() };
+      r.fans.add(c.who); r.l += c.l; if (ask) r.askers.add(c.who);
       const fit = g ? (g.show > 0 && ask ? g.show * 10 + Math.log10(c.l + 1) : -1) : ask && LATIN(t) && t.length < 150 && together(t, p) && commentScore(t, c.l) >= 0 ? Math.log10(c.l + 1) : -1;
       if (fit > r.best) { r.q = t; r.en = g?.en ?? ''; r.town = g?.town ?? ''; r.at = c.at; r.v = c.v; r.id = c.id; r.best = fit; }
       rows.set(p, r);
     }
   }
-  return Array.from(rows.values()).map(r => ({ p: r.p, off: r.off, la: r.la, lo: r.lo, n: r.fans.size, l: r.l, asks: r.asks, q: r.q, en: r.en, town: r.town, at: r.at, v: r.v, id: r.id })).sort((a, b) => b.n - a.n || b.asks - a.asks || b.l - a.l);
+  return Array.from(rows.values()).map(r => ({ p: r.p, off: r.off, la: r.la, lo: r.lo, n: r.fans.size, l: r.l, asks: r.askers.size, q: r.q, en: r.en, town: r.town, at: r.at, v: r.v, id: r.id })).sort((a, b) => b.asks - a.asks || b.n - a.n || b.l - a.l);
 }

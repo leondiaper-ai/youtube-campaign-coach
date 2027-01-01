@@ -133,7 +133,7 @@ Latvia|56.9,24.1||LV|riga latvia|
 Lithuania|54.7,25.3||LT|lietuv\\p{L}+,vilnius|
 `;
 
-export type Place = { p: string; la: number; lo: number; off: boolean; flag: string; search: string[]; there: RegExp; flagRx: RegExp | null; local: RegExp | null };
+export type Place = { p: string; la: number; lo: number; off: boolean; flag: string; search: string[]; there: RegExp; emoji: string; local: RegExp | null };
 
 const plain = new RegExp("^[\\p{Script=Latin}\\s.?'\\[\\]{}*+\\\\]+$", 'u');
 /** A flag code as the two letters phones turn into a flag. */
@@ -149,7 +149,7 @@ export const PLACES: Place[] = LINES.trim().split('\n').map(line => {
     p, la, lo, off: off === 'o', flag, search: [...(p === 'Georgia' || p === 'Jordan' || p === 'North Macedonia' || p === 'Trinidad and Tobago' ? [] : [p]), ...more.split(';').filter(Boolean)],
     // "from Nepal", "Nepal loves you", "Nepal 🇳🇵": a name on its own could be there for any reason.
     there: new RegExp(latin.length ? `(?<![\\p{L}])${BEFORE}\\s+(?:the\\s+|o\\s+)?${any}(?![\\p{L}])|(?<![\\p{L}])${any}\\W{0,4}(?:loves?|fans?|is waiting|waiting|here|needs|wants|te ama|ama)(?![\\p{L}])|(?<![\\p{L}])${any}[^\\p{L}\\p{N}]{0,6}${F}|^\\W*${any}\\W*$` : '(?!)', 'u'),
-    flagRx: flag ? new RegExp(flagOf(flag), 'u') : null,
+    emoji: flag ? flagOf(flag) : '',
     // In its own alphabet, or as people there spell it, the name is nearly always somebody from there.
     local: other.length ? new RegExp(other.join('|'), 'u') : null,
   };

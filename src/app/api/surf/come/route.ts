@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
       }
     }
     if (req.nextUrl.searchParams.get('notes') === '1') return reply({ ...kept, channel });
-    const boardKey = `surf:come:v5:${by}:${channel}`, saved = await store.get(boardKey);
+    const boardKey = `surf:come:v6:${by}:${channel}`, saved = await store.get(boardKey);
     if (saved) return reply(saved);
     const reads = by === 'gemini' ? await readAll(keys.gemini!, keys.model!, kept.name, kept.notes) : null, rows = board(kept.notes, reads ?? undefined);
     const result = { name: kept.name, channel, readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };

@@ -9,6 +9,10 @@ const note = (t: string, who = 0, l = 0): Note => ({ t, l, at: '2026-01-01', v: 
 test('hears where a fan is in the words they use', () => {
   for (const [t, p] of [['Салам из Казахстана', 'Kazakhstan'], ['VENGAN A PANAMÁ PLISSSSSS', 'Panama'], ['Venham pro Brasil!!!', 'Brazil'], ['greetings from tbilisi', 'Georgia'], ['انا عايش في مصر', 'Egypt'], ['진짜 내한 다시 안해주나 제발', 'South Korea'], ['so good 🇳🇵', 'Nepal']]) assert.deepEqual(placesIn(t), [p], t);
 });
+test('reads a row of flags from the front, two letters at a time', () => {
+  assert.deepEqual(placesIn('love you 🇹🇭🇹🇭🇹🇭'), ['Thailand']); // not Haiti, which is the same letters one step along
+  assert.deepEqual(placesIn('🇮🇳🇮🇳🇮🇳 so good'), ['India']);
+});
 test('ignores a place that is there for another reason', () => {
   for (const t of ['REAL EGYPTIAN SILK', 'Michael Jordan', 'love from georgia', 'who is here from 🇳🇵🇧🇷🇲🇽🇮🇳', 'the war in Iraq', 'საქართველოს ბანკი']) assert.deepEqual(placesIn(t), [], t);
 });
@@ -19,7 +23,7 @@ test('knows an ask from a hello', () => {
 });
 test('one keen fan counts once, and only a real request is quoted', () => {
   const [r] = board([note('please come to Nepal', 1, 5), note('come to Nepal we love you', 1, 1), note('love from Nepal', 2, 900)]);
-  assert.equal(r.p, 'Nepal'); assert.equal(r.n, 2); assert.equal(r.asks, 2); assert.equal(r.l, 906); assert.equal(r.q, 'please come to Nepal');
+  assert.equal(r.p, 'Nepal'); assert.equal(r.n, 2); assert.equal(r.asks, 1); assert.equal(r.l, 906); assert.equal(r.q, 'please come to Nepal');
   assert.equal(board([note('Please come to Eurovision, I want to see Iceland win, love from Iceland')])[0].q, '');
 });
 test('what Gemini leaves out is not counted, and its places have to be ours', () => {

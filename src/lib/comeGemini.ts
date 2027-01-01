@@ -4,10 +4,11 @@ import type { Note, Read } from './come';
 /**
  * Gemini reads what fans wrote, in whatever language, and says who is really asking and from where.
  * It only ever sorts and translates: the words shown are always the fan's own, straight from YouTube, and a place it names has to be one on our list.
- * Names never go to it. Leon's own free Google key pays for nothing; when the free allowance runs out the plain rules in come.ts take over.
+ * Names never go to it. It runs on Leon's own free Google key, so it costs nothing; when the free allowance runs out the plain rules in come.ts take over.
  */
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
-const CHUNK = 110, MOST = 1100;
+/** Big handfuls, because the free allowance counts requests: about 15 a minute and 500 a day. The biggest artist takes 14. */
+const CHUNK = 250, MOST = 3500;
 
 /** Newest small, quick model this key can use. Picked when the key is added, so nobody has to change a name here when Google does. */
 export async function pickModel(key: string): Promise<string | null> {
@@ -36,11 +37,12 @@ Places: ${PLACES.map(p => p.p).join(', ')}.`;
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function ask(key: string, model: string, system: string, text: string): Promise<any[]> {
-  const send = (generationConfig: unknown) => fetch(`${API}models/${model}:generateContent`, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(50_000), headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+  const send = (generationConfig: unknown) => fetch(`${API}models/${model}:generateContent`, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(80_000), headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
     body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text }] }], generationConfig }) });
   let r = await send({ temperature: 0, responseMimeType: 'application/json', responseJsonSchema: schema });
   // Google is moving these settings to a new name.
   if (r.status === 400) r = await send({ temperature: 0, responseFormat: { text: { mimeType: 'application/json', schema } } });
+  if (r.status === 429 || r.status === 503) { await new Promise(ok => setTimeout(ok, 12_000)); r = await send({ temperature: 0, responseMimeType: 'application/json', responseJsonSchema: schema }); }
   if (!r.ok) throw new Error(`gemini_${r.status}`);
   const j = await r.json(), out = (j.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
   return JSON.parse(out).r ?? [];
