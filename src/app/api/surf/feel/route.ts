@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { comeStore, GOOGLE_KEY, GoogleKeys, opens } from '@/lib/comeKeys';
+import { comeStore, GOOGLE_KEY, GoogleKeys } from '@/lib/comeKeys';
 
 /**
- * POST { t, v }: Gemini listens to one YouTube video and says where the music builds, hits and calms down, so the camera in "come play here" can move with it.
- * It's a workshop tool, not part of the site: test copies only, and only with Leon's private link. What it says is checked and then kept in the page itself,
+ * POST { v }: Gemini listens to one YouTube video and says where the music builds, hits and calms down, so the camera in "come play here" can move with it.
+ * It's a workshop tool, not part of the site: it only answers on a test copy, and those sit behind our own login. What it says is checked and then kept in the page itself,
  * so nobody visiting ever sets it off. It runs on his free Google key. Times and feelings only, never words from a song.
  */
 export const maxDuration = 120;
@@ -22,11 +22,10 @@ power: 0 to 10, how loud and full the music is from that point, compared with th
 Never write down any words from the song.`;
 
 export async function POST(req: NextRequest) {
-  const store = process.env.VERCEL_ENV === 'production' ? null : await comeStore();
+  const store = process.env.VERCEL_ENV !== 'preview' ? null : await comeStore();
   if (!store) return reply({ error: 'off' }, 404);
   const b = await req.json().catch(() => null);
-  if (!opens(b?.t)) return reply({ error: 'link' }, 403);
-  if (typeof b.v !== 'string' || !/^[\w-]{11}$/.test(b.v)) return reply({ error: 'video' }, 400);
+  if (typeof b?.v !== 'string' || !/^[\w-]{11}$/.test(b.v)) return reply({ error: 'video' }, 400);
   const k = await store.get<GoogleKeys>(GOOGLE_KEY);
   if (!k?.gemini) return reply({ error: 'key' }, 404);
   const model = typeof b.model === 'string' && /^gemini-[\d.]+-flash(-lite)?$/.test(b.model) ? b.model : k.model;
