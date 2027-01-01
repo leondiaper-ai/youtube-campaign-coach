@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 const KEY = process.env.YOUTUBE_API_KEY;
 /** Performances that don't say "live" in the title. */
 const SESSION = /from the basement|tiny desk|\bsessions?\b|unplugged|acoustic|live lounge|colou?rs show|glastonbury|coachella|lollapalooza|at the brits|on later|on jools/i;
-const NOT_A_SHOW = /official audio|\(audio\)|interview|behind the scenes|documentary/i;
+const NOT_A_SHOW = /in conversation|official audio|\(audio\)|interview|behind the scenes|documentary/i;
 const KEEP_SECONDS = 21 * 86_400, MOST = 14;
 export type LiveVideo = { id: string; title: string; song: string; year: string; views: number };
 
