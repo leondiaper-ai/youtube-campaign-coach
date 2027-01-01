@@ -20,6 +20,8 @@ test('Pendulum: five weeks arriving at once isn’t one week', () => {
   assert.equal(rawDelta(nc.views7d), week.delta);
   assert.equal(computeWoW(nc.views7d, deltaOver(h, 14, 'views')), null, 'one jump covers both weeks, so how they compare is unknown, not 0%');
   assert.equal(observedViewsWoW(h, week.delta), null);
+  const real = settleTotals(saved([414_433_900 - 8_279_250, ...still(3, 414_433_900 - 8_279_000), ...still(36, 410_294_274), 414_433_900]));
+  assert.equal(observedViewsWoW(real, deltaOver(real, 7, 'views')!.delta), null, 'and rounding doesn’t turn it back into 0%');
 });
 
 test('two days behind is still this week', () => {

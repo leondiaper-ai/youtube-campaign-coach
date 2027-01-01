@@ -749,8 +749,8 @@ export type WoWResult = {
   note: string;         // human-readable explanation when unreliable
 };
 
-/** Rounding leaves a view or two either way. */
-const sharedOut = (a: number, b: number) => Math.abs(a) > 100 && Math.abs(a - b) <= 2;
+/** Rounding to whole views leaves a handful either way. Two real weeks don't land this close. */
+const sharedOut = (a: number, b: number) => Math.abs(a) > 100 && Math.abs(a - b) <= Math.max(5, Math.abs(a) * .0005);
 
 export function computeWoW(
   current7d: DeltaResult | null,
