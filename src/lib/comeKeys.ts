@@ -45,7 +45,7 @@ export const WAS_THERE: Record<string, RegExp> = {
   'UCPuuuhmMW7jh6roOrIV9yRw': /egypt|giza|pyramid/i,
   'UCAlTDckOOQ2jREOvuCShGbw': /rufaro|harare|zimbabwe.*1980/i,
   'UCT41vlFeZ_asAUCY7BOiJVQ': /live in beijing/i,
-  'UCY2qt3dw2TQJxvBrDiYGHdQ': /pompeii.*(echoes|one of these days|careful with|set the controls|saucerful|mademoiselle)/i,
+  'UCY2qt3dw2TQJxvBrDiYGHdQ': /pompeii(?!.*(nick on|rick on|studio)).*(echoes|one of these days|careful with|set the controls|saucerful|mademoiselle)/i,
   'UCFMZHIQMgBXTSxsr86Caazw': /raymond.*1987/i,
   'UC-KTRBl9_6AX10-Y7IKwKdw': /the grapes/i,
 };

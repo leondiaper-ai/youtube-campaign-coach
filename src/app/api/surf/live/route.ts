@@ -46,7 +46,7 @@ export async function GET(req: NextRequest) {
   const store = !KEY || process.env.VERCEL_ENV === 'production' ? null : await comeStore();
   if (!store) return reply({ error: 'off' }, 404);
   if (!/^UC[\w-]{22}$/.test(c)) return reply({ error: 'bad channel' }, 400);
-  const keep = `surf:come:live:v4:${c}`, saved = await store.get(keep);
+  const keep = `surf:come:live:v5:${c}`, saved = await store.get(keep);
   if (saved) return reply(saved);
   const read = DREAM_ACTS[c] ? { name: DREAM_ACTS[c] } : await store.get<{ name: string }>(`surf:come:read:${c}`);
   if (!read) return reply({ error: 'unknown' }, 404);
