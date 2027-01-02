@@ -772,14 +772,15 @@ const ASKED: Partial<Record<Format, RegExp>> = {
 const TALKED: Partial<Record<Format, RegExp>> = { lyric: /\b(lyrics?|lyricis\w+|lyrical|bars|wordplay|punchlines?|verses?|the words)\b/i, bts: /\b(visuals?|director|directed|cinematograph\w*|choreograph\w*|(?:this|the|music) video)\b/i };
 export type Steer = { why: 'ask' | 'talk'; n: number; of: number };
 /**
- * What the comments point to, kind by kind. Three people asking for the same thing counts. Talk needs more: eight of them,
+ * What the comments point to, kind by kind. Three people asking for the same thing counts, or one in
+ * two hundred where we've read a lot. Talk needs more: eight of them,
  * and one comment in twenty. It steers a choice and is always said as what it is, never as proof that something would do well.
  */
 export function fanSteer(read: ChannelRead): Partial<Record<Format, Steer>> {
   const fans = read.remarks.filter(r => !r.byArtist), of = fans.length, out: Partial<Record<Format, Steer>> = {}, want = fans.filter(r => WANT.test(r.text));
   for (const f of Object.keys(ASKED) as Format[]) {
     const n = want.filter(r => ASKED[f]!.test(r.text)).length, m = TALKED[f] ? fans.filter(r => TALKED[f]!.test(r.text)).length : 0;
-    if (n >= 3) out[f] = { why: 'ask', n, of }; else if (m >= 8 && m >= of * 0.05) out[f] = { why: 'talk', n: m, of };
+    if (n >= 3 && n >= of * 0.005) out[f] = { why: 'ask', n, of }; else if (m >= 8 && m >= of * 0.05) out[f] = { why: 'talk', n: m, of };
   }
   return out;
 }
@@ -795,15 +796,18 @@ export type LiveProof = { why: 'videos' | 'shorts' | 'fans'; n: number; mid: num
 export function liveProof(read: ChannelRead, clips: Clip[], formats: FormatRead[], now: number, dj: boolean): LiveProof | null {
   const LIVE: Format[] = ['live', 'acoustic'], rest = formats.filter(f => f.fmt !== 'omv'), tried = formats.filter(f => LIVE.includes(f.fmt)), top = Math.max(0, ...rest.map(f => f.mid));
   const few = clips.filter(c => !c.short && LIVE.includes(c.fmt) && now - t(c.at) < 5 * 365 * DAY), mid = median(few.map(c => c.views));
-  // Tried properly and watched: in. Tried properly and quiet: the channel has answered.
+  // Tried properly and watched: in. A pile of festival clips drags the middle down, so two that flew count as well.
   const good = tried.filter(f => f.mid >= top * 0.2).sort((p, q) => q.mid - p.mid)[0];
   if (good || dj) return { why: 'videos', n: good?.n ?? few.length, mid: good?.mid ?? mid, of: top };
-  if (tried.length) return null;
+  const flew = few.filter(c => c.views >= top * 0.5).sort((p, q) => q.views - p.views);
+  if (tried.length && flew.length >= 2) return { why: 'videos', n: flew.length, mid, of: top };
   const others = rest.filter(f => !LIVE.includes(f.fmt)), bar = others.length ? Math.max(...others.map(f => f.mid)) * 0.5 : (formats.find(f => f.fmt === 'omv')?.mid ?? 0) * 0.2;
-  if (few.length && mid >= bar) return { why: 'videos', n: few.length, mid, of: bar };
+  if (!tried.length && few.length && mid >= bar) return { why: 'videos', n: few.length, mid, of: bar };
   // Three live Shorts that do about as well as any other Short here.
   const sh = clips.filter(c => c.short && now - t(c.at) < 730 * DAY), on = sh.filter(c => shortKind(c) === 'live' && !isNews(c)), typical = median(sh.map(c => c.views)), lm = median(on.map(c => c.views));
   if (on.length >= 3 && lm >= typical * 0.8) return { why: 'shorts', n: on.length, mid: lm, of: typical };
+  // Tried properly, quiet, and nothing else speaks up for it: the channel has answered, whatever people ask for.
+  if (tried.length) return null;
   const fans = read.remarks.filter(r => !r.byArtist), n = fans.filter(r => LIVE_TALK.test(r.text)).length;
   return n >= 5 && n >= fans.length * 0.04 ? { why: 'fans', n, mid: 0, of: fans.length } : null;
 }

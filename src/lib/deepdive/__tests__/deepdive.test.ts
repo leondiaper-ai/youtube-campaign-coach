@@ -256,6 +256,9 @@ test('live comes up when the channel, the fans or the team point to it, and it s
   assert.match(row(rapper(), { have: ['live'] }).do, /^You told us/); assert.equal(row(rapper(), { planned: ['omv', 'live'] }).tone, 'keep');
   const quiet = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Live)`, `2026-0${i + 1}-15`, 2e3]), lyric = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Lyric Video)`, `2026-0${i + 1}-16`, 3e5]);
   assert.equal(analyse(rapper([...quiet, ...lyric])).stage, null);
+  // A band whose festival clips are mostly quiet, but two flew. That's an event, not a no.
+  const some = rapper([...quiet, ...lyric, ['Kilo V - Current (Live at Brixton)', '2025-09-01', 6e5], ['Kilo V - Static (Live at Brixton)', '2025-09-02', 4e5], ...['Shrug', 'Meter'].map((s, i) => [`Kilo V - ${s} (Live)`, `2026-0${i + 4}-15`, 2e3])]);
+  assert.equal(analyse(some).stage.why, 'videos'); assert.equal(row(some).tag, 'Just one'); assert.match(row(some).do, /the best got 600K/);
 });
 
 test('fans steer which kind of video comes next, and never talk us into one that has gone quiet', () => {
@@ -270,6 +273,8 @@ test('fans steer which kind of video comes next, and never talk us into one that
   // Tried, and nobody watched. Asking doesn't change that.
   const dead = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Behind the Scenes)`, `2026-0${i + 1}-15`, 2e3]), lyric = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Lyric Video)`, `2026-0${i + 1}-16`, 3e5]);
   assert.equal(row(plan(rapper([...dead, ...lyric], [...noise, ...Array(4).fill('please post the behind the scenes')])), 'Behind the scenes').tone, 'skip');
+  // Three in a thousand is noise.
+  assert.deepEqual(analyse(rapper([], [...Array(900).fill('cold'), ...Array(3).fill('need the remix')])).steer, {});
   const { clashes } = require('../agree'); for (const d of [bts, bars, plan(remix)]) assert.deepEqual(clashes(d), []);
 });
 

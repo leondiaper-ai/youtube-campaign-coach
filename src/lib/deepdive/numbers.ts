@@ -64,7 +64,7 @@ export function numbers(read: ChannelRead, A: Analysis, era: Era): Table[] {
   add({
     tab: 'Fans', heading: 'What the comments point to', cols: ['Kind of video', 'Fans', 'Comments', 'How it does here'],
     rows: fans.map(([f, s]) => { const xs = A.long.filter(c => c.fmt === f); return [NAME[f] ?? 'Other', s.why === 'ask' ? 'Ask for it' : f === 'lyric' ? 'Talk about the words' : 'Talk about the videos', `${full(s.n)} of ${full(s.of)}`, xs.length ? `${short(median(xs.map(c => c.views)))} typical, ${full(xs.length)} up` : 'Not tried yet']; }),
-    note: 'Counted by keyword in the comments we read, on the biggest and newest videos. Three people asking is the least we count. A steer, not proof.',
+    note: 'Counted by keyword in the comments we read, on the biggest and newest videos. Three people asking is the least we count, more where there are more comments. A steer, not proof.',
   });
 
   const K = kindsOf(A, read.channel.name);

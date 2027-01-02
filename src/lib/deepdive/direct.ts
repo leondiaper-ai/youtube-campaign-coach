@@ -42,7 +42,7 @@ export function standing(A: Analysis, fmt: Format): { is: Standing; mid: number;
 /** The quick one that needs no shoot: whichever of the two does better here. */
 const quick = (A: Analysis, ans?: Answers): Format => { const l = standing(A, 'lyric'), v = standing(A, 'visualiser'); return A.dj && !l.n || v.n >= 3 && v.mid > l.mid || A.steer.visualiser && !A.steer.lyric && v.is !== 'low' || ans?.asset === 'look' && l.is !== 'best' && v.is !== 'low' ? 'visualiser' : 'lyric'; };
 /** The other take, when live isn't it. */
-const other = (A: Analysis, ans: Answers): Format => {
+export const other = (A: Analysis, ans: Pick<Answers, 'have'> & Partial<Answers>): Format => {
   if (ans.asset === 'people' && standing(A, 'bts').is !== 'low') return 'bts';
   const pool = (['acoustic', 'bts', 'remix'] as Format[]).map(f => ({ f, s: standing(A, f) })).filter(q => q.s.n >= 2 && q.s.is !== 'low').sort((p, q) => q.s.mid - p.s.mid);
   // What's done well here comes first. Then what fans ask for. Then the one anybody can film.
