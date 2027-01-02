@@ -65,13 +65,15 @@ function rowsOf(text: string): { rows: Row[]; left: string[]; loose: string[] } 
 const ALBUM = /\b(album|l\.?p|e\.?p|mixtape|record)\b/i, SINGLE = /\b(singles?|lead track|focus track|track \d)\b/i;
 /** Things that happen around a record without being the day it lands. */
 const AROUND = /\b(announc\w*|pre-?(?:order|save|add)s?|artwork|cover reveal|track ?list\w*|listening|playback|tour|tickets?|shows?|gigs?|festival|trailer|teasers?|tease|press|interview|radio|premiere|videos?|visuali[sz]er|lyric|shorts?|vinyl|merch|deluxe|photo ?shoot|shoot|deadline|deliver\w*|masters?|launch party|party|signing|in-?stores?|assets?|meeting|call)\b/i;
+// Built from strings because the site compiles to an older JavaScript that won't take these written out.
+const EDGES = new RegExp('^[^\\p{L}\\p{N}]+|[^\\p{L}\\p{N}!?.)]+$', 'gu'), LETTER = new RegExp('[\\p{L}\\p{N}]', 'u');
 const WHICH = '(?:(?:the|our|my|a|an|new|debut|first|second|third|fourth|fifth|lead|main|title|focus|next|final|last)\\s+)*', KIND = '(?:album|l\\.?p|e\\.?p|mixtape|record|singles?|track)\\b', NTH = '(?:\\s*(?:#|no\\.?|number)?\\s*(?:\\d{1,2}|one|two|three|four|five)\\b)?', HAPPENS = '(?:\\s+(?:releases?|released|release day|is|out|now|day|date|drops?|lands?|arrives?)\\b)*';
 /** “second single Lantern” and “Night Bus album release”, down to the name. Only ever off the ends, so a song can have any of these words in it. */
-const own = (s: string) => s.replace(/^.*\bcalled\s+/i, '').replace(new RegExp(`^\\s*${WHICH}${KIND}${NTH}${HAPPENS}`, 'i'), ' ').replace(new RegExp(`(?:^|\\s)${WHICH}${KIND}${NTH}${HAPPENS}\\W*$`, 'i'), ' ').replace(/\s+(?:lands?|arrives?|drops?|released?|is out|out now)\s*$/i, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}!?.)]+$/gu, '').trim();
+const own = (s: string) => s.replace(/^.*\bcalled\s+/i, '').replace(new RegExp(`^\\s*${WHICH}${KIND}${NTH}${HAPPENS}`, 'i'), ' ').replace(new RegExp(`(?:^|\\s)${WHICH}${KIND}${NTH}${HAPPENS}\\W*$`, 'i'), ' ').replace(/\s+(?:lands?|arrives?|drops?|released?|is out|out now)\s*$/i, '').replace(EDGES, '').trim();
 function nameIn(words: string): string {
   const q = words.match(/“([^”]{1,60})”|"([^"]{1,60})"|(?:^|[\s(])[‘']([^’']{2,60}(?:['’]\w[^’']*)*)[’'](?=$|[\s),.:;!-])/); if (q) return (q[1] ?? q[2] ?? q[3]).trim();
   // “Signal (first single)”, “Single 2: Lantern”, “Night Bus album out”: whichever side isn't saying what it is.
-  const parts = words.split(/\s*(?:[:()\[\]]|\s[-–—]\s)\s*/).filter(Boolean), plain = parts.find(p => !ALBUM.test(p) && !SINGLE.test(p) && /[\p{L}\p{N}]/u.test(p));
+  const parts = words.split(/\s*(?:[:()\[\]]|\s[-–—]\s)\s*/).filter(Boolean), plain = parts.find(p => !ALBUM.test(p) && !SINGLE.test(p) && LETTER.test(p));
   return plain && parts.length > 1 ? own(plain) : parts.map(own).find(Boolean) ?? '';
 }
 
