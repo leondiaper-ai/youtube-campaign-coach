@@ -812,4 +812,6 @@ test('a DJ is read as a DJ: sets count as shows, songs get cut out of them, and 
   assert.equal(E.data.rows.find(r => r.key === 'live').name, 'Sets'); assert.match(JSON.stringify(deck.slides.at(-1).data), /out of the sets/);
   assert.ok(!/live version|lyric video/i.test(said.replace(/Keep a song going with other versions[^"]*/g, '')), said.match(/.{40}(live version|lyric video).{20}/i)?.[0]);
   assert.ok(!deck.slides.some(s => s.id === 'songs' || s.id === 'works')); assert.deepEqual(clashes(deck), []);
+  // The “Do this” on a big idea says it the same way as the page that lists the moves.
+  assert.equal(require('../effort').forDj([{ id: 'idea1', data: { does: { act: 'A live version, done properly.' } } }])[0].data.does.act, 'A clip from a set, done properly.');
 });

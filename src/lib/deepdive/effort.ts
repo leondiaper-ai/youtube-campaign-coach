@@ -37,7 +37,7 @@ const ONE: Record<Group['key'], (A: Analysis) => string> = { shorts: () => 'Shor
 
 /* ── A DJ isn't a band ───────────────────────────────────────────── */
 
-const SAY = new Set(['head', 'body', 'punch', 'kicker', 'do', 'title', 'why', 'what', 'says', 'how', 'start', 'diary']);
+const SAY = new Set(['head', 'act', 'body', 'punch', 'kicker', 'do', 'title', 'why', 'what', 'says', 'how', 'start', 'diary']);
 /** Nobody asks a DJ for a live version. They ask for the moment it dropped. */
 export const forDj = (slides: Slide[]): Slide[] => JSON.parse(JSON.stringify(slides), (k, v) => (SAY.has(k) && typeof v === 'string'
   ? v.replace('A lyric video, a live take or a visualiser all count.', 'A full set, a clip from one or a vlog all count.').replace(/\bno live versions\b/g, 'no clips from the sets').replace(/\bNo live versions\b/g, 'No clips from the sets').replace(/\blive versions\b/g, 'clips from the sets').replace(/\blive version\b/g, 'clip from a set').replace(/\blive take\b/g, 'clip from a set').replace(/^Live\. (?=[\d.]+[KMB]? views)/, 'Clip from a set. ')
