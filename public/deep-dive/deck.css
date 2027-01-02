@@ -594,3 +594,5 @@
 .dd.present .keep{display:none}@media print{.keep{display:none}}
 .bar .mn{display:flex;align-items:center;gap:7px;flex:none;margin-left:-13px;white-space:nowrap}.bar .mn i{font-style:normal;font-size:1.25em;line-height:1}.bar .mn+b{margin-right:auto;padding-left:14px;border-left:1px solid color-mix(in srgb,currentColor 35%,transparent)}
 @media(max-width:820px){.keep{grid-template-columns:1fr}.ka{justify-content:flex-start}.bar .mn span{display:none}.bar .mn{margin-left:-8px;padding:0 10px}.bar .mn+b{border:0;padding:0}.onw>div>:first-child:nth-last-child(odd){grid-column:1/-1;aspect-ratio:auto;min-height:168px}.onw-in>div:has(>:nth-child(2):last-child){grid-template-columns:1fr 1fr}.onw em{max-width:none;font-size:.9rem}}
+/* On a phone, the way back and the buttons need the whole bar. The name is on the cover straight under it. */
+@media(max-width:460px){.bar .mn+b{display:none}}
