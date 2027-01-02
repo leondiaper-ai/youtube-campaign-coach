@@ -13,7 +13,7 @@ const YR = `(?:,?\\s*(20\\d\\d)|,?\\s*['’](\\d\\d))?(?!\\d|:\\d)`;
 /** Every way a date gets written. Numbers on their own are read day first, the way they are in the UK, unless that can't be a date. */
 const WRITTEN = new RegExp([
   `\\b(20\\d\\d)-(\\d\\d)-(\\d\\d)\\b`,
-  `\\b(\\d{1,2})[/.](\\d{1,2})(?:[/.](20\\d\\d|\\d\\d))?(?![\\d/%]|\\.\\d)`,
+  `(?<!\\d[/.])\\b(\\d{1,2})[/.](\\d{1,2})(?:[/.](20\\d\\d|\\d\\d))?(?![\\d/%]|\\.\\d)`,
   `\\b(\\d{1,2})(?:st|nd|rd|th)?(?:(\\s*(?:[-–—/]|to)\\s*)(\\d{1,2})(?:st|nd|rd|th)?)?[\\s-]+(?:of\\s+)?(${MON})\\b\\.?${YR}`,
   `\\b(${MON})\\b\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*[-–—]\\s*\\d{1,2}(?:st|nd|rd|th)?)?\\b${YR}`,
 ].join('|'), 'gi');

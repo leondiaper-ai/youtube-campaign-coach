@@ -132,13 +132,13 @@ test('a pasted plan gives up its dates, however it was written', async () => {
   // Things around a record aren't the record, and words in a title stay in it.
   assert.deepEqual(got('8 Jan album announce + pre-order\n9 Apr album release "Glass House"\n12 Apr Album launch show'), ['2027-01-08 other album announce + pre-order', '2027-04-09 album Glass House', '2027-04-12 other Album launch show']);
   assert.deepEqual(got('15 Jan - Song for You (single)\n12 Feb - Way Out single\n5 Mar - Hold On, single'), ['2027-01-15 first Song for You', '2027-02-12 single Way Out', '2027-03-05 single Hold On']);
-  // Never a made-up day, and never a date out of thin air.
   // A date that ends a sentence, or sits in the middle of one, was dropped without a word.
   const names = s => readPlan(s, now).dates.map(d => `${d.date} ${d.name}`);
   assert.deepEqual(names('First single “Signal” is out Friday 15th January at 5pm, then second single Lantern on 19/02.'), ['2027-01-15 Signal', '2027-02-19 Lantern']);
   assert.deepEqual(names('Signal single 5/2, Lantern single 5/3, album Night Bus 9/4.'), ['2027-02-05 Signal', '2027-03-05 Lantern', '2027-04-09 Night Bus']);
   assert.deepEqual(names('Singles: Signal (15 Jan), Lantern (19 Feb)'), ['2027-01-15 Signal', '2027-02-19 Lantern']);
   assert.deepEqual(names('We have 3/4 of the budget and fans are on it 24/7. Cut v2.1.3'), []);
+  // Never a made-up day, and never a date out of thin air.
   const vague = readPlan('Album: March 2027\nSingle 1: 15 Jan\nVideo TBC', now); assert.equal(vague.dates.length, 1); assert.deepEqual(vague.left, ['Album: March 2027', 'Video TBC']);
   for (const s of ['', 'We have 3/4 of the budget and 24/7 support. Nothing planned', '31 February album']) assert.deepEqual(got(s), [], s);
   // Written back out, it reads the same, and everything it finds can be saved.
