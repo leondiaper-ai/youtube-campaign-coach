@@ -258,6 +258,21 @@ test('live comes up when the channel, the fans or the team point to it, and it s
   assert.equal(analyse(rapper([...quiet, ...lyric])).stage, null);
 });
 
+test('fans steer which kind of video comes next, and never talk us into one that has gone quiet', () => {
+  const noise = Array(60).fill('this one is cold'), plan = (read, planned = ['omv', 'shorts']) => buildDeck(read, cleanAnswers({ job: 'plan', next: 'album', asset: 'song', planned }), buildLooks(read, {}), 'x'), row = (d, n) => d.slides.find(s => s.id === 'compare').data.rows.find(r => r.name === n);
+  // Two people isn't a pattern. Three is.
+  assert.deepEqual(analyse(rapper([], [...noise, 'need the remix', 'drop the remix'])).steer, {});
+  const remix = rapper([], [...noise, 'need the remix', 'drop the remix', 'when is the remix coming']); assert.deepEqual(analyse(remix).steer.remix, { why: 'ask', n: 3, of: 63 });
+  assert.equal(plan(remix).slides.find(s => s.id === 'asset').data.steps.find(s => s.name === 'Remix').tag, 'Fans ask for it');
+  const bts = plan(rapper([], [...noise, ...Array(4).fill('please post the behind the scenes')])); assert.equal(row(bts, 'Behind the scenes').tone, 'add'); assert.match(row(bts, 'Behind the scenes').do, /Fans ask for it: 4 of the 64 comments we read/);
+  // Talking about the bars backs up a lyric video, and it's said as talk and not as a request.
+  const bars = plan(rapper([], [...noise, ...Array(9).fill('the wordplay on this is unreal')])); assert.match(row(bars, 'Lyric videos').do, /The words come up in 9 of the 69 comments/); assert.doesNotMatch(row(bars, 'Lyric videos').do, /ask/);
+  // Tried, and nobody watched. Asking doesn't change that.
+  const dead = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Behind the Scenes)`, `2026-0${i + 1}-15`, 2e3]), lyric = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Lyric Video)`, `2026-0${i + 1}-16`, 3e5]);
+  assert.equal(row(plan(rapper([...dead, ...lyric], [...noise, ...Array(4).fill('please post the behind the scenes')])), 'Behind the scenes').tone, 'skip');
+  const { clashes } = require('../agree'); for (const d of [bts, bars, plan(remix)]) assert.deepEqual(clashes(d), []);
+});
+
 test('the headline writer can’t bring live up by itself', () => {
   const read = rapper(), deck = buildDeck(read, cleanAnswers({ job: 'all', next: 'none' }), buildLooks(read, {}), 'x'), id = deck.slides.find(s => s.id === 'rhythm')?.id ?? 'today', out = rewrite({ ...deck, slides: deck.slides.map(s => (s.id === id ? { ...s, scene: 'x' } : s)) }, { [id]: { head: 'Play one of them live.' } }, factSheet(deck, read));
   assert.match(out.dropped[0].why, /brings up live/);

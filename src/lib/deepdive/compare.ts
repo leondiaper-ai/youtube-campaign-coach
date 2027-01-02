@@ -2,7 +2,7 @@
  * The last campaign against the one being planned, format by format, with a call on each.
  * They tell us which videos are planned. The channel tells us what they did last time and what people here watch.
  */
-import { cap, days, list, liveFits, median, short, words, type Analysis } from './analyse';
+import { cap, days, list, liveFits, median, short, steerLine, words, type Analysis } from './analyse';
 import { type Side } from './after';
 import { next } from './chapters';
 import { bigSongs, eraLabel, standing } from './direct';
@@ -30,6 +30,10 @@ export function compareRows(A: Analysis, era: Era, planned: Planned[], ans?: Par
     } else if (on) { tone = 'keep'; tag = good ? 'Yes' : s!.is === 'low' ? 'Keep it small' : 'Worth a try'; act = good ? 'It works here. Out two weeks after the official video.' : s!.is === 'low' ? 'It’s quiet here, so don’t spend much on it.' : 'Try it on one single, then see.'; }
     else if (good) { tone = 'add'; tag = 'Add this'; act = k.key === 'bts' ? 'It works here. Film it on the day of the video.' : 'It works here, and there’s no shoot.'; weight = s!.is === 'best' ? 5 : 4; }
     else if (k.key === easy && !words) { tone = 'add'; tag = 'Add this'; act = 'No shoot. It gives every single a second video.'; weight = 4; }
+    // Fans are the second steer. They can bring a kind of video in, but never one that's been tried and gone quiet.
+    const fan = k.key === 'omv' || k.key === 'shorts' || k.key === 'live' ? undefined : A.steer[k.fmts[0]], note = steerLine(k.fmts[0], fan);
+    if (fan?.why === 'ask' && !on && tone === 'skip' && s!.is !== 'low' && !((k.key === 'lyric' || k.key === 'visualiser') && words)) { tone = 'add'; tag = 'Try one'; act = 'Put it out with one single, then see.'; weight = 3.5; }
+    if (note && tone !== 'skip') { act = `${act} ${note}`; if (fan!.why === 'ask') weight += 0.5; }
     if (tone === 'skip') {
       act = k.key === 'live' ? s!.is === 'low' ? 'Quiet here so far. One big moment at most.' : 'Nothing on the channel points to it.' : (k.key === 'lyric' || k.key === 'visualiser') && words ? `${planned.includes('lyric') ? 'The lyric video' : 'The visualiser'} already does this job.` : k.key === 'bts' && s && s.n ? 'It works harder as Shorts.' : s && s.n >= 3 ? 'Quiet here, so it can wait.' : 'Not a priority this time.';
       tag = 'Can wait';

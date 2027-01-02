@@ -193,7 +193,7 @@ const SCENE = {
   /** What works, said as loud as it is. */
   loud(s) {
     const x = s.data;
-    return `${top(s.say)}<div class="loud">${x.rows.map((r, k) => `<div class="${r.tone}" style="--z:${Math.max(.2, r.size).toFixed(3)};--k:${k}${r.clip ? `;--img:url(${V}${esc(r.clip)}/hqdefault.jpg)` : ''}"><b>${esc(r.name)}</b><span><strong>${esc(r.mid)}</strong><em>${esc(r.tag)}</em></span></div>`).join('')}${x.untried.slice(0, 2).map((n, k) => `<div class="ghost" style="--z:.36;--k:${x.rows.length + k}"><b>${esc(n)}</b><span><em>Not tried yet</em></span></div>`).join('')}</div>`;
+    return `${top(s.say)}<div class="loud">${x.rows.map((r, k) => `<div class="${r.tone}" style="--z:${Math.max(.2, r.size).toFixed(3)};--k:${k}${r.clip ? `;--img:url(${V}${esc(r.clip)}/hqdefault.jpg)` : ''}"><b>${esc(r.name)}</b><span><strong>${esc(r.mid)}</strong><em>${esc(r.tag)}</em></span></div>`).join('')}${x.untried.slice(0, 2).map((n, k) => `<div class="ghost" style="--z:.36;--k:${x.rows.length + k}"><b>${esc(n)}</b><span><em>${esc(x.asks?.[k] || 'Not tried yet')}</em></span></div>`).join('')}</div>`;
   },
   /** One song, from day one to week six. */
   roll(s, d) {

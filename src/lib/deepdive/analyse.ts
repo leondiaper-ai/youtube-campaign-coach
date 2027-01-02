@@ -762,6 +762,30 @@ export function fanLines(read: ChannelRead, clips: Clip[], each = 1): FanLine[] 
 
 /* ── Does live belong here? ─────────────────────────────────────── */
 
+/** Somebody asking, not just mentioning. */
+export const WANT = /\b(want|wants|need|needs|please|pls|plz|release|drop|waiting for|where(?:'|’)?s|where is|when|can (?:we|you|i)|give us|we deserve|how (?:do|to)|upload|post)\b/i;
+const ASKED: Partial<Record<Format, RegExp>> = {
+  lyric: /\b(lyrics?|words on (?:the )?screen|what (?:is|does|did) (?:he|she|they) say\w*)\b/i, visualiser: /\bvisuali[sz]ers?\b/i, live: /\blive (?:versions?|videos?|performances?|sessions?|shows?)\b|\b(?:concert|gig|tour)s?\b/i,
+  acoustic: /\b(acoustic|unplugged|stripped)\b/i, bts: /\bbehind the scenes\b|\bmaking of\b|\bhow (?:this|it|they) (?:was |were )?(?:made|filmed|shot)\b|\bstudio (?:session|footage|video)s?\b|\bvlogs?\b/i, remix: /\bremix\b/i,
+};
+/** What they go on about, when it's something a kind of video could show more of. */
+const TALKED: Partial<Record<Format, RegExp>> = { lyric: /\b(lyrics?|lyricis\w+|lyrical|bars|wordplay|punchlines?|verses?|the words)\b/i, bts: /\b(visuals?|director|directed|cinematograph\w*|choreograph\w*|(?:this|the|music) video)\b/i };
+export type Steer = { why: 'ask' | 'talk'; n: number; of: number };
+/**
+ * What the comments point to, kind by kind. Three people asking for the same thing counts. Talk needs more: eight of them,
+ * and one comment in twenty. It steers a choice and is always said as what it is, never as proof that something would do well.
+ */
+export function fanSteer(read: ChannelRead): Partial<Record<Format, Steer>> {
+  const fans = read.remarks.filter(r => !r.byArtist), of = fans.length, out: Partial<Record<Format, Steer>> = {}, want = fans.filter(r => WANT.test(r.text));
+  for (const f of Object.keys(ASKED) as Format[]) {
+    const n = want.filter(r => ASKED[f]!.test(r.text)).length, m = TALKED[f] ? fans.filter(r => TALKED[f]!.test(r.text)).length : 0;
+    if (n >= 3) out[f] = { why: 'ask', n, of }; else if (m >= 8 && m >= of * 0.05) out[f] = { why: 'talk', n: m, of };
+  }
+  return out;
+}
+/** The same thing said for a slide. */
+export const steerLine = (f: Format, s?: Steer) => (!s ? '' : s.why === 'ask' ? `Fans ask for it: ${s.n} of the ${s.of.toLocaleString('en-GB')} comments we read.` : `${f === 'lyric' ? 'The words come' : 'The videos come'} up in ${s.n} of the ${s.of.toLocaleString('en-GB')} comments we read.`);
+
 const LIVE_TALK = /\b(?:saw|seen|see|seeing|watched|catch) (?:him|her|them|you|u|this)(?: \w+)? live\b|\blive (?:versions?|videos?|performances?|sessions?|shows?)\b|\b(?:concert|gig)s?\b/i;
 export type LiveProof = { why: 'videos' | 'shorts' | 'fans'; n: number; mid: number; of: number };
 /**
@@ -802,7 +826,7 @@ export function analyse(read: ChannelRead) {
   const dj = /electronic|house|techno|trance|dance/i.test((read.channel.genres ?? []).join(' ')) && long.filter(c => c.fmt === 'live' && isSet(c)).length >= 2 && !long.some(c => c.fmt === 'acoustic'), formats = formatReads(past, now);
   return {
     /** Someone whose shows are sets. What a live version does for a band, a clip from a set does here. */
-    dj, /** What says live belongs on this channel. Null when nothing does. */ stage: liveProof(read, past, formats, now, dj),
+    dj, /** What says live belongs on this channel. Null when nothing does. */ stage: liveProof(read, past, formats, now, dj), /** What the comments point to. */ steer: fanSteer(read),
     now, artist: read.channel.name, clips: past, songs, eras, long, shorts, last, lastLong, top,
     quietAll: last ? daysBetween(last.at, now) : null, quietLong: lastLong ? daysBetween(lastLong.at, now) : null,
     formats, standout: standout(past, songs, now), birthdays: birthdays(past, now),

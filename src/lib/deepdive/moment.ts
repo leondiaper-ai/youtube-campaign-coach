@@ -6,7 +6,7 @@
  * theirs while the channel wasn't ready for them. All four said the same thing.
  * Join it up today. Give people something else while they're still arriving. Use what's already filmed. Only spend if it holds.
  */
-import { cap, DAY, daysBetween, days, fanLines, isNews, liveFits, median, plural, short, t, words, type Analysis } from './analyse';
+import { cap, DAY, daysBetween, days, fanLines, isNews, liveFits, median, plural, short, t, WANT, words, type Analysis } from './analyse';
 import { fanThemes, next } from './chapters';
 import { eraLabel } from './direct';
 import { guideLink, PRACTICE, type PracticeKey } from './practice';
@@ -78,7 +78,6 @@ const ASKS: { name: string; re: RegExp; title: string; do: string }[] = [
   { name: 'a longer version', re: /\b(extended|longer|full) (version|song|mix|video)\b|\bone hour\b|\b1 ?hour\b/i, title: 'Give them the full thing', do: 'Put the longer version up and link it from this one.' },
   { name: 'the words', re: /\b(lyrics?|translat\w+|subtitles?|what (?:is|does) (?:he|she|it|this) (?:say|mean)\w*)\b/i, title: 'Show them the words', do: 'The line people ask about, on screen, with what it means.' },
 ];
-const WANT = /\b(want|wants|need|needs|please|pls|plz|release|drop|waiting for|where(?:'|’)?s|where is|when|can (?:we|you|i)|give us|we deserve|how (?:do|to)|upload|post)\b/i;
 export function askedFor(read: ChannelRead, ids: Set<string>) {
   const said = read.remarks.filter(r => !r.byArtist && ids.has(r.videoId)), want = said.filter(r => WANT.test(r.text));
   const top = ASKS.map(a => ({ ...a, n: want.filter(r => a.re.test(r.text)).length })).sort((p, q) => q.n - p.n)[0];
