@@ -12,7 +12,7 @@ export type PoolAct = { c: string; a: string; at: string; fans: number; asks: nu
  * At most once a day each, and only while plenty of the day's new readings are left for visitors.
  */
 export const SEEDS = ['@tameimpala', '@billieeilish', '@burnaboy', '@tylerthecreator', '@lanadelrey', '@deftones', '@rosalia', '@bjork',
-  '@coldplay', '@thecure', '@stromae', '@badbunnypr', '@auroramusic', '@sigurros', '@rammsteinofficial', '@systemofadown', '@theweeknd', '@sza', '@mitskileaks', '@blonded'];
+  '@coldplay', '@thecure', '@stromae', '@badbunnypr', '@auroramusic', '@sigurros', '@rammsteinofficial', '@systemofadown', '@theweeknd', '@sza', '@mitskileaks'];
 export const SEEDS_A_DAY = 6;
 export const FRESH_DAYS = 20;
 
