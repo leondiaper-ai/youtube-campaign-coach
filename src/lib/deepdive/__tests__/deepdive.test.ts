@@ -815,3 +815,46 @@ test('a DJ is read as a DJ: sets count as shows, songs get cut out of them, and 
   // The “Do this” on a big idea says it the same way as the page that lists the moves.
   assert.equal(require('../effort').forDj([{ id: 'idea1', data: { does: { act: 'A live version, done properly.' } } }])[0].data.does.act, 'A clip from a set, done properly.');
 });
+
+const { planOn, spot, howOf, mini, tookOn } = require('../ideas');
+const clip = (now, id, days, more = {}) => ({ id, title: id, label: id, at: new Date(now - days * DAYMS).toISOString(), views: 1000, short: false, hd: true, fmt: 'live', song: null, ...more });
+
+test('every piece of advice can be taken on, once, whichever page it is on', () => {
+  for (const job of ['all', 'fix', 'good', 'fans', 'audit', 'plan']) {
+    const read = channel(), deck = buildDeck(read, answers({ job }), buildLooks(read, {}), 'x'), keys = deck.advice.map(a => a.key), pages = [...deck.slides, ...(deck.more ?? []).map(m => m.slide)];
+    assert.equal(new Set(keys).size, keys.length, job); assert.ok(keys.every(k => /^[a-z]{2,16}$/.test(k)), job);
+    for (const s of pages) { const q = s.scene === 'idea' ? { key: s.data.does.key, title: s.data.does.title, do: s.data.does.act } : s.next; if (!q) continue; const a = deck.advice.find(x => x.key === q.key); assert.ok(a, `${job} ${q.key}`); assert.deepEqual([a.title, a.do], [q.title, q.do], job); }
+    for (const m of deck.slides.find(s => s.id === 'moves').data.moves) assert.equal(deck.advice.find(a => a.key === m.key)?.title, m.title, `${job} ${m.key}`);
+  }
+});
+
+test('an idea is spotted when it goes up, and only if it went up after the deep dive', () => {
+  const now = Date.parse('2027-02-20T12:00:00Z'), since = new Date(now - 30 * DAYMS).toISOString(), second = { key: 'unsung', title: 'Give Ember a second run', do: 'x', since, makes: [{ song: 'ember', name: 'Ember', fmt: 'live' }] };
+  assert.equal(spot(second, [clip(now, 'old', 40, { song: 'ember' })], now).verdict, 'missing');
+  const s = spot(second, [clip(now, 'new', 9, { song: 'ember', label: 'Ember' }), clip(now, 'else', 3)], now); assert.equal(s.verdict, 'done'); assert.equal(s.hit.id, 'new'); assert.equal(s.proof, 'Ember went up on 11 February.');
+  // A different kind of video still gives the song its second run. A Short doesn't.
+  assert.equal(spot(second, [clip(now, 'new', 9, { song: 'ember', fmt: 'lyric' })], now).verdict, 'done'); assert.equal(spot(second, [clip(now, 'new', 9, { song: 'ember', fmt: 'short', short: true })], now).verdict, 'missing');
+  assert.equal(spot({ ...second, makes: [...second.makes, { song: 'glass', name: 'Glass', fmt: 'live' }] }, [clip(now, 'new', 9, { song: 'ember', label: 'Ember' })], now).proof, 'Ember went up on 11 February. One song to go.');
+  // A habit is on track, never finished, even when it names songs.
+  const pace = spot({ ...second, key: 'quiet' }, [clip(now, 'new', 9, { song: 'ember' })], now); assert.deepEqual([pace.verdict, pace.habit, pace.hit.id], ['done', true, 'new']); assert.match(pace.proof, /longest wait/);
+  // The front page can't be seen from here, so they tell us.
+  const front = { key: 'front', title: 'Front page', do: 'x', since }; assert.deepEqual([spot(front, [], now).verdict, spot(front, [], now).tap], [null, true]); assert.equal(spot({ ...front, done: since }, [], now).verdict, 'done');
+});
+
+test('a new video gets a week before it is compared, and the line never says why it did well', () => {
+  const now = Date.parse('2027-02-20T12:00:00Z'), usual = { live: 25_000 }, at = (d, views) => howOf(clip(now, 'a', d, { views }), now, usual);
+  assert.deepEqual(at(3, 90_000), { how: '90K views in 3 days. Too early to compare.' });
+  assert.deepEqual(at(9, 40_000), { how: '40K views in 9 days. A typical live video here has 25K.', up: true });
+  assert.deepEqual(at(9, 4_000), { how: '4K views in 9 days. A typical live video here has 25K, and has had longer.' });
+  assert.deepEqual(howOf(clip(now, 'a', 9, { views: 500 }), now, {}), { how: '500 views in 9 days.' });
+});
+
+test('their plan comes first on the live page, then the rest of what matters most', () => {
+  const read = channel(), deck = buildDeck(read, answers({ job: 'all' }), buildLooks(read, {}), 'x'), now = Date.parse(read.at) + 10 * DAYMS, [m] = deck.slides.find(s => s.id === 'moves').data.moves.slice(-1), idea = { ...deck.advice.find(a => a.key === m.key), at: read.at, since: read.at };
+  const none = planOn([], now, deck, []), one = planOn([], now, deck, [idea]); assert.equal(none.length, 3); assert.ok(none.every(x => !x.mine)); assert.equal(one.length, 3); assert.equal(one[0].key, m.key); assert.deepEqual(one.map(x => x.mine), [true, false, false]);
+  // Nobody's told "not yet" the day after, and a habit takes a week to show.
+  assert.ok(planOn([], Date.parse(read.at) + DAYMS, deck, deck.advice.map(a => ({ ...a, at: read.at, since: read.at }))).every(x => x.verdict === null));
+  // Older decks have no list of advice, and still show their three.
+  const old = { ...deck, advice: undefined, usual: undefined }; assert.equal(planOn([], now, old, []).length, 3);
+  const score = { data: { said: [] } }; tookOn(score, analyse(read), deck, [idea]); assert.equal(score.data.said[0].title, idea.title); assert.equal(score.data.took, true);
+});

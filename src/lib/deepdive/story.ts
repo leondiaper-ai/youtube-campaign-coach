@@ -18,6 +18,7 @@ import { compareSlide, lessonsSlide } from './compare';
 import { numbers, smallPrint } from './numbers';
 import { homeSlide, tuneSlide } from './profile';
 import { effortSlide, forDj } from './effort';
+import { usualOf } from './ideas';
 import { auditSlide, favesSlide, jobCover, jobMoves, pagesFor, tighten, type Job } from './jobs';
 import { assetSlide, bigIdeas, bigSongs, eraBig, eraLabel, ideaSlide, lastSlide, pattern, planSlide, rolloutSlide, songsSlide, threeSlide, worksSlide } from './direct';
 import { checkSlide } from './checklist';
@@ -26,7 +27,7 @@ import { fansSlide, next, rhythmSlide, shortsSlide, today } from './chapters';
 import { momentDeck } from './moment';
 import { dressPages, paletteOf } from './look';
 import { guideLink, PRACTICE } from './practice';
-import type { Answers, ChannelRead, Clip, Deck, Era, Frame, Look, Move, Next, Slide, StageCheck } from './types';
+import type { Advice, Answers, ChannelRead, Clip, Deck, Era, Frame, Look, Move, Next, Slide, StageCheck } from './types';
 import { readWorld, type World } from './world';
 
 const ref = (c: Clip) => c.id;
@@ -412,12 +413,17 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   for (const l of looks) for (const v of [l.cover, ...(l.ids ?? [])]) used.add(v);
   // Titles come with typewriter apostrophes. Slides are set in type.
   const slidesSet = JSON.parse(JSON.stringify(A.dj ? forDj(slides) : slides).replace(/(\w)'(?=\w)/g, '$1’')) as Slide[];
+  // “Give Harbour another version” names the song and leaves the kind to them, so any version of it counts.
+  const open = (n: Next) => { const c = n.key === 'version' || /another version/.test(n.title) ? A.clips.find(q => q.id === n.clips[0]) : null; return n.makes ?? (c?.song ? [{ song: c.song, name: c.label, fmt: 'live' as const }] : undefined); };
+  const plain = Array.from(new Map([...ideas.filter((_, i) => order.some(s => s.id === `idea${i + 1}`)).map(i => i.next), ...order.flatMap(s => (s.next ? [s.next] : [])), ...three.moves].map(n => [n.key, { key: n.key, title: n.title, do: n.do, practice: n.practice, ...(open(n) ? { makes: open(n) } : {}), ...(n.fmt ? { fmt: n.fmt } : {}) }])).values());
+  const advice = JSON.parse(JSON.stringify(A.dj ? forDj(plain as unknown as Slide[]) : plain).replace(/(\w)'(?=\w)/g, '$1’')) as Advice[];
   const clips = Object.fromEntries(A.clips.filter(c => used.has(c.id)).map(c => [c.id, { title: c.title, label: c.label, views: c.views, at: c.at, short: c.short, hd: c.hd, frame: frames[c.id]?.n ?? (c.short && Object.keys(frames).length ? -1 : 0), zoom: frames[c.id]?.zoom }]));
   const table = (cs: Clip[]): [string, string][] => cs.map(c => [`${c.title}`, `${short(c.views)} · ${day(c.at, true)}`]);
   return {
     id, job: ans.out ? 'after' : job, next: ans.next, made: new Date().toISOString(), readAt: read.at, artist: A.artist, handle: read.channel.handle, channelId: read.channel.id, avatar: read.channel.avatar, banner: frames['@banner'] ? read.channel.banner : '', look, looks,
     title: cover.say.head.replace('\n', ' ').replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet.slice(0, short_.slides.length), ...(extra.length ? { more: short_.more.map((m, i) => ({ name: m.name, in: m.in, slide: slidesSet[short_.slides.length + i] })) } : {}), clips, casing: W.casing === 'lower' && A.artist !== A.artist.toLowerCase() ? 'mixed' : W.casing, phase, looked: eraLabel(era).length <= 40 ? eraLabel(era) : undefined, mark: markOf(id, read, ans, three.moves, era), ...(mark ? { before: mark.id } : {}),
     ...(phase === 'after' ? { learnt: { era: era.id, stages: stages.map(q => ({ key: q.key, verdict: q.verdict })), said: mark ? promises(A, mark).map(({ key, verdict }) => ({ key, verdict })) : [] } } : {}),
+    advice, usual: usualOf(A),
     analysis: smallPrint(read, [...line, ...all].map(m => m.practice)), numbers: numbers(read, A, era),
   };
 }

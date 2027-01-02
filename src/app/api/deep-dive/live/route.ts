@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { analyse, sortClips } from '@/lib/deepdive/analyse';
 import { askClaude, writerOn } from '@/lib/deepdive/claude';
+import { mini, planOn, type Idea, type Mini } from '@/lib/deepdive/ideas';
 import { buildLive, cleanCamp, focusOf, windowOf, type Camp, type CampDate, type Live, type Reading } from '@/lib/deepdive/live';
 import { accessOf, canEdit, canOpen, canSee, claim, ours, whois } from '@/lib/deepdive/people';
 import { load, mayEdit, mayPeek, mayTranslate, save, visitor } from '@/lib/deepdive/store';
@@ -44,13 +45,15 @@ export async function GET(req: NextRequest) {
   // Dates that aren't out there yet are the team's until they show them. To anyone else, this is just a deep dive.
   if (!canOpen(a, y) || camp && !canSee(a, y, camp.priv)) return json({ on: false });
   if (!camp) return json(deck.canGoLive && edit ? { on: false, can: true, guess: await guess(deck) } : { on: false });
-  const key = `dd:now:${plan}`, had = await load<{ camp: string; live: Live }>(key), same = had?.camp === camp.on;
+  const key = `dd:now:${plan}`, [had, ideas] = await Promise.all([load<{ camp: string; live: Live; clips?: Mini[] }>(key), load<Idea[]>(`dd:ideas:${plan}`).then(v => v ?? [])]), same = had?.camp === camp.on;
+  // An idea can join the plan, or be ticked off, between readings. The uploads are the same, so it costs nothing to look again.
+  if (had?.clips) had.live.todo = planOn(had.clips, Date.parse(had.live.checked), deck, ideas);
   if (had && same && Date.now() - Date.parse(had.live.checked) < HALF_HOUR) return json({ on: true, camp, live: had.live });
   // The deck draws straight away with the last page we had, then asks again for a new one.
   if (req.nextUrl.searchParams.get('quick')) return json({ on: true, camp, ...(had && same ? { live: had.live, old: true } : {}) });
   try {
     if (!await mayPeek()) return had && same ? json({ on: true, camp, live: had.live }) : json({ on: true, camp, error: 'full' }, 429);
-    const win = windowOf(camp, Date.now()), read = await readSince(deck.channelId, win.from, list => {
+    const win = windowOf(camp, Date.now()), made = Date.parse(deck.mark?.at ?? deck.readAt), read = await readSince(deck.channelId, Math.min(win.from, Math.max(made, Date.now() - 180 * 86_400_000)), list => {
       const clips = sortClips({ at: new Date().toISOString(), channel: { name: deck.artist }, uploads: list, remarks: [], playlists: null, pulse: {} } as unknown as ChannelRead).clips, inside = clips.filter(c => Date.parse(c.at) >= win.from), xs = inside.length ? inside : clips.slice(-5), f = focusOf(xs);
       return Array.from(new Set([...(f ? [f.id] : []), ...[...xs].sort((p, q) => q.views - p.views).map(c => c.id)]));
     });
@@ -59,7 +62,7 @@ export async function GET(req: NextRequest) {
     // Our own readings, plus the nightly ones for artists the team already tracks.
     const mine = await load<Reading[]>(`dd:log:${deck.channelId}`) ?? [], nightly = await readHistory(deck.channelId).catch(() => []);
     const log: Reading[] = [...mine, ...nightly.map(h => ({ at: `${h.ts}T05:00:00Z`, views: h.views, subs: h.subs })), ...(deck.mark?.views ? [{ at: deck.mark.at, views: deck.mark.views, subs: deck.mark.subs }] : [])];
-    const live = buildLive(read, camp, deck, log), day = read.at.slice(0, 10);
+    const live = buildLive(read, camp, deck, log, ideas), day = read.at.slice(0, 10);
     // Comments in other languages, once each. The words don't change, so neither does the English.
     const said = await load<Record<string, { text: string; from?: string } | null>>(`dd:say:${deck.channelId}`) ?? {}, fresh = live.quotes.filter(q => !(q.text in said));
     let shown = new Map(Object.entries(said));
@@ -71,7 +74,7 @@ export async function GET(req: NextRequest) {
     }
     live.quotes = live.quotes.flatMap(q => { const v = shown.get(q.text); return v ? [{ ...q, ...v, ...(v.from ? { was: q.text } : {}) }] : []; });
     await Promise.all([
-      save(key, { camp: camp.on, live }, 7 * 86_400),
+      save(key, { camp: camp.on, live, clips: sortClips(read).clips.map(mini) }, 7 * 86_400),
       save(`dd:log:${deck.channelId}`, [...mine.filter(r => r.at.slice(0, 10) !== day), { at: read.at, views: read.channel.views, subs: read.channel.subs, ...(win.mode === 'campaign' ? { camp: { from: win.from, views: live.views } } : {}) }].slice(-400), YEAR),
     ]);
     return json({ on: true, camp, live });

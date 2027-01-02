@@ -292,7 +292,7 @@ export function bigIdeas(x: Ctx, songs: Big[], P: Pattern): Idea[] {
 
 export const ideaSlide = (i: Idea, n: number, of: number, out = false): Slide => ({
   id: `idea${n + 1}`, scene: 'idea', art: i.art, say: { kicker: out ? (n ? 'And then this' : 'What to do next') : of < 2 ? 'The big idea' : n ? 'The second thing' : 'The first thing', head: i.head, body: i.what, punch: i.why },
-  data: { key: i.key, big: i.big, does: { title: i.next.title, act: i.next.do, effort: i.next.effort, guide: i.next.guide, link: i.next.link } },
+  data: { key: i.key, big: i.big, does: { key: i.next.key, practice: i.next.practice, title: i.next.title, act: i.next.do, effort: i.next.effort, guide: i.next.guide, link: i.next.link } },
 });
 
 /* ── One song, six weeks ─────────────────────────────────────────── */

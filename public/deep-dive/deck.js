@@ -81,7 +81,9 @@ const drawnSheet = d => {
 };
 
 /** What to do about it. Same place each time, so people learn where to look. */
-const nextUp = s => (s.next ? `<aside class="next"><span class="nk">Do this<em>${esc(s.next.effort)}</em></span><div><h3>${esc(s.say.move ?? s.next.title)}</h3><p>${esc(s.next.do)}</p></div><p class="yts"><a href="${esc(s.next.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(s.next.guide)}</p></aside>` : '');
+/** One tap puts it on their plan. Only whoever made the deep dive, or their team, gets the button. */
+const takeIt = (d, key, practice) => (d.bank && key && practice && d.advice.some(a => a.key === key) ? `<button class="doing" data-do="${esc(practice)}" data-n="${esc(key)}" aria-pressed="false">We’ll do this</button>` : '');
+const nextUp = (s, d) => (s.next ? `<aside class="next"><span class="nk">Do this<em>${esc(s.next.effort)}</em></span><div><h3>${esc(s.say.move ?? s.next.title)}</h3><p>${esc(s.next.do)}</p>${takeIt(d, s.next.key, s.next.practice)}</div><p class="yts"><a href="${esc(s.next.link)}" target="_blank" rel="noopener">YouTube’s advice</a>: ${esc(s.next.guide)}</p></aside>` : '');
 
 const SCENE = {
   /** Two stacks: what goes up, and what gets watched. The gap between them is the whole point. */
@@ -105,7 +107,7 @@ const SCENE = {
   idea(s, d) {
     const x = s.data, q = x.does, word = /[a-z]{3}/i.test(x.big);
     return `<div class="bleed">${pic(s.art, d.clips[s.art])}</div><div class="say1"><p class="kick">${esc(s.say.kicker)}</p><p class="mega${word ? ' word' : ''}">${esc(x.big)}</p>${head(s.say.head)}</div>
-      <div class="wwd"><div><h3>What’s happening</h3><p>${esc(s.say.body)}</p></div><div><h3>Why it matters</h3><p>${esc(s.say.punch)}</p></div><div class="do"><h3>Do this</h3><b>${esc(q.title)}</b><p>${esc(q.act)}</p><a href="${esc(q.link)}" target="_blank" rel="noopener">YouTube’s guide</a></div></div>`;
+      <div class="wwd"><div><h3>What’s happening</h3><p>${esc(s.say.body)}</p></div><div><h3>Why it matters</h3><p>${esc(s.say.punch)}</p></div><div class="do"><h3>Do this</h3><b>${esc(q.title)}</b><p>${esc(q.act)}</p>${takeIt(d, q.key, q.practice)}<a href="${esc(q.link)}" target="_blank" rel="noopener">YouTube’s guide</a></div></div>`;
   },
   /** A campaign as a pattern: formats down, weeks across. Lit is something new. The gaps do the talking. */
   seq(s, d) {
@@ -175,7 +177,7 @@ const SCENE = {
   /** The campaign part by part: what landed, what half landed, what never came. */
   score(s, d) {
     const x = s.data, M = { done: ['✓', 'Landed'], partly: ['~', 'Partly'], missing: ['✕', 'Missing'], next: ['→', 'Still to come'] };
-    return `${top(s.say)}<div class="pans n${x.cols.length} score">${x.cols.map((c, k) => `<div class="pan ${c.verdict}" style="--k:${k}">${c.clip ? pic(c.clip, d.clips[c.clip], '') : ''}<i class="tick" aria-hidden="true">${M[c.verdict][0]}</i><div class="pm"><em>${esc(c.tag ?? M[c.verdict][1])}</em><b>${esc(c.name)}</b><p>${esc(c.proof)}</p></div></div>`).join('')}</div>${x.said.length ? `<div class="said"><h3>What we said to do</h3><ul>${x.said.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><div><b>${esc(q.title)}</b><p>${esc(q.proof)}</p></div></li>`).join('')}</ul></div>` : ''}`;
+    return `${top(s.say)}<div class="pans n${x.cols.length} score">${x.cols.map((c, k) => `<div class="pan ${c.verdict}" style="--k:${k}">${c.clip ? pic(c.clip, d.clips[c.clip], '') : ''}<i class="tick" aria-hidden="true">${M[c.verdict][0]}</i><div class="pm"><em>${esc(c.tag ?? M[c.verdict][1])}</em><b>${esc(c.name)}</b><p>${esc(c.proof)}</p></div></div>`).join('')}</div>${x.said.length ? `<div class="said"><h3>${x.took ? 'What you took on' : 'What we said to do'}</h3><ul>${x.said.map(q => `<li class="${q.verdict}"><i aria-hidden="true">${M[q.verdict][0]}</i><div><b>${esc(q.title)}</b><p>${esc(q.proof)}</p></div></li>`).join('')}</ul></div>` : ''}`;
   },
   /** Is the channel ready for the people arriving? One number, then the list to work down. */
   ready(s, d) {
@@ -248,7 +250,7 @@ export const FINE = '2026-12-26T20:52';
 const FULL = new Set(['cover', 'idea', 'fans', 'three', 'today', 'versus', 'moved', 'rhythm']);
 export function slideHtml(s, d, base) {
   const flip = false, look = { ...base, ...(s.tint?.[base.style] ?? {}) }, says = d.casing && d.casing !== 'mixed' ? ` says-${d.casing}` : '';
-  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${ratio('#ffffff', look.bg) < 9 && ratio('#0b0b0c', look.bg) < 15 ? ' bright' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango|Caprasimo|Bagel/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders|Londrina/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango|Caprasimo|Bagel/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${s.art && !FULL.has(s.scene) && ratio('#ffffff', look.bg) > 11 ? `<div class="amb" aria-hidden="true">${pic(s.art, d.clips[s.art])}</div>` : ''}${SCENE[s.scene]?.(s, d, look) ?? top(s.say)}${nextUp(s)}</section>`;
+  return `<section class="slide ${look.style} s-${s.scene}${flip ? ' flip' : ''}${ratio('#ffffff', look.bg) < 9 && ratio('#0b0b0c', look.bg) < 15 ? ' bright' : ''}${says}" id="${esc(s.id)}" style="${dress(look)}${flip ? `;--acc:${onFlip(look.accent, look.ink)}` : ''};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango|Caprasimo|Bagel/.test(look.font) ? ';--wide:.7' : /Anton|League|Big Shoulders|Londrina/.test(look.font) ? ';--wide:1.12' : ''}${/Unbounded|Krona|Dela|Archivo Black|Archivo Expanded|Syne|Bowlby|Climate|Michroma|Rubik|Alfa|Chango|Caprasimo|Bagel/.test(look.font) ? ';--head:clamp(1.9rem,min(5.2vw,9.4vh),5.4rem)' : ''}">${s.art && !FULL.has(s.scene) && ratio('#ffffff', look.bg) > 11 ? `<div class="amb" aria-hidden="true">${pic(s.art, d.clips[s.art])}</div>` : ''}${SCENE[s.scene]?.(s, d, look) ?? top(s.say)}${nextUp(s, d)}</section>`;
 }
 
 /** `on` is campaign mode: the dates, the live page when it's in, the post-campaign deck when there is one, and how to change them. */
@@ -257,6 +259,7 @@ export function showDeck(root, d, make, on = {}) {
   root.off?.abort(); const off = root.off = new AbortController(), only = { signal: off.signal };
   // Decks made before this keep the finish people were sent.
   let look = d.look, at = 0; const fine = d.made > FINE, drawn_ = d.numbers?.some(x => x.as);
+  d.bank = !!(on.idea && d.you?.made && d.advice?.length);
   document.title = `${d.artist} on YouTube`;
   /** The two halves of the cycle. Linked when both exist; until then, the way to make the second one. */
   const OUT = { tour: ['See what changed', 'Come back after the tour.'], none: ['See what changed', 'Come back in a few weeks.'] };
@@ -270,9 +273,12 @@ export function showDeck(root, d, make, on = {}) {
   const opened = new Set(), extra = () => (d.joined ? (d.more?.length ? `${beyondHtml(d.more, opened)}${drawn(beyond(d.more).flatMap(g => g.pages).map(m => m.slide)).filter(s => opened.has(s.id)).map(s => slideHtml(s, d, look)).join('')}` : '') : d.more?.length ? `<section class="beyond"><h2>There’s more, if you want it.</h2><div class="chips">${d.more.map(m => `<button data-more="${esc(m.slide.id)}" aria-expanded="${opened.has(m.slide.id)}" aria-pressed="${opened.has(m.slide.id)}">${esc(m.name)}</button>`).join('')}</div></section>${drawn(d.more.map(m => m.slide)).filter(s => opened.has(s.id)).map(s => slideHtml(s, d, look)).join('')}` : '');
   /** Only once there's something to feel something about. */
   const felt = () => (d.you && (tail ?? d).canGoLive && (camp && home ? tail : d.phase === 'after') ? feltHtml() : '');
+  /** What they've taken on, by key: on, or done. Kept with the plan, so the whole team sees the same ticks. */
+  const plans = new Map(Object.entries(d.you?.ideas ?? {})), count_ = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] ?? String(n);
+  const cta = () => (plans.size ? `You’ve taken on ${count_(plans.size)} idea${plans.size === 1 ? '' : 's'}. Turn on campaign mode and we’ll spot ${plans.size === 1 ? 'it' : 'them'} going up, and show you how ${plans.size === 1 ? 'it does' : 'they do'}.` : 'Turn on campaign mode and this becomes a page to come back to: what’s gone up, how it’s doing and what’s next. The deep dive stays underneath.');
   const cycle = () => {
     if (camp && home) return tail ? `<section class="again"><div>${loop(2)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>` : '';
-    if (home && on.set && !st?.live && !st?.after) return `<section class="again"><div>${loop(0)}<h2>Now keep it live.</h2><p>Turn on campaign mode and this becomes a page to come back to: what’s gone up, how it’s doing and what’s next. The deep dive stays underneath.</p></div><button data-a="camp">Turn on campaign mode</button><p role="status"></p></section>`;
+    if (home && on.set && !st?.live && !st?.after) return `<section class="again"><div>${loop(0)}<h2>Now keep it live.</h2><p data-cta>${cta()}</p></div><button data-a="camp">Turn on campaign mode</button><p role="status"></p></section>`;
     if (!make || !d.mark) return '';
     if (d.phase === 'after') return `<section class="again"><div>${loop(2)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>`;
     if (d.phase === 'during') return st?.after ? '' : press('That’s where it’s at.<br>Check in again next week.', 'Same press, any time. Once it’s out, you get the full read: the plan against what happened, and this campaign against the last one.', 'Check again', true);
@@ -284,10 +290,10 @@ export function showDeck(root, d, make, on = {}) {
   const drawn = l => l.filter(s => SCENE[s.scene]);
   const all = drawn(d.slides);
   const long = s => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  const kit = () => ({ esc, pic, style: look.style, news, made: d.made ?? d.readAt, after: !!tail, edit: !!on.set });
+  const kit = () => ({ esc, pic, style: look.style, news, made: d.made ?? d.readAt, after: !!tail, edit: !!on.set, bank: d.bank });
   const above = () => (live ? liveHtml(live, d, plan, kit()) : waitHtml(d, kit(), camp, sorry));
   /** Only the live part changes, so nobody loses their place in the deck. */
-  const redraw = () => { const w = root.querySelector('.lwrap'); if (!w) return; w.innerHTML = above(); w.querySelectorAll('.slide').forEach(dressLive); snug(); };
+  const redraw = () => { const w = root.querySelector('.lwrap'); if (!w) return; w.innerHTML = above(); w.querySelectorAll('.slide').forEach(dressLive); marked(); snug(); };
   const dressLive = s => { s.style.cssText = `${dress(look)};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}`; if (ratio('#ffffff', look.bg) < 9 && ratio('#0b0b0c', look.bg) < 15) s.classList.add('bright'); s.classList.add('in'); };
   const refresh = async () => { const r = await on.fetch?.(plan); if (off.signal.aborted || !r) return; if (r.live) { live = r.live; news = sinceLast(plan, live); sorry = ''; } else if (!live) sorry = r.sorry ?? 'Try again in a minute.'; redraw(); };
   const sheet = (guess = on.guess) => { root.querySelector('.camp')?.remove(); const s = campSheet(camp, guess, esc, d.you); root.insertAdjacentHTML('beforeend', s.html); document.body.style.overflow = 'hidden'; const f = root.querySelector('.camp'); campWire(f, s.plan, esc); f.insertAdjacentHTML('afterbegin', sign('plan')); pour(f, tint('plan'), { calm: 2, big: .95 }); f.onsubmit = async e => { e.preventDefault(); const v = await campFrom(f); if (v) store(v); else f.querySelector('[role=status]').textContent = 'Add a date first, or leave the box empty for the last 7 days.'; }; f.querySelector('[data-plan]').focus({ preventScroll: true }); };
@@ -327,7 +333,15 @@ export function showDeck(root, d, make, on = {}) {
   const once = (e, n = '', as = e) => { const k = `${as}|${n}`; if (sent.has(k)) return; sent.add(k); keepIt('dd-sent', [...sent]); tick(e); };
   const doing = `dd-do:${d.id}`; let did = new Set(); try { did = new Set(JSON.parse(localStorage.getItem(doing) ?? '[]')); } catch {}
   const hold = () => { try { localStorage.setItem(doing, JSON.stringify([...did])); } catch {} };
-  const marked = () => root.querySelectorAll('[data-do]').forEach(n => { const on = did.has(n.dataset.n); n.setAttribute('aria-pressed', on); n.textContent = on ? 'On it' : 'We’ll do this'; });
+  if (d.bank) did = new Set(plans.keys());
+  const marked = () => { root.querySelectorAll('[data-do]').forEach(n => { const k = n.dataset.n, on = did.has(k), got = on && (plans.get(k) === 'done' || live?.todo.some(q => q.key === k && q.mine && q.verdict === 'done' && !q.habit)); n.setAttribute('aria-pressed', on); n.textContent = got ? '✓ Done' : on ? d.bank ? '✓ On your plan' : 'On it' : 'We’ll do this'; }); const p = root.querySelector('[data-cta]'); if (p) p.textContent = cta(); };
+  /** Puts an idea on the plan, takes it off, or ticks it. The button changes at once, and goes back if it didn't save. */
+  const plan_ = async (k, v) => {
+    const was = new Map(plans), put = m => { plans.clear(); m.forEach((x, q) => plans.set(q, x)); did = new Set(plans.keys()); marked(); };
+    if (v.on === false) plans.delete(k); else plans.set(k, v.done ? 'done' : 'on'); put(new Map(plans));
+    try { const r = await on.idea(d.id, k, v); put(new Map(Object.entries(r.ideas))); if (v.on) toast(camp ? 'On your plan. It’s on the live page too.' : 'On your plan'); if (camp && home) refresh(); }
+    catch (e) { put(was); toast(e.words ?? 'That didn’t save. Try again.'); }
+  };
   const whyNot = () => { root.querySelectorAll('[data-no]').forEach(n => {
     const k = n.dataset.n, p = n.dataset.no, open = k in no, box = n.parentNode.nextElementSibling; n.setAttribute('aria-pressed', open); n.setAttribute('aria-expanded', open); box.hidden = !open; if (!open) { box.innerHTML = ''; return; }
     box.innerHTML = `<p>What’s in the way?</p><div class="chips">${whys(p).map(w => `<button data-why="${w}" aria-pressed="${no[k] === w}">${WHYS[w]}</button>`).join('')}</div><p class="ins" role="status">${no[k] ? `${esc(instead(p, no[k]))}${no[k] === 'signoff' ? ' <button data-a="share">Share it</button>' : ''}` : ''}</p>`;
@@ -361,8 +375,10 @@ export function showDeck(root, d, make, on = {}) {
     if (b?.dataset.jump) return root.querySelector(`#nx${b.dataset.jump}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
     if (b?.dataset.look) { look = d.looks.find(l => l.id === b.dataset.look); const y = scrollY; paint(); snug(); scrollTo(0, y); watchIn(); return; }
     const guide = e.target.closest('a[href*="artists.youtube/resources/"]')?.href.match(/resources\/([a-z-]+)/)?.[1]; if (guide) tick(`guide:${guide}`);
+    if (b?.dataset.done) return plan_(b.dataset.done, { done: b.getAttribute('aria-pressed') !== 'true' });
+    if (b?.dataset.do && d.bank) { const k = b.dataset.n, on = !did.has(k); if (on) { once(`do:${b.dataset.do}`, k); delete no[k]; keepIt('dd-no', no); whyNot(); } return plan_(k, { on }); }
     if (b?.dataset.do) { if (b.getAttribute('aria-pressed') === 'false') { once(`do:${b.dataset.do}`, b.dataset.n); did.add(b.dataset.n); hold(); marked(); delete no[b.dataset.n]; keepIt('dd-no', no); whyNot(); } return; }
-    if (b?.dataset.no) { const k = b.dataset.n; if (k in no) delete no[k]; else { no[k] = ''; did.delete(k); hold(); marked(); once(`no:${b.dataset.no}`, k); } keepIt('dd-no', no); whyNot(); return; }
+    if (b?.dataset.no) { const k = b.dataset.n; if (k in no) delete no[k]; else { no[k] = ''; if (d.bank) { if (did.has(k)) plan_(k, { on: false }); } else { did.delete(k); hold(); marked(); } once(`no:${b.dataset.no}`, k); } keepIt('dd-no', no); whyNot(); return; }
     if (b?.dataset.why) { const w = b.dataset.why, box = b.closest('.why'), to = box.previousElementSibling.querySelector('[data-no]'), k = to.dataset.n; once(`why:${to.dataset.no}:${w}`, k, 'why'); no[k] = w; keepIt('dd-no', no); whyNot(); box.querySelector(`[data-why=${w}]`)?.focus({ preventScroll: true }); box.querySelector('.ins').scrollIntoView({ block: 'nearest' }); return; }
     if (b?.dataset.more) { const k = b.dataset.more, y = scrollY, on = !opened.has(k); if (on) { opened.add(k); once(`more:${d.more.find(m => m.slide.id === k).slide.scene}`); } else opened.delete(k); paint(); snug(); watchIn(); scrollTo(0, y); (on ? root.querySelector(`#${k}`) : null)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); root.querySelector(`[data-more="${k}"]`)?.focus({ preventScroll: true }); return; }
     if (b?.dataset.beyond) {

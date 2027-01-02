@@ -78,6 +78,8 @@ export type Frame = { n: 0 | 1 | 2 | 3; colours: string[]; light: number; /** Ho
 
 /** What to do about the thing on this slide. Every finding has one. */
 export type Next = { key: string; title: string; do: string; why: string; effort: Move['effort']; practice: string; guide: string; link: string; clips: string[]; score: number; start: string; /** Weeks from now, or before the next release. */ when: number | 'release'; /** The songs it names and what to make for each, so the calendar says the same. */ makes?: { song: string; name: string; fmt: Format }[]; /** The kind of video it asks for, when it's a habit and not a song. */ fmt?: Format };
+/** A piece of advice, once, whichever pages it's on. */
+export type Advice = Pick<Next, 'key' | 'title' | 'do' | 'practice' | 'makes' | 'fmt'>;
 export type Say = { kicker: string; head: string; body?: string; punch?: string; };
 export type Slide = { id: string; scene: string; say: Say; art?: string; data?: Record<string, unknown>; next?: Next; /** Colours from the video this slide is about, one set per look. */ tint?: Record<Look['style'], Paint> };
 export type Deck = {
@@ -90,5 +92,6 @@ export type Deck = {
   /** Which half of the cycle this is, and the deck on the other side of it. */ phase?: 'before' | 'during' | 'after'; /** The campaign it looked back at, for the loop at the end. */ looked?: string; before?: string; after?: string;
   /** Lower case or capitals, the way they write. */ casing?: 'lower' | 'upper' | 'mixed';
   analysis: { heading: string; rows?: [string, string][]; text?: string }[]; /** The analysis as tables. Decks made before this have only the words above. */ numbers?: Table[]; /** What a finished campaign teaches the next one: verdicts only. Taken out before the deck is saved. */ learnt?: { era: string; stages: { key: string; verdict: string }[]; said: { key: string; verdict: 'done' | 'partly' | 'missing' }[] }; /** When someone added the release artwork. Kept beside the deck, not in it. */ artwork?: string;
+  /** Everything it says to do, so a team can take one on. */ advice?: Advice[]; /** What a typical upload of each kind has had here. */ usual?: Partial<Record<Format | 'short', number>>;
   clips: Record<string, { title: string; label: string; views: number; at: string; short: boolean; hd: boolean; frame: number; zoom?: number }>;
 };

@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
   if (b!.remove === true) {
     if (a.old || !canEdit(a, y)) return json({ error: 'theirs' }, 403);
     const s = store()!, plan = deck.before ?? id, own = deck.before ? [] : (await Promise.all([load<string>(`dd:live:${id}`), load<string>(`dd:after:${id}`)])).filter((x): x is string => !!x);
-    for (const slug of [id, ...own]) await s.del(...['deck', 'own', 'card', 'art', 'artat', 'camp', 'now'].map(k => `dd:${k}:${slug}`));
+    for (const slug of [id, ...own]) await s.del(...['deck', 'own', 'card', 'art', 'artat', 'camp', 'now', 'ideas'].map(k => `dd:${k}:${slug}`));
     if (deck.before) await s.del(...['live', 'after'].filter((_, i) => (i === 0) === (deck.phase === 'during')).map(k => `dd:${k}:${plan}`)); else await s.del(`dd:live:${id}`, `dd:after:${id}`);
     await s.zrem('dd:all', id, ...own);
     return json({ gone: true });

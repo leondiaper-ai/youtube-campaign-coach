@@ -218,6 +218,7 @@ async function open(slug, goto, extra) {
     document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live');
     showDeck(app, d, again, { onward, mine: () => away('#mine', mineView), another: () => away('', start), keep: b => keepOne(d, true, b), unkeep: b => keepOne(d, false, b),
       signin: async () => { await who(); if (await signIn({ title: 'Keep them together', text: 'Your deep dives, on any device.' })) open(d.id, 'kept'); }, camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
+      idea: (p, key, v) => send('idea', { id: p, key, ...v }).catch(e => { throw Object.assign(e, { words: e.message === 'many' ? 'That’s twelve already. Finish one first.' : undefined }); }),
       fetch: async p => get(`live?id=${encodeURIComponent(p)}`).catch(e => ({ sorry: say[e.message] ?? say.broke })),
       art: d.you?.edit !== false && ((p, image) => trust(d, () => send('art', { id: p, image }), 'Sign in to add artwork', 'home')),
       share: d.you?.team && (() => shareSheet(d, v => send('share', v)).then(r => { if (r === 'gone') { history.replaceState({}, '', '/deep-dive#mine'); mineView(); } return r; })),

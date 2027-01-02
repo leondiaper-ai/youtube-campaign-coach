@@ -5,6 +5,7 @@ import { buildLooks } from '@/lib/deepdive/look';
 import { askClaude, writerOn } from '@/lib/deepdive/claude';
 import { bank, bankOld, learnFrom, lessons, lookAgain } from '@/lib/deepdive/learn';
 import { accessOf, canOpen, canSee, claim, keep, ours, stamp, whois, type Access } from '@/lib/deepdive/people';
+import { tookOn, type Idea } from '@/lib/deepdive/ideas';
 import { beside, facts, isApproved, keepFact } from '@/lib/deepdive/market';
 import { hideable, veil } from '@/lib/deepdive/veil';
 import { broke } from '@/lib/usageBroke';
@@ -76,6 +77,8 @@ export async function POST(req: NextRequest) {
     deck = { ...await inEnglish(deck, paid ? askClaude(req.headers) : null), canGoLive: true, joined: true };
     await learnFrom(read, deck, !!mark).catch(e => console.error('[deep-dive/learn]', e instanceof Error ? e.message : e));
     delete deck.learnt;
+    // What they took on, and how each one went, where the plan is scored.
+    if (mark && first) tookOn(deck.slides.find(s => s.id === 'score'), analyse(read), first, await load<Idea[]>(`dd:ideas:${mark.id}`) ?? []);
     if (yes) try { const row = beside(read, analyse(read), await facts()); if (row && deck.numbers) deck.numbers.splice(2, 0, row); await keepFact(read.channel.id, read); } catch (e) { console.error('[deep-dive/market]', e instanceof Error ? e.message : e); }
     await save(`dd:deck:${slug}`, deck, DAY * 365);
     // The first deck is never touched. The link between them is kept beside it.
