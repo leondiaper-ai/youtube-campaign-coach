@@ -99,3 +99,8 @@ test('nobody is asked to come and play in the country they are from', async () =
   const page = readFileSync('channel-surf/never-played-here/index.html', 'utf8');
   assert.ok(page.includes('home:d.home') && page.includes('r.p!==d.home'), 'the page keeps where pool artists are from, and leaves it out');
 });
+
+test('the page is whole: a build that stopped halfway never ships', () => {
+  const page = readFileSync('channel-surf/never-played-here/index.html', 'utf8');
+  for (const k of ['mapFit(', 'dataset.solid', 'WANT=', 'home:d.home', 'airKit', '</html>']) assert.ok(page.includes(k), k);
+});
