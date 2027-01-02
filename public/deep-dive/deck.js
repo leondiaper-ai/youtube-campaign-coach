@@ -275,7 +275,7 @@ export function showDeck(root, d, make, on = {}) {
   const felt = () => (d.you && (tail ?? d).canGoLive && (camp && home ? tail : d.phase === 'after') ? feltHtml() : '');
   /** What they've taken on, by key: on, or done. Kept with the plan, so the whole team sees the same ticks. */
   const plans = new Map(Object.entries(d.you?.ideas ?? {})), count_ = n => ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] ?? String(n);
-  const cta = () => (plans.size ? `You’ve taken on ${count_(plans.size)} idea${plans.size === 1 ? '' : 's'}. Turn on campaign mode and we’ll spot ${plans.size === 1 ? 'it' : 'them'} going up, and show you how ${plans.size === 1 ? 'it does' : 'they do'}.` : 'Turn on campaign mode and this becomes a page to come back to: what’s gone up, how it’s doing and what’s next. The deep dive stays underneath.');
+  const cta = () => (plans.size ? `You’ve taken on ${count_(plans.size)} idea${plans.size === 1 ? '' : 's'}. Turn on campaign mode to see ${plans.size === 1 ? 'it' : 'them'} through: we tick off what goes up, and show you how it’s doing.` : 'Turn on campaign mode and this becomes a page to come back to: what’s gone up, how it’s doing and what’s next. The deep dive stays underneath.');
   const cycle = () => {
     if (camp && home) return tail ? `<section class="again"><div>${loop(2)}<h2>That’s the loop.<br>Now plan the next one.</h2><p>What worked here goes straight into the next plan.</p></div><a class="btn" href="/deep-dive?artist=${encodeURIComponent(d.handle || d.artist)}&job=plan">Plan the next one</a></section>` : '';
     if (home && on.set && !st?.live && !st?.after) return `<section class="again"><div>${loop(0)}<h2>Now keep it live.</h2><p data-cta>${cta()}</p></div><button data-a="camp">Turn on campaign mode</button><p role="status"></p></section>`;
@@ -336,11 +336,14 @@ export function showDeck(root, d, make, on = {}) {
   if (d.bank) did = new Set(plans.keys());
   const marked = () => { root.querySelectorAll('[data-do]').forEach(n => { const k = n.dataset.n, on = did.has(k), got = on && (plans.get(k) === 'done' || live?.todo.some(q => q.key === k && q.mine && q.verdict === 'done' && !q.habit)); n.setAttribute('aria-pressed', on); n.textContent = got ? '✓ Done' : on ? d.bank ? '✓ On your plan' : 'On it' : 'We’ll do this'; }); const p = root.querySelector('[data-cta]'); if (p) p.textContent = cta(); };
   /** Puts an idea on the plan, takes it off, or ticks it. The button changes at once, and goes back if it didn't save. */
+  let line = Promise.resolve();
   const plan_ = async (k, v) => {
     const was = new Map(plans), put = m => { plans.clear(); m.forEach((x, q) => plans.set(q, x)); did = new Set(plans.keys()); marked(); };
     if (v.on === false) plans.delete(k); else plans.set(k, v.done ? 'done' : 'on'); put(new Map(plans));
-    try { const r = await on.idea(d.id, k, v); put(new Map(Object.entries(r.ideas))); if (v.on) toast(camp ? 'On your plan. It’s on the live page too.' : 'On your plan'); if (camp && home) refresh(); }
-    catch (e) { put(was); toast(e.words ?? 'That didn’t save. Try again.'); }
+    // One at a time, so two quick taps both count. Only the last answer redraws, so a button never flickers back.
+    const turn = line = line.catch(() => {}).then(() => on.idea(d.id, k, v));
+    try { const r = await turn; if (turn !== line) return; put(new Map(Object.entries(r.ideas))); if (v.on) toast(camp ? 'On your plan. It’s on the live page too.' : 'On your plan'); if (camp && home) refresh(); }
+    catch (e) { if (turn === line) put(was); toast(e.words ?? 'That didn’t save. Try again.'); }
   };
   const whyNot = () => { root.querySelectorAll('[data-no]').forEach(n => {
     const k = n.dataset.n, p = n.dataset.no, open = k in no, box = n.parentNode.nextElementSibling; n.setAttribute('aria-pressed', open); n.setAttribute('aria-expanded', open); box.hidden = !open; if (!open) { box.innerHTML = ''; return; }
