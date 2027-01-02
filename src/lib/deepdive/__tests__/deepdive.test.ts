@@ -244,6 +244,15 @@ test('a kind of video nobody has tried is a trial, and the calendar and the comp
   assert.equal(d.slides.find(s => s.id === 'compare').data.rows.find(r => r.name === 'Behind the scenes').tag, 'Try it');
 });
 
+test('acoustic is never pencilled in for somebody who has never done it', () => {
+  // Plays live, and nothing acoustic anywhere.
+  const gig = ['Wire', 'Ninety', 'Press', 'Current'].map((s, i) => [`Kilo V - ${s} (Live)`, `2026-0${i + 1}-15`, 5e5]), read = rapper(gig); assert.equal(analyse(read).stage.why, 'videos');
+  const { clashes } = require('../agree');
+  for (const next of ['none', 'album', 'single', 'tour']) for (const asset of ['song', 'people', 'live']) { const d = buildDeck(read, cleanAnswers({ job: 'plan', next, asset, planned: ['omv'] }), buildLooks(read, {}), 'x'); assert.doesNotMatch(ours(d).replace(/Live, acoustic|Live or acoustic/g, ''), /acoustic/i, `${next} ${asset}`); assert.deepEqual(clashes(d), []); }
+  const unplugged = rapper([...gig, ['Kilo V - Static (Acoustic)', '2026-06-15', 6e5], ['Kilo V - Shrug (Acoustic)', '2026-06-25', 6e5], ['Kilo V - Meter (Acoustic)', '2026-07-15', 6e5]]);
+  assert.match(ours(buildDeck(unplugged, cleanAnswers({ job: 'plan', next: 'album', asset: 'people', planned: ['omv'] }), buildLooks(unplugged, {}), 'x')), /One acoustic take/);
+});
+
 test('live comes up when the channel, the fans or the team point to it, and it says which', () => {
   const row = (read, more = {}) => buildDeck(read, cleanAnswers({ job: 'plan', next: 'album', planned: ['omv', 'shorts'], ...more }), buildLooks(read, {}), 'x').slides.find(s => s.id === 'compare').data.rows.find(r => r.name === 'Live');
   const clips = v => [1, 2, 3].map(i => [`Wire, live in Leeds ${i}`, `2026-0${i + 5}-11`, v, { dur: 25, short: true }]);
