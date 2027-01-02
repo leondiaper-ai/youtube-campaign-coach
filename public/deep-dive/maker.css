@@ -183,6 +183,8 @@ button{cursor:pointer;background:none;border:0;text-align:left}
 /* Signing in, sharing, and people's own pages. Black and cream, whatever's behind it. */
 .kb{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.62);display:grid;place-items:center;overflow:auto;padding:16px}
 .kc{--gb:#ff3b2f;--gk:#111;background:#f6efe0;color:#111;border-radius:18px;padding:clamp(24px,5vw,38px);width:min(100%,460px);display:grid;gap:14px;font:500 17px/1.4 Archivo,system-ui,sans-serif;color-scheme:light;text-align:left}
+/* The same light and grain as everything else. */
+.kb::after{content:'';position:fixed;inset:-160px;pointer-events:none;background:url(/deep-dive/grain.png) 0 0/160px;animation:film .8s steps(1) infinite}.kc{background-image:radial-gradient(90% 70% at 100% 0,#ffd9b0,transparent 70%),radial-gradient(70% 60% at 0 100%,#ffc2b5,transparent 72%)}
 .kc *{margin:0}.kc h2{font-family:'Bricolage Grotesque',Archivo,sans-serif;font-stretch:75%;font-weight:800;font-size:clamp(2.3rem,9vw,3rem);line-height:.92;letter-spacing:-.02em;color:#111;text-wrap:balance}
 .kc form{display:grid;gap:14px}.kc label{display:grid;gap:5px;font-weight:600}.kc input{background:#fff;color:#111;border:2px solid #111;border-radius:12px;min-height:54px;padding:8px 14px;font:600 1.15rem Archivo,sans-serif;width:100%}
 .kc .go{font-size:1.25rem;width:100%;min-height:58px;background:#ff3b2f;color:#111;padding:0 18px;white-space:normal;line-height:1}.kc .kl{min-height:44px;text-align:center;font-weight:600;text-decoration:underline;text-underline-offset:4px}.kc .kn{color:#5c564b;font-size:1rem}.kc [role=status]{font-weight:600}.kc [role=status]:empty{display:none}

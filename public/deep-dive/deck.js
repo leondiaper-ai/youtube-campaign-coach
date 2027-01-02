@@ -1,7 +1,8 @@
 /** Draws a deep dive. The data decides what is said; this decides how it looks. */
-import { NAME, credit, onwardHtml, beyond, beyondHtml, keptHtml, nextHtml } from './rack.js';
+import { NAME, credit, onwardHtml, beyond, beyondHtml, keptHtml, nextHtml, sign, tint } from './rack.js';
+import { pour } from './metal.js';
 import { feltHtml, instead, watch as pagesRead, whys, WHYS } from './ask.js';
-import { campFrom, campSheet, liveHtml, sinceLast, waitHtml } from './live.js';
+import { campFrom, campSheet, campWire, liveHtml, sinceLast, waitHtml } from './live.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const V = 'https://i.ytimg.com/vi/';
 
@@ -289,7 +290,7 @@ export function showDeck(root, d, make, on = {}) {
   const redraw = () => { const w = root.querySelector('.lwrap'); if (!w) return; w.innerHTML = above(); w.querySelectorAll('.slide').forEach(dressLive); snug(); };
   const dressLive = s => { s.style.cssText = `${dress(look)};--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';font-stretch:125%' : ''}`; if (ratio('#ffffff', look.bg) < 9 && ratio('#0b0b0c', look.bg) < 15) s.classList.add('bright'); s.classList.add('in'); };
   const refresh = async () => { const r = await on.fetch?.(plan); if (off.signal.aborted || !r) return; if (r.live) { live = r.live; news = sinceLast(plan, live); sorry = ''; } else if (!live) sorry = r.sorry ?? 'Try again in a minute.'; redraw(); };
-  const sheet = (guess = on.guess) => { root.querySelector('.camp')?.remove(); const s = campSheet(camp, guess, esc, d.you); root.insertAdjacentHTML('beforeend', s.html); document.body.style.overflow = 'hidden'; const f = root.querySelector('.camp'); f.row = s.row; f.onsubmit = e => { e.preventDefault(); store(campFrom(f)); }; f.querySelector('[data-name]').focus({ preventScroll: true }); };
+  const sheet = (guess = on.guess) => { root.querySelector('.camp')?.remove(); const s = campSheet(camp, guess, esc, d.you); root.insertAdjacentHTML('beforeend', s.html); document.body.style.overflow = 'hidden'; const f = root.querySelector('.camp'); campWire(f, s.plan, esc); f.insertAdjacentHTML('afterbegin', sign('plan')); pour(f, tint('plan'), { calm: 2, big: .95 }); f.onsubmit = async e => { e.preventDefault(); const v = await campFrom(f); if (v) store(v); else f.querySelector('[role=status]').textContent = 'Add a date first, or leave the box empty for the last 7 days.'; }; f.querySelector('[data-plan]').focus({ preventScroll: true }); };
   const shut = () => { root.querySelector('.camp')?.remove(); document.body.style.overflow = ''; };
   const store = async v => { const f = root.querySelector('.camp'), note = f.querySelector('[role=status]'); note.textContent = 'Saving…'; try { const r = await on.set(plan, v); shut(); if (r.on && !camp) tick('live'); camp = r.on ? r.camp : null; live = null; news = null; paint(); snug(); watchIn(); scrollTo(0, 0); if (camp) refresh(); } catch (err) { note.textContent = err.words ?? 'That didn’t save. Try again.'; } };
   const paint = () => {
@@ -384,7 +385,6 @@ export function showDeck(root, d, make, on = {}) {
     else if (a === 'more') { b.closest('.lt').classList.remove('cut'); b.remove(); }
     else if (a === 'camp') sheet();
     else if (a === 'campshut') shut();
-    else if (a === 'campadd') { const m = root.querySelector('.more2'); if (m.children.length < 8) m.insertAdjacentHTML('beforeend', root.querySelector('.camp').row()); m.lastElementChild.querySelector('input').focus(); }
     else if (a === 'campweek') store({ name: '', dates: [] });
     else if (a === 'campoff') store({ off: true });
     else if (a === 'share') {

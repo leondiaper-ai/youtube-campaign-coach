@@ -31,7 +31,7 @@ export function short(n: number): string {
 /** Records come out at midnight in London, which is still the day before in UTC for half the year. */
 const LONDON = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const dateKey = (iso: string | number) => LONDON.format(new Date(iso));
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const day = (iso: string | number, year = false) => {
   const [y, m, d] = dateKey(iso).split('-').map(Number);
   return `${d} ${MONTHS[m - 1].slice(0, 3)}${year ? ` ${y}` : ''}`;

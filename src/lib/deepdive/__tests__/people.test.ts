@@ -113,3 +113,30 @@ test('keeping a deep dive somebody sent puts it on your list, and changes nothin
     await P.hold(slug, { me, device: 'd1' }, false); assert.ok(!await P.holds(slug, { me, device: 'd1' }));
   } finally { Object.assign(S, was); }
 });
+
+test('a pasted plan gives up its dates, however it was written', async () => {
+  const { asText } = await import(require('node:path').join(process.cwd(), 'public/deep-dive/live.js'));
+  const { readPlan } = require('../dates'), { cleanCamp } = require('../live'), now = Date.parse('2027-01-02T12:00:00Z'), got = s => readPlan(s, now).dates.map(d => `${d.date} ${d.kind} ${d.name ?? ''}`.trim());
+  const want = ['2027-01-15 first Signal', '2027-02-19 single Lantern', '2027-03-05 album Night Bus'];
+  const same = [
+    'Jan 15 - Signal single release\nFeb 19 - Lantern single\nMarch 5 - Night Bus album release',
+    'Hi all,\n\nFirst single “Signal” is out Friday 15th January at 5pm, then second single Lantern on 19/02. Album ‘Night Bus’ lands 5 March 2027.\nMay be worth a call.\nThanks',
+    'Date\tWhat\n15/01/2027\tSingle 1: Signal\n19/02/2027\tSingle 2: Lantern\n05/03/2027\tNight Bus (album)',
+    'First single - Signal\n15 January\nSecond single - Lantern\n19 February\nAlbum - Night Bus\n5 March',
+    '1. 15th Jan 2027 – “Signal” (feat. Someone) – single + video\n2. 19th Feb 2027 – “Lantern” – single\n3. 5th Mar 2027 – Night Bus – album',
+  ];
+  for (const s of same) { assert.deepEqual(got(s), want, s); assert.equal(readPlan(s, now).name, 'Night Bus'); }
+  // A number that says which single it is isn't the day.
+  assert.deepEqual(got('Single 1 - 15 Jan\nSingle 2 - 12 Feb\nAlbum - 5 Mar'), ['2027-01-15 first', '2027-02-12 single', '2027-03-05 album']);
+  assert.deepEqual(got('Nov 6 first single\nJan 22 second single\nMar 12 album'), ['2026-11-06 first', '2027-01-22 single', '2027-03-12 album']);
+  // Things around a record aren't the record, and words in a title stay in it.
+  assert.deepEqual(got('8 Jan album announce + pre-order\n9 Apr album release "Glass House"\n12 Apr Album launch show'), ['2027-01-08 other album announce + pre-order', '2027-04-09 album Glass House', '2027-04-12 other Album launch show']);
+  assert.deepEqual(got('15 Jan - Song for You (single)\n12 Feb - Way Out single\n5 Mar - Hold On, single'), ['2027-01-15 first Song for You', '2027-02-12 single Way Out', '2027-03-05 single Hold On']);
+  // Never a made-up day, and never a date out of thin air.
+  const vague = readPlan('Album: March 2027\nSingle 1: 15 Jan\nVideo TBC', now); assert.equal(vague.dates.length, 1); assert.deepEqual(vague.left, ['Album: March 2027', 'Video TBC']);
+  for (const s of ['', 'We have 3/4 of the budget and 24/7 support. Nothing planned', '31 February album']) assert.deepEqual(got(s), [], s);
+  // Written back out, it reads the same, and everything it finds can be saved.
+  for (const s of same) { const p = readPlan(s, now); assert.deepEqual(readPlan(asText(p.dates, p.name), now).dates, p.dates); assert.deepEqual(cleanCamp(p, now).dates, p.dates); }
+  const many = readPlan(`${Array.from({ length: 15 }, (_, i) => `${i + 1} April show ${i + 1}`).join('\n')}\n5 May album out`, now); assert.equal(many.dates.length, 10); assert.equal(many.over, 6); assert.ok(many.dates.some(d => d.kind === 'album'));
+  assert.ok(readPlan('5 March '.repeat(5000), now).dates.length <= 10);
+});

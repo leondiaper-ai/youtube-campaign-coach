@@ -58,23 +58,35 @@ export function liveHtml(l, d, plan, x) {
 /** While the first read of the day is on its way. */
 export const waitHtml = (d, x, camp, sorry) => `<section class="slide ${x.style} s-live wait" id="live"><header class="lh"><p class="lk"><i></i><b>${sorry ? 'Couldn’t update' : 'Checking the channel'}</b></p><h2><span>${x.esc(camp?.name || d.artist)}</span></h2><p class="lw">${sorry ? x.esc(sorry) : 'Getting today’s numbers.'}</p></header></section>`;
 
-/** Name it, date it, turn it on. */
+/* ── Turning it on ── One box. Paste whatever there is, see what we read, press the button. */
+const KIND = { first: 'First single', single: 'Single', album: 'Album', other: 'Something else' }, SAYS = { first: 'first single', single: 'single', album: 'album', other: '' };
+/** A plan as a list anybody can edit, in words the reader reads back the same. */
+export const asText = (dates, name = '') => dates.map(d => { const n = d.name || (d.kind === 'album' ? name : ''), [y] = d.date.split('-'); return `${day(d.date)} ${y} - ${n ? `${n}${SAYS[d.kind] ? ` (${SAYS[d.kind]})` : ''}` : SAYS[d.kind] || 'Date'}`; }).join('\n');
+const full = s => new Date(`${s}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export function campSheet(camp, guess, esc, you) {
-  const has = k => camp?.dates.find(d => d.kind === k), g = camp ? null : guess, val = (k, f) => esc((has(k) ?? g?.dates?.find(d => d.kind === k))?.[f] ?? '');
-  const row = d => `<div class="cpr"><label>Title<input data-n maxlength="60" autocomplete="off" value="${esc(d?.name ?? '')}" placeholder="Second single"></label><label>Date<input data-d type="date" value="${esc(d?.date ?? '')}"></label></div>`;
-  return { row, html: `<form class="camp" role="dialog" aria-modal="true" aria-label="Campaign mode"><div class="cb"><button type="button" class="cx" data-a="campshut">Close</button><h2>Campaign mode</h2><p>A live page above the deep dive. It’s up to date every time someone opens this link.</p>
-    ${g?.dates?.length ? '<p class="cg">We found these on the channel. Change anything that’s wrong.</p>' : ''}
-    <label>What’s it called?<input data-name maxlength="60" autocomplete="off" value="${esc(camp?.name ?? g?.name ?? '')}" placeholder="Album or single"></label>
-    <div class="cpr"><label>First single<input data-first type="date" value="${val('first', 'date')}"></label><label>Album out<input data-album type="date" value="${val('album', 'date')}"></label></div>
-    <p class="cnote">We count from two weeks before the first single, so the warm-up is in.</p>
-    <div class="more2">${(camp?.dates ?? []).filter(d => d.kind === 'single' || d.kind === 'other').map(row).join('')}</div><button type="button" class="ca" data-a="campadd">+ Add another date</button>
+  const g = camp ? null : guess, had = camp?.dates?.length ? camp : g?.dates?.length ? g : null;
+  return { plan: had ? { name: had.name ?? '', dates: had.dates.map(d => ({ ...d })), left: [], over: 0 } : null, html: `<form class="camp" role="dialog" aria-modal="true" aria-label="Campaign mode"><div class="cb"><button type="button" class="cx" data-a="campshut">Close</button><h2>Campaign mode</h2><p>A live page above the deep dive. It’s up to date every time someone opens this link.</p>
+    <label>${g?.dates?.length ? 'We found these on the channel. Change anything, or paste over them' : 'Paste your dates'}<textarea data-plan rows="5" maxlength="12000" spellcheck="false" autocomplete="off" placeholder="15 Jan - Signal, first single&#10;19 Feb - Lantern, single&#10;5 March - Night Bus, album">${had ? esc(asText(had.dates, had.name)) : ''}</textarea></label>
+    <p class="cnote">An email, a plan, a few cells from a sheet. However you’ve got it.</p>
+    <div class="cr" aria-live="polite"></div>
     <button class="cgo">${camp ? 'Save' : 'Turn it on'}</button>${camp ? '<button type="button" class="cs" data-a="campoff">Turn campaign mode off</button>' : '<button type="button" class="cs" data-a="campweek">No dates yet? Just show the last 7 days</button>'}
     <p role="status"></p><p class="cnote">${you?.shown || camp && !camp.priv && camp.dates.length ? 'Anyone with this link can see the dates.' : 'Dates you add are only seen by you and your team, until you choose to show them.'}</p></div></form>` };
 }
-export function campFrom(form) {
-  const v = s => form.querySelector(s)?.value.trim() ?? '', dates = [];
-  if (v('[data-first]')) dates.push({ kind: 'first', date: v('[data-first]') });
-  if (v('[data-album]')) dates.push({ kind: 'album', date: v('[data-album]'), name: v('[data-name]') });
-  form.querySelectorAll('.more2 .cpr').forEach(r => { const date = r.querySelector('[data-d]').value; if (date) dates.push({ kind: 'other', date, name: r.querySelector('[data-n]').value.trim() }); });
-  return { name: v('[data-name]'), dates };
+/** What we made of it, so a wrong one is caught here and not on the live page. */
+const readBack = (p, esc) => (!p ? '' : `${p.dates.length ? `<h3>${p.name ? esc(p.name) : 'Here’s what we read'}</h3><ul>${p.dates.map((d, i) => `<li><b>${full(d.date)}</b><span>${esc(d.name || (d.kind === 'album' && p.name) || '')}</span><select data-k="${i}" aria-label="What ${full(d.date)} is">${Object.entries(KIND).map(([k, w]) => `<option value="${k}"${k === d.kind ? ' selected' : ''}>${w}</option>`).join('')}</select><button type="button" data-x="${i}" aria-label="Leave out ${full(d.date)}">×</button></li>`).join('')}</ul>${p.dates.some(d => d.kind === 'first') ? '<p class="cnote">We count from two weeks before the first single, so the warm-up is in.</p>' : ''}` : '<p class="cw">We can’t see a date in that. Try one like “5 March - Night Bus, album”.</p>'}${p.left?.length ? `<p class="cw">These need a day: ${p.left.map(l => `“${esc(l)}”`).join(', ')}</p>` : ''}${p.over ? `<p class="cw">We kept the ${p.dates.length} that matter most and left out ${p.over}.</p>` : ''}`);
+/** Reads as they type. `f.plan` is always what's on the screen. */
+export function campWire(f, plan, esc) {
+  const box = f.querySelector('[data-plan]'), out = f.querySelector('.cr'); let wait, turn = 0; f.plan = plan;
+  const show = () => { out.innerHTML = box.value.trim() ? readBack(f.plan, esc) : ''; }; show();
+  const read = () => { clearTimeout(wait); const text = box.value, n = ++turn; if (!text.trim()) { f.plan = null; f.busy = null; return show(); }
+    return f.busy = fetch('/api/deep-dive/dates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) }).then(r => (r.ok ? r.json() : Promise.reject())).then(p => { if (n === turn) { f.plan = p; f.busy = null; show(); } }).catch(() => { if (n === turn) { f.busy = null; out.innerHTML = '<p class="cw">We couldn’t read that just now. Try again in a minute.</p>'; f.plan = null; } }); };
+  box.addEventListener('input', e => { clearTimeout(wait); turn++; f.busy = new Promise(r => { wait = setTimeout(() => r(read()), /paste|drop/i.test(e.inputType) ? 0 : 450); }); });
+  out.addEventListener('change', e => { const i = e.target.dataset.k; if (i === undefined) return; const k = e.target.value; if (k === 'first' || k === 'album') f.plan.dates.forEach(d => { if (d.kind === k) d.kind = k === 'first' ? 'single' : 'other'; }); const d = f.plan.dates[i]; d.kind = k; f.plan.name = k === 'album' && d.name ? d.name : f.plan.name; show(); out.querySelector(`[data-k="${i}"]`)?.focus(); });
+  out.addEventListener('click', e => { const i = e.target.dataset?.x; if (i === undefined) return; f.plan.dates.splice(i, 1); show(); (out.querySelector('[data-x]') ?? box).focus(); });
+}
+/** What to save, or why not yet. */
+export async function campFrom(f) {
+  while (f.busy) await f.busy;
+  if (!f.querySelector('[data-plan]').value.trim()) return { name: '', dates: [] };
+  return f.plan?.dates.length ? { name: f.plan.name, dates: f.plan.dates } : null;
 }
