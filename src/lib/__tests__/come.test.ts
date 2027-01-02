@@ -94,7 +94,8 @@ test('never shows an address, a number or an email a fan wrote', async () => {
 });
 
 test('nobody is asked to come and play in the country they are from', async () => {
-  const { homeFor } = await import('../comePool');
+  const { homeFor, reallyNamed } = await import('../comePool');
+  assert.equal(reallyNamed('@blonded', 'Blonded'), 'Frank Ocean'); assert.equal(reallyNamed(undefined, 'Björk'), 'Björk');
   assert.equal(homeFor('Björk', 'Iceland'), 'Iceland'); assert.equal(homeFor('Burna Boy', ''), 'Nigeria'); assert.equal(homeFor('Rema', 'Nigeria'), 'Nigeria'); assert.equal(homeFor('Coldplay'), '');
   const page = readFileSync('channel-surf/never-played-here/index.html', 'utf8');
   assert.ok(page.includes('home:d.home') && page.includes('r.p!==d.home'), 'the page keeps where pool artists are from, and leaves it out');

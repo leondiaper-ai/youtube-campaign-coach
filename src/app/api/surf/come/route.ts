@@ -4,7 +4,7 @@ import { ASKS, asksIn, board, Note, placesIn, Read } from '@/lib/come';
 import { PLACES } from '@/lib/comePlaces';
 import { readAll } from '@/lib/comeGemini';
 import { comeStore, GOOGLE_KEY, GoogleKeys, quotaDay, turn } from '@/lib/comeKeys';
-import { canJoin, fresh, homeFor, POOL_KEY, PoolAct, SEEDS, SEEDS_A_DAY } from '@/lib/comePool';
+import { canJoin, fresh, homeFor, reallyNamed, POOL_KEY, PoolAct, SEEDS, SEEDS_A_DAY } from '@/lib/comePool';
 
 /**
  * GET /api/surf/come?c=@handle (or a channel id)
@@ -125,7 +125,7 @@ export async function GET(req: NextRequest) {
         if (go !== 'ok') return reply({ error: go }, 429);
         const got = await collect(channel);
         if (!got.read && Object.keys(got.errors).length) return reply({ error: got.errors.quotaExceeded ? 'full' : 'broke' }, 502);
-        kept = { name: artistName(ch.snippet.title), home: homeOf(ch), readAt: new Date().toISOString(), read: got.read, notes: got.notes };
+        kept = { name: reallyNamed(ch.snippet.customUrl, artistName(ch.snippet.title)), home: homeOf(ch), readAt: new Date().toISOString(), read: got.read, notes: got.notes };
         // Running out part way would make some places look empty, so that reading isn't kept.
         if (!got.errors.quotaExceeded) await store.set(`surf:come:read:${channel}`, kept, { ex: KEEP_SECONDS });
       }

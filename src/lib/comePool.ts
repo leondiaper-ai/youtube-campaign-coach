@@ -12,7 +12,7 @@ export type PoolAct = { c: string; a: string; at: string; fans: number; asks: nu
  * At most once a day each, and only while plenty of the day's new readings are left for visitors.
  */
 export const SEEDS = ['@tameimpala', '@billieeilish', '@burnaboy', '@tylerthecreator', '@lanadelrey', '@deftones', '@rosalia', '@bjork',
-  '@coldplay', '@thecure', '@stromae', '@badbunnypr', '@auroramusic', '@sigurros', '@rammsteinofficial', '@systemofadown', '@theweeknd', '@sza', '@mitskileaks'];
+  '@coldplay', '@thecure', '@stromae', '@badbunnypr', '@auroramusic', '@sigurros', '@rammsteinofficial', '@systemofadown', '@theweeknd', '@sza', '@mitskileaks', '@blonded'];
 export const SEEDS_A_DAY = 6;
 export const FRESH_DAYS = 20;
 
@@ -22,6 +22,10 @@ export function canJoin(b: Board, topics: string[], forKids: boolean): boolean {
   return b.by === 'gemini' && !FRONT[b.channel] && !forKids && topics.some(t => /\/(.*_)?music(_.*)?$/i.test(t)) && b.asks >= 20 && b.rows.filter(r => r.q && r.id && r.v).length >= 8;
 }
 export const fresh = (x: PoolAct, now = Date.now()) => now - Date.parse(x.at) < FRESH_DAYS * 86_400_000;
+
+/** Channels that go by something other than the artist's name. */
+const REALLY: Record<string, string> = { '@blonded': 'Frank Ocean' };
+export const reallyNamed = (handle: string | undefined, name: string) => REALLY[(handle ?? '').toLowerCase()] ?? name;
 
 /** For our chosen artists from somewhere on the list: YouTube only knows the country the channel was set up in, which can be their label's. */
 const FROM: Record<string, string> = { 'björk': 'Iceland', 'sigur rós': 'Iceland', 'burna boy': 'Nigeria', 'bad bunny': 'Puerto Rico' };
