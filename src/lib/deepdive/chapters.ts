@@ -4,7 +4,7 @@
  * says what it means, and gives the next move.
  */
 import { leadOf, releaseOf } from './agree';
-import { cap, DAY, dateKey, day, days, FORMAT_NAME, list, median, month, plural, short, t, thingOf, words, type Analysis } from './analyse';
+import { cap, DAY, dateKey, day, days, FORMAT_NAME, list, liveFits, median, month, plural, short, t, thingOf, words, type Analysis } from './analyse';
 import { guideLink, PRACTICE, type PracticeKey } from './practice';
 import { readable } from './tongue';
 import type { Extras } from './story';
@@ -127,7 +127,7 @@ export function rhythmSlide(x: Ctx, said: boolean): Slide | null {
     ] },
     next: said || (okL && okS) ? undefined : okL ? next({ key: 'pace', title: 'One Short a week, every week', do: 'Pick a day and keep to it. Cut the first four from videos already on the channel.', effort: 'Nothing new to film', practice: 'shorts', clips: [], score: 4 })
       : ld && ld <= 24 ? next({ key: 'pace', title: `No more ${words(Math.round(wait / 7))}-week gaps`, do: 'The pace is there, then it stops. Keep two finished videos back for the quiet weeks.', effort: 'Uses what you have', practice: 'longform', clips: [], score: 4.2 })
-      : next({ key: 'pace', title: 'One full-length video every three weeks', do: 'It doesn’t have to be a shoot. A lyric video, a live take or a visualiser all count.', effort: 'Uses what you have', practice: 'longform', clips: [], score: 4.2 }),
+      : next({ key: 'pace', title: 'One full-length video every three weeks', do: `It doesn’t have to be a shoot. ${liveFits(A, x.ans) ? 'A lyric video, a live take or a visualiser' : 'A lyric video, a visualiser or how it was made'} all count.`, effort: 'Uses what you have', practice: 'longform', clips: [], score: 4.2 }),
   };
 }
 
@@ -191,12 +191,13 @@ export function fansSlide(x: Ctx, live = false): Slide | null {
   put(ask, 'ask'); put(funny[0], 'funny'); put(funny.find(f => !used.has(f.videoId)), 'funny');
   for (const f of A.fans) if (quotes.length < 3 && !/["“”]/.test(f.text)) put(f, f.kind);
   if (quotes.length < 2) return null;
-  const lead = quotes[0], th = themes[0], song = (h: typeof themes[number]) => { const n = new Map<string, number>(); h.hits.filter(r => label.get(r.videoId)?.song).forEach(r => n.set(r.videoId, (n.get(r.videoId) ?? 0) + 1)); const id = Array.from(n.entries()).sort((p, q) => q[1] - p[1])[0]?.[0]; return id ? label.get(id)! : null; };
+  // “Show” and “live” turn up in plenty of comments that aren't about a gig, so acting on it needs more than the word.
+  const lead = quotes[0], th = themes.find(h => h.key !== 'live' || liveFits(A, x.ans)), song = (h: typeof themes[number]) => { const n = new Map<string, number>(); h.hits.filter(r => label.get(r.videoId)?.song).forEach(r => n.set(r.videoId, (n.get(r.videoId) ?? 0) + 1)); const id = Array.from(n.entries()).sort((p, q) => q[1] - p[1])[0]?.[0]; return id ? label.get(id)! : null; };
   const about = th ? song(th) : null;
   return {
     id: 'fans', scene: 'fans', art: lead.videoId,
     say: {
-      kicker: 'What the fans are saying', head: lead.kind === 'ask' ? (lead.likes >= 20 ? `Somebody asked.\n${short(lead.likes)} people agreed.` : 'They’re asking.\nThat’s a good sign.') : th && themes[1] ? `They talk about ${th.name}.\nThen ${themes[1].name}.` : lead.likes >= 200 ? `One line about ${label.get(lead.videoId)?.label ?? 'a song'}.\n${short(lead.likes)} likes.` : 'They turn up,\nand they stay.',
+      kicker: 'What the fans are saying', head: lead.kind === 'ask' ? (lead.likes >= 20 ? `Somebody asked.\n${short(lead.likes)} people agreed.` : 'They’re asking.\nThat’s a good sign.') : th && themes[1] && th === themes[0] ? `They talk about ${th.name}.\nThen ${themes[1].name}.` : lead.likes >= 200 ? `One line about ${label.get(lead.videoId)?.label ?? 'a song'}.\n${short(lead.likes)} likes.` : 'They turn up,\nand they stay.',
     },
     data: { quotes: quotes.slice(0, 3).map(f => ({ text: f.text, likes: short(f.likes), label: label.get(f.videoId)?.label ?? '', year: f.at.slice(0, 4), clip: f.videoId })), themes: themes.slice(0, 4).map(h => ({ name: cap(h.name), n: h.n, share: h.n / themes[0].n })), read: fans.length },
     // If the deck already says to put live versions up, saying it again here is padding.

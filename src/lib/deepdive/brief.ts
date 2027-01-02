@@ -8,7 +8,7 @@ import { analyse, cap, day, days, isNews, plural, short, words } from './analyse
 import { auditSlide, favesSlide, jobCover } from './jobs';
 import { buildLooks } from './look';
 import { buildDeck } from './story';
-import type { ChannelRead, Clip } from './types';
+import type { ChannelRead, Clip, Era } from './types';
 import { buildFacts } from './facts';
 import { hotOne, hotWhy, momentPicks, nameOf, pickHint } from './moment';
 import { KINDS, lastTime, madeLast } from './compare';
@@ -17,6 +17,11 @@ import { readWorld } from './world';
 export type Option = { value: string; label: string; hint?: string; clip?: string; /** Two or three words of what we've already found, for a small card. */ tag?: string; /** On the one we'd start with: the reason. */ why?: string; /** Its own title on the big card, two lines. */ title?: string; /** Only offered for these jobs. */ for?: string[] };
 export type Question = { key: string; ask: string; help?: string; many?: boolean; options: Option[]; /** Only asked when a record is coming. */ album?: boolean; /** Only when a record or a single is coming, or only when it isn't. */ release?: boolean; /** Only asked for these jobs. */ for?: string[] };
 
+/** Enough to place a release we can't name: the day, and the songs that came with it. */
+function whichOne(e: Era): string {
+  const on = Array.from(new Set(e.clips.filter(c => !c.short && c.song && c.at.slice(0, 10) === e.drop!.slice(0, 10)).map(c => c.label)));
+  return `${on.length >= 2 ? `The one from ${day(e.drop!, true)}, with ${on[0]} and ${on[1]} on it.` : `The one from ${day(e.drop!, true)}.`} The channel doesn’t say. Skip it if you’re not sure.`;
+}
 /** The first big idea in a few words, when it's a problem. */
 const WRONG: Record<string, string> = { nolive: 'Missing live versions', onefmt: 'One version per song', quiet: 'Long gaps', old: 'Out-of-date descriptions', noshorts: 'No Shorts', stopped: 'Shorts have stopped', busy: 'Too few full videos', build: 'No warm-up' };
 /** Everyone gets the same few questions, unless the clock's running or the campaign's already over. */
@@ -37,7 +42,7 @@ export function buildBrief(read: ChannelRead) {
   if (A.fans.length) found.push(`${read.remarks.length.toLocaleString('en-GB')} fan comments`);
 
   /* What they came for, asked straight. Under each one, what we've already found, so the choice makes itself. */
-  const d = buildDeck(read, cleanAnswers({ next: 'none', have: ['live'] }), buildLooks(read, {}), 'x'), said = (id: string) => d.slides.find(s => s.id === id)?.say.head.replace(/\n/g, ' '), last = A.eras[A.eras.length - 1], fav = favesSlide(A), audit = auditSlide(A);
+  const d = buildDeck(read, cleanAnswers({ next: 'none', have: [] }), buildLooks(read, {}), 'x'), said = (id: string) => d.slides.find(s => s.id === id)?.say.head.replace(/\n/g, ' '), last = A.eras[A.eras.length - 1], fav = favesSlide(A), audit = auditSlide(A);
   const fresh = last?.drop && A.now - Date.parse(last.drop) < 200 * 86_400_000 && Date.parse(last.drop) <= A.now, clipOf = (id: string) => d.slides.find(s => s.id === id)?.art;
   const after: Option = { value: 'after', label: fresh ? `${cap(eraLabel(last))} is out. How did it do?` : 'How did the last one do?', hint: last ? `${fresh ? '' : `${cap(eraLabel(last))}. `}What worked, against last time, and what’s next` : undefined, clip: last?.cover.id, tag: last ? tagged(cap(eraLabel(last))) : undefined };
   const firstIdea = String(d.slides.find(s => s.id === 'idea1')?.data?.key ?? '');
@@ -71,8 +76,8 @@ export function buildBrief(read: ChannelRead) {
   const questions: Question[] = [
     { key: 'job', ask: 'We’d start here.', options: jobs },
     { key: 'clip', for: ['moment'], ask: 'Which one?', help: hot ? undefined : 'Pick the one that’s moving.', options: picks.map(p => ({ value: p.clip.id, label: nameOf(p.clip), hint: pickHint(p), clip: p.clip.id })) },
-    // The deck reads far better with the real title, so this is the one thing we ask them to type.
-    ...(last && !last.named && last.drop && last.kind !== 'singles' ? [{ key: 'name', for: ['all', 'after'], ask: `What’s ${eraLabel(last)} called?`, options: [] }] : []),
+    // Only when the whole deck is about that record. Anywhere else it's a quiz they didn't ask for. Say what we saw, so it's clear which one we mean.
+    ...(last && !last.named && last.drop && last.kind !== 'singles' ? [{ key: 'name', for: ['after'], ask: 'What’s this release called?', help: whichOne(last), options: [] }] : []),
     {
       key: 'next', for: ASKED, ask: 'What’s coming next?', options: [
         ...(A.coming ? [{ value: 'found', label: A.coming.name, hint: A.coming.date ? `${A.coming.kind === 'EP' ? 'EP' : cap(A.coming.kind)}, out ${day(A.coming.date, true)}` : 'It’s already in the descriptions' }] : []),

@@ -6,7 +6,7 @@
  * Nothing here writes advice. It only says what is there, and how sure we are.
  */
 import { formatOf, isLive, nameKey, songName, type SurfVideo } from '../surf';
-import type { ChannelRead, Clip, Era, Format, Remark, Song, StageCheck, Upload, Verdict } from './types';
+import type { Answers, ChannelRead, Clip, Era, Format, Remark, Song, StageCheck, Upload, Verdict } from './types';
 
 export const DAY = 86_400_000;
 export const t = (iso: string) => Date.parse(iso);
@@ -279,6 +279,8 @@ export function nameRecord(clips: Clip[], songs: Map<string, Song>, not?: string
     each(/\b(?:new|debut|latest|second|third|fourth|fifth)\s+(?:studio\s+)?([Aa]lbum|EP|[Mm]ixtape|LP|[Rr]ecord)[,:]?\s+([A-Z][^\n"“”‘,.:!–—]{1,40}?)\s*(?=[,.:!–—]|\s(?:is\s+)?out\b|$)/gm, m => [m[2], m[1]], 4);
     // "O My Beloved Out Now", "CHVRCHES IV: Screen Violence Out Now", "Blue Weekend - Out Now"
     each(/^(?:[^\n:]{2,24}:\s*)?([^\n:'"“”‘]{2,40}?)\s*[-–—]?\s+(?:is\s+)?out\s+(?:now|everywhere|(?:on\s+)?(?:\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/gim, m => [m[1]], 3);
+    // "'Archangel' out now" under every song on it. Under its own video that's only the single, so it takes the other songs to say it.
+    each(new RegExp(`^${QUOTED}\\s*[-–—]?\\s*(?:is\\s+)?out\\s+(?:now|everywhere|today)\\b`, 'gim'), m => { const s = first(m[1], m[2], m[3]); return [c.song === nameKey(s) ? '' : s]; }, 3);
     each(new RegExp(`(?:listen to|stream|order|pre-?order|buy|get|from)\\s+${QUOTED}`, 'gi'), m => [first(m[1], m[2], m[3])], 2);
     each(/\blisten to\s+([A-Z][^\n:'"“”‘]{1,40}?)(?:\s+here)?\s*(?::|[-–—]\s*http)/g, m => [m[1]], 2);
   }
@@ -760,6 +762,61 @@ export function fanLines(read: ChannelRead, clips: Clip[], each = 1): FanLine[] 
   return picked;
 }
 
+/* ── Does live belong here? ─────────────────────────────────────── */
+
+/** Somebody asking, not just mentioning. */
+export const WANT = /\b(want|wants|need|needs|please|pls|plz|release|drop|waiting for|where(?:'|’)?s|where is|when|can (?:we|you|i)|give us|we deserve|how (?:do|to)|upload|post)\b/i;
+const ASKED: Partial<Record<Format, RegExp>> = {
+  lyric: /\b(lyrics?|words on (?:the )?screen|what (?:is|does|did) (?:he|she|they) say\w*)\b/i, visualiser: /\bvisuali[sz]ers?\b/i, live: /\blive (?:versions?|videos?|performances?|sessions?|shows?)\b|\b(?:concert|gig|tour)s?\b/i,
+  acoustic: /\b(acoustic|unplugged|stripped)\b/i, bts: /\bbehind the scenes\b|\bmaking of\b|\bhow (?:this|it|they) (?:was |were )?(?:made|filmed|shot)\b|\bstudio (?:session|footage|video)s?\b|\bvlogs?\b/i, remix: /\bremix\b/i,
+};
+/** What they go on about, when it's something a kind of video could show more of. */
+const TALKED: Partial<Record<Format, RegExp>> = { lyric: /\b(lyrics?|lyricis\w+|lyrical|bars|wordplay|punchlines?|verses?|the words)\b/i, bts: /\b(visuals?|director|directed|cinematograph\w*|choreograph\w*|(?:this|the|music) video)\b/i };
+export type Steer = { why: 'ask' | 'talk'; n: number; of: number };
+/**
+ * What the comments point to, kind by kind. Three people asking for the same thing counts, or one in
+ * two hundred where we've read a lot. Talk needs more: eight of them,
+ * and one comment in twenty. It steers a choice and is always said as what it is, never as proof that something would do well.
+ */
+export function fanSteer(read: ChannelRead): Partial<Record<Format, Steer>> {
+  const fans = read.remarks.filter(r => !r.byArtist), of = fans.length, out: Partial<Record<Format, Steer>> = {}, want = fans.filter(r => WANT.test(r.text));
+  for (const f of Object.keys(ASKED) as Format[]) {
+    const n = want.filter(r => ASKED[f]!.test(r.text)).length, m = TALKED[f] ? fans.filter(r => TALKED[f]!.test(r.text)).length : 0;
+    if (n >= 3 && n >= of * 0.005) out[f] = { why: 'ask', n, of }; else if (m >= 8 && m >= of * 0.05) out[f] = { why: 'talk', n: m, of };
+  }
+  return out;
+}
+/** The same thing said for a slide. */
+export const steerLine = (f: Format, s?: Steer) => (!s ? '' : s.why === 'ask' ? `Fans ask for it: ${s.n} of the ${s.of.toLocaleString('en-GB')} comments we read.` : `${f === 'lyric' ? 'The words come' : 'The videos come'} up in ${s.n} of the ${s.of.toLocaleString('en-GB')} comments we read.`);
+
+const LIVE_TALK = /\b(?:saw|seen|see|seeing|watched|catch) (?:him|her|them|you|u|this)(?: \w+)? live\b|\blive (?:versions?|videos?|performances?|sessions?|shows?)\b|\b(?:concert|gig)s?\b/i;
+export type LiveProof = { why: 'videos' | 'shorts' | 'fans'; n: number; mid: number; of: number };
+/**
+ * Plenty of artists don't play live, and a channel with no live videos may be one of them. So having none is never the
+ * reason to ask for one. It takes live videos or live Shorts that hold up here, or fans who keep bringing up the shows.
+ */
+export function liveProof(read: ChannelRead, clips: Clip[], formats: FormatRead[], now: number, dj: boolean): LiveProof | null {
+  const LIVE: Format[] = ['live', 'acoustic'], rest = formats.filter(f => f.fmt !== 'omv'), tried = formats.filter(f => LIVE.includes(f.fmt)), top = Math.max(0, ...rest.map(f => f.mid));
+  const few = clips.filter(c => !c.short && LIVE.includes(c.fmt) && now - t(c.at) < 5 * 365 * DAY), mid = median(few.map(c => c.views));
+  // Tried properly and watched: in. A pile of festival clips drags the middle down, so two that flew count as well.
+  const good = tried.filter(f => f.mid >= top * 0.2).sort((p, q) => q.mid - p.mid)[0];
+  if (good || dj) return { why: 'videos', n: good?.n ?? few.length, mid: good?.mid ?? mid, of: top };
+  const flew = few.filter(c => c.views >= top * 0.5).sort((p, q) => q.views - p.views);
+  if (tried.length && flew.length >= 2) return { why: 'videos', n: flew.length, mid, of: top };
+  const others = rest.filter(f => !LIVE.includes(f.fmt)), bar = others.length ? Math.max(...others.map(f => f.mid)) * 0.5 : (formats.find(f => f.fmt === 'omv')?.mid ?? 0) * 0.2;
+  if (!tried.length && few.length && mid >= bar) return { why: 'videos', n: few.length, mid, of: bar };
+  // Three live Shorts that do about as well as any other Short here.
+  const sh = clips.filter(c => c.short && now - t(c.at) < 730 * DAY), on = sh.filter(c => shortKind(c) === 'live' && !isNews(c)), typical = median(sh.map(c => c.views)), lm = median(on.map(c => c.views));
+  if (on.length >= 3 && lm >= typical * 0.8) return { why: 'shorts', n: on.length, mid: lm, of: typical };
+  // Tried properly, quiet, and nothing else speaks up for it: the channel has answered, whatever people ask for.
+  if (tried.length) return null;
+  const fans = read.remarks.filter(r => !r.byArtist), n = fans.filter(r => LIVE_TALK.test(r.text)).length;
+  return n >= 5 && n >= fans.length * 0.04 ? { why: 'fans', n, mid: 0, of: fans.length } : null;
+}
+/** Every page that could suggest live asks this first. The team telling us counts: they know things a channel doesn't show. */
+export const liveTold = (ans?: Partial<Answers>) => !!ans && (ans.next === 'tour' || ans.asset === 'live' || ans.moment === 'show' || !!ans.have?.includes('live') || !!ans.planned?.includes('live'));
+export const liveFits = (A: Analysis, ans?: Partial<Answers>) => !!A.stage || liveTold(ans);
+
 /* ── Everything together ─────────────────────────────────────────── */
 
 export function analyse(read: ChannelRead) {
@@ -772,12 +829,13 @@ export function analyse(read: ChannelRead) {
   const long = past.filter(c => !c.short), shorts = past.filter(c => c.short);
   const last = past[past.length - 1] ?? null, lastLong = long[long.length - 1] ?? null;
   const top = [...long].sort((x, y) => y.views - x.views);
+  const dj = /electronic|house|techno|trance|dance/i.test((read.channel.genres ?? []).join(' ')) && long.filter(c => c.fmt === 'live' && isSet(c)).length >= 2 && !long.some(c => c.fmt === 'acoustic'), formats = formatReads(past, now);
   return {
     /** Someone whose shows are sets. What a live version does for a band, a clip from a set does here. */
-    dj: /electronic|house|techno|trance|dance/i.test((read.channel.genres ?? []).join(' ')) && long.filter(c => c.fmt === 'live' && isSet(c)).length >= 2 && !long.some(c => c.fmt === 'acoustic'),
+    dj, /** What says live belongs on this channel. Null when nothing does. */ stage: liveProof(read, past, formats, now, dj), /** What the comments point to. */ steer: fanSteer(read),
     now, artist: read.channel.name, clips: past, songs, eras, long, shorts, last, lastLong, top,
     quietAll: last ? daysBetween(last.at, now) : null, quietLong: lastLong ? daysBetween(lastLong.at, now) : null,
-    formats: formatReads(past, now), standout: standout(past, songs, now), birthdays: birthdays(past, now),
+    formats, standout: standout(past, songs, now), birthdays: birthdays(past, now),
     coming, signs: signposts(past, eras, read.channel.name, now, coming), fans: fanLines(read, past), pulse: read.pulse,
   };
 }

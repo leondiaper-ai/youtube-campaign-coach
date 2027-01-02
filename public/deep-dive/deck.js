@@ -120,7 +120,7 @@ const SCENE = {
   /** The biggest songs and every way in to them. A missing version is a hole you can see. */
   holes(s, d) {
     const x = s.data, say = [['Video', 'No video'], ['Lyric', 'No lyric'], ['Live', 'No live'], ['Shorts', 'No Shorts']], want = ['', 'Needs the words', 'Needs a live version', 'Needs Shorts'];
-    return `${top(s.say)}<div class="pans n${x.rows.length}">${x.rows.map((r, k) => { const gone = !r.slots[x.hole]; return `<div class="pan${gone ? ' lacks' : ''}" style="--k:${k}">${pic(r.id, d.clips[r.id], '')}${gone ? `<span class="flag">${want[x.hole]}</span>` : ''}<div class="pm"><b>${esc(r.song)}</b><strong>${esc(r.views)}</strong><div class="ways">${[1, 2, 3].map(i => { const c = r.slots[i]; return c ? `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id], '')}<em>${say[i][0]}</em></a>` : `<span class="${i === x.hole ? 'hot' : ''}"><em>${say[i][1]}</em></span>`; }).join('')}</div></div></div>`; }).join('')}</div>`;
+    return `${top(s.say)}<div class="pans n${x.rows.length}">${x.rows.map((r, k) => { const gone = !r.slots[x.hole]; return `<div class="pan${gone ? ' lacks' : ''}" style="--k:${k}">${pic(r.id, d.clips[r.id], '')}${gone ? `<span class="flag">${want[x.hole]}</span>` : ''}<div class="pm"><b>${esc(r.song)}</b><strong>${esc(r.views)}</strong><div class="ways"${x.off ? ' style="grid-template-columns:1fr 1fr"' : ''}>${[1, 2, 3].filter(i => i !== x.off).map(i => { const c = r.slots[i]; return c ? `<a href="${watch(c.id, d.clips[c.id])}" target="_blank" rel="noopener">${pic(c.id, d.clips[c.id], '')}<em>${say[i][0]}</em></a>` : `<span class="${i === x.hole ? 'hot' : ''}"><em>${say[i][1]}</em></span>`; }).join('')}</div></div></div>`; }).join('')}</div>`;
   },
   /** The last campaign as pictures on a line: as tall as its views, with the silences left as space. */
   rise(s, d) {
@@ -193,7 +193,7 @@ const SCENE = {
   /** What works, said as loud as it is. */
   loud(s) {
     const x = s.data;
-    return `${top(s.say)}<div class="loud">${x.rows.map((r, k) => `<div class="${r.tone}" style="--z:${Math.max(.2, r.size).toFixed(3)};--k:${k}${r.clip ? `;--img:url(${V}${esc(r.clip)}/hqdefault.jpg)` : ''}"><b>${esc(r.name)}</b><span><strong>${esc(r.mid)}</strong><em>${esc(r.tag)}</em></span></div>`).join('')}${x.untried.slice(0, 2).map((n, k) => `<div class="ghost" style="--z:.36;--k:${x.rows.length + k}"><b>${esc(n)}</b><span><em>Not tried yet</em></span></div>`).join('')}</div>`;
+    return `${top(s.say)}<div class="loud">${x.rows.map((r, k) => `<div class="${r.tone}" style="--z:${Math.max(.2, r.size).toFixed(3)};--k:${k}${r.clip ? `;--img:url(${V}${esc(r.clip)}/hqdefault.jpg)` : ''}"><b>${esc(r.name)}</b><span><strong>${esc(r.mid)}</strong><em>${esc(r.tag)}</em></span></div>`).join('')}${x.untried.slice(0, 2).map((n, k) => `<div class="ghost" style="--z:.36;--k:${x.rows.length + k}"><b>${esc(n)}</b><span><em>${esc(x.asks?.[k] || 'Not tried yet')}</em></span></div>`).join('')}</div>`;
   },
   /** One song, from day one to week six. */
   roll(s, d) {

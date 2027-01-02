@@ -211,6 +211,93 @@ test('live is only pushed where it earns it', () => {
   assert.equal(deck.slides.find(s => s.id === 'works').data.rows.find(r => r.name === 'Live videos').tag, 'Make it an event');
 });
 
+/** A rapper: official videos, one lyric video, Shorts that announce things, and nothing live anywhere. */
+function rapper(more = [], remarks = []) {
+  let n = 0;
+  const up = (title, at, views, x = {}) => ({ id: `r${String(++n).padStart(10, '0')}`, title, at: `${at}T12:00:00Z`, dur: 180, short: false, views, likes: views / 40, comments: 300, desc: 'Listen now', premiere: false, hd: true, ...x });
+  const uploads = [
+    ...[['Wire', '2019-05-01', 29e6], ['Ninety', '2020-02-01', 22e6], ['Press', '2021-02-01', 19e6], ['Current', '2022-03-01', 11e6], ['Static', '2022-07-07', 10e6], ['Coolant', '2025-11-10', 28e5], ['Shrug', '2025-12-04', 32e5], ['Ledger', '2026-02-26', 4e5], ['Meter', '2026-04-09', 22e5], ['Trigger Finger', '2026-05-07', 11e5]].map(([s, at, v]) => up(`Kilo V - ${s} (Official Video)`, at, v)),
+    up('Kilo V - Runway (Official Lyric Video)', '2026-08-27', 32e4), up('Kilo V - Runway (Official Video)', '2026-10-08', 16e5),
+    ...['OUT NOW on all platforms', 'Thursday 7pm', 'Pick one and I drop tonight', 'Last man standing', 'Good music'].map((s, i) => up(s, `2026-0${i + 2}-20`, 3e4, { dur: 20, short: true })),
+    ...more.map(([title, at, views, x]) => up(title, at, views, x)),
+  ];
+  return { ...channel(), at: '2026-12-20T09:00:00Z', channel: { ...channel().channel, name: 'Kilo V', handle: '@kilov', genres: ['Hip hop music'] }, uploads, remarks: remarks.map((text, i) => ({ text, likes: 5, at: '2026-11-01', videoId: uploads[i % 10].id, byArtist: false })) };
+}
+/** Everything a deck says in our words. YouTube's own lines can list live among the versions. */
+const ours = deck => JSON.stringify([...deck.slides, ...(deck.more ?? []).map(m => m.slide)].filter(s => s.id !== 'check'), (k, v) => (k === 'guide' || k === 'link' ? undefined : v));
+const LIVE_WORDS = /\blive\b|acoustic/i;
+
+test('having no live videos is never the reason to ask for one', () => {
+  const read = rapper(); assert.equal(analyse(read).stage, null);
+  const { clashes } = require('../agree');
+  for (const job of ['fix', 'good', 'fans', 'audit', 'plan', 'all']) for (const next of ['none', 'album', 'single']) for (const asset of [undefined, 'song', 'people', 'look', 'fans']) for (const planned of [undefined, [], ['omv', 'shorts']]) {
+    const deck = buildDeck(read, cleanAnswers({ job, next, asset, planned, have: [] }), buildLooks(read, {}), 'x'), said = ours(deck).replace(/"name":"Live","last":0,"planned":false[^}]*Nothing on the channel points to it\.[^}]*}/, '');
+    assert.doesNotMatch(said, LIVE_WORDS, `${job} ${next} ${asset}: ${said.match(/.{60}(\blive\b|acoustic).{40}/i)?.[0]}`);
+    assert.deepEqual(clashes(deck), [], `${job} ${next} ${asset}`); assert.ok(deck.slides.at(-1).data.moves.length >= 2);
+  }
+  assert.doesNotMatch(JSON.stringify(buildBrief(read)), /Missing live versions|What’s missing most/);
+});
+
+test('a kind of video nobody has tried is a trial, and the calendar and the comparison agree', () => {
+  const read = rapper(), d = buildDeck(read, cleanAnswers({ job: 'plan', next: 'album', planned: ['omv', 'shorts'] }), buildLooks(read, {}), 'x'), lanes = d.slides.find(s => s.id === 'plan').data.lanes, n = k => lanes.find(l => l.key === k)?.cells.reduce((a, b) => a + b, 0) ?? 0;
+  assert.equal(n('live'), 0); assert.ok(n('extra') >= 1 && n('extra') <= 2, String(n('extra'))); assert.ok(n('words') >= 5);
+  assert.equal(d.slides.find(s => s.id === 'compare').data.rows.find(r => r.name === 'Behind the scenes').tag, 'Try it');
+});
+
+test('the other take is never the kind that does worst here', () => {
+  const xs = (kind, v, m) => ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (${kind})`, `2026-0${i + 1}-${m}`, v]), read = rapper([...xs('Behind the Scenes', 2e3, 15), ...xs('Lyric Video', 3e5, 16)]);
+  for (const next of ['album', 'single', 'none']) { const d = buildDeck(read, cleanAnswers({ job: 'plan', next, planned: ['omv'] }), buildLooks(read, {}), 'x'), lanes = d.slides.find(s => s.id === 'plan').data; assert.doesNotMatch(JSON.stringify(lanes.cards), /Behind the scenes/); }
+  const { other } = require('../direct'); assert.equal(other(analyse(read), cleanAnswers({})), 'remix');
+});
+
+test('acoustic is never pencilled in for somebody who has never done it', () => {
+  // Plays live, and nothing acoustic anywhere.
+  const gig = ['Wire', 'Ninety', 'Press', 'Current'].map((s, i) => [`Kilo V - ${s} (Live)`, `2026-0${i + 1}-15`, 5e5]), read = rapper(gig); assert.equal(analyse(read).stage.why, 'videos');
+  const { clashes } = require('../agree');
+  for (const next of ['none', 'album', 'single', 'tour']) for (const asset of ['song', 'people', 'live']) { const d = buildDeck(read, cleanAnswers({ job: 'plan', next, asset, planned: ['omv'] }), buildLooks(read, {}), 'x'); assert.doesNotMatch(ours(d).replace(/Live, acoustic|Live or acoustic/g, ''), /acoustic/i, `${next} ${asset}`); assert.deepEqual(clashes(d), []); }
+  const unplugged = rapper([...gig, ['Kilo V - Static (Acoustic)', '2026-06-15', 6e5], ['Kilo V - Shrug (Acoustic)', '2026-06-25', 6e5], ['Kilo V - Meter (Acoustic)', '2026-07-15', 6e5]]);
+  assert.match(ours(buildDeck(unplugged, cleanAnswers({ job: 'plan', next: 'album', asset: 'people', planned: ['omv'] }), buildLooks(unplugged, {}), 'x')), /One acoustic take/);
+});
+
+test('live comes up when the channel, the fans or the team point to it, and it says which', () => {
+  const row = (read, more = {}) => buildDeck(read, cleanAnswers({ job: 'plan', next: 'album', planned: ['omv', 'shorts'], ...more }), buildLooks(read, {}), 'x').slides.find(s => s.id === 'compare').data.rows.find(r => r.name === 'Live');
+  const clips = v => [1, 2, 3].map(i => [`Wire, live in Leeds ${i}`, `2026-0${i + 5}-11`, v, { dur: 25, short: true }]);
+  assert.equal(row(rapper()).tone, 'skip');
+  assert.equal(analyse(rapper(clips(4e4))).stage.why, 'shorts'); assert.match(row(rapper(clips(4e4))).do, /^Live clips hold up here as Shorts/);
+  assert.equal(analyse(rapper(clips(2e3))).stage, null); // They tried it and nobody watched.
+  const fans = [...Array(6).fill('saw him live last year, unreal'), ...Array(40).fill('this one is cold')];
+  assert.equal(analyse(rapper([], fans)).stage.why, 'fans'); assert.match(row(rapper([], fans)).do, /^Fans here bring up the shows/);
+  assert.equal(analyse(rapper([], Array(40).fill('I live in Leeds and this is on every day'))).stage, null);
+  assert.match(row(rapper(), { have: ['live'] }).do, /^You told us/); assert.equal(row(rapper(), { planned: ['omv', 'live'] }).tone, 'keep');
+  const quiet = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Live)`, `2026-0${i + 1}-15`, 2e3]), lyric = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Lyric Video)`, `2026-0${i + 1}-16`, 3e5]);
+  assert.equal(analyse(rapper([...quiet, ...lyric])).stage, null);
+  // A band whose festival clips are mostly quiet, but two flew. That's an event, not a no.
+  const some = rapper([...quiet, ...lyric, ['Kilo V - Current (Live at Brixton)', '2025-09-01', 6e5], ['Kilo V - Static (Live at Brixton)', '2025-09-02', 4e5], ...['Shrug', 'Meter'].map((s, i) => [`Kilo V - ${s} (Live)`, `2026-0${i + 4}-15`, 2e3])]);
+  assert.equal(analyse(some).stage.why, 'videos'); assert.equal(row(some).tag, 'Just one'); assert.match(row(some).do, /the best got 600K/);
+});
+
+test('fans steer which kind of video comes next, and never talk us into one that has gone quiet', () => {
+  const noise = Array(60).fill('this one is cold'), plan = (read, planned = ['omv', 'shorts']) => buildDeck(read, cleanAnswers({ job: 'plan', next: 'album', asset: 'song', planned }), buildLooks(read, {}), 'x'), row = (d, n) => d.slides.find(s => s.id === 'compare').data.rows.find(r => r.name === n);
+  // Two people isn't a pattern. Three is.
+  assert.deepEqual(analyse(rapper([], [...noise, 'need the remix', 'drop the remix'])).steer, {});
+  const remix = rapper([], [...noise, 'need the remix', 'drop the remix', 'when is the remix coming']); assert.deepEqual(analyse(remix).steer.remix, { why: 'ask', n: 3, of: 63 });
+  assert.equal(plan(remix).slides.find(s => s.id === 'asset').data.steps.find(s => s.name === 'Remix').tag, 'Fans ask for it');
+  const bts = plan(rapper([], [...noise, ...Array(4).fill('please post the behind the scenes')])); assert.equal(row(bts, 'Behind the scenes').tone, 'add'); assert.match(row(bts, 'Behind the scenes').do, /Fans ask for it: 4 of the 64 comments we read/);
+  // Talking about the bars backs up a lyric video, and it's said as talk and not as a request.
+  const bars = plan(rapper([], [...noise, ...Array(9).fill('the wordplay on this is unreal')])); assert.match(row(bars, 'Lyric videos').do, /The words come up in 9 of the 69 comments/); assert.doesNotMatch(row(bars, 'Lyric videos').do, /ask/);
+  // Tried, and nobody watched. Asking doesn't change that.
+  const dead = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Behind the Scenes)`, `2026-0${i + 1}-15`, 2e3]), lyric = ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (Lyric Video)`, `2026-0${i + 1}-16`, 3e5]);
+  assert.equal(row(plan(rapper([...dead, ...lyric], [...noise, ...Array(4).fill('please post the behind the scenes')])), 'Behind the scenes').tone, 'skip');
+  // Three in a thousand is noise.
+  assert.deepEqual(analyse(rapper([], [...Array(900).fill('cold'), ...Array(3).fill('need the remix')])).steer, {});
+  const { clashes } = require('../agree'); for (const d of [bts, bars, plan(remix)]) assert.deepEqual(clashes(d), []);
+});
+
+test('the headline writer can’t bring live up by itself', () => {
+  const read = rapper(), deck = buildDeck(read, cleanAnswers({ job: 'all', next: 'none' }), buildLooks(read, {}), 'x'), id = deck.slides.find(s => s.id === 'rhythm')?.id ?? 'today', out = rewrite({ ...deck, slides: deck.slides.map(s => (s.id === id ? { ...s, scene: 'x' } : s)) }, { [id]: { head: 'Play one of them live.' } }, factSheet(deck, read));
+  assert.match(out.dropped[0].why, /brings up live/);
+});
+
 test('an artist who drops the “The” is still the artist, not a song', () => {
   const read = channel(); read.channel.name = 'The Mara Vales';
   read.uploads = read.uploads.map((u, i) => ({ ...u, title: u.title.replace('Mara Vale - ', i % 3 === 0 ? 'Mara Vales ft. Boy George - ' : i % 3 === 1 ? 'Mara Vales - ' : 'The Mara Vales - ') }));
@@ -310,6 +397,16 @@ test('a record’s name is found in the ways labels really write it', () => {
   assert.equal(named('“Harbour" is taken from Mara Vale\'s new album Dopamine Hall, out now.'), 'Dopamine Hall');
   assert.equal(named('"Harbour" from the new album, TANGO, out now on Some Records: https://x.co'), 'TANGO');
   assert.equal(named('hopefully !\nan album by me\nout now !'), 'hopefully');
+  assert.equal(named('‘Night Train’ out now.\n\nhttps://x.co'), 'Night Train');
+  // The title track says it under its own video too. The other songs are what make it the record.
+  assert.equal(named('‘Glass’ out now.\n\nhttps://x.co'), 'Glass');
+  const one = channel(); one.uploads.forEach(u => { if (u.at >= '2025') u.desc = u.title.includes('Lantern') ? '‘Lantern’ out now.' : ''; }); assert.equal(analyse(one).eras.at(-1).named, false);
+});
+
+test('we only ask what a release is called when the deck is about it, and say which one we mean', () => {
+  const read = channel(); read.uploads.forEach(u => { u.desc = ''; });
+  const q = buildBrief(read).questions.find(x => x.key === 'name'); assert.deepEqual(q.for, ['after']);
+  assert.match(q.help, /^The one from 6 Jun(e)? 2025, with .+ and .+ on it\. The channel doesn’t say\./);
 });
 
 test('a film score isn’t their last album, and a venue isn’t their world', () => {

@@ -60,6 +60,13 @@ export function numbers(read: ChannelRead, A: Analysis, era: Era): Table[] {
   const line = (name: string, xs: Clip[]): Cell[] => { const v = xs.reduce((n, c) => n + c.views, 0), best = by(xs)[0]; return [{ v: name, id: best.id }, `${full(xs.length)} up, best ${short(best.views)}`, `${short(median(xs.map(c => c.views)))} typical`, pct(v, seen)]; };
   add({ as: 'bars', tab: 'Formats', heading: 'By kind of video', cols: ['Kind', 'Videos', 'Typical', 'Share of views'], rows: [...kinds.map(k => line(A.dj && k.f === 'other' ? 'Vlogs and the rest' : A.dj && k.f === 'live' ? 'Sets' : NAME[k.f] ?? 'Other', k.xs)), ...(A.shorts.length ? [line('Shorts', A.shorts)] : [])], note: 'Typical is the middle video, so one hit can’t skew it. The bar is share of views. All years.' });
 
+  const fans = (Object.entries(A.steer) as [Format, NonNullable<typeof A.steer[Format]>][]).sort(([, p], [, q]) => Number(q.why === 'ask') - Number(p.why === 'ask') || q.n - p.n);
+  add({
+    tab: 'Fans', heading: 'What the comments point to', cols: ['Kind of video', 'Fans', 'Comments', 'How it does here'],
+    rows: fans.map(([f, s]) => { const xs = A.long.filter(c => c.fmt === f); return [NAME[f] ?? 'Other', s.why === 'ask' ? 'Ask for it' : f === 'lyric' ? 'Talk about the words' : 'Talk about the videos', `${full(s.n)} of ${full(s.of)}`, xs.length ? `${short(median(xs.map(c => c.views)))} typical, ${full(xs.length)} up` : 'Not tried yet']; }),
+    note: 'Counted by keyword in the comments we read, on the biggest and newest videos. Three people asking is the least we count, more where there are more comments. A steer, not proof.',
+  });
+
   const K = kindsOf(A, read.channel.name);
   const most = Math.max(1, ...K.map(k => k.mid));
   add(K.length > 1 && { as: 'bars', tab: 'Shorts', heading: 'Shorts, by what’s in them', cols: ['Kind', 'Shorts', 'Typical views', 'Against the best'], rows: K.map(k => [cap(k.name), `${full(k.n)} ${k.n === 1 ? 'Short' : 'Shorts'}`, `${short(k.mid)} typical`, pct(k.mid, most)]), note: 'Recent ones, sorted by their captions. Read it as a guide.' });

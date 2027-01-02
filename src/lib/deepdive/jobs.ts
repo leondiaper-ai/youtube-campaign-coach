@@ -2,7 +2,7 @@
  * What people come for, asked straight. Each job is the same reading of the channel with only the pages that answer it,
  * so nobody has to find their answer in a deck about something else.
  */
-import { cap, DAY, FORMAT_NAME, median, plural, short, t, words, type Analysis } from './analyse';
+import { cap, DAY, FORMAT_NAME, liveFits, median, plural, short, t, words, type Analysis } from './analyse';
 import { next } from './chapters';
 import { bigSongs, gapOf, standing } from './direct';
 import type { Answers, Clip, Format, Next, Slide } from './types';
@@ -47,7 +47,8 @@ export function tighten(order: Slide[], job: Job, coming = false): { slides: Sli
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
 
 /** Songs by how hard people react, not by how many watched. */
-export function favesSlide(A: Analysis): Slide | null {
+export function favesSlide(A: Analysis, ans?: Answers): Slide | null {
+  const live = liveFits(A, ans) && standing(A, 'live').is !== 'low';
   const floor = median(A.long.filter(c => c.fmt === 'omv').map(c => c.views)) * 0.25;
   const xs = Array.from(A.songs.values()).map(s => ({ name: s.name, key: s.key, c: by(s.versions.filter(v => !v.short && v.fmt !== 'trailer'))[0] })).filter(s => s.c && s.c.views >= Math.max(1000, floor) && s.c.likes > 0 && A.now - t(s.c.at) > 14 * DAY).map(s => ({ ...s, love: s.c.likes / s.c.views * 100 })).sort((p, q) => q.love - p.love).slice(0, 5);
   if (xs.length < 3) return null;
@@ -56,7 +57,7 @@ export function favesSlide(A: Analysis): Slide | null {
     id: 'faves', scene: 'faves', art: a.c.id,
     say: { kicker: 'The fan favourites, by likes for every 100 views', head: top && top.key !== a.key ? `${a.name} is the one they love.\n${top.name} is the one they watch.` : `${a.name} is the favourite.\nIt’s the biggest one too.` },
     data: { rows: xs.map(x => ({ id: x.c.id, song: x.name, love: x.love.toFixed(1), views: short(x.c.views) })) },
-    next: next({ key: 'fave', title: lone ? `Give ${a.name} another version` : `Put ${a.name} in front of new people`, do: lone ? `It has one so far. ${standing(A, 'live').is === 'low' ? 'A lyric video' : standing(A, 'lyric').is === 'low' ? 'A live take' : 'A live take or a lyric video'}, then two Shorts from it.` : 'Two Shorts from it, linked to the full video. Then add it to the first playlist on the channel.', effort: lone && standing(A, 'live').is !== 'low' ? 'Needs a small shoot' : 'Nothing new to film', practice: 'more', clips: [a.c.id], score: 5, start: '' }),
+    next: next({ key: 'fave', title: lone ? `Give ${a.name} another version` : `Put ${a.name} in front of new people`, do: lone ? `It has one so far. ${!live ? 'A lyric video' : standing(A, 'lyric').is === 'low' ? 'A live take' : 'A live take or a lyric video'}, then two Shorts from it.` : 'Two Shorts from it, linked to the full video. Then add it to the first playlist on the channel.', effort: lone && live ? 'Needs a small shoot' : 'Nothing new to film', practice: 'more', clips: [a.c.id], score: 5, start: '' }),
   };
 }
 
@@ -68,15 +69,17 @@ export function auditSlide(A: Analysis, ans?: Answers): { slide: Slide | null; g
   const cols = A.dj ? DJ : COLS, songs = bigSongs(A, 8), rows = songs.map(s => { const v = A.songs.get(s.key)!.versions.filter(q => !q.short); return { song: s.name, slots: cols.map(c => { const m = by(v.filter(q => c.fmts.includes(q.fmt)))[0]; return m ? { id: m.id, views: short(m.views) } : null; }), shorts: s.shorts }; });
   if (songs.length < 3) return { slide: null, gaps: 0, have: 0 };
   // Nobody needs every version of every song. A gap is a song with no words on screen, no other take, or no Shorts.
-  const wordless = (r: typeof rows[number]) => (A.dj ? !r.slots[1] : !r.slots[1] && !r.slots[2]), lone = (r: typeof rows[number]) => (A.dj ? !r.slots[2] && !r.slots[3] : !r.slots[3] && !r.slots[4]);
+  const wordless = (r: typeof rows[number]) => (A.dj ? !r.slots[1] : !r.slots[1] && !r.slots[2]), live = liveFits(A, ans), lone = (r: typeof rows[number]) => (A.dj ? !r.slots[2] && !r.slots[3] : !r.slots[3] && !r.slots[4]);
   const gaps = rows.reduce((n, r) => n + Number(!A.dj && wordless(r)) + Number(lone(r)) + Number(!r.shorts), 0), count = cols.map(c => A.long.filter(q => c.fmts.includes(q.fmt)).length);
-  const sorts = [{ name: A.dj ? 'visualisers' : 'lyric videos', n: A.dj ? 0 : rows.filter(wordless).length }, { name: 'live versions', n: rows.filter(lone).length }, { name: 'Shorts', n: rows.filter(r => !r.shorts).length }].sort((p, q) => q.n - p.n);
+  const sorts = [{ name: A.dj ? 'visualisers' : 'lyric videos', n: A.dj ? 0 : rows.filter(wordless).length }, { name: live ? 'live versions' : 'other versions', n: rows.filter(lone).length }, { name: 'Shorts', n: rows.filter(r => !r.shorts).length }].sort((p, q) => q.n - p.n);
+  // With nothing pointing to live, an empty column for it reads as a job to do.
+  const show = cols.map((c, i) => i).filter(i => live || count[i] || cols[i].fmts[0] !== 'live');
   // The same place to start as every other page.
   const g = ans && gapOf(A, bigSongs(A, 5), ans), start = g && g.n >= 2 ? g.i === 2 ? (A.dj ? 'clips from the sets' : 'live versions') : g.i === 3 ? 'Shorts' : g.fmt === 'visualiser' ? 'visualisers' : 'lyric videos' : '';
   return { gaps, have: A.long.length + A.shorts.length, slide: {
     id: 'audit', scene: 'audit', art: songs[0].id,
     say: { kicker: `The audit: the ${words(songs.length)} biggest songs, and every version there is`, head: `${cap(plural(gaps, 'gap'))} to fill.\n${start ? `Start with ${start}.` : `Most of them are ${sorts[0].name}.`}` },
-    data: { cols: [...cols.map((c, i) => ({ label: c.label, n: count[i] })), { label: 'Shorts', n: A.shorts.length }], rows },
+    data: { cols: [...show.map(i => ({ label: cols[i].label, n: count[i] })), { label: 'Shorts', n: A.shorts.length }], rows: rows.map(r => ({ ...r, slots: show.map(i => r.slots[i]) })) },
   } };
 }
 
