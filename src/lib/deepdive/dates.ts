@@ -13,7 +13,7 @@ const YR = `(?:,?\\s*(20\\d\\d)|,?\\s*['’](\\d\\d))?(?!\\d|:\\d)`;
 /** Every way a date gets written. Numbers on their own are read day first, the way they are in the UK, unless that can't be a date. */
 const WRITTEN = new RegExp([
   `\\b(20\\d\\d)-(\\d\\d)-(\\d\\d)\\b`,
-  `\\b(\\d{1,2})[/.](\\d{1,2})(?:[/.](20\\d\\d|\\d\\d))?(?![\\d/.%])`,
+  `\\b(\\d{1,2})[/.](\\d{1,2})(?:[/.](20\\d\\d|\\d\\d))?(?![\\d/%]|\\.\\d)`,
   `\\b(\\d{1,2})(?:st|nd|rd|th)?(?:(\\s*(?:[-–—/]|to)\\s*)(\\d{1,2})(?:st|nd|rd|th)?)?[\\s-]+(?:of\\s+)?(${MON})\\b\\.?${YR}`,
   `\\b(${MON})\\b\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*[-–—]\\s*\\d{1,2}(?:st|nd|rd|th)?)?\\b${YR}`,
 ].join('|'), 'gi');
@@ -24,8 +24,8 @@ function datesIn(line: string): Found[] {
     const at = m.index, end = at + m[0].length, yr = (a?: string, b?: string) => (a ? (a.length === 2 ? 2000 + Number(a) : Number(a)) : b ? 2000 + Number(b) : undefined);
     let d: number, mo: number, y: number | undefined;
     if (m[1]) [y, mo, d] = [Number(m[1]), Number(m[2]) - 1, Number(m[3])];
-    // “3/4 of the budget” and “24/7” aren't dates. Short ones with no year have to stand at one end of the line.
-    else if (m[4]) { if (!m[6] && (m[0] === '24/7' || !(m[4].length === 2 && m[5].length === 2) && (/^\s*of\b/.test(line.slice(end)) || line.slice(0, at).replace(/^[\s\-•*]+/, '') && line.slice(end).trim()))) return []; [d, mo, y] = [Number(m[4]), Number(m[5]) - 1, yr(m[6])]; if (mo > 11 && d <= 12) [d, mo] = [mo + 1, d - 1]; }
+    // “3/4 of the budget” and “24/7” aren't dates. Short ones with no year have to stand at one end of the line, or of a part of it.
+    else if (m[4]) { if (!m[6] && (m[0] === '24/7' || !(m[4].length === 2 && m[5].length === 2) && (/^\s*of\b/.test(line.slice(end)) || line.slice(0, at).replace(/^[\s\-•*]+/, '') && !/\b(?:on|out|from|by|released?)\s*$/i.test(line.slice(0, at)) && !/^\s*(?:$|[.,;:!)]|(?:and|then)\b)/i.test(line.slice(end))))) return []; [d, mo, y] = [Number(m[4]), Number(m[5]) - 1, yr(m[6])]; if (mo > 11 && d <= 12) [d, mo] = [mo + 1, d - 1]; }
     else if (m[7]) {
       [d, mo, y] = [Number(m[7]), monthOf(m[10]), yr(m[11], m[12])];
       // “12-14 March” is a festival. “Single 1 - 15 Jan” is a list, and the 15th.
@@ -36,7 +36,7 @@ function datesIn(line: string): Found[] {
   });
 }
 
-const trim = (s: string) => s.replace(new RegExp(`\\b${DAYS}\\b\\.?`, 'gi'), ' ').replace(/^\s*(?:w\/c|week commencing)\b/i, ' ').replace(/\b\d{1,2}(?::\d\d)?\s?(?:am|pm)\b(?:\s*(?:gmt|bst|uk))?/gi, ' ').replace(/[\t|]+/g, ' - ').replace(/\s+/g, ' ').replace(/^(?:[\s\-–—:,;.•*·>]|\(\s*\)|\[\s*\])+|[\s\-–—:,;•*·(]+$/g, '').replace(/(?:\s*-\s*){2,}/g, ' - ').trim();
+const trim = (s: string) => s.replace(new RegExp(`\\b${DAYS}\\b\\.?`, 'gi'), ' ').replace(/^\s*(?:w\/c|week commencing)\b/i, ' ').replace(/\b\d{1,2}(?::\d\d)?\s?(?:am|pm)\b(?:\s*(?:gmt|bst|uk))?/gi, ' ').replace(/[\t|]+/g, ' - ').replace(/\s+/g, ' ').replace(/^(?:[\s\-–—:,;.•*·>)]|\(\s*\)|\[\s*\])+|[\s\-–—:,;•*·(]+$/g, '').replace(/(?:\s*-\s*){2,}/g, ' - ').trim();
 /** What comes before a date often leans on it: “out on”, “week commencing”. What comes after is theirs, and “Hold On” is a song. */
 const before = (s: string) => trim(trim(s).replace(/^\d{1,2}[.)](?=\s|$)/, ' ').replace(/\s*\b(?:w\/c|week commencing|is (?:out|released)|on|at|from|by)$/i, ''));
 type Row = { found: Found; words: string };
