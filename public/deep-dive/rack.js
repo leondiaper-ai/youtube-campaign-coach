@@ -52,12 +52,13 @@ export const onwardHtml = (artist, job, next) => {
 /* The end of a deck made since 2 January 2027. Cards that open pages already made, then only what's really next. */
 const BEYOND = ['good', 'fans', 'audit'].map(j => ONWARD.find(o => o[3] === j));
 const booth = ([s, name, line], attrs, foot = '') => { const [c, hi] = tint(s); return `<button ${attrs} style="--c:${c};--hi:${hi}"><b>${name}</b><small>${line}</small>${foot && `<em>${foot}</em>`}${sign(s)}</button>`; };
+const lead = m => Number(['faves', 'audit'].includes(m.slide.id));
 /** In the order of the cards, so what opens reads the same way round. */
-export const beyond = more => BEYOND.map(o => ({ o, pages: more.filter(m => (m.in ?? 'audit') === o[3]) })).filter(g => g.pages.length);
-export const beyondHtml = (more, opened) => `<section class="onw more"><h2>There’s more, if you want it.</h2><p>It’s already made. Each one opens right here.</p><div>${beyond(more).map(({ o, pages }) => { const on = pages.every(m => opened.has(m.slide.id)); return booth(o, `data-beyond="${o[3]}" aria-expanded="${on}"`, on ? 'Close' : pages.length === 1 ? plain(pages[0].name) : `${pages.length} more pages`); }).join('')}</div></section>`;
+export const beyond = more => BEYOND.map(o => ({ o, pages: more.filter(m => (m.in ?? 'audit') === o[3]).sort((p, q) => lead(q) - lead(p)) })).filter(g => g.pages.length);
+export const beyondHtml = (more, opened) => `<section class="onw onw-in"><h2>There’s more, if you want it.</h2><p>It’s already made. Each one opens right here.</p><div>${beyond(more).map(({ o, pages }) => { const on = pages.every(m => opened.has(m.slide.id)); return booth(o, `data-beyond="${o[3]}" aria-expanded="${on}"`, on ? 'Close' : pages.length === 1 ? plain(pages[0].name) : `${pages.length} more pages`); }).join('')}</div></section>`;
 export const nextHtml = (artist, job, next) => {
   const planned = job === 'plan' || job === 'after' || (next && next !== 'none'), xs = [...(planned ? [] : ONWARD.filter(o => o[4])), ...(job === 'all' || job === 'after' ? [] : [['all', 'Want it all?', 'See the full deep dive.', 'all']])];
-  return xs.length ? `<section class="onw next"><h2>What’s next for ${plain(artist)}?</h2><div>${xs.map(o => booth(o, `data-onward="${o[3]}"${o[4] ? ` data-next="${o[4]}"` : ''}`)).join('')}</div></section>` : '';
+  return xs.length ? `<section class="onw onw-on"><h2>What’s next for ${plain(artist)}?</h2><div>${xs.map(o => booth(o, `data-onward="${o[3]}"${o[4] ? ` data-next="${o[4]}"` : ''}`)).join('')}</div></section>` : '';
 };
 /** Where it's gone, said once. Nobody has to sign in: it's there for anyone with more than one artist to look after. */
 export const keptHtml = you => `<section class="keep" id="kept"><div>${you.made || you.kept ? `<h2>${you.made ? 'Saved' : 'Kept'}.</h2><p>${you.signed ? 'It’s in your deep dives, on any device.' : 'It’s in your deep dives, in this browser. Sign in and they’ll be on your other devices too.'}</p>` : '<h2>Want to keep this one?</h2><p>It goes in your deep dives, so you can find it again. No sign-up.</p>'}</div>
