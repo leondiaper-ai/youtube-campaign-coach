@@ -70,6 +70,28 @@ export const FRONT: Record<string, string> = {
   'UC-J-KZfRV8c13fOCkhXdLiQ': 'Dua Lipa', 'UCfJein8E4rcYZSUCc8UqyMA': 'Kings of Leon', 'UC-KTRBl9_6AX10-Y7IKwKdw': 'Arctic Monkeys', 'UCIZ4NEJamsWybup2TJUdoPA': 'James Blake',
 };
 
+/** Time travel acts whose channel is only asked for its picture. Their songs are written into the page, each one checked in YouTube's player. */
+export const PICTURED: Record<string, string> = {
+  'UCqf-kTp9ERV5T1rPayno7LA': 'Frank Ocean',
+  'UCcu7ANuD9J7hnTQCREqIc4Q': 'Bruce Springsteen',
+  'UC_Bf08Y-3m6CMAvTms3EkKg': 'JAY-Z',
+  'UClRx3MMyYUyqOxyEqA5F2nQ': 'Travis Scott',
+  'UC0sQemK7pgX5fYy0k1MFsHg': 'The White Stripes',
+  'UClQT6Vnsm6BUm0I5kR26EkQ': 'Pearl Jam',
+  'UCSrA5JaXpR21z_E1FDA03RA': 'Ramones',
+  'UCOCZxe0gNRA7c3PGWPGoiGg': 'James Brown',
+  'UC0d604wgOhA8on5Lgw4lMYQ': 'Otis Redding',
+  'UC9ZFNi6DcduUn9KUMhOnFUQ': 'Louis Armstrong',
+  'UCnoCTfSxdjpgc6p8_KTNgQw': 'Little Richard',
+  'UCrqYkIdrXAQ_TUpdQRI8Ilg': 'Hank Williams',
+  'UCm09uYWfEygr5gWjDm9xmUA': 'Rod Stewart',
+  'UCXK-9A18XicGzKLHN5gf-1Q': 'Buju Banton',
+  'UCW6G95TBLCh5SdC-DHDSf5w': 'Elvis Presley',
+  'UCA_-NVTKOlWgxgTWjqlzZlA': '2Pac',
+  'UC-BZqVQqpqSwVlU5Urw4egA': 'N.W.A',
+  'UC13oomc3bPAJTPk8InwJ1aw': 'Big Freedia',
+};
+
 /** How an act's own channel names footage of the real gig in "time travel". */
 export const WAS_THERE: Record<string, RegExp> = {
   'UCZwMj-i4JMwzkPMGqD8sZrw': /newport folk festival,? 1965/i,
