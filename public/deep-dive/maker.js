@@ -146,7 +146,7 @@ function ask() {
 }
 /** We could see a record came out, but not what it's called. */
 function called(q) {
-  frame(`<div><h1>${esc(q.ask)}</h1></div><form class="more"><label>Title<input id="en" maxlength="60" autocomplete="off"></label><div class="end"><button class="go">Next</button><button type="button" class="skip">Skip</button></div></form>`, stepAt);
+  frame(`<div><h1>${esc(q.ask)}</h1>${q.help ? `<p class="help">${esc(q.help)}</p>` : ''}</div><form class="more"><label>Title<input id="en" maxlength="60" autocomplete="off"></label><div class="end"><button class="go">Next</button><button type="button" class="skip">Skip</button></div></form>`, stepAt);
   app.querySelector('.skip').onclick = () => { delete answers.eraName; stepAt++; ask(); };
   app.querySelector('form').onsubmit = e => { e.preventDefault(); answers.eraName = app.querySelector('#en').value.trim(); stepAt++; ask(); };
 }

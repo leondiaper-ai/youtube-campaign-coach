@@ -279,6 +279,8 @@ export function nameRecord(clips: Clip[], songs: Map<string, Song>, not?: string
     each(/\b(?:new|debut|latest|second|third|fourth|fifth)\s+(?:studio\s+)?([Aa]lbum|EP|[Mm]ixtape|LP|[Rr]ecord)[,:]?\s+([A-Z][^\n"“”‘,.:!–—]{1,40}?)\s*(?=[,.:!–—]|\s(?:is\s+)?out\b|$)/gm, m => [m[2], m[1]], 4);
     // "O My Beloved Out Now", "CHVRCHES IV: Screen Violence Out Now", "Blue Weekend - Out Now"
     each(/^(?:[^\n:]{2,24}:\s*)?([^\n:'"“”‘]{2,40}?)\s*[-–—]?\s+(?:is\s+)?out\s+(?:now|everywhere|(?:on\s+)?(?:\d|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/gim, m => [m[1]], 3);
+    // "'Archangel' out now" under every song on it. Under its own video that's only the single, so it takes the other songs to say it.
+    each(new RegExp(`^${QUOTED}\\s*[-–—]?\\s*(?:is\\s+)?out\\s+(?:now|everywhere|today)\\b`, 'gim'), m => { const s = first(m[1], m[2], m[3]); return [c.song === nameKey(s) ? '' : s]; }, 3);
     each(new RegExp(`(?:listen to|stream|order|pre-?order|buy|get|from)\\s+${QUOTED}`, 'gi'), m => [first(m[1], m[2], m[3])], 2);
     each(/\blisten to\s+([A-Z][^\n:'"“”‘]{1,40}?)(?:\s+here)?\s*(?::|[-–—]\s*http)/g, m => [m[1]], 2);
   }

@@ -391,6 +391,16 @@ test('a record’s name is found in the ways labels really write it', () => {
   assert.equal(named('“Harbour" is taken from Mara Vale\'s new album Dopamine Hall, out now.'), 'Dopamine Hall');
   assert.equal(named('"Harbour" from the new album, TANGO, out now on Some Records: https://x.co'), 'TANGO');
   assert.equal(named('hopefully !\nan album by me\nout now !'), 'hopefully');
+  assert.equal(named('‘Night Train’ out now.\n\nhttps://x.co'), 'Night Train');
+  // The title track says it under its own video too. The other songs are what make it the record.
+  assert.equal(named('‘Glass’ out now.\n\nhttps://x.co'), 'Glass');
+  const one = channel(); one.uploads.forEach(u => { if (u.at >= '2025') u.desc = u.title.includes('Lantern') ? '‘Lantern’ out now.' : ''; }); assert.equal(analyse(one).eras.at(-1).named, false);
+});
+
+test('we only ask what a release is called when the deck is about it, and say which one we mean', () => {
+  const read = channel(); read.uploads.forEach(u => { u.desc = ''; });
+  const q = buildBrief(read).questions.find(x => x.key === 'name'); assert.deepEqual(q.for, ['after']);
+  assert.match(q.help, /^The one from 6 Jun(e)? 2025, with .+ and .+ on it\. The channel doesn’t say\./);
 });
 
 test('a film score isn’t their last album, and a venue isn’t their world', () => {
