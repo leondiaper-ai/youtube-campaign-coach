@@ -52,6 +52,7 @@ test('every place is on the map, once, and the key page needs its link', () => {
 
 test('the page on its own address holds no keys, and its door only opens five things', () => {
   const page = readFileSync('channel-surf/never-played-here/index.html', 'utf8'), door = readFileSync('channel-surf/api/never.js', 'utf8');
+  assert.ok(/^<!doctype html>/i.test(page), 'nothing sits above the top of the page');
   assert.ok(!/AIza[\w-]{20}|AQ\.[\w-]{20}/.test(page + door));
   assert.ok(door.includes("new Set(['come', 'live', 'google', 'faces', 'feel'])") && door.includes("req.method !== 'GET'"));
 });
