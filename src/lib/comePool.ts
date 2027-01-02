@@ -22,3 +22,8 @@ export function canJoin(b: Board, topics: string[], forKids: boolean): boolean {
   return b.by === 'gemini' && !FRONT[b.channel] && !forKids && topics.some(t => /\/(.*_)?music(_.*)?$/i.test(t)) && b.asks >= 20 && b.rows.filter(r => r.q && r.id && r.v).length >= 8;
 }
 export const fresh = (x: PoolAct, now = Date.now()) => now - Date.parse(x.at) < FRESH_DAYS * 86_400_000;
+
+/** For our chosen artists from somewhere on the list: YouTube only knows the country the channel was set up in, which can be their label's. */
+const FROM: Record<string, string> = { 'björk': 'Iceland', 'sigur rós': 'Iceland', 'burna boy': 'Nigeria', 'bad bunny': 'Puerto Rico' };
+/** Nobody has to beg them to play at home. */
+export const homeFor = (name: string, country = '') => FROM[name.normalize('NFC').toLowerCase().trim()] ?? country;

@@ -4,7 +4,7 @@ import { ASKS, asksIn, board, Note, placesIn, Read } from '@/lib/come';
 import { PLACES } from '@/lib/comePlaces';
 import { readAll } from '@/lib/comeGemini';
 import { comeStore, GOOGLE_KEY, GoogleKeys, quotaDay, turn } from '@/lib/comeKeys';
-import { canJoin, fresh, POOL_KEY, PoolAct, SEEDS, SEEDS_A_DAY } from '@/lib/comePool';
+import { canJoin, fresh, homeFor, POOL_KEY, PoolAct, SEEDS, SEEDS_A_DAY } from '@/lib/comePool';
 
 /**
  * GET /api/surf/come?c=@handle (or a channel id)
@@ -133,14 +133,14 @@ export async function GET(req: NextRequest) {
     if (kept.home === undefined) kept.home = homeOf((await yt('channels', { part: 'snippet', id: channel })).items?.[0]);
     // The raw reading is for checking our work on a test copy, never for the public.
     if (req.nextUrl.searchParams.get('notes') === '1' && process.env.VERCEL_ENV !== 'production') return reply({ ...kept, channel });
-    const boardKey = `surf:come:v10:${by}:${channel}`, saved = await store.get(boardKey);
-    if (saved) { if (ours) await joinPool(store, saved); return reply(saved); }
+    const boardKey = `surf:come:v10:${by}:${channel}`, saved = await store.get<{ name: string; home?: string; channel: string }>(boardKey);
+    if (saved) { if (ours) await joinPool(store, saved); return reply({ ...saved, home: homeFor(saved.name, saved.home) }); }
     // What Gemini made of each comment is kept too, so a better way of counting later doesn't mean asking it again.
     const gemKey = `surf:come:gem:v1:${channel}`, past = by === 'gemini' ? await store.get<Record<string, Read>>(gemKey) : null;
     const reads = by !== 'gemini' ? null : past ? new Map(Object.entries(past)) : await readAll(keys.gemini!, keys.model!, kept.name, kept.notes);
     if (reads && !past) await store.set(gemKey, Object.fromEntries(Array.from(reads.entries())), { ex: KEEP_SECONDS });
     const rows = board(kept.notes, reads ?? undefined);
-    const result = { name: kept.name, channel, home: kept.home, readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
+    const result = { name: kept.name, channel, home: homeFor(kept.name, kept.home), readAt: kept.readAt, read: kept.read, by: reads ? 'gemini' : 'rules', fans: rows.reduce((n, r) => n + r.n, 0), asks: rows.reduce((n, r) => n + r.asks, 0), likes: rows.reduce((n, r) => n + r.l, 0), rows };
     if (reads || by === 'rules') await store.set(boardKey, result, { ex: KEEP_SECONDS });
     if (reads) await joinPool(store, result);
     return reply(result);
