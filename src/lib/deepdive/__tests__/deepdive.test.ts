@@ -244,6 +244,12 @@ test('a kind of video nobody has tried is a trial, and the calendar and the comp
   assert.equal(d.slides.find(s => s.id === 'compare').data.rows.find(r => r.name === 'Behind the scenes').tag, 'Try it');
 });
 
+test('the other take is never the kind that does worst here', () => {
+  const xs = (kind, v, m) => ['Wire', 'Ninety', 'Press'].map((s, i) => [`Kilo V - ${s} (${kind})`, `2026-0${i + 1}-${m}`, v]), read = rapper([...xs('Behind the Scenes', 2e3, 15), ...xs('Lyric Video', 3e5, 16)]);
+  for (const next of ['album', 'single', 'none']) { const d = buildDeck(read, cleanAnswers({ job: 'plan', next, planned: ['omv'] }), buildLooks(read, {}), 'x'), lanes = d.slides.find(s => s.id === 'plan').data; assert.doesNotMatch(JSON.stringify(lanes.cards), /Behind the scenes/); }
+  const { other } = require('../direct'); assert.equal(other(analyse(read), cleanAnswers({})), 'remix');
+});
+
 test('acoustic is never pencilled in for somebody who has never done it', () => {
   // Plays live, and nothing acoustic anywhere.
   const gig = ['Wire', 'Ninety', 'Press', 'Current'].map((s, i) => [`Kilo V - ${s} (Live)`, `2026-0${i + 1}-15`, 5e5]), read = rapper(gig); assert.equal(analyse(read).stage.why, 'videos');

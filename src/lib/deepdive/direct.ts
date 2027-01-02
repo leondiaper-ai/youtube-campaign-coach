@@ -49,7 +49,7 @@ export const other = (A: Analysis, ans: Pick<Answers, 'have'> & Partial<Answers>
   const pool = (['acoustic', 'bts', 'remix'] as Format[]).map(f => ({ f, s: standing(A, f) })).filter(q => q.s.n >= 2 && q.s.is !== 'low').sort((p, q) => q.s.mid - p.s.mid);
   // What's done well here comes first. Then what fans ask for. Then the one anybody can film.
   const asked = (['acoustic', 'remix', 'bts'] as Format[]).filter(f => A.steer[f]?.why === 'ask' && standing(A, f).is !== 'low' && (f !== 'acoustic' || liveFits(A, ans))).sort((p, q) => A.steer[q]!.n - A.steer[p]!.n)[0];
-  return pool[0]?.f ?? asked ?? 'bts';
+  return pool[0]?.f ?? asked ?? (['bts', 'remix', 'visualiser', 'lyric'] as Format[]).find(f => standing(A, f).is !== 'low' && f !== quick(A, ans as Answers)) ?? 'bts';
 };
 const NAME: Partial<Record<Format, string>> = { omv: 'Official video', lyric: 'Lyric video', visualiser: 'Visualiser', live: 'Live', acoustic: 'Acoustic', bts: 'Behind the scenes', remix: 'Remix' };
 const AN: Partial<Record<Format, string>> = { lyric: 'a lyric video', visualiser: 'a visualiser', live: 'a live version', acoustic: 'an acoustic take', bts: 'a behind-the-scenes film', remix: 'a remix' };
