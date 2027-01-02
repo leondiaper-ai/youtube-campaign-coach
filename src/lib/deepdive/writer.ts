@@ -161,7 +161,11 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
   const heads = new Set<string>();
   // When some of the big songs have a live version, “no live versions” is wrong wherever it's said.
   const grid = [...deck.slides, ...(deck.more ?? []).map(m => m.slide)].find(s => s.scene === 'holes')?.data as { hole: number; rows: { slots: unknown[] }[] } | undefined;
-  const some = grid && [2, 1, 3].filter(i => { const n = grid.rows.filter(r => r.slots[i]).length; return n > 0 && n < grid.rows.length; });
+  // The full grid says the same thing when that's the one in the deck.
+  const wide = [...deck.slides, ...(deck.more ?? []).map(m => m.slide)].find(s => s.scene === 'audit')?.data as { cols: { label: string }[]; rows: { slots: unknown[]; shorts: unknown }[] } | undefined;
+  const has = (r: { slots: unknown[]; shorts: unknown }, re: RegExp) => wide!.cols.some((c, i) => re.test(c.label) && !!r.slots[i]);
+  const rows: unknown[][] | undefined = grid?.rows.map(r => r.slots) ?? wide?.rows.map(r => [true, has(r, /lyric|visualiser/i), has(r, /live|set/i), r.shorts]);
+  const some = rows && [2, 1, 3].filter(i => { const n = rows.filter(r => r[i]).length; return n > 0 && n < rows.length; });
   const NONE: Record<number, RegExp> = { 1: /\b(no|not one|not a single|zero) (lyric|visualiser|words)/i, 2: /\b(no|not one|not a single|zero) (live|acoustic)/i, 3: /\b(no|not one|not a single|zero) shorts?\b/i };
   const slides = deck.slides.map(s => {
     const want = lines[s.id]; if (!want || left(s)) return { ...s };

@@ -49,7 +49,8 @@ export const ours = (req: NextRequest) => { try { return new URL(req.headers.get
 /* ── Whose deck it is ── */
 export const accessOf = (slug: string) => load<Access>(`dd:own:${slug}`);
 export type Card = { slug: string; artist: string; avatar?: string; what: string; made: string };
-const list = (kind: 'd' | 't', id: string) => `dd:mine:${kind}:${id}`;
+/** Made here (d), a team's (t), or somebody else's that was kept here (k). */
+const list = (kind: 'd' | 't' | 'k', id: string) => `dd:mine:${kind}:${id}`;
 export async function keep(card: Card, a: Access) {
   const s = store(), n = Date.parse(card.made); if (!s) return;
   const to = [...(a.team ? [list('t', a.team)] : []), ...(a.device ? [list('d', a.device)] : [])];
@@ -64,14 +65,25 @@ export async function claim(slug: string, a: Access | null, me: Person, card?: C
 }
 export async function mine(y: You, team?: string): Promise<(Card & { private: boolean })[]> {
   const s = store(); if (!s) return [];
-  const keys = [...(team && y.me?.teams.includes(team) ? [list('t', team)] : []), ...(y.device ? [list('d', y.device)] : [])];
+  const keys = [...(team && y.me?.teams.includes(team) ? [list('t', team)] : []), ...(y.device ? [list('d', y.device), list('k', y.device)] : [])];
   const got = await Promise.all(keys.map(k => s.zrange<string[]>(k, 0, 59, { rev: true }))), slugs = Array.from(new Set(got.reduce<string[]>((all, g) => all.concat(g), []))).slice(0, 60);
   const rows = await Promise.all(slugs.map(async slug => { const [c, a] = await Promise.all([load<Card>(`dd:card:${slug}`), accessOf(slug)]); return c && canOpen(a, y) && (!a?.team || !team || a.team === team || !member(a, y.me)) ? { ...c, private: !!a?.typed && !a.shown } : null; }));
   return rows.filter((r): r is Card & { private: boolean } => !!r).sort((p, q) => q.made.localeCompare(p.made));
 }
+/** Keeping a deep dive somebody sent. It goes on their list and nothing else about it changes: whose it is, who can open it, who can edit it. */
+const shelf = (y: You) => (y.me ? list('t', y.me.teams[0]) : y.device ? list('k', y.device) : null);
+export async function hold(slug: string, y: You, on = true) {
+  const s = store(), k = shelf(y); if (!s || !k) return;
+  if (!on) { await s.zrem(k, slug); return; }
+  await s.zadd(k, { score: Date.now(), member: slug }); await s.expire(k, YEAR);
+}
+export const madeIt = (a: Access | null, y: You) => member(a, y.me) || !!a?.device && a.device === y.device;
+export async function holds(slug: string, y: You): Promise<boolean> { const s = store(), k = shelf(y); return !!s && !!k && await s.zscore(k, slug) !== null; }
 /** Whatever they made on this browser before signing in comes with them. */
 export async function bring(y: You, me: Person) {
   const s = store(); if (!s || !y.device) return;
+  // Ones they kept move across, and come off the browser. They never become theirs to change.
+  const held = list('k', y.device), kept = await s.zrange<string[]>(held, 0, 59); for (const slug of kept) await hold(slug, { me, device: null }); if (kept.length) await s.del(held);
   for (const slug of await s.zrange<string[]>(list('d', y.device), 0, 59, { rev: true })) { const a = await accessOf(slug); if (a && !a.team && a.device === y.device) await claim(slug, a, me); }
 }
 

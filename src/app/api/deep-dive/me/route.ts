@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { answered, bring, challenge, enter, invite, invited, leave, mine, newId, newKey, ours, signed, sound, tidyName, useInvite, whois, type Person, type Team } from '@/lib/deepdive/people';
+import { accessOf, answered, bring, canOpen, challenge, enter, hold, invite, invited, leave, mine, newId, newKey, ours, signed, SLUG, sound, stamp, tidyName, useInvite, whois, madeIt, type Card, type Person, type Team } from '@/lib/deepdive/people';
 import { load, mayKnock, save, visitor } from '@/lib/deepdive/store';
+import type { Deck } from '@/lib/deepdive/types';
 
 export const dynamic = 'force-dynamic';
 const YEARS = 3 * 365 * 86_400;
@@ -44,6 +45,15 @@ export async function POST(req: NextRequest) {
       const me = k && signed(got!, k.key, b.sig) ? await load<Person>(`dd:who:${k.pid}`) : null; if (!k || !me) return json({ error: 'unknown' }, 401);
       await save(`dd:key:${b.id}`, k, YEARS); await Promise.all(me.teams.map(async t => { const v = await load<Team>(`dd:team:${t}`); if (v) await save(`dd:team:${t}`, v, YEARS); }));
       const res = json({ me: await card(me) }); await enter(res, me); await bring(y, me); return res;
+    }
+    // Keeping one somebody sent needs no sign-in. It only ever goes on this person's own list.
+    case 'keep': {
+      const id = String(b.id ?? ''), [deck, a] = SLUG.test(id) ? await Promise.all([load<Deck>(`dd:deck:${id}`), accessOf(id)]) : [null, null];
+      if (!deck || !canOpen(a, y)) return json({ error: 'broke' }, 404);
+      if (madeIt(a, y)) return json({ kept: true });
+      const on = b.on !== false, res = json({ kept: on }), device = y.me || !on ? y.device : stamp(res, y);
+      if (on && !await load(`dd:card:${id}`)) await save(`dd:card:${id}`, { slug: id, artist: deck.artist, avatar: deck.avatar, what: deck.slides[0].say.kicker.split(' · ')[1] ?? 'Deep dive', made: deck.made ?? deck.readAt } satisfies Card, 365 * 86_400);
+      await hold(id, { me: y.me, device }, on); return res;
     }
     case 'out': { const res = json({ me: null }); await leave(req, res); return res; }
   }

@@ -199,7 +199,7 @@ test('big songs with no live version are one of the big ideas, with two to film 
   assert.match(idea.data.does.act, /Not every single needs one/);
   const holes = deck.slides.find(s => s.id === 'songs').data; assert.equal(holes.cols[holes.hole], 'Live or acoustic'); assert.ok(holes.rows.every(r => !r.slots[2]));
   // One idea or two, each about something different, and nothing longer than a breath.
-  const ideas = deck.slides.filter(s => s.scene === 'idea'); assert.ok(ideas.length >= 1 && ideas.length <= 2); assert.ok(deck.slides.length <= 15);
+  const ideas = deck.slides.filter(s => s.scene === 'idea'); assert.ok(ideas.length >= 1 && ideas.length <= 2); assert.ok(deck.slides.length <= 17); // With the two behind the cards at the end.
   for (const s of ideas) { assert.ok(s.say.body.length <= 130 && s.say.punch.length <= 150, s.say.body + s.say.punch); assert.ok(s.data.does.link.startsWith('https://artists.youtube/')); }
 });
 
@@ -779,6 +779,21 @@ test('a deck is short enough to finish, and what it leaves out is one tap away',
     assert.ok(ids.includes('asset')); if (next === 'album') { assert.ok(ids.includes('plan') && ids.includes('compare'), `${job}: ${ids}`); assert.ok(more.includes('check')); }
     for (const m of deck.more ?? []) { assert.ok(m.name.length > 5 && m.name.length < 40, m.name); assert.ok(mine(`more:${m.slide.scene}`)); for (const id of JSON.stringify(m.slide).match(/"v\d{10}"/g) ?? []) assert.ok(deck.clips[id.slice(1, -1)], 'its pictures come with it'); }
   }
+});
+
+test('the full deep dive answers the fans and audit questions behind their cards, without a second deck', async () => {
+  const read = rapper(), deck = buildDeck(read, cleanAnswers({ job: 'all', next: 'none' }), buildLooks(read, {}), 'x'), got = deck.more.map(m => `${m.in}:${m.slide.id}`), ids = deck.slides.map(s => s.id);
+  assert.ok(got.includes('audit:audit') && got.includes('fans:faves'), got.join()); assert.ok(!got.includes('audit:songs'), 'the grid already has those songs'); assert.ok(!ids.includes('audit') && !ids.includes('faves'));
+  globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
+  const { beyond, beyondHtml, nextHtml } = await import(require('node:path').join(process.cwd(), 'public/deep-dive/rack.js'));
+  // Every page that's left out is behind exactly one card.
+  const all = beyond(deck.more).flatMap(g => g.pages.map(m => m.slide.id)); assert.deepEqual([...all].sort(), deck.more.map(m => m.slide.id).sort());
+  assert.match(beyondHtml(deck.more, new Set()), /What do fans love\?/); assert.doesNotMatch(beyondHtml(deck.more, new Set()), /Something off/);
+  // What's next is only what's next: never a question this deck has just answered.
+  assert.match(nextHtml('A', 'all', 'none'), /New album\?/); assert.doesNotMatch(nextHtml('A', 'all', 'none'), /What’s missing|full deep dive/); assert.equal(nextHtml('A', 'all', 'album'), ''); assert.match(nextHtml('A', 'fans', 'album'), /full deep dive/);
+  // With no live songs grid of its own, the headline check reads the big one.
+  const some = rapper([['Kilo V - Wire (Lyric Video)', '2026-01-16', 3e5]]), d = buildDeck(some, cleanAnswers({ job: 'all', next: 'none' }), buildLooks(some, {}), 'x');
+  if (!d.more.some(m => m.slide.scene === 'holes') && !d.slides.some(m => m.scene === 'holes')) assert.match(rewrite(d, { cover: { head: 'Big songs.\nNo lyric videos.' } }, factSheet(d, some)).dropped[0].why, /says none/);
 });
 
 test('a DJ is read as a DJ: sets count as shows, songs get cut out of them, and nobody asks for a lyric video', () => {

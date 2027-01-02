@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
         deck = { ...w.deck, plain: undefined };
       } catch (e) { console.error('[deep-dive/write]', e instanceof Error ? e.message : e); }
     }
-    deck = { ...await inEnglish(deck, paid ? askClaude(req.headers) : null), canGoLive: true };
+    deck = { ...await inEnglish(deck, paid ? askClaude(req.headers) : null), canGoLive: true, joined: true };
     await learnFrom(read, deck, !!mark).catch(e => console.error('[deep-dive/learn]', e instanceof Error ? e.message : e));
     delete deck.learnt;
     if (yes) try { const row = beside(read, analyse(read), await facts()); if (row && deck.numbers) deck.numbers.splice(2, 0, row); await keepFact(read.channel.id, read); } catch (e) { console.error('[deep-dive/market]', e instanceof Error ? e.message : e); }

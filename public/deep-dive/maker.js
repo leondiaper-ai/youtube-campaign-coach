@@ -87,6 +87,13 @@ function ready() {
 }
 /** Leaving a deck for the next one. It takes the artist's colours off the page first, or they'd follow us. */
 function shed() { app.off?.abort(); app.removeAttribute('style'); app.removeAttribute('aria-live'); document.body.style.overflow = ''; }
+/** Off the deck and on to one of our own pages. */
+const away = (hash, view) => { shed(); document.documentElement.style.background = ''; history.pushState({}, '', `/deep-dive${hash}`); scrollTo(0, 0); view(); };
+/** Keep one somebody sent, or take it off again. Nothing to fill in. */
+async function keepOne(d, on, b) {
+  const say_ = b.closest('.keep').querySelector('[role=status]'); b.disabled = true;
+  try { d.you.kept = (await send('me', { do: 'keep', id: d.id, on })).kept; d.you.some = true; await open(d.id, 'kept'); } catch (e) { say_.textContent = say[e.message] ?? say.broke; b.disabled = false; }
+}
 function onward(d, job, next) { shed(); history.pushState({}, '', '/deep-dive'); document.title = NAME; want = job; scrollTo(0, 0); readIt({ id: d.channelId, name: d.artist, avatar: d.avatar, uploads: '' }, next); }
 /** One press on a finished deck, once the record's out. Same channel, same look, nothing to fill in. */
 async function again(d, b) {
@@ -209,7 +216,8 @@ async function open(slug, goto, extra) {
     if (now.on && d.phase === 'after' && plan !== d.id && d.stops?.after === d.id) { history.replaceState({}, '', `/deep-dive/${plan}`); return open(plan, 'after', d.id); }
     const last = extra ?? d.stops?.after, tail = now.on && last && last !== d.id ? await get(`deck?id=${encodeURIComponent(last)}`).catch(() => null) : null;
     document.body.style.cssText = ''; app.className = ''; app.removeAttribute('aria-live');
-    showDeck(app, d, again, { onward, camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
+    showDeck(app, d, again, { onward, mine: () => away('#mine', mineView), another: () => away('', start), keep: b => keepOne(d, true, b), unkeep: b => keepOne(d, false, b),
+      signin: async () => { await who(); if (await signIn({ title: 'Keep them together', text: 'Your deep dives, on any device.' })) open(d.id, 'kept'); }, camp: now.on ? now.camp : null, live: now.live, old: now.old, guess: now.guess, tail, goto,
       fetch: async p => get(`live?id=${encodeURIComponent(p)}`).catch(e => ({ sorry: say[e.message] ?? say.broke })),
       art: d.you?.edit !== false && ((p, image) => trust(d, () => send('art', { id: p, image }), 'Sign in to add artwork', 'home')),
       share: d.you?.team && (() => shareSheet(d, v => send('share', v)).then(r => { if (r === 'gone') { history.replaceState({}, '', '/deep-dive#mine'); mineView(); } return r; })),
@@ -232,7 +240,7 @@ const when_ = s => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', mon
 async function mineView() {
   document.title = 'Your deep dives'; page('<h1>Your deep dives</h1>'); const { me, decks = [] } = await who(true);
   page(`<h1>Your deep dives</h1>${decks.length ? `<ul class="mine">${decks.map(c => `<li><a href="/deep-dive/${esc(c.slug)}">${c.avatar ? `<img src="${esc(c.avatar)}" alt="" referrerpolicy="no-referrer">` : '<i></i>'}<span><b>${esc(c.artist)}</b><small>${esc(c.what)}, ${when_(c.made)}</small></span>${c.private ? '<em>Private</em>' : ''}</a></li>`).join('')}</ul>` : '<p class="help">Nothing here yet. The ones you make will show up here.</p>'}
-    <div class="acts">${me ? `${me.teams.length > 1 ? `<label>Working in<select data-team>${me.teams.map(t => `<option value="${esc(t.id)}">${t.name === me.name ? 'Just mine' : esc(t.name)}</option>`).join('')}</select></label>` : ''}<button data-m="ask">Invite a teammate</button>${me.owner ? '<button data-m="learn">What we’ve learned</button>' : ''}<button data-m="out">Sign out, ${esc(me.name)}</button>` : `<p class="help">These are the ones made in this browser. Sign in to see them anywhere, and share them with your team.</p><button data-m="in">Sign in</button>`}</div>`);
+    <div class="acts">${me ? `${me.teams.length > 1 ? `<label>Working in<select data-team>${me.teams.map(t => `<option value="${esc(t.id)}">${t.name === me.name ? 'Just mine' : esc(t.name)}</option>`).join('')}</select></label>` : ''}<button data-m="ask">Invite a teammate</button>${me.owner ? '<button data-m="learn">What we’ve learned</button>' : ''}<button data-m="out">Sign out, ${esc(me.name)}</button>` : `<p class="help">These are the ones made or kept in this browser. Sign in to see them anywhere, and share them with your team.</p><button data-m="in">Sign in</button>`}</div>`);
   const on = { ask: askIn, in: async () => { if (await signIn({ title: 'Sign in', text: 'See your deep dives on any device, and keep your dates and artwork private.' })) mineView(); }, out: async () => { await signOut().catch(() => {}); mineView(); }, learn: () => { history.pushState({}, '', '/deep-dive#learned'); learnView(); } };
   app.querySelectorAll('[data-m]').forEach(b => { b.onclick = on[b.dataset.m]; }); const pick = app.querySelector('[data-team]'); if (pick) pick.onchange = async () => { await useTeam(pick.value).catch(() => {}); mineView(); };
 }

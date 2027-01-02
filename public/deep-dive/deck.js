@@ -1,5 +1,5 @@
 /** Draws a deep dive. The data decides what is said; this decides how it looks. */
-import { NAME, credit, onwardHtml } from './rack.js';
+import { NAME, credit, onwardHtml, beyond, beyondHtml, keptHtml, nextHtml } from './rack.js';
 import { feltHtml, instead, watch as pagesRead, whys, WHYS } from './ask.js';
 import { campFrom, campSheet, liveHtml, sinceLast, waitHtml } from './live.js';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -266,7 +266,7 @@ export function showDeck(root, d, make, on = {}) {
   const press = (h, p, b, strip) => `<section class="again"><div>${strip ? loop(at0) : ''}<h2>${h}</h2><p>${p}</p></div><button data-a="again">${b}</button><p role="status"></p></section>`;
   const plan = d.before ?? d.id, home = !d.phase || d.phase === 'before' || !d.before; let camp = on.camp ?? null, live = on.live ?? null, sorry = '', news = live ? sinceLast(plan, live) : null, tail = on.tail ?? null;
   /** The pages that didn't make the cut. Shut until someone asks, so the deck stays short. */
-  const opened = new Set(), extra = () => (d.more?.length ? `<section class="beyond"><h2>There’s more, if you want it.</h2><div class="chips">${d.more.map(m => `<button data-more="${esc(m.slide.id)}" aria-expanded="${opened.has(m.slide.id)}" aria-pressed="${opened.has(m.slide.id)}">${esc(m.name)}</button>`).join('')}</div></section>${drawn(d.more.map(m => m.slide)).filter(s => opened.has(s.id)).map(s => slideHtml(s, d, look)).join('')}` : '');
+  const opened = new Set(), extra = () => (d.joined ? (d.more?.length ? `${beyondHtml(d.more, opened)}${drawn(beyond(d.more).flatMap(g => g.pages).map(m => m.slide)).filter(s => opened.has(s.id)).map(s => slideHtml(s, d, look)).join('')}` : '') : d.more?.length ? `<section class="beyond"><h2>There’s more, if you want it.</h2><div class="chips">${d.more.map(m => `<button data-more="${esc(m.slide.id)}" aria-expanded="${opened.has(m.slide.id)}" aria-pressed="${opened.has(m.slide.id)}">${esc(m.name)}</button>`).join('')}</div></section>${drawn(d.more.map(m => m.slide)).filter(s => opened.has(s.id)).map(s => slideHtml(s, d, look)).join('')}` : '');
   /** Only once there's something to feel something about. */
   const felt = () => (d.you && (tail ?? d).canGoLive && (camp && home ? tail : d.phase === 'after') ? feltHtml() : '');
   const cycle = () => {
@@ -297,13 +297,13 @@ export function showDeck(root, d, make, on = {}) {
     root.className = `dd${fine ? ' fine' : ''} ${root.classList.contains('present') ? 'present' : ''}`; root.style.cssText = dress(look);
     document.documentElement.style.background = look.bg;
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', look.bg);
-    root.innerHTML = `<div class="bar${pill() ? ' two' : ''}"><b>${esc(d.artist)}</b>${pill()}<div>${!camp && home && on.set && !st?.live && !st?.after ? '<button class="gol" data-a="camp">Go live</button>' : ''}<button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></div>
+    root.innerHTML = `<div class="bar${pill() ? ' two' : ''}">${on.mine && d.you?.some ? '<button class="mn" data-a="mine" aria-label="Your deep dives"><i aria-hidden="true">←</i><span>Your deep dives</span></button>' : ''}<b>${esc(d.artist)}</b>${pill()}<div>${!camp && home && on.set && !st?.live && !st?.after ? '<button class="gol" data-a="camp">Go live</button>' : ''}<button data-a="look">Look</button><button data-a="sheet">Analysis</button><button data-a="share">Share</button><button class="hot" data-a="present">Present</button></div></div>
       <div class="pick" hidden>${d.looks.map(l => `<button data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}"><i style="background:${l.bg};border-color:${l.pop ?? l.accent}"></i>${esc(l.name)}</button>`).join('')}</div>
       ${camp && home ? `<div class="lwrap">${above()}</div><section class="part" id="dive"><h2>The deep dive</h2><p>Made ${long(d.made ?? d.readAt)}. The thinking behind the campaign.</p></section>` : ''}
       ${all.map(s => slideHtml(s.id === 'cover' ? { ...s, art: look.cover } : s, d, look)).join('')}
-      ${extra()}${fine && on.onward ? onwardHtml(d.artist, d.job, d.next) : ''}
+      ${extra()}${fine && on.onward ? (d.joined ? nextHtml : onwardHtml)(d.artist, d.job, d.next) : ''}
       ${camp && home && tail ? `<section class="part" id="after"><h2>How it went</h2><p>Made ${long(tail.made ?? tail.readAt)}. The plan against what happened.</p></section>${drawn(tail.slides).map(s => { const l = tail.looks.find(q => q.id === look.id) ?? tail.look; return slideHtml(s.id === 'cover' ? { ...s, id: 'a-cover', art: l.cover } : { ...s, id: `a-${s.id}` }, tail, l); }).join('')}` : ''}
-      ${felt()}${cycle()}${d.more || d.made > '2026-12-26T20:30' ? `<footer class="madeby">${credit(`Made with ${NAME}`)}</footer>` : ''}
+      ${felt()}${cycle()}${on.mine && d.you && (d.joined || d.you.made) ? keptHtml(d.you) : ''}${d.more || d.made > '2026-12-26T20:30' ? `<footer class="madeby">${credit(`Made with ${NAME}`)}</footer>` : ''}
       <div class="count"></div>
       <div class="sheet${drawn_ ? ' drawn' : d.numbers ? ' nums' : ''}" style="--fw:${weight(look.font)}${look.font === 'Archivo Expanded' ? ';--fs:125%' : ''}" role="dialog" aria-modal="true" aria-label="Analysis" hidden><div${drawn_ ? ' class="nx"' : ''}>${drawn_ ? drawnSheet(d) : `<button class="back" data-a="shut">Back to the deep dive</button><h2>Analysis</h2><p>${esc(d.artist)}. ${d.numbers ? `The numbers, read ${long(d.readAt)}.` : 'The working behind each slide.'}</p>${(d.numbers ?? []).map(table).join('')}`}${d.analysis.map(a => `<h3>${esc(a.heading)}</h3>${a.text ? `<p>${esc(a.text)}</p>` : ''}${a.rows ? `<table>${a.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${/^https:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener">Read YouTube’s guide</a>` : esc(v)}</td></tr>`).join('')}</table>` : ''}`).join('')}<p style="margin-top:34px">To make this better, we count which pages get read, which advice gets used and what gets in the way, and keep public figures on the channels people look up. Never who looked, or anything they added.</p><p style="margin-top:14px"><button class="back" data-a="shut">Back to the deep dive</button></p></div></div>`;
     root.querySelectorAll('.lwrap .slide').forEach(dressLive);
@@ -364,6 +364,12 @@ export function showDeck(root, d, make, on = {}) {
     if (b?.dataset.no) { const k = b.dataset.n; if (k in no) delete no[k]; else { no[k] = ''; did.delete(k); hold(); marked(); once(`no:${b.dataset.no}`, k); } keepIt('dd-no', no); whyNot(); return; }
     if (b?.dataset.why) { const w = b.dataset.why, box = b.closest('.why'), to = box.previousElementSibling.querySelector('[data-no]'), k = to.dataset.n; once(`why:${to.dataset.no}:${w}`, k, 'why'); no[k] = w; keepIt('dd-no', no); whyNot(); box.querySelector(`[data-why=${w}]`)?.focus({ preventScroll: true }); box.querySelector('.ins').scrollIntoView({ block: 'nearest' }); return; }
     if (b?.dataset.more) { const k = b.dataset.more, y = scrollY, on = !opened.has(k); if (on) { opened.add(k); once(`more:${d.more.find(m => m.slide.id === k).slide.scene}`); } else opened.delete(k); paint(); snug(); watchIn(); scrollTo(0, y); (on ? root.querySelector(`#${k}`) : null)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); root.querySelector(`[data-more="${k}"]`)?.focus({ preventScroll: true }); return; }
+    if (b?.dataset.beyond) {
+      const g = beyond(d.more).find(q => q.o[3] === b.dataset.beyond), ids = g.pages.map(m => m.slide.id), open = !ids.every(k => opened.has(k)), y = scrollY;
+      for (const m of g.pages) if (open) { opened.add(m.slide.id); once(`more:${m.slide.scene}`); } else opened.delete(m.slide.id);
+      paint(); snug(); watchIn(); scrollTo(0, y); if (open) root.querySelector(`#${ids[0]}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); root.querySelector(`[data-beyond="${b.dataset.beyond}"]`)?.focus({ preventScroll: true }); return;
+    }
+    if (['mine', 'another', 'keep', 'unkeep', 'signin'].includes(a)) return on[a]?.(b);
     if (b?.dataset.felt) { const f = b.dataset.felt; if (feel.has(f)) feel.delete(f); else { feel.add(f); once(f); } keepIt('dd-felt', [...feel]); whyNot(); return; }
     if (a === 'sheet') tick('numbers'); if (a === 'present') tick('present'); if (a === 'share') tick('share');
     if (a !== 'look') root.querySelector('.pick').hidden = true;

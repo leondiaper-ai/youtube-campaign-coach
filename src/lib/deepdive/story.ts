@@ -393,7 +393,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   };
   const order = (ans.out ? after() : now ? [cover, front, ...now.slides, clips4, three.slide] : [
     cover, front, rhythm, effort, world, ...ideas.map((i, n) => ideaSlide(i, n, ideas.length)), before, lastSlide(X, P, has('quiet', 'build')), lessons, mix, covered, signs, tune, works, tools, home,
-    noshorts ?? clips4, said, ...(pages ? [faves, audit.slide] : []), assetSlide(X, told), ans.asset && (ans.asset === 'song' || ans.next === 'none' || ans.next === 'tour') ? null : rolloutSlide(X), planSlide(X, songs, told), ans.next === 'album' ? checkSlide(read, A, era, E) : null, three.slide,
+    noshorts ?? clips4, said, ...(pages || job === 'all' ? [faves, audit.slide] : []), assetSlide(X, told), ans.asset && (ans.asset === 'song' || ans.next === 'none' || ans.next === 'tour') ? null : rolloutSlide(X), planSlide(X, songs, told), ans.next === 'album' ? checkSlide(read, A, era, E) : null, three.slide,
   ]).filter((s): s is Slide => !!s && (!pages || pages.includes(s.id)));
   if (pages) order.sort((p, q) => pages.indexOf(p.id) - pages.indexOf(q.id));
   const short_ = tighten(order, ans.out ? 'after' : job, ans.next !== 'none'), extra = short_.more.map(m => m.slide);
@@ -416,7 +416,7 @@ export function buildDeck(read: ChannelRead, ans: Answers, looks: Look[], id: st
   const table = (cs: Clip[]): [string, string][] => cs.map(c => [`${c.title}`, `${short(c.views)} · ${day(c.at, true)}`]);
   return {
     id, job: ans.out ? 'after' : job, next: ans.next, made: new Date().toISOString(), readAt: read.at, artist: A.artist, handle: read.channel.handle, channelId: read.channel.id, avatar: read.channel.avatar, banner: frames['@banner'] ? read.channel.banner : '', look, looks,
-    title: cover.say.head.replace('\n', ' ').replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet.slice(0, short_.slides.length), ...(extra.length ? { more: short_.more.map((m, i) => ({ name: m.name, slide: slidesSet[short_.slides.length + i] })) } : {}), clips, casing: W.casing === 'lower' && A.artist !== A.artist.toLowerCase() ? 'mixed' : W.casing, phase, looked: eraLabel(era).length <= 40 ? eraLabel(era) : undefined, mark: markOf(id, read, ans, three.moves, era), ...(mark ? { before: mark.id } : {}),
+    title: cover.say.head.replace('\n', ' ').replace(/(\w)'(?=\w)/g, '$1’'), slides: slidesSet.slice(0, short_.slides.length), ...(extra.length ? { more: short_.more.map((m, i) => ({ name: m.name, in: m.in, slide: slidesSet[short_.slides.length + i] })) } : {}), clips, casing: W.casing === 'lower' && A.artist !== A.artist.toLowerCase() ? 'mixed' : W.casing, phase, looked: eraLabel(era).length <= 40 ? eraLabel(era) : undefined, mark: markOf(id, read, ans, three.moves, era), ...(mark ? { before: mark.id } : {}),
     ...(phase === 'after' ? { learnt: { era: era.id, stages: stages.map(q => ({ key: q.key, verdict: q.verdict })), said: mark ? promises(A, mark).map(({ key, verdict }) => ({ key, verdict })) : [] } } : {}),
     analysis: smallPrint(read, [...line, ...all].map(m => m.practice)), numbers: numbers(read, A, era),
   };

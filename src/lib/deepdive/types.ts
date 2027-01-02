@@ -84,7 +84,7 @@ export type Deck = {
   /** Made since campaign mode came in. Decks shared before that keep the page people were sent. */ canGoLive?: boolean;
   /** What they came for, and what's on the way, so the end of the deck can offer something else. */ job?: string; next?: Answers['next'];
   id: string; made: string; readAt: string; artist: string; handle: string; channelId: string; avatar: string; banner?: string; look: Look; looks: Look[];
-  title: string; slides: Slide[]; /** Pages left out to keep it short, one tap away at the end. */ more?: { name: string; slide: Slide }[];
+  title: string; slides: Slide[]; /** Pages left out to keep it short, one tap away at the end. */ more?: { name: string; /** The card that opens it. */ in?: 'good' | 'fans' | 'audit'; slide: Slide }[]; /** Ends on cards that open pages in place. Decks made before that keep the end people were sent. */ joined?: boolean;
   /** The words before the writing step, so the two can be compared. */ plain?: { say: Record<string, Say>; slides: string[]; cut: Slide[] }; compare?: boolean;
   /** What this deck saw and asked for, so the one after it can check. */ mark?: { id: string; at: string; views: number; subs: number | null; next: Answers['next']; nextName?: string; nextDate?: string; moves: { key: string; title: string }[]; era: string };
   /** Which half of the cycle this is, and the deck on the other side of it. */ phase?: 'before' | 'during' | 'after'; /** The campaign it looked back at, for the loop at the end. */ looked?: string; before?: string; after?: string;

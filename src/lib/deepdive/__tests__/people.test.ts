@@ -96,3 +96,20 @@ test('a shared deep dive is introduced by the artist, and a strange name can’t
   for (const n of ['KETTAMA', 'U2', 'Everything But The Girl', 'Godspeed You! Black Emperor', '宇多田ヒカル', 'Supercalifragilistic', 'And You Will Know Us by the Trail of Dead and Then Some']) { const f = fit(n); assert.ok(f.size > 30 && f.lines.length < 5, n); }
   for (const pal of [['#eb0003'], ['#101010', '#f0f0f0'], ['#ffe100', '#0033ff', '#00c853'], undefined]) assert.ok(petals({ pal, pop: '#222222', accent: '#ffffff', bg: '#000000' }).rings.every(c => /^#[0-9a-f]{6}$/.test(c)));
 });
+
+test('keeping a deep dive somebody sent puts it on your list, and changes nothing about whose it is', async () => {
+  const S = require('../store'), was = { ...S }, kv = new Map(), z = new Map(), P = require('../people');
+  const fake = { zadd: async (k, { score, member }) => { if (!z.has(k)) z.set(k, new Map()); z.get(k).set(member, score); }, zrem: async (k, m) => z.get(k)?.delete(m), zscore: async (k, m) => z.get(k)?.get(m) ?? null, zrange: async k => [...(z.get(k)?.keys() ?? [])], expire: async () => {}, del: async (...ks) => ks.forEach(k => { z.delete(k); kv.delete(k); }) };
+  Object.assign(S, { store: () => fake, load: async k => kv.get(k) ?? null, save: async (k, v) => kv.set(k, v) });
+  try {
+    const slug = 'someone-0123456789', priv = 'secret-0123456789', owner = { device: 'maker' }, me = { ...ana }, here = { me: null, device: 'd1' };
+    kv.set(`dd:own:${slug}`, owner); kv.set(`dd:card:${slug}`, { slug, artist: 'A', what: 'x', made: '2027-01-02' }); kv.set(`dd:own:${priv}`, { team: 't-b', typed: true }); kv.set(`dd:card:${priv}`, { slug: priv, artist: 'B', what: 'x', made: '2027-01-02' });
+    await P.hold(slug, here); assert.ok(await P.holds(slug, here)); assert.deepEqual((await P.mine(here)).map(c => c.slug), [slug]); assert.ok(!await P.holds(slug, { me: null, device: 'd2' }));
+    assert.equal(kv.get(`dd:own:${slug}`), owner); assert.ok(!canEdit(owner, here)); assert.ok(!P.madeIt(owner, here));
+    // One that's gone private since doesn't show, even if it's on the list.
+    await P.hold(priv, here); assert.deepEqual((await P.mine(here)).map(c => c.slug), [slug]);
+    // Signing in takes it along, and the next person on this browser doesn't get it.
+    await P.bring(here, me); assert.ok(await P.holds(slug, { me, device: 'd1' })); assert.ok(!await P.holds(slug, here)); assert.equal(kv.get(`dd:own:${slug}`), owner);
+    await P.hold(slug, { me, device: 'd1' }, false); assert.ok(!await P.holds(slug, { me, device: 'd1' }));
+  } finally { Object.assign(S, was); }
+});

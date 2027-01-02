@@ -34,15 +34,21 @@ const SPARE: Partial<Record<Job, string[]>> = {
   plan: ['tools', 'tune', 'rollout', 'lessons', 'home'], all: ['tools', 'tune', 'songs', 'shorts', 'rollout', 'lessons', 'works', 'last'], after: ['tools', 'works', 'pairs', 'songs', 'moved', 'last'],
 };
 /** What each one is called on the button that brings it back. */
-const NAME: Record<string, string> = { check: 'YouTube’s release checklist', tune: 'The ten biggest videos, checked', songs: 'What the biggest songs are missing', rhythm: 'How often something goes up', tools: 'YouTube’s own tools', last: 'How the last campaign went', compare: 'Your plan against last time', home: 'The channel page, updated', effort: 'Where the views come from', rollout: 'How to roll out a single', shorts: 'The Shorts', noshorts: 'Songs with no Shorts', works: 'What works here', lessons: 'What to do again', pairs: 'Single against single', moved: 'What’s changed since' };
+const NAME: Record<string, string> = { check: 'YouTube’s release checklist', tune: 'The ten biggest videos, checked', songs: 'What the biggest songs are missing', rhythm: 'How often something goes up', tools: 'YouTube’s own tools', last: 'How the last campaign went', compare: 'Your plan against last time', home: 'The channel page, updated', effort: 'Where the views come from', rollout: 'How to roll out a single', shorts: 'The Shorts', noshorts: 'Songs with no Shorts', works: 'What works here', faves: 'Fan favourites', audit: 'Every version of the biggest songs', lessons: 'What to do again', pairs: 'Single against single', moved: 'What’s changed since' };
+/** Which card at the end opens each one. The same questions as the first page, answered from pages already made. */
+export type Beyond = 'good' | 'fans' | 'audit';
+const IN: Record<string, Beyond> = { works: 'good', rollout: 'good', last: 'good', lessons: 'good', effort: 'good', rhythm: 'good', pairs: 'good', moved: 'good', faves: 'fans', shorts: 'fans', noshorts: 'fans', fans: 'fans' };
 /** Short enough to finish, with the rest there for anyone who wants it. Someone with a release coming has asked for a plan too, so that's one more. */
-export function tighten(order: Slide[], job: Job, coming = false): { slides: Slide[]; more: { name: string; slide: Slide }[] } {
-  const cut = new Set<string>(order.some(s => s.id === 'check') ? ['check'] : []), left = () => order.filter(s => !cut.has(s.id)).length, cap = (job === 'all' ? FULL : CAP) + Number(coming);
+export function tighten(order: Slide[], job: Job, coming = false): { slides: Slide[]; more: { name: string; in: Beyond; slide: Slide }[] } {
+  // The full one answers the fans and audit questions too, behind their cards, so nobody makes a second deck for one page.
+  const cut = new Set<string>([...(order.some(s => s.id === 'check') ? ['check'] : []), ...(job === 'all' ? ['faves', 'audit'] : [])]), left = () => order.filter(s => !cut.has(s.id)).length, cap = (job === 'all' ? FULL : CAP) + Number(coming);
   if (left() > 8 && job !== 'after') for (const s of order) { const twin = s.scene === 'idea' ? SAID[String(s.data?.key)] : undefined; if (twin && order.some(q => q.id === twin)) cut.add(twin); }
   // The audit has the same songs in it, and where the views come from says what works with better numbers.
   if (job === 'audit') for (const [a, b] of [['audit', 'songs'], ['effort', 'works']]) if (left() > 8 && order.some(s => s.id === a) && order.some(s => s.id === b)) cut.add(b);
   for (const id of SPARE[job] ?? []) if (left() > cap && order.some(s => s.id === id)) cut.add(id);
-  return { slides: order.filter(s => !cut.has(s.id)), more: order.filter(s => cut.has(s.id)).map(slide => ({ name: NAME[slide.id] ?? slide.say.kicker, slide })) };
+  // The grid has the same songs in it, and more of them. The five biggest on their own only stay when they're the proof of a big idea.
+  const twice = cut.has('audit') && order.some(s => s.id === 'audit') && !order.some(s => s.scene === 'idea' && s.data?.key === 'nolive');
+  return { slides: order.filter(s => !cut.has(s.id)), more: order.filter(s => cut.has(s.id) && !(s.id === 'songs' && twice)).map(slide => ({ name: NAME[slide.id] ?? slide.say.kicker, in: IN[slide.id] ?? 'audit', slide })) };
 }
 const by = (cs: Clip[]) => [...cs].sort((p, q) => q.views - p.views);
 
