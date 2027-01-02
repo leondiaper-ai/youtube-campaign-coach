@@ -6,7 +6,7 @@
  * theirs while the channel wasn't ready for them. All four said the same thing.
  * Join it up today. Give people something else while they're still arriving. Use what's already filmed. Only spend if it holds.
  */
-import { cap, DAY, daysBetween, days, fanLines, isNews, median, plural, short, t, words, type Analysis } from './analyse';
+import { cap, DAY, daysBetween, days, fanLines, isNews, liveFits, median, plural, short, t, words, type Analysis } from './analyse';
 import { fanThemes, next } from './chapters';
 import { eraLabel } from './direct';
 import { guideLink, PRACTICE, type PracticeKey } from './practice';
@@ -122,7 +122,7 @@ export function momentDeck(read: ChannelRead, A: Analysis, era: Era, want?: stri
   };
 
   /* 3. One song, every way in to it. */
-  const ways = s ? waysIn(s, c) : [], there = ways.filter(w => w.n).length, gaps = ways.filter(w => !w.n);
+  const ways = s ? waysIn(s, c).filter(w => w.n || w.name !== 'A live take' || liveFits(A)) : [], there = ways.filter(w => w.n).length, gaps = ways.filter(w => !w.n);
   const doors: Slide | null = !s ? null : {
     id: 'ways', scene: 'score', art: c.id,
     say: { kicker: `${s.name}, and every way in to it`, head: there === 5 ? 'Every way in is there.\nJoin them up.' : there <= 1 ? 'One way in.\nPeople need more.' : `${cap(words(there))} ways in.\n${cap(words(5 - there))} still to make.` },

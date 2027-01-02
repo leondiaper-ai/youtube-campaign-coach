@@ -7,6 +7,7 @@
 import { digits as digits_ } from './agree';
 import { analyse } from './analyse';
 import { LESSONS } from './intel';
+import { PRACTICE } from './practice';
 import { PAST, pastFor, type Past } from './library';
 import type { ChannelRead, Deck, Say, Slide } from './types';
 
@@ -68,7 +69,7 @@ RULES
 - We don't know why anything did well. Never say what caused it.
 - We can't see the banner, the spotlight video, end screens or anything in YouTube Studio. Never say what they show or don't.
 - Views are not people. Likes are not people.
-- A live version is a moment in a campaign, not a box to tick on every single. Never suggest live for everything.
+- A live version is a moment in a campaign, not a box to tick on every single. Never suggest live for everything. If a slide's facts don't mention live, neither do you: plenty of artists don't play live, and that isn't a fault.
 - The artist will read this. Play with the songs and the record, never with the artist as a person: no dating, flirting or falling for them, nothing about looks, age, body or private life.
 - Talk like someone sure of their ground: short, warm, grown-up. No metaphors except on the cover. No puns after the cover.
 - Leave alone: journey, unlock, elevate, leverage, storytelling, content, engagement, algorithm, moments that matter, "not just X but Y", and the word "door".
@@ -144,6 +145,7 @@ export async function write(deck: Deck, sheet: Sheet, ask: Ask): Promise<{ deck:
 }
 
 const STOCK = /\b(journey|unlock\w*|elevat\w+|leverag\w+|storytelling|content|engagement|algorithm\w*|game.?chang\w+|seamless\w*|resonat\w*|ecosystem|strateg\w+|optimi[sz]\w+|watcher|not just|more than just|retention|impressions|click.?through|went viral|viral)\b/i;
+const LIVE = /\b(live (?!on\b|forever\b|for\b)|live[.!?]?$|acoustic|unplugged|gigs?|on stage)/im;
 /** Words that turn a finding into a claim. Fine if the plain line already made it. */
 const SURE = /\b(never|always|everyone|everybody|nobody|no one|none|nothing|only|first|best|biggest|worst|every|all|most|because|proves?|guarantee\w*)\b/gi;
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -177,6 +179,8 @@ export function rewrite(deck: Deck, lines: Lines, sheet: ReturnType<typeof factS
       const copy = USED().find(([, l]) => l.trim().split(' ').length > 2 && bare(line).includes(l)); if (copy) return `already said about ${copy[0]}`;
       if (STOCK.test(line)) return `stock phrase: ${line.match(STOCK)![0]}`;
       const none = some?.find(i => NONE[i].test(line)); if (none && !/\b(most|some|\w+ of the|two|three|four|five)\b/i.test(line)) return 'says none, when some do';
+      // YouTube's own advice lists live among the versions. That's not the slide saying it.
+      if (LIVE.test(line) && !LIVE.test(facts.split(PRACTICE.formats.line).join(' '))) return 'brings up live when the slide doesn’t';
       const extra = figures(line).find(k => !known.has(k) && !(k === '1' && !/\b1\b/.test(line)));
       if (extra) return `a figure that isn’t on the slide: ${extra}`;
       // In a song title or a caption these words aren't claims.

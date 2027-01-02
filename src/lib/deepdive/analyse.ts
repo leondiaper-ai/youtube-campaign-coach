@@ -6,7 +6,7 @@
  * Nothing here writes advice. It only says what is there, and how sure we are.
  */
 import { formatOf, isLive, nameKey, songName, type SurfVideo } from '../surf';
-import type { ChannelRead, Clip, Era, Format, Remark, Song, StageCheck, Upload, Verdict } from './types';
+import type { Answers, ChannelRead, Clip, Era, Format, Remark, Song, StageCheck, Upload, Verdict } from './types';
 
 export const DAY = 86_400_000;
 export const t = (iso: string) => Date.parse(iso);
@@ -760,6 +760,33 @@ export function fanLines(read: ChannelRead, clips: Clip[], each = 1): FanLine[] 
   return picked;
 }
 
+/* ── Does live belong here? ─────────────────────────────────────── */
+
+const LIVE_TALK = /\b(?:saw|seen|see|seeing|watched|catch) (?:him|her|them|you|u|this)(?: \w+)? live\b|\blive (?:versions?|videos?|performances?|sessions?|shows?)\b|\b(?:concert|gig)s?\b/i;
+export type LiveProof = { why: 'videos' | 'shorts' | 'fans'; n: number; mid: number; of: number };
+/**
+ * Plenty of artists don't play live, and a channel with no live videos may be one of them. So having none is never the
+ * reason to ask for one. It takes live videos or live Shorts that hold up here, or fans who keep bringing up the shows.
+ */
+export function liveProof(read: ChannelRead, clips: Clip[], formats: FormatRead[], now: number, dj: boolean): LiveProof | null {
+  const LIVE: Format[] = ['live', 'acoustic'], rest = formats.filter(f => f.fmt !== 'omv'), tried = formats.filter(f => LIVE.includes(f.fmt)), top = Math.max(0, ...rest.map(f => f.mid));
+  const few = clips.filter(c => !c.short && LIVE.includes(c.fmt) && now - t(c.at) < 5 * 365 * DAY), mid = median(few.map(c => c.views));
+  // Tried properly and watched: in. Tried properly and quiet: the channel has answered.
+  const good = tried.filter(f => f.mid >= top * 0.2).sort((p, q) => q.mid - p.mid)[0];
+  if (good || dj) return { why: 'videos', n: good?.n ?? few.length, mid: good?.mid ?? mid, of: top };
+  if (tried.length) return null;
+  const others = rest.filter(f => !LIVE.includes(f.fmt)), bar = others.length ? Math.max(...others.map(f => f.mid)) * 0.5 : (formats.find(f => f.fmt === 'omv')?.mid ?? 0) * 0.2;
+  if (few.length && mid >= bar) return { why: 'videos', n: few.length, mid, of: bar };
+  // Three live Shorts that do about as well as any other Short here.
+  const sh = clips.filter(c => c.short && now - t(c.at) < 730 * DAY), on = sh.filter(c => shortKind(c) === 'live' && !isNews(c)), typical = median(sh.map(c => c.views)), lm = median(on.map(c => c.views));
+  if (on.length >= 3 && lm >= typical * 0.8) return { why: 'shorts', n: on.length, mid: lm, of: typical };
+  const fans = read.remarks.filter(r => !r.byArtist), n = fans.filter(r => LIVE_TALK.test(r.text)).length;
+  return n >= 5 && n >= fans.length * 0.04 ? { why: 'fans', n, mid: 0, of: fans.length } : null;
+}
+/** Every page that could suggest live asks this first. The team telling us counts: they know things a channel doesn't show. */
+export const liveTold = (ans?: Partial<Answers>) => !!ans && (ans.next === 'tour' || ans.asset === 'live' || ans.moment === 'show' || !!ans.have?.includes('live') || !!ans.planned?.includes('live'));
+export const liveFits = (A: Analysis, ans?: Partial<Answers>) => !!A.stage || liveTold(ans);
+
 /* ── Everything together ─────────────────────────────────────────── */
 
 export function analyse(read: ChannelRead) {
@@ -772,12 +799,13 @@ export function analyse(read: ChannelRead) {
   const long = past.filter(c => !c.short), shorts = past.filter(c => c.short);
   const last = past[past.length - 1] ?? null, lastLong = long[long.length - 1] ?? null;
   const top = [...long].sort((x, y) => y.views - x.views);
+  const dj = /electronic|house|techno|trance|dance/i.test((read.channel.genres ?? []).join(' ')) && long.filter(c => c.fmt === 'live' && isSet(c)).length >= 2 && !long.some(c => c.fmt === 'acoustic'), formats = formatReads(past, now);
   return {
     /** Someone whose shows are sets. What a live version does for a band, a clip from a set does here. */
-    dj: /electronic|house|techno|trance|dance/i.test((read.channel.genres ?? []).join(' ')) && long.filter(c => c.fmt === 'live' && isSet(c)).length >= 2 && !long.some(c => c.fmt === 'acoustic'),
+    dj, /** What says live belongs on this channel. Null when nothing does. */ stage: liveProof(read, past, formats, now, dj),
     now, artist: read.channel.name, clips: past, songs, eras, long, shorts, last, lastLong, top,
     quietAll: last ? daysBetween(last.at, now) : null, quietLong: lastLong ? daysBetween(lastLong.at, now) : null,
-    formats: formatReads(past, now), standout: standout(past, songs, now), birthdays: birthdays(past, now),
+    formats, standout: standout(past, songs, now), birthdays: birthdays(past, now),
     coming, signs: signposts(past, eras, read.channel.name, now, coming), fans: fanLines(read, past), pulse: read.pulse,
   };
 }

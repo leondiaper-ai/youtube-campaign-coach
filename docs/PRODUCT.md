@@ -34,6 +34,7 @@ We only have public YouTube data and our own readings of it.
 - "Not found" is not "not published". If data is old or partial, say it needs checking.
 - Do not call something a cause because two things happened together.
 - Compare videos at the same age and in the same format. Lifetime views favour older videos.
+- A missing format is not a reason to suggest it. Say what on the channel points to it, or call it a trial.
 - Say what is measured, what is estimated and what is our opinion.
 
 ## How it should sound

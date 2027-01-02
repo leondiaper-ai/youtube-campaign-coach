@@ -37,7 +37,7 @@ export function buildBrief(read: ChannelRead) {
   if (A.fans.length) found.push(`${read.remarks.length.toLocaleString('en-GB')} fan comments`);
 
   /* What they came for, asked straight. Under each one, what we've already found, so the choice makes itself. */
-  const d = buildDeck(read, cleanAnswers({ next: 'none', have: ['live'] }), buildLooks(read, {}), 'x'), said = (id: string) => d.slides.find(s => s.id === id)?.say.head.replace(/\n/g, ' '), last = A.eras[A.eras.length - 1], fav = favesSlide(A), audit = auditSlide(A);
+  const d = buildDeck(read, cleanAnswers({ next: 'none', have: [] }), buildLooks(read, {}), 'x'), said = (id: string) => d.slides.find(s => s.id === id)?.say.head.replace(/\n/g, ' '), last = A.eras[A.eras.length - 1], fav = favesSlide(A), audit = auditSlide(A);
   const fresh = last?.drop && A.now - Date.parse(last.drop) < 200 * 86_400_000 && Date.parse(last.drop) <= A.now, clipOf = (id: string) => d.slides.find(s => s.id === id)?.art;
   const after: Option = { value: 'after', label: fresh ? `${cap(eraLabel(last))} is out. How did it do?` : 'How did the last one do?', hint: last ? `${fresh ? '' : `${cap(eraLabel(last))}. `}What worked, against last time, and what’s next` : undefined, clip: last?.cover.id, tag: last ? tagged(cap(eraLabel(last))) : undefined };
   const firstIdea = String(d.slides.find(s => s.id === 'idea1')?.data?.key ?? '');
